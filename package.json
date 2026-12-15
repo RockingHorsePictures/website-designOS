@@ -36,6 +36,7 @@
     "ai:request": "node scripts/ai.mjs request",
     "test:ai": "tsx scripts/test-ai.ts",
     "test:ai-live": "tsx scripts/test-ai-live.ts",
+    "test:storage": "tsx scripts/test-storage.ts",
     "audit": "tsx scripts/audit.ts",
     "ai:health": "node scripts/ai.mjs health",
     "sections": "tsx scripts/sections.ts",
