@@ -1,7 +1,6 @@
 import { cms, currentUser } from '@/lib/cms'
 import { aiProvider } from '@/lib/ai/runtime'
-import { readFile } from 'node:fs/promises'
-import path from 'node:path'
+import { readStoredFile } from '@/cms/storage/exists'
 import { reserveAICall } from '@/lib/ai/budget'
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser()
@@ -32,18 +31,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       { status: 429 },
     )
   try {
-    let bytes: Buffer
-    if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
-      const url = new URL(media.url || '')
-      if (!url.hostname.endsWith('.public.blob.vercel-storage.com'))
-        throw new Error('Unexpected media host')
-      const response = await fetch(url, { signal: AbortSignal.timeout(10000), redirect: 'error' })
-      if (!response.ok) throw new Error('Image unavailable')
-      bytes = Buffer.from(await response.arrayBuffer())
-    } // Relative to the working directory at run time (process.cwd() would make the bundle trace
-    else
-      // the whole site).
-      bytes = await readFile(path.join('media', path.basename(media.filename)))
+    // Straight from storage: with Blob, the record's address is the site's own file route, which
+    // the server cannot fetch with the person's session.
+    const bytes = await readStoredFile(payload, 'media', media)
     if (bytes.length > 8_000_000)
       return Response.json(
         { error: 'Use an image under 8 MB for automatic descriptions.' },

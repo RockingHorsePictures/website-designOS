@@ -76,7 +76,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] make enquiry fields immutable over the API;
   - [x] require re-authentication for email or password changes;
   - [x] give login errors one generic response;
-  - [ ] use random suffixes for Blob keys;
+  - [x] use random suffixes for Blob keys _(as a random folder per upload, chosen by the server; files stored earlier keep their addresses. The same change found and fixed three more problems. Visitors could load a released record's newer, unreleased file. Automatic alt text failed on Blob sites. Content export could not read unreleased Blob files)_;
   - [x] set `graphQL.disable: true`;
   - [ ] use a full CSP with nonces (public site and admin) and HSTS preload (and drop the obsolete `interest-cohort` Permissions-Policy entry, which browsers report as an error);
   - [x] add `security.txt`.

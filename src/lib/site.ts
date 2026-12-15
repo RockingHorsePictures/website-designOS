@@ -44,8 +44,35 @@ export const siteSnapshot = cache(async () => {
   const release = await payload.findByID({ collection: 'site-releases', id, depth: 0 })
   if (release.formatVersion !== 1)
     throw new Error('This application cannot render the published release format.')
-  return release.snapshot as Snapshot
+  return withoutStorageFolders(release.snapshot as Snapshot)
 })
+// Released uploads keep their storage folder (`_objectKey`) so their files can be served, but
+// pages never need it and it must not reach the browser.
+function withoutStorageFolders(snapshot: Snapshot): Snapshot {
+  const withoutFolder = (doc: Record<string, unknown>) => {
+    const copy = { ...doc }
+    delete copy._objectKey
+    return copy
+  }
+  const strip = <T extends SnapshotBody | undefined>(body: T): T =>
+    body && {
+      ...body,
+      collections: {
+        ...body.collections,
+        media: (body.collections.media || []).map(withoutFolder),
+        fonts: (body.collections.fonts || []).map(withoutFolder),
+      },
+    }
+  return {
+    ...snapshot,
+    ...strip(snapshot),
+    ...(snapshot.translations && {
+      translations: Object.fromEntries(
+        Object.entries(snapshot.translations).map(([locale, body]) => [locale, strip(body)]),
+      ),
+    }),
+  }
+}
 // The language of this request, from the /<code>/ prefix the proxy removed.
 export const siteLocale = cache(async (): Promise<LocaleCode> => {
   const value = (await headers()).get('x-designos-locale')

@@ -130,6 +130,41 @@ export async function publicAssetFilenames(
   return names
 }
 
+// The folder (see objectFolder) holding a stored file: its record's, or for a file only releases
+// still show (its record was deleted or given a new file), the folder the newest such release
+// recorded. Filenames are never reused while a release shows them, so the answer is unique.
+export async function storedFolder(
+  payload: Payload,
+  collection: AssetCollection,
+  filename: string,
+): Promise<string> {
+  const { objectFolder } = await import('../cms/storage/exists')
+  const upload = payload.collections[collection].config.upload
+  const sizes = typeof upload === 'object' ? upload.imageSizes || [] : []
+  const doc = (await payload.db.findOne({
+    collection,
+    where: {
+      or: [
+        { filename: { equals: filename } },
+        ...sizes.map((size) => ({ [`sizes.${size.name}.filename`]: { equals: filename } })),
+      ],
+    },
+  })) as Record<string, unknown> | null
+  if (doc) return objectFolder(doc)
+  const db = (payload.db as unknown as PostgresAdapter).drizzle
+  const { rows } = await db.execute(sql`
+    SELECT item ->> 'prefix' AS prefix, item ->> '_objectKey' AS key
+    FROM site_releases r
+    CROSS JOIN LATERAL jsonb_array_elements(COALESCE(r.snapshot -> 'collections' -> ${collection}, '[]'::jsonb)) AS item
+    WHERE item ->> 'filename' = ${filename}
+      OR (jsonb_typeof(item -> 'sizes') = 'object' AND EXISTS (
+        SELECT 1 FROM jsonb_each(item -> 'sizes') AS s WHERE s.value ->> 'filename' = ${filename}))
+    ORDER BY r.id DESC
+    LIMIT 1`)
+  const row = rows[0] as { prefix: string | null; key: string | null } | undefined
+  return row ? objectFolder({ prefix: row.prefix, _objectKey: row.key }) : ''
+}
+
 // Whether any release (current or past) still uses a stored file, so it must not be deleted.
 export async function fileInAnyRelease(
   payload: Payload,

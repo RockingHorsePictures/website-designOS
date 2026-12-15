@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { authenticated, releasedAsset, staffField } from '../access'
 import { mediaDescription } from '../hooks/media'
-import { objectKeyField } from '../fields/storage'
+import { assignObjectKey, objectKeyField } from '../fields/storage'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -24,7 +24,7 @@ export const Media: CollectionConfig = {
       { name: 'large', width: 1600 },
     ],
   },
-  hooks: { beforeChange: [mediaDescription] },
+  hooks: { beforeChange: [assignObjectKey, mediaDescription] },
   fields: [
     objectKeyField,
     { name: 'alt', type: 'text', label: 'Image description', localized: true },

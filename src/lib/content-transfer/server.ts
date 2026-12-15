@@ -253,12 +253,7 @@ export async function transferOperation(
           for (let next = queue.shift(); next; next = queue.shift()) {
             const doc = docs.get(String(next[1]))
             if (!doc?.filename) continue
-            const stored = await storedFileExists(
-              payload,
-              slug,
-              String(doc.filename),
-              typeof doc.prefix === 'string' ? doc.prefix : '',
-            ).catch(() => true)
+            const stored = await storedFileExists(payload, slug, doc).catch(() => true)
             if (!stored) missing.push(next[0])
           }
         }),
@@ -316,12 +311,7 @@ export async function transferOperation(
           depth: 0,
           overrideAccess: true,
         })) as unknown as Doc
-        const already = await storedFileExists(
-          payload,
-          op.collection,
-          String(current.filename),
-          typeof current.prefix === 'string' ? current.prefix : '',
-        )
+        const already = await storedFileExists(payload, op.collection, current)
         if (already) return { id: current.id }
       }
       const saved = (repair
@@ -346,12 +336,7 @@ export async function transferOperation(
           `The file was restored under a different name (${String(saved.filename)}). Ask your developer to check it.`,
           500,
         )
-      const stored = await storedFileExists(
-        payload,
-        op.collection,
-        String(saved.filename),
-        typeof saved.prefix === 'string' ? saved.prefix : '',
-      )
+      const stored = await storedFileExists(payload, op.collection, saved)
       if (!stored)
         throw new APIError(
           `The record was saved but its file (${String(saved.filename)}) did not reach storage. Import the bundle again to retry.`,
