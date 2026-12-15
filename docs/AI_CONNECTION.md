@@ -61,6 +61,8 @@ If someone saved the record after you read it, the write is refused. Read it aga
 
 When AI edits are switched off, writes are refused with a message. Send the owner the change to make, or ask them to allow edits.
 
+**Every AI change goes through this bridge.** The site refuses changes the AI account makes any other way: Payload's REST or GraphQL API, restoring a version, duplicating, or the admin's own save routes. Each write is one database transaction: the freshness check, the change and its entry in **Changes by AI** succeed or fail together, so nothing changes without a record that can be undone. `npm run ai:request` adds a `requestId` to every write and retries after a timeout or temporary error. If a request was already applied, the site returns the record as it is now instead of applying it twice. You can set your own `"requestId"` (8–100 letters, digits, `-` or `_`) to make a retry of the same JSON file safe.
+
 ## MCP tools
 
 In Claude Code the same connection is available as MCP tools (`designos_check`, `designos_context`, `cms_read`, `cms_write`, `cms_upload_image`, `site_health`, `list_sections`, `validate_composition`, `audit_site`); see docs/AI_TOOLKIT.md. Use `environment: "live"`.

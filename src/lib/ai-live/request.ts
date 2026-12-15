@@ -1,12 +1,16 @@
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import {
   APIError,
+  createLocalReq,
   type CollectionSlug,
   type GlobalSlug,
   type Payload,
+  type PayloadRequest,
   type TypedUser,
 } from 'payload'
+import { aiBridge } from '../../cms/ai-bridge'
 import { defaultLocale, isLocale } from '../locales'
+import { advisoryLock } from '../transaction'
 
 // One read or write by an AI account, through Payload's normal access rules and lock hooks. Used
 // by the local bridge (scripts/ai-client.ts) and the live-site API (/api/ai/request).
@@ -14,6 +18,11 @@ import { defaultLocale, isLocale } from '../locales'
 // On the live site every write must say when the AI last read the record (`expectedUpdatedAt`):
 // if a person saved it since, the write is refused, so nobody's edit is silently overwritten. Each
 // live write is recorded with what it replaced, for Overview → Changes by AI → Undo.
+//
+// Each write is one database transaction under the content lock, so the freshness check, the
+// write and its log entry cannot be split by a person's save. A write may carry a `requestId`
+// (the clients send one): repeating a request that already succeeded returns the record as it
+// is now instead of creating or applying it twice, so retries after a timeout are safe.
 
 export type AIRequest = {
   action: 'read' | 'create' | 'update' | 'upload'
@@ -26,21 +35,30 @@ export type AIRequest = {
   locale?: string
   expectedUpdatedAt?: string
   file?: string
+  requestId?: string
 }
 type Mode = {
   readOnly: boolean
   live?: boolean
   upload?: { data: Buffer; name: string; mimetype: string; size: number }
 }
-const db = (payload: Payload) => (payload.db as unknown as PostgresAdapter).drizzle
+const adapter = (payload: Payload) => payload.db as unknown as PostgresAdapter
+// The connection of the request's transaction, so log entries commit or roll back with the write.
+async function dbOf(req: PayloadRequest) {
+  const tx = await req.transactionID
+  return tx ? adapter(req.payload).sessions[tx].db : adapter(req.payload).drizzle
+}
+// Same key as publishing and every content save (src/cms/protection.ts).
+const contentLock = 742193802
 const titleOf = (doc: Record<string, unknown> | null | undefined) =>
   String(doc?.title || doc?.name || doc?.filename || doc?.slug || doc?.from || doc?.id || '')
 const pick = (doc: Record<string, unknown> | null | undefined, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, doc?.[k] ?? null]))
 
 async function record(
-  payload: Payload,
+  req: PayloadRequest,
   user: TypedUser,
+  requestId: string | undefined,
   change: {
     action: string
     collection?: string
@@ -53,13 +71,51 @@ async function record(
     after?: unknown
   },
 ) {
-  await db(payload).execute(sql`INSERT INTO designos_ai_changes
-    (actor, action, collection, global, doc_id, title, locale, fields, before, after)
+  await (
+    await dbOf(req)
+  ).execute(sql`INSERT INTO designos_ai_changes
+    (actor, action, collection, global, doc_id, title, locale, fields, before, after, request_id)
     VALUES (${user.email}, ${change.action}, ${change.collection ?? null}, ${change.global ?? null},
       ${change.id === undefined ? null : String(change.id)}, ${change.title.slice(0, 200)},
       ${change.locale ?? null}, ${JSON.stringify(change.fields)}::jsonb,
       ${change.before === undefined ? null : JSON.stringify(change.before)}::jsonb,
-      ${change.after === undefined ? null : JSON.stringify(change.after)}::jsonb)`)
+      ${change.after === undefined ? null : JSON.stringify(change.after)}::jsonb,
+      ${requestId ?? null})`)
+}
+
+// A write this connection already made with the same requestId, if any.
+async function earlier(req: PayloadRequest, user: TypedUser, requestId: string | undefined) {
+  if (!requestId) return null
+  const { rows } = await (
+    await dbOf(req)
+  ).execute(sql`SELECT collection, global, doc_id FROM designos_ai_changes
+    WHERE actor = ${user.email} AND request_id = ${requestId} LIMIT 1`)
+  return (
+    (rows[0] as { collection: string | null; global: string | null; doc_id: string | null }) || null
+  )
+}
+
+// Runs one bridge call in its own transaction (committed only if everything succeeds), marked as
+// coming through the bridge so content hooks accept it from an AI account.
+async function bridged<T>(
+  payload: Payload,
+  user: TypedUser,
+  write: boolean,
+  run: (req: PayloadRequest) => Promise<T>,
+): Promise<T> {
+  const req = await createLocalReq({ user, context: { aiBridge } }, payload)
+  const tx = write ? await payload.db.beginTransaction() : null
+  if (!tx) return run(req)
+  req.transactionID = tx
+  try {
+    await advisoryLock(req, contentLock)
+    const result = await run(req)
+    await payload.db.commitTransaction(tx)
+    return result
+  } catch (error) {
+    await payload.db.rollbackTransaction(tx)
+    throw error
+  }
 }
 
 function fresh(current: { updatedAt?: unknown } | null, expected: string | undefined) {
@@ -101,127 +157,149 @@ export async function runAIRequest(
     throw new APIError('This target is not available to the AI connection.', 400)
   if (input.locale !== undefined && !isLocale(input.locale))
     throw new APIError('Supported actions accept locale as a two-letter language code.', 400)
-  const options: Record<string, unknown> = {
-    user,
-    overrideAccess: false,
-    depth: 0,
-    ...(input.locale ? { locale: input.locale, fallbackLocale: defaultLocale } : {}),
-  }
-  const fields = Object.keys(input.data || {})
+  if (input.requestId !== undefined && !/^[A-Za-z0-9_-]{8,100}$/.test(String(input.requestId)))
+    throw new APIError('requestId must be 8–100 letters, digits, - or _.', 400)
+  const requestId = input.action === 'read' ? undefined : input.requestId
+  return bridged(payload, user, input.action !== 'read', async (req) => {
+    const options: Record<string, unknown> = {
+      req,
+      user,
+      overrideAccess: false,
+      depth: 0,
+      ...(input.locale ? { locale: input.locale, fallbackLocale: defaultLocale } : {}),
+    }
+    const fields = Object.keys(input.data || {})
+    // A repeated request (same requestId) that already succeeded: return the record as it is now.
+    const done = await earlier(req, user, requestId)
+    if (done)
+      return done.global
+        ? payload.findGlobal({ slug: done.global as GlobalSlug, ...options, draft: true } as never)
+        : payload.findByID({
+            collection: done.collection as CollectionSlug,
+            id: done.doc_id!,
+            ...options,
+            draft: true,
+          } as never)
 
-  if (input.action === 'upload') {
-    if (input.collection !== 'media')
-      throw new APIError('Supported actions: uploads go to the media collection only.', 400)
-    if (!String(input.data?.alt || '').trim() && input.data?.decorative !== true)
-      throw new APIError('Describe the image in data.alt, or set data.decorative to true.', 400)
-    // The caller supplies the file (the live API from the request, the local bridge from disk), so
-    // this module never touches the file system (which would make bundles trace the whole site).
-    if (!mode.upload)
-      throw new APIError(
-        'Provide a JSON request file whose "file" is an image inside this website folder.',
-        400,
-      )
-    const file = { file: mode.upload }
-    const created = (await payload.create({
-      collection: 'media',
-      data: input.data as never,
-      ...file,
-      ...options,
-    } as never)) as unknown as Record<string, unknown>
-    if (mode.live)
-      await record(payload, user, {
-        action: 'upload',
+    if (input.action === 'upload') {
+      if (input.collection !== 'media')
+        throw new APIError('Supported actions: uploads go to the media collection only.', 400)
+      if (!String(input.data?.alt || '').trim() && input.data?.decorative !== true)
+        throw new APIError('Describe the image in data.alt, or set data.decorative to true.', 400)
+      // The caller supplies the file (the live API from the request, the local bridge from disk),
+      // so this module never touches the file system (which would make bundles trace the site).
+      if (!mode.upload)
+        throw new APIError(
+          'Provide a JSON request file whose "file" is an image inside this website folder.',
+          400,
+        )
+      const created = (await payload.create({
         collection: 'media',
-        id: created.id,
-        title: titleOf(created),
-        fields,
-      })
-    return created
-  }
+        data: input.data as never,
+        file: mode.upload,
+        ...options,
+      } as never)) as unknown as Record<string, unknown>
+      if (mode.live)
+        await record(req, user, requestId, {
+          action: 'upload',
+          collection: 'media',
+          id: created.id,
+          title: titleOf(created),
+          fields,
+        })
+      return created
+    }
 
-  if (input.global) {
-    const slug = input.global as GlobalSlug
-    if (input.action === 'create') throw new APIError('Globals already exist. Use update.', 400)
+    if (input.global) {
+      const slug = input.global as GlobalSlug
+      if (input.action === 'create') throw new APIError('Globals already exist. Use update.', 400)
+      if (input.action === 'read')
+        return payload.findGlobal({ slug, ...options, draft: true } as never)
+      const before = (await payload.findGlobal({
+        slug,
+        ...options,
+        draft: true,
+        overrideAccess: true,
+      } as never)) as unknown as Record<string, unknown>
+      if (mode.live) fresh(before, input.expectedUpdatedAt)
+      const after = (await payload.updateGlobal({
+        slug,
+        data: input.data as never,
+        ...options,
+      } as never)) as unknown as Record<string, unknown>
+      if (mode.live)
+        await record(req, user, requestId, {
+          action: 'update',
+          global: slug,
+          title: String(target && 'label' in target && target.label ? target.label : slug),
+          locale: input.locale,
+          fields,
+          before: pick(before, fields),
+          after: pick(after, fields),
+        })
+      return after
+    }
+
+    const collection = input.collection as CollectionSlug
     if (input.action === 'read')
-      return payload.findGlobal({ slug, ...options, draft: true } as never)
-    const before = (await payload.findGlobal({
-      slug,
-      ...options,
-      draft: true,
-      overrideAccess: true,
-    } as never)) as unknown as Record<string, unknown>
+      return input.id
+        ? payload.findByID({ collection, id: input.id, draft: true, ...options } as never)
+        : payload.find({
+            collection,
+            draft: true,
+            where: input.where as never,
+            page: input.page || 1,
+            limit: 100,
+            ...options,
+          } as never)
+    if (input.action === 'create') {
+      const created = (await payload.create({
+        collection,
+        data: input.data as never,
+        draft: true,
+        ...options,
+      } as never)) as unknown as Record<string, unknown>
+      if (mode.live)
+        await record(req, user, requestId, {
+          action: 'create',
+          collection,
+          id: created.id,
+          title: titleOf(created),
+          locale: input.locale,
+          fields,
+        })
+      return created
+    }
+    if (!input.id) throw new APIError('An individual record ID is required for updates.', 400)
+    const before = (await payload
+      .findByID({
+        collection,
+        id: input.id,
+        draft: true,
+        ...options,
+        overrideAccess: true,
+      } as never)
+      .catch(() => null)) as unknown as Record<string, unknown> | null
+    if (!before) throw new APIError('That record does not exist.', 404)
     if (mode.live) fresh(before, input.expectedUpdatedAt)
-    const after = (await payload.updateGlobal({
-      slug,
+    const after = (await payload.update({
+      collection,
+      id: input.id,
       data: input.data as never,
+      draft: true,
       ...options,
     } as never)) as unknown as Record<string, unknown>
     if (mode.live)
-      await record(payload, user, {
+      await record(req, user, requestId, {
         action: 'update',
-        global: slug,
-        title: String(target && 'label' in target && target.label ? target.label : slug),
+        collection,
+        id: input.id,
+        title: titleOf(after),
         locale: input.locale,
         fields,
         before: pick(before, fields),
         after: pick(after, fields),
       })
     return after
-  }
-
-  const collection = input.collection as CollectionSlug
-  if (input.action === 'read')
-    return input.id
-      ? payload.findByID({ collection, id: input.id, draft: true, ...options } as never)
-      : payload.find({
-          collection,
-          draft: true,
-          where: input.where as never,
-          page: input.page || 1,
-          limit: 100,
-          ...options,
-        } as never)
-  if (input.action === 'create') {
-    const created = (await payload.create({
-      collection,
-      data: input.data as never,
-      draft: true,
-      ...options,
-    } as never)) as unknown as Record<string, unknown>
-    if (mode.live)
-      await record(payload, user, {
-        action: 'create',
-        collection,
-        id: created.id,
-        title: titleOf(created),
-        locale: input.locale,
-        fields,
-      })
-    return created
-  }
-  if (!input.id) throw new APIError('An individual record ID is required for updates.', 400)
-  const before = (await payload
-    .findByID({ collection, id: input.id, draft: true, ...options, overrideAccess: true } as never)
-    .catch(() => null)) as unknown as Record<string, unknown> | null
-  if (!before) throw new APIError('That record does not exist.', 404)
-  if (mode.live) fresh(before, input.expectedUpdatedAt)
-  const after = (await payload.update({
-    collection,
-    id: input.id,
-    data: input.data as never,
-    draft: true,
-    ...options,
-  } as never)) as unknown as Record<string, unknown>
-  if (mode.live)
-    await record(payload, user, {
-      action: 'update',
-      collection,
-      id: input.id,
-      title: titleOf(after),
-      locale: input.locale,
-      fields,
-      before: pick(before, fields),
-      after: pick(after, fields),
-    })
-  return after
+  })
 }

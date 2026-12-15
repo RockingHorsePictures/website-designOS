@@ -1,6 +1,6 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, request as http, type Page } from '@playwright/test'
 import { spawn, spawnSync } from 'node:child_process'
-import { rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -93,6 +93,18 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     data: { title: `AI title ${stamp}` },
     expectedUpdatedAt: read().updatedAt,
   })
+  // The key cannot change content any other way (no stale check, log or Undo there).
+  const key = { Authorization: `users API-Key ${JSON.parse(readFileSync(liveFile, 'utf8')).key}` }
+  const keyOnly = await http.newContext()
+  const outside = await keyOnly.patch(`${base}/api/services/${service.id}`, {
+    headers: { ...key, ...origin },
+    data: { summary: 'Direct REST' },
+  })
+  expect(outside.status(), await outside.text()).toBe(403)
+  expect(await outside.text()).toContain('AI bridge')
+  await keyOnly.dispose()
+  expect(read().summary).toBe('Before.')
+
   await page.reload()
   const change = panel.getByRole('listitem').filter({ hasText: `AI title ${stamp}` })
   await expect(change).toContainText('Changed Services')

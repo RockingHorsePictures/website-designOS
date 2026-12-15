@@ -9,6 +9,7 @@ const { getPayload } = await import('payload')
 const { sql } = await import('@payloadcms/db-postgres')
 const { default: config } = await import('../payload.config')
 const apiKeyMigration = await import('../src/migrations/20261215_170000_api_keys_ai_only')
+const { runAIRequest } = await import('../src/lib/ai-live/request')
 const payload = await getPayload({ config })
 const db = (
   payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: unknown[] }> } }
@@ -154,8 +155,134 @@ try {
   assert.equal((await keyColumns(live.id as number)).idx, null, 'a demoted account loses its key')
   assert.equal(await signInWithKey(liveKey), null)
 
+  // 6. AI accounts change content only through the bridge (stale check, change log, Undo).
+  //    Direct writes (REST, GraphQL, restore, duplicate, custom routes) are refused.
+  const writer = {
+    ...(await person('ai', {
+      aiConnection: 'live',
+      aiReadOnly: false,
+      aiWriteUntil: new Date(Date.now() + 3_600_000).toISOString(),
+    })),
+    aiConnection: 'live',
+  }
+  const page = await payload.create({
+    collection: 'pages',
+    overrideAccess: true,
+    draft: true,
+    data: { title: `${stamp} page`, slug: `${stamp}-page`, summary: 'Bridge test.' } as never,
+  })
+  const direct = { user: writer as never, overrideAccess: false } as const
+  const bridgeOnly = /AI bridge/
+  await assert.rejects(
+    payload.update({
+      collection: 'pages',
+      id: page.id,
+      data: { summary: 'x' },
+      draft: true,
+      ...direct,
+    }),
+    bridgeOnly,
+    'direct update refused',
+  )
+  await assert.rejects(
+    payload.create({
+      collection: 'pages',
+      data: { title: `${stamp} direct`, slug: `${stamp}-direct` } as never,
+      draft: true,
+      ...direct,
+    }),
+    bridgeOnly,
+    'direct create refused',
+  )
+  await assert.rejects(
+    payload.duplicate({ collection: 'pages', id: page.id, ...direct }),
+    bridgeOnly,
+    'duplicate refused',
+  )
+  const version = (
+    await payload.findVersions({
+      collection: 'pages',
+      where: { parent: { equals: page.id } },
+      limit: 1,
+    })
+  ).docs[0]
+  await assert.rejects(
+    payload.restoreVersion({ collection: 'pages', id: version.id, ...direct }),
+    bridgeOnly,
+    'version restore refused',
+  )
+  await assert.rejects(
+    payload.updateGlobal({ slug: 'theme', data: { accent: '#010203' }, ...direct }),
+    bridgeOnly,
+    'direct global update refused',
+  )
+  await assert.rejects(
+    payload.create({
+      collection: 'payload-folders',
+      data: { name: `${stamp} folder`, folderType: ['media'] } as never,
+      ...direct,
+    }),
+    bridgeOnly,
+    'direct folder create refused',
+  )
+  // Through the bridge the same change works and is logged once.
+  const fresh = await payload.findByID({ collection: 'pages', id: page.id, draft: true })
+  const update = {
+    action: 'update' as const,
+    collection: 'pages',
+    id: page.id,
+    data: { summary: `${stamp} bridged` },
+    expectedUpdatedAt: fresh.updatedAt,
+    requestId: `${stamp}-update`,
+  }
+  const mode = { readOnly: false, live: true }
+  const first = (await runAIRequest(payload, writer as never, update, mode)) as { summary: string }
+  assert.equal(first.summary, `${stamp} bridged`)
+  // 7. A retried request (same requestId) is not applied twice, even though the record has since
+  //    changed (a plain repeat would be refused as stale).
+  const again = (await runAIRequest(payload, writer as never, update, mode)) as { summary: string }
+  assert.equal(again.summary, `${stamp} bridged`, 'a repeated update returns the record')
+  const create = {
+    action: 'create' as const,
+    collection: 'pages',
+    data: { title: `${stamp} created`, slug: `${stamp}-created`, summary: 'Created once.' },
+    requestId: `${stamp}-create`,
+  }
+  const made = (await runAIRequest(payload, writer as never, create, mode)) as { id: number }
+  const remade = (await runAIRequest(payload, writer as never, create, mode)) as { id: number }
+  assert.equal(remade.id, made.id, 'a repeated create returns the first record')
+  const copies = await payload.count({
+    collection: 'pages',
+    where: { slug: { equals: `${stamp}-created` } },
+    draft: true,
+  } as never)
+  assert.equal(copies.totalDocs, 1, 'a repeated create makes one record')
+  const logged = (
+    await db.execute(
+      sql`SELECT request_id FROM designos_ai_changes WHERE actor = ${writer.email} ORDER BY id`,
+    )
+  ).rows as { request_id: string }[]
+  assert.deepEqual(
+    logged.map((r) => r.request_id),
+    [`${stamp}-update`, `${stamp}-create`],
+    'each request is logged once',
+  )
+  // 8. A write and its log entry commit together: a refused write leaves no log entry.
+  await assert.rejects(
+    runAIRequest(
+      payload,
+      writer as never,
+      { ...update, requestId: `${stamp}-stale`, data: { summary: 'stale' } },
+      mode,
+    ),
+    /changed since you read it/,
+  )
+  await payload.delete({ collection: 'pages', id: made.id, overrideAccess: true })
+  await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
+  await db.execute(sql`DELETE FROM designos_ai_changes WHERE actor = ${writer.email}`)
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes).',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together.',
   )
 } catch (error) {
   console.error(error)

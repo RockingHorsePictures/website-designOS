@@ -179,6 +179,35 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: every AI change goes through the bridge
+
+Branch `feature/1.0-phase1-ai-writes`, stacked on the API keys branch.
+
+- **The hole (confirmed).** The live AI key could change content through Payload REST or GraphQL, version restore, duplicate, `/api/composition` or `/api/pages/new`. Those writes skipped the freshness check (`expectedUpdatedAt`), so a person's newer edit could be overwritten. They were also missing from **Changes by AI** and could not be undone.
+- **Enforced in hooks.**
+  - The bridge (`src/lib/ai-live/request.ts`) marks its calls with a symbol in the request context (`src/cms/ai-bridge.ts`). No HTTP client can forge it.
+  - Every content collection and global (`requireWritable` in `src/cms/protection.ts`) and media folders refuse create, update, delete and restore by an AI account without that mark. The refusal is a 403 that names the bridge.
+- **One transaction per write.**
+  - Each bridge write runs in its own transaction under the content lock that publishing and every save already use.
+  - The freshness check, the write and its change-log entry commit or roll back together.
+  - A person's save can no longer land between the check and the write.
+- **Idempotent requests.**
+  - Writes may carry a `requestId`; `npm run ai:request` and the MCP tools always send one.
+  - A repeat of a request that already succeeded returns the record as it is now and applies nothing twice.
+  - The live client now retries network errors, timeouts and 502/503/504 up to twice with the same `requestId`.
+  - Migration `20261215_180000_ai_request_ids` (additive, idempotent) adds `designos_ai_changes.request_id` with a unique index per connection.
+- **Tests:**
+  - `test:security` covers six direct-write routes: update, create, duplicate, version restore, global update and folder create. It confirmed they are open without the enforcement.
+  - It also checks that the bridged write works and is logged once, that a repeated update and a repeated create each apply once, and that a refused stale write leaves no log entry.
+  - The AI-live browser test sends a direct REST `PATCH` with the real approved key and expects a 403.
+  - `test:ai`, `test:releases` and `test:ai-live` now mark their AI-permission calls as bridge calls, so they keep testing locks and permissions rather than the new refusal.
+- **Verified locally:**
+  - typecheck and lint;
+  - unit tests;
+  - all database suites on a fresh database;
+  - production build;
+  - 22 desktop and 4 mobile Playwright tests, including the live AI connect, approve, edit and undo flow.
+
 ## Unreleased — 1.0 Phase 1: API keys only for the live AI connection
 
 Security fix, high severity (confirmed against the code). Branch `feature/1.0-phase1-security`.

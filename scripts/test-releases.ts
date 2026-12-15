@@ -9,6 +9,7 @@ nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
 const { getPayload, createLocalReq } = await import('payload')
 const { default: config } = await import('../payload.config')
+const { aiBridge } = await import('../src/cms/ai-bridge')
 const payload = await getPayload({ config })
 const admin = {
   ...(await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 }))
@@ -45,6 +46,7 @@ try {
         id: asset.id,
         data: { alt: 'Changed linked logo' },
         user: aiUser,
+        context: { aiBridge },
         overrideAccess: false,
       }),
       /locked brand field/,
@@ -66,6 +68,7 @@ try {
       slug: 'theme',
       data: { canvas: '#112233' },
       user: aiUser,
+      context: { aiBridge },
       overrideAccess: false,
     }),
     /locked/,
@@ -75,6 +78,7 @@ try {
       slug: 'theme',
       data: { protection: {} },
       user: aiUser,
+      context: { aiBridge },
       overrideAccess: false,
     }),
     /approval controls/,
@@ -96,6 +100,7 @@ try {
         slug: 'theme',
         id: otherCanvas.id,
         user: aiUser,
+        context: { aiBridge },
         overrideAccess: false,
       }),
       /locked/,
@@ -112,6 +117,7 @@ try {
     slug: 'theme',
     id: sameCanvas.id,
     user: aiUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   assert.equal(
@@ -127,6 +133,7 @@ try {
     slug: 'theme',
     data: { accent: '#123456' },
     user: aiUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   await assert.rejects(
@@ -142,6 +149,7 @@ try {
     slug: 'theme',
     data: { accent: '#654321' },
     user: aiUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   const frozen = await payload.findByID({ collection: 'site-releases', id: preview })
@@ -203,6 +211,7 @@ try {
       collection: 'payload-folders',
       data: { name: `AI folder ${Date.now()}`, folderType: ['media'] },
       user: aiUser,
+      context: { aiBridge },
       overrideAccess: false,
     })
     if (media)
@@ -211,6 +220,7 @@ try {
         id: Number(media.id),
         data: { folder: folder.id },
         user: aiUser,
+        context: { aiBridge },
         overrideAccess: false,
       })
     await assert.rejects(
@@ -218,6 +228,7 @@ try {
         collection: 'payload-folders',
         id: folder.id,
         user: aiUser,
+        context: { aiBridge },
         overrideAccess: false,
       }),
     )
@@ -241,6 +252,7 @@ try {
       id: preview,
       data: { label: 'mutated' },
       user: aiUser,
+      context: { aiBridge },
       overrideAccess: false,
     }),
   )
@@ -397,6 +409,7 @@ try {
           collection: 'media',
           id: doomed[0].id,
           user: aiUser,
+          context: { aiBridge },
           overrideAccess: false,
         }),
       )

@@ -53,10 +53,10 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Reject API-key auth for any user who is not `role: ai` with `aiConnection: live`.
   - [x] Add a migration that clears `apiKeyIndex` for every non-AI user.
   - [x] Add regression tests.
-- [ ] **AI writes outside the bridge.** The live AI key can call Payload REST, version restore, `/api/composition` and `/api/pages/new` directly. Those calls skip `expectedUpdatedAt`, the change log and Undo.
-  - [ ] Enforce a bridge marker in hooks, or move logging and conflict checks into hooks so every AI write is logged and undoable.
-  - [ ] Make the stale check, write and log one transaction under an advisory lock.
-  - [ ] Add idempotency keys (`requestId`) so retried creates never duplicate.
+- [x] **AI writes outside the bridge.** _(Phase 1 PR: AI bridge.)_ The live AI key can call Payload REST, version restore, `/api/composition` and `/api/pages/new` directly. Those calls skip `expectedUpdatedAt`, the change log and Undo.
+  - [x] Enforce a bridge marker in hooks, or move logging and conflict checks into hooks so every AI write is logged and undoable.
+  - [x] Make the stale check, write and log one transaction under an advisory lock.
+  - [x] Add idempotency keys (`requestId`) so retried creates never duplicate.
 - [ ] **Approvals that survive AI edits.** Reset `verification`/`verifiedAt` on Approved Facts, and `claimsReviewed`, whenever the content they vouch for changes.
 - [ ] **Locks on referenced content.** Locks don't extend to referenced content (media file replacement, reusable blocks, forms, team members used by a locked page). Treat such content as protected, or at least block AI replacement and warn humans.
 - [ ] **AI connection approval.** It is phishable. The owner must type the code shown by their own tool, see the requester's IP, user agent and age, and be warned that approving replaces the existing connection. Email all admins on approval.
@@ -378,9 +378,9 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
 4. [ ] **AI suite:**
    - [ ] an MCP stdio harness covering every tool, timeouts and `isError`;
    - [ ] live multipart upload;
-   - [ ] idempotent creates;
+   - [x] idempotent creates;
    - [ ] concurrent-update races;
-   - [ ] AI writes outside the bridge are logged or refused;
+   - [x] AI writes outside the bridge are logged or refused;
    - [ ] `ai-draft` provenance;
    - [ ] Undo safety;
    - [ ] suggestion budgets;

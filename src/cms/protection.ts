@@ -12,10 +12,12 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { isAI, readOnlyAI } from './access'
+import { requireAIBridge } from './ai-bridge'
 import { codePreview, codePreviewMessage } from '../lib/code-preview'
 
 function requireWritable(req: PayloadRequest) {
   if (codePreview()) throw new APIError(codePreviewMessage(), 403)
+  requireAIBridge(req)
   if (readOnlyAI(req.user))
     throw new APIError(
       'This AI connection is read-only. Make changes in the code-preview workspace.',
