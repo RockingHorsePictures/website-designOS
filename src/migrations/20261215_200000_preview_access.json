@@ -9086,6 +9086,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "_objectkey": {
+          "name": "_objectkey",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "decorative": {
           "name": "decorative",
           "type": "boolean",
@@ -9485,6 +9491,12 @@
           "type": "serial",
           "primaryKey": true,
           "notNull": true
+        },
+        "_objectkey": {
+          "name": "_objectkey",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
         },
         "name": {
           "name": "name",
