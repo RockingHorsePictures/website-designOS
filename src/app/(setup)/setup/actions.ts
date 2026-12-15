@@ -88,5 +88,6 @@ export async function createOwner(_: SetupState, form: FormData): Promise<SetupS
     await releaseSetupClaim(payload)
     return { error: 'The administrator could not be created. Check the details and try again.' }
   }
-  redirect('/admin?welcome=1')
+  // Straight to setting up two-step sign-in (the admin would send them there anyway).
+  redirect(`/two-factor?next=${encodeURIComponent('/admin?welcome=1')}`)
 }

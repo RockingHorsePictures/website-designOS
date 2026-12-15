@@ -5,6 +5,10 @@ import { useAuth, useDocumentInfo, useFormFields } from '@payloadcms/ui'
 // A full page load: the sign-in cookies have just changed, and the admin is another app.
 const go = (path: string) => window.location.replace(new URL(path, window.location.origin).href)
 
+// The same text on the server and in the browser (a local date format would differ and break
+// hydration).
+const setUpOn = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+
 // Two-step sign-in on an account screen: whether it is set up, new recovery codes for yourself,
 // and a reset for administrators (someone lost their phone).
 export function TwoFactorPanel() {
@@ -35,7 +39,7 @@ export function TwoFactorPanel() {
       </p>
       <p>
         {enabledAt
-          ? `Set up on ${new Date(enabledAt).toLocaleDateString()}. Password sign-in also asks for a code from the authenticator app.`
+          ? `Set up on ${setUpOn.format(new Date(enabledAt))}. Password sign-in also asks for a code from the authenticator app.`
           : 'Not set up yet. It is set up at the next sign-in with a password.'}{' '}
         Sign-in with Google uses Google&rsquo;s own two-step check.
       </p>
