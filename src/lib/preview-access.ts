@@ -27,8 +27,10 @@ export function verifyShareToken(
   const match = /^(\d{1,12})\.(\d{1,15})\.([A-Za-z0-9_-]{43})$/.exec(token || '')
   if (!match) return null
   const [, expires, tokenEpoch, signature] = match
-  const given = Buffer.from(signature, 'base64url')
-  const expected = sign(`${expires}.${tokenEpoch}`)
+  // Compare the text, not decoded bytes: a 43-character base64url string has two spare bits, so
+  // decoding would accept four spellings of one signature.
+  const given = Buffer.from(signature)
+  const expected = Buffer.from(sign(`${expires}.${tokenEpoch}`).toString('base64url'))
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null
   if (Number(tokenEpoch) !== epoch || Number(expires) * 1000 <= now) return null
   return { expires: new Date(Number(expires) * 1000) }
