@@ -350,6 +350,7 @@ export interface Page {
  */
 export interface Media {
   id: number;
+  _objectKey?: string | null;
   alt?: string | null;
   decorative?: boolean | null;
   caption?: string | null;
@@ -916,6 +917,7 @@ export interface Block {
  */
 export interface Font {
   id: number;
+  _objectKey?: string | null;
   /**
    * For example: Brand Sans Regular, Brand Sans Bold, or Brand Sans Variable.
    */
@@ -1713,6 +1715,7 @@ export interface ClientsSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  _objectKey?: T;
   alt?: T;
   decorative?: T;
   caption?: T;
@@ -1762,6 +1765,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "fonts_select".
  */
 export interface FontsSelect<T extends boolean = true> {
+  _objectKey?: T;
   name?: T;
   weightFrom?: T;
   weightTo?: T;
