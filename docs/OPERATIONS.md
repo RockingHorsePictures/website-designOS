@@ -54,6 +54,10 @@ const valid =
 
 Secrets remain in ignored local environment files and encrypted hosting variables. Do not paste them into issue trackers or docs. Remove temporary bootstrap credentials after first hosted login. Rotate secrets if exposed. Password reset email requires SMTP (above); otherwise an administrator resets passwords.
 
+**HSTS preload.** Production sites always send HSTS for two years, including subdomains. To join browsers' preload lists, first confirm that every subdomain of the domain (mail, intranet, older sites, other hosts) works over HTTPS. Then set `HSTS_PRELOAD=true`, redeploy, and submit the domain at hstspreload.org. Leaving the list takes months: remove the variable, then request removal there.
+
+**Third-party scripts.** The Content Security Policy runs only scripts that carry the page's nonce, or that such scripts load. To add a script (a chat widget, a booking tool), load it with `next/script` and pass the nonce from the server (see AI_SITE_CONTRACT.md). Never paste an inline `<script>` snippet. If a browser console shows "Refused to …" or a "Content Security Policy" error, the script was added without the nonce.
+
 ## Secrets
 
 **The site secret (`PAYLOAD_SECRET`)** signs sessions. It also encrypts and indexes the AI connection's key, and every purpose-specific key is derived from it with HKDF (`src/lib/keys.ts`): page-password cookies, Google sign-in state, Preview share links, the AI key while connecting, and throttling hashes. It comes from one of two places:

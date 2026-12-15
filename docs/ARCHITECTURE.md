@@ -16,6 +16,13 @@ Protection metadata is stored alongside content and globals. Saved schema defaul
 - PostgreSQL stores users, content, drafts, version history, relationships, globals, jobs, redirects and AI budget counters.
 - Payload collections: Pages, Case Studies, Services, Team Members, Media, Clients, Approved Facts, Redirects. Hidden AI Usage records enforce optional provider budgets.
 - Globals: Navigation, Site Settings, Theme, Search Strategy and internal Publication channel pointers. Site Releases store immutable content snapshots; they keep page-password hashes for the site's own checks, and every read through the API (people and the AI connection) has them removed. GraphQL is disabled: the REST and local APIs are the only interfaces.
+- **Content Security Policy:**
+  - `src/proxy.ts` gives every page (website, Preview, composer and admin) a fresh nonce, and a policy whose `script-src` is `'nonce-…' 'strict-dynamic'` (`src/lib/csp.ts`). Next.js adds the nonce to its own scripts. `<Script>` components (analytics, Turnstile) receive it from the server, and the scripts they load are trusted through them. An injected script without the nonce never runs.
+  - Payload's admin adds one inline theme script; its two forms are allowed by hash, and a unit test recomputes them from Payload.
+  - Styles allow inline (theme tokens, the admin); images, frames and connections allow any `https:` address (owner-chosen embeds, posters and analytics). Monaco and Puck load styles and fonts from their CDNs.
+  - API responses keep a baseline policy (next.config.mjs).
+  - Nonces need dynamic rendering, which public pages already use. Static or cached pages (Phase 5) need Subresource Integrity or hashes instead.
+- **HSTS:** production sends `max-age=63072000; includeSubDomains`, plus `preload` only when the owner sets `HSTS_PRELOAD=true`.
 - Capabilities are structured service subrecords initially. Sectors are planning context in Search Strategy. Dedicated taxonomies can be added later if real content justifies them.
 - Public routes read immutable site release snapshots through siteCMS(). Workspace collections and globals require authentication. They are dynamically server-rendered, so successful publication appears on the next request with no deployment or cache-invalidation race. React request memoization deduplicates page/metadata reads.
 - Case study, service and page URLs are derived from their slugs. Reserved infrastructure/index paths cannot be used as page slugs. Missing documents return 404; stored internal redirects return 308.

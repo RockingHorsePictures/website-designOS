@@ -171,6 +171,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <MotionObserver />
         {view === 'live' && analytics?.provider && analytics.provider !== 'none' && (
           <Analytics
+            nonce={(await headers()).get('x-nonce') || undefined}
             provider={analytics.provider}
             siteId={analytics.siteId}
             scriptURL={analytics.scriptURL}

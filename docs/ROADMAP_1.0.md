@@ -69,7 +69,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Stop deriving `PAYLOAD_SECRET` from the full `DATABASE_URL`: rotating credentials silently breaks sessions, API keys, AI connections and page-password cookies. Generate and store a random secret (the Deploy Button generates one, with a migration path for existing sites).
   - [x] Derive per-purpose keys with HKDF.
   - [x] Document rotation.
-- [ ] **Low-severity fixes:**
+- [x] **Low-severity fixes:**
   - [x] hide page-password hashes from release reads;
   - [x] add a timestamp to webhook signatures (replay protection);
   - [x] close the open redirect in the page-access Referer check;
@@ -78,7 +78,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] give login errors one generic response;
   - [x] use random suffixes for Blob keys _(as a random folder per upload, chosen by the server; files stored earlier keep their addresses. The same change found and fixed three more problems. Visitors could load a released record's newer, unreleased file. Automatic alt text failed on Blob sites. Content export could not read unreleased Blob files)_;
   - [x] set `graphQL.disable: true`;
-  - [ ] use a full CSP with nonces (public site and admin) and HSTS preload (and drop the obsolete `interest-cohort` Permissions-Policy entry, which browsers report as an error);
+  - [x] use a full CSP with nonces (public site and admin) and HSTS preload (and drop the obsolete `interest-cohort` Permissions-Policy entry, which browsers report as an error) _(HSTS preload is opt-in per site with `HSTS_PRELOAD=true`, the owner's decision of 2026-12-15)_;
   - [x] add `security.txt`.
 - [ ] **Missing security features:**
   - [ ] TOTP or passkey 2FA for password accounts;

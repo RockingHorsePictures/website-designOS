@@ -64,6 +64,8 @@ type AnalyticsConfig = {
   scriptURL?: string | null
   consentMessage?: string | null
   policyURL?: string | null
+  // This request's script nonce (src/lib/csp.ts).
+  nonce?: string
 }
 // Loads the chosen analytics script. Cookie-free providers load straight away; Google Analytics
 // only loads after the visitor accepts, and the choice can be changed from the footer link.
@@ -76,21 +78,38 @@ export function Analytics(config: AnalyticsConfig) {
   return (
     <>
       {allowed && config.provider === 'vercel' && (
-        <Script src="/_vercel/insights/script.js" defer />
+        <Script nonce={config.nonce} src="/_vercel/insights/script.js" defer />
       )}
       {allowed && config.provider === 'plausible' && id && (
-        <Script src="https://plausible.io/js/script.js" data-domain={id} defer />
+        <Script
+          nonce={config.nonce}
+          src="https://plausible.io/js/script.js"
+          data-domain={id}
+          defer
+        />
       )}
       {allowed && config.provider === 'fathom' && id && (
-        <Script src="https://cdn.usefathom.com/script.js" data-site={id} defer />
+        <Script
+          nonce={config.nonce}
+          src="https://cdn.usefathom.com/script.js"
+          data-site={id}
+          defer
+        />
       )}
       {allowed && config.provider === 'umami' && id && config.scriptURL && (
-        <Script src={config.scriptURL} data-website-id={id} defer />
+        <Script nonce={config.nonce} src={config.scriptURL} data-website-id={id} defer />
       )}
       {allowed && config.provider === 'ga4' && /^G-[A-Z0-9]+$/.test(id) && (
         <>
-          <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} async />
-          <Script id="ga4">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${id}',{anonymize_ip:true});`}</Script>
+          <Script
+            nonce={config.nonce}
+            src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
+            async
+          />
+          <Script
+            nonce={config.nonce}
+            id="ga4"
+          >{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${id}',{anonymize_ip:true});`}</Script>
         </>
       )}
       {needsConsent && choice !== 'granted' && choice !== 'denied' && (

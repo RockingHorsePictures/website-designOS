@@ -212,3 +212,40 @@ test('visitors cannot load an image no release shows', async ({ request, playwri
     await request.delete(`/api/media/${doc.id}`)
   }
 })
+
+test('pages run only nonce-approved scripts, with no policy violations', async ({ page }) => {
+  const violations: string[] = []
+  page.on('console', (m) => {
+    if (/Content.Security.Policy|Refused to/i.test(m.text())) violations.push(m.text())
+  })
+  const first = (await page.goto('/'))!.headers()['content-security-policy']
+  const second = (await page.request.get('/')).headers()['content-security-policy']
+  const nonce = (policy: string) => /'nonce-([^']+)'/.exec(policy)?.[1]
+  expect(nonce(first)).toBeTruthy()
+  expect(nonce(second)).not.toBe(nonce(first))
+  expect(first).toContain("'strict-dynamic'")
+  await page.goto('/contact')
+  await page.goto('/admin/login')
+  await page.getByRole('textbox', { name: 'Email *', exact: true }).fill(process.env.SEED_EMAIL!)
+  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
+  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await page.waitForURL(/\/admin$/)
+  const pages = await page.evaluate(() => fetch('/api/pages?limit=1&depth=0').then((r) => r.json()))
+  await page.goto(`/editor/${pages.docs[0].id}`)
+  await expect(page.getByRole('button', { name: /save/i }).first()).toBeVisible()
+  expect(violations).toEqual([])
+  // Content injected into a page (stored XSS) cannot run a script: the server's own HTML and
+  // headers, with an un-nonced script added, as a browser would receive them.
+  await page.route('**/about', async (route) => {
+    const response = await route.fetch()
+    const html = (await response.text()).replace(
+      '</body>',
+      '<script>window.__injected = true</script></body>',
+    )
+    await route.fulfill({ response, body: html })
+  })
+  violations.length = 0
+  await page.goto('/about')
+  expect(await page.evaluate(() => (window as { __injected?: boolean }).__injected)).toBeUndefined()
+  expect(violations.join(' ')).toMatch(/Content.Security.Policy|Refused/i)
+})
