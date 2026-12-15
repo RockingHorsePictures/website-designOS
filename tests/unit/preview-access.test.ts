@@ -23,6 +23,20 @@ describe('Preview share links', () => {
     for (const bad of ['', 'x', `${expires}.${epoch}`, `${token}x`, null, undefined])
       expect(verifyShareToken(bad, 3, now)).toBeNull()
   })
+  it('accept only the exact signature text', () => {
+    // The last character of a 43-character base64url signature carries two spare bits: every
+    // variant decodes to the same bytes, and none but the original may be accepted.
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+    for (let epoch = 0; epoch < 40; epoch++) {
+      const { token } = makeShareToken(epoch, 7, now)
+      const last = alphabet.indexOf(token.at(-1)!)
+      for (let spare = 0; spare < 4; spare++) {
+        const variant = token.slice(0, -1) + alphabet[(last & ~3) | spare]
+        if (variant === token) expect(verifyShareToken(variant, epoch, now)).not.toBeNull()
+        else expect(verifyShareToken(variant, epoch, now)).toBeNull()
+      }
+    }
+  })
   it('depend on the site secret', () => {
     const { token } = makeShareToken(0, 7, now)
     const saved = process.env.PAYLOAD_SECRET
