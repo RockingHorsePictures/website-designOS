@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: locks cover the records locked content shows
+
+Branch `feature/1.0-phase1-reference-locks`, stacked on the approvals branch.
+
+- **The gap (confirmed).** A lock covered a field's own value only. A page whose composition was locked still showed images, reusable blocks, forms, team members, services, projects, clients and facts by ID. Any of those records could be changed by an AI account, or deleted outright, which changed or broke the locked page.
+- **Fix:** `src/lib/references.ts` finds the locked fields, anywhere on the site, that show a given record. It follows upload and relationship fields, section compositions (media objects and `…Id`/`…Ids` props, matched to collections in the same way as content transfer) and rich text.
+  - For an **AI** update, `protectCollection` refuses the change with a 423 that names the locked content.
+  - For a **delete by anyone**, it refuses with a 423 until that content is unlocked or the record is removed from it.
+  - **People can still edit**, and the Approvals & locks panel says **Shown by locked content** with a link to each locked page and field.
+  - Only records shown inline count. Pages, posts and categories that locked content merely links to are not frozen, so locking the navigation does not freeze the site.
+- **Tests:**
+  - Unit tests for reference finding (`tests/unit/references.test.ts`).
+  - `test:security` section 10 covers a locked page showing an image and a team member. AI edits to both are refused; an AI edit to a linked page is allowed; a person can edit the member but cannot delete it; after unlocking, the AI can edit it again. It fails on the previous code.
+  - A browser test checks that the notice and its link appear, and that a delete is refused.
+- **Verified locally:** all database suites on a fresh database; 66 unit tests; production build; 23 desktop and 4 mobile Playwright tests on a fresh database.
+- **Cost:** each AI update or delete of one of these records reads the protection of every protected record, then the full record only where something is locked. That is fine at the current site sizes. A reverse index can replace it if sites grow large.
+
 ## Unreleased — 1.0 Phase 1: sign-offs reset when AI changes what they vouch for
 
 Branch `feature/1.0-phase1-approvals`, stacked on the AI bridge branch.

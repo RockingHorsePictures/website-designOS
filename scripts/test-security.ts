@@ -10,6 +10,8 @@ const { sql } = await import('@payloadcms/db-postgres')
 const { default: config } = await import('../payload.config')
 const apiKeyMigration = await import('../src/migrations/20261215_170000_api_keys_ai_only')
 const { runAIRequest } = await import('../src/lib/ai-live/request')
+const { policyApproval } = await import('../src/cms/protection')
+const { lockedUses } = await import('../src/lib/references')
 const payload = await getPayload({ config })
 const db = (
   payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: unknown[] }> } }
@@ -340,13 +342,148 @@ try {
   assert.equal(rewritten.claimsReviewed, false, 'AI-changed copy needs its claims checked again')
   assert.equal(rewritten.aiAssisted, true, 'and is marked as AI-assisted')
 
+  // 10. Records a locked page shows (its images, the team members in a section) are part of what
+  //     was locked: AI cannot change them, nobody can delete them, people are told where they are
+  //     used. Records it only links to are not frozen.
+  const pixel = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  const image = await payload.create({
+    collection: 'media',
+    overrideAccess: true,
+    data: { alt: `${stamp} portrait` } as never,
+    file: { data: pixel, name: `${stamp}-portrait.png`, size: pixel.length, mimetype: 'image/png' },
+  })
+  const member = await payload.create({
+    collection: 'team-members',
+    overrideAccess: true,
+    draft: true,
+    data: { name: `${stamp} Ada`, role: 'Director' } as never,
+  })
+  const linked = await payload.create({
+    collection: 'pages',
+    overrideAccess: true,
+    draft: true,
+    data: { title: `${stamp} linked`, slug: `${stamp}-linked`, summary: 'Only linked.' } as never,
+  })
+  const showcase = await payload.create({
+    collection: 'pages',
+    overrideAccess: true,
+    draft: true,
+    data: {
+      title: `${stamp} showcase`,
+      slug: `${stamp}-showcase`,
+      summary: 'Shows a portrait and a team member.',
+      composition: {
+        root: { props: {} },
+        content: [
+          {
+            type: 'Hero',
+            props: {
+              id: 'hero',
+              eyebrow: '',
+              heading: 'Meet us',
+              body: `[About](/${stamp}-linked)`,
+              media: { image: image.id, alt: '', decorative: true },
+              primary: { label: 'About', href: `/${stamp}-linked` },
+              secondary: { label: '', href: '' },
+              layout: 'stacked',
+            },
+          },
+          {
+            type: 'Team',
+            props: {
+              id: 'team',
+              heading: 'Team',
+              mode: 'manual',
+              order: 'default',
+              memberIds: [member.id],
+              limit: 24,
+            },
+          },
+        ],
+      },
+    } as never,
+  })
+  assert.equal((await lockedUses(payload, { collection: 'media', id: image.id })).length, 0)
+  await payload.update({
+    collection: 'pages',
+    id: showcase.id,
+    draft: true,
+    data: { protection: { composition: { state: 'locked', by: admin.email } } } as never,
+    user: admin as never,
+    overrideAccess: false,
+    context: { policyApproval },
+  })
+  const uses = await lockedUses(payload, { collection: 'team-members', id: member.id })
+  assert.deepEqual(
+    uses.map((u) => [u.collection, u.id, u.field]),
+    [['pages', showcase.id, 'Composition']],
+    'the locked page is found as a user of the team member',
+  )
+  assert.equal((await lockedUses(payload, { collection: 'media', id: image.id })).length, 1)
+  await assert.rejects(
+    bridgeUpdate('team-members', member.id as number, { role: 'Founder' }),
+    /shown by locked content/,
+    'AI cannot change a team member a locked page shows',
+  )
+  await assert.rejects(
+    bridgeUpdate('media', image.id as number, { alt: 'Changed' }),
+    /shown by locked content/,
+    'AI cannot change an image a locked page shows',
+  )
+  const linkedEdit = await bridgeUpdate('pages', linked.id as number, {
+    summary: 'Still editable.',
+  })
+  assert.equal(
+    linkedEdit.summary,
+    'Still editable.',
+    'a page the locked page links to is not frozen',
+  )
+  const personEdit = await payload.update({
+    collection: 'team-members',
+    id: member.id,
+    draft: true,
+    data: { role: 'Managing director' } as never,
+    ...human,
+  })
+  assert.equal(
+    (personEdit as { role: string }).role,
+    'Managing director',
+    'people can still edit it',
+  )
+  await assert.rejects(
+    payload.delete({ collection: 'team-members', id: member.id, ...human }),
+    /shown by locked content/,
+    'nobody deletes what a locked page shows',
+  )
+  await payload.update({
+    collection: 'pages',
+    id: showcase.id,
+    draft: true,
+    data: { protection: {} } as never,
+    user: admin as never,
+    overrideAccess: false,
+    context: { policyApproval },
+  })
+  const unlockedEdit = await bridgeUpdate('team-members', member.id as number, { role: 'Founder' })
+  assert.equal(unlockedEdit.role, 'Founder', 'unlocked, the AI may change it again')
+  for (const [collection, id] of [
+    ['pages', showcase.id],
+    ['pages', linked.id],
+    ['team-members', member.id],
+    ['media', image.id],
+  ] as const)
+    await payload.delete({ collection, id, overrideAccess: true } as never)
+
   await payload.delete({ collection: 'approved-facts', id: fact.id, overrideAccess: true })
   await payload.delete({ collection: 'pages', id: made.id, overrideAccess: true })
   await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
   await db.execute(sql`DELETE FROM designos_ai_changes WHERE actor = ${writer.email}`)
 
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion.',
   )
 } catch (error) {
   console.error(error)
