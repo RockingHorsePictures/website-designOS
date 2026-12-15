@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
+import { PreviewAccess } from './PreviewAccess'
 type State = {
   preview: number | null
   live: number | null
@@ -55,67 +56,70 @@ export function PublishingPanel() {
     }
   }
   return (
-    <section className="dos-publishing" aria-label="Site publishing">
-      <div>
-        <h2>Your site, ready when you are.</h2>
-        <p>
-          {state?.live
-            ? `Live version ${state.live}. Further edits stay in your workspace.`
-            : 'Your live URL shows Coming soon until you publish.'}
-        </p>
-        <p>
-          Save your page and settings forms first. Save to Preview captures the whole workspace,
-          including saved drafts. Publish sends that reviewed version to Live.
-        </p>
-      </div>
-      <div className="dos-publish-actions">
-        <button
-          className="dos-button"
-          disabled={busy || !state?.canPublish}
-          onClick={() => void run('preview')}
-        >
-          Save to Preview
-        </button>
-        <a className="dos-button" href="/preview" target="_blank" rel="noreferrer">
-          View Preview ↗
-        </a>
-        <button
-          className="dos-button dos-button--primary"
-          disabled={busy || !state?.preview || !state.canPublish}
-          onClick={() => setConfirm('publish')}
-        >
-          Publish to Live
-        </button>
-        {state?.live && (
+    <>
+      <section className="dos-publishing" aria-label="Site publishing">
+        <div>
+          <h2>Your site, ready when you are.</h2>
+          <p>
+            {state?.live
+              ? `Live version ${state.live}. Further edits stay in your workspace.`
+              : 'Your live URL shows Coming soon until you publish.'}
+          </p>
+          <p>
+            Save your page and settings forms first. Save to Preview captures the whole workspace,
+            including saved drafts. Publish sends that reviewed version to Live.
+          </p>
+        </div>
+        <div className="dos-publish-actions">
           <button
             className="dos-button"
-            disabled={busy || !state.canPublish}
-            onClick={() => setConfirm('unpublish')}
+            disabled={busy || !state?.canPublish}
+            onClick={() => void run('preview')}
           >
-            Unpublish site
+            Save to Preview
           </button>
-        )}
-      </div>
-      {confirm && (
-        <div className="dos-publish-confirm">
-          <p>
-            {confirm === 'publish'
-              ? `Publish Preview version ${state?.preview} as the entire live site? Unsaved edits are excluded.`
-              : 'Replace the live site with Coming soon? Content and previous releases are retained.'}
-          </p>
+          <a className="dos-button" href="/preview" target="_blank" rel="noreferrer">
+            View Preview ↗
+          </a>
           <button
             className="dos-button dos-button--primary"
-            disabled={busy}
-            onClick={() => void run(confirm)}
+            disabled={busy || !state?.preview || !state.canPublish}
+            onClick={() => setConfirm('publish')}
           >
-            {confirm === 'publish' ? 'Confirm publication' : 'Confirm unpublish'}
+            Publish to Live
           </button>
-          <button className="dos-button" onClick={() => setConfirm(null)}>
-            Cancel
-          </button>
+          {state?.live && (
+            <button
+              className="dos-button"
+              disabled={busy || !state.canPublish}
+              onClick={() => setConfirm('unpublish')}
+            >
+              Unpublish site
+            </button>
+          )}
         </div>
-      )}
-      <p role="status">{message}</p>
-    </section>
+        {confirm && (
+          <div className="dos-publish-confirm">
+            <p>
+              {confirm === 'publish'
+                ? `Publish Preview version ${state?.preview} as the entire live site? Unsaved edits are excluded.`
+                : 'Replace the live site with Coming soon? Content and previous releases are retained.'}
+            </p>
+            <button
+              className="dos-button dos-button--primary"
+              disabled={busy}
+              onClick={() => void run(confirm)}
+            >
+              {confirm === 'publish' ? 'Confirm publication' : 'Confirm unpublish'}
+            </button>
+            <button className="dos-button" onClick={() => setConfirm(null)}>
+              Cancel
+            </button>
+          </div>
+        )}
+        <p role="status">{message}</p>
+      </section>
+      <PreviewAccess />
+    </>
   )
 }

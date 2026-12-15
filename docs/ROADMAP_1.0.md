@@ -60,7 +60,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 - [x] **Approvals that survive AI edits.** _(Phase 1 PR: approvals.)_ Reset `verification`/`verifiedAt` on Approved Facts, and `claimsReviewed`, whenever the content they vouch for changes.
 - [x] **Locks on referenced content.** Locks don't extend to referenced content (media file replacement, reusable blocks, forms, team members used by a locked page). Treat such content as protected, or at least block AI replacement and warn humans.
 - [x] **AI connection approval.** It is phishable. The owner must type the code shown by their own tool, see the requester's IP, user agent and age, and be warned that approving replaces the existing connection. Email all admins on approval.
-- [ ] **`/preview` access.** `/preview` and Preview-only assets are public on the live domain. Require a session or an expiring signed share link, with a setting.
+- [x] **`/preview` access.** `/preview` and Preview-only assets are public on the live domain. Require a session or an expiring signed share link, with a setting.
 - [ ] **Lockouts and setup.**
   - [ ] Password lockout must not block Google sign-in. Replace hard lockout with per-IP and per-account throttling.
   - [ ] Recommend `PASSWORD_SIGN_IN=admins` once Google is set up.

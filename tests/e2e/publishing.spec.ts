@@ -40,7 +40,11 @@ test('whole-site release controls isolate edits, retain Preview and require unlo
     const panel = page.getByRole('region', { name: 'Site publishing' })
     await panel.getByRole('button', { name: 'Save to Preview', exact: true }).click()
     await expect(panel.getByRole('status')).toContainText('Preview saved')
-    expect(await (await request.get('/preview')).text()).toContain('--color-canvas:#112233')
+    // Preview is private: people signed in see it; anyone else is asked to sign in.
+    expect(await (await page.request.get('/preview')).text()).toContain('--color-canvas:#112233')
+    const anonymousPreview = await request.get('/preview')
+    expect(new URL(anonymousPreview.url()).pathname).toBe('/preview-access')
+    expect(await anonymousPreview.text()).not.toContain('--color-canvas:#112233')
     expect(await (await request.get('/')).text()).not.toContain('--color-canvas:#112233')
     await panel.getByRole('button', { name: 'Publish to Live', exact: true }).click()
     await panel.getByRole('button', { name: 'Confirm publication', exact: true }).click()
@@ -57,7 +61,7 @@ test('whole-site release controls isolate edits, retain Preview and require unlo
     await panel.getByRole('button', { name: 'Confirm unpublish', exact: true }).click()
     await expect(panel.getByRole('status')).toContainText('Coming soon')
     expect(await (await request.get('/')).text()).toContain('Coming soon')
-    expect(await (await request.get('/preview')).text()).toContain('--color-canvas:#112233')
+    expect(await (await page.request.get('/preview')).text()).toContain('--color-canvas:#112233')
     expect((await request.get('/api/globals/theme')).status()).toBe(403)
   } finally {
     await page.request.post('/api/globals/theme', {
@@ -66,5 +70,59 @@ test('whole-site release controls isolate edits, retain Preview and require unlo
     })
     await page.goto('/admin')
     await publishWorkspace(page)
+  }
+})
+
+test('a share link opens private Preview until it is revoked', async ({ page, browser }) => {
+  await page.goto('/admin/login')
+  await page
+    .getByRole('textbox', { name: 'Email *', exact: true })
+    .fill(process.env.SEED_EMAIL || 'editor@example.test')
+  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
+  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin$/)
+  const panel = page.getByRole('region', { name: 'Preview access' })
+  await expect(panel.getByRole('heading', { name: 'Who can see Preview' })).toBeVisible()
+  await expect(panel.getByText(/^Private: people signed in here/)).toBeVisible()
+  await panel.getByLabel('Link lasts').selectOption('1')
+  await panel.getByRole('button', { name: 'Create share link' }).click()
+  const link = await panel.getByLabel('Share link').inputValue()
+  expect(link).toMatch(/\/preview\?share=\d+\.\d+\.[\w-]{43}$/)
+  await expect(panel.getByText(/^Works until /)).toBeVisible()
+
+  // Someone who is not signed in.
+  const guest = await browser.newContext()
+  try {
+    const visitor = await guest.newPage()
+    await visitor.goto('/preview')
+    await expect(visitor).toHaveURL(/\/preview-access\?next=%2Fpreview$/)
+    await expect(visitor.getByRole('heading', { name: 'This preview is private' })).toBeVisible()
+    await visitor.goto(link)
+    await expect(visitor).toHaveURL(/\/preview$/)
+    await expect(visitor.getByRole('heading', { level: 1 })).toBeVisible()
+    await visitor
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Services', exact: true })
+      .click()
+    await expect(visitor).toHaveURL(/\/preview\/services$/)
+
+    await panel.getByRole('button', { name: 'Revoke all share links' }).click()
+    await expect(panel.getByRole('status')).toContainText('Every share link has stopped working')
+    await visitor.goto('/preview/services')
+    await expect(visitor).toHaveURL(/\/preview-access\?next=%2Fpreview%2Fservices$/)
+    await visitor.goto(link)
+    await expect(visitor).toHaveURL(/\/preview-access/)
+
+    // Public Preview needs no link; private again afterwards.
+    await panel.getByRole('button', { name: 'Make Preview public' }).click()
+    await expect(panel.getByText(/^Public: anyone who knows the address/)).toBeVisible()
+    await visitor.goto('/preview')
+    await expect(visitor).toHaveURL(/\/preview$/)
+  } finally {
+    await guest.close()
+    await page.request.post('/api/preview-access', {
+      headers: { Origin: new URL(page.url()).origin },
+      data: { action: 'access', access: 'private' },
+    })
   }
 })

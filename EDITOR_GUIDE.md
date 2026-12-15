@@ -12,7 +12,7 @@ Nothing you edit reaches visitors until you publish the whole site:
 
 1. Edit pages, posts, settings, colours, fonts, logos or navigation. Every screen's save button (**Save**, **Save to workspace** or **Save draft**) keeps edits private to your workspace.
 2. On **Overview**, choose **Save to Preview**. This captures the whole saved workspace, including saved drafts, as a fixed version. Unsaved form changes are left out.
-3. Open **View Preview**. The `/preview` address can be shared for review and is hidden from search engines. Later edits don't change it until you save another Preview.
+3. Open **View Preview**. Preview is private and hidden from search engines. People signed in to your admin can see it. To show it to anyone else, use **Who can see Preview → Create share link** on Overview and send them the link. It works for 1, 7 (the default) or 30 days, until you choose **Revoke all share links**. Administrators can make Preview public instead. Later edits don't change Preview until you save another one.
 4. Choose **Publish to Live** and confirm. Exactly the version you reviewed goes live.
 5. **Unpublish site** shows **Coming soon** instead, keeping all content. Publish again whenever you're ready.
 
@@ -21,7 +21,7 @@ New sites show Coming soon until first published. Unsaved changes (including in 
 Two kinds of preview, both on your normal address:
 
 - **Page preview**: the **Preview / Live Preview** buttons on a page show just that page's saved draft, only to you (at `/workspace-preview`).
-- **Site Preview**: the whole site as a fixed, shareable version (at `/preview`), created with **Save to Preview**.
+- **Site Preview**: the whole site as a fixed version (at `/preview`), created with **Save to Preview**. It is private, apart from people you send a share link to.
 
 ### Code previews are different
 
@@ -83,7 +83,7 @@ Your AI coding tool can work on your content directly, as drafts in this workspa
 1. **Connect it once.** In your website's folder, ask your AI to run `npm run ai:connect -- live <your address>`. Open the link it shows, check the code matches, and choose **Connect**.
 2. **Allow edits when you want them.** On **Overview → AI editing**, choose **Allow edits for 1 day** or **7 days**. The rest of the time your AI can read your site but not change it. **Turn off** stops edits at once, and **Disconnect** removes the connection.
 3. **Review what changed.** **Changes by AI since your last Preview** lists each record your AI added or changed, and which fields. Open one to check it, or choose **Undo**. Undo puts back what was there before, except fields you've changed yourself since, which are kept.
-4. **Share and publish as usual.** Nothing your AI writes is visible to anyone until you **Save to Preview** (share `/preview` with your team), and nothing goes live until you **Publish to Live**.
+4. **Share and publish as usual.** Nothing your AI writes is visible to anyone until you **Save to Preview** (share it with a share link), and nothing goes live until you **Publish to Live**.
 
 Your AI can't save a Preview, publish, approve, unlock, change locked fields, delete or manage people. If you and your AI edit the same record, its save is refused until it re-reads your version, so your edits are never overwritten.
 

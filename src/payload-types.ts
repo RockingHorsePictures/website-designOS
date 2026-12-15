@@ -2280,6 +2280,8 @@ export interface Publication {
   liveRelease?: (number | null) | SiteRelease;
   liveChangedAt?: string | null;
   changedBy?: string | null;
+  previewAccess: 'private' | 'public';
+  previewShareEpoch: number;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2465,6 +2467,8 @@ export interface PublicationSelect<T extends boolean = true> {
   liveRelease?: T;
   liveChangedAt?: T;
   changedBy?: T;
+  previewAccess?: T;
+  previewShareEpoch?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
