@@ -1,6 +1,7 @@
-// Hosted defaults (derived secrets) must apply before PAYLOAD_SECRET is read.
+// Hosted defaults must apply before configuration is read.
 import './env'
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
+import { purposeKey } from './keys'
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
@@ -27,8 +28,8 @@ export function clientIP(headers: Headers) {
 }
 // A salted, truncated hash so addresses are never stored.
 export function senderKey(headers: Headers) {
-  return createHash('sha256')
-    .update(`${clientIP(headers)}|${process.env.PAYLOAD_SECRET}`)
+  return createHmac('sha256', purposeKey('sender'))
+    .update(clientIP(headers))
     .digest('hex')
     .slice(0, 32)
 }

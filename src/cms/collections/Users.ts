@@ -1,7 +1,8 @@
 import { codePreview, codePreviewMessage } from '../../lib/code-preview'
 import { APIError, type CollectionConfig, type Where } from 'payload'
 import { administrator, adminField, isAI, readOnlyAI } from '../access'
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
+import { purposeKey } from '../../lib/keys'
 import { withinLimit, clientIP } from '../../lib/rate-limit'
 import { mayUseAPIKey } from '../auth/api-key-guard'
 
@@ -15,11 +16,11 @@ export const passwordPolicy = () =>
 
 // The throttle key for an account: a salted hash of the address typed, never the address itself.
 const accountKey = (email: unknown) =>
-  createHash('sha256')
+  createHmac('sha256', purposeKey('login-throttle'))
     .update(
-      `${String(email || '')
+      String(email || '')
         .trim()
-        .toLowerCase()}|${process.env.PAYLOAD_SECRET}`,
+        .toLowerCase(),
     )
     .digest('hex')
     .slice(0, 32)

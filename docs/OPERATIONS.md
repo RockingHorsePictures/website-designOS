@@ -42,6 +42,26 @@ Enquiries are personal data. Only admin/editor accounts can read them (AI accoun
 
 Secrets remain in ignored local environment files and encrypted hosting variables. Do not paste them into issue trackers or docs. Remove temporary bootstrap credentials after first hosted login. Rotate secrets if exposed. Password reset email requires SMTP (above); otherwise an administrator resets passwords.
 
+## Secrets
+
+**The site secret (`PAYLOAD_SECRET`)** signs sessions. It also encrypts and indexes the AI connection's key, and every purpose-specific key is derived from it with HKDF (`src/lib/keys.ts`): page-password cookies, Google sign-in state, Preview share links, the AI key while connecting, and throttling hashes. It comes from one of two places:
+
+- **An explicit `PAYLOAD_SECRET`** (installer sites and local development set one per environment). This always wins.
+- **Otherwise, the site's own database** (table `designos_secrets`, `src/lib/site-secret.ts`). The first start creates it: a new site gets 64 random bytes. A site created before 1.0, which derived its secret from the database address, keeps that same value, so updating signs nobody out. From then on, changing the database password or address has no effect. A code preview (a copy of the database) signs with its own secret derived from the stored one, so nothing it signs is accepted by the live site.
+
+**Rotate the site secret** if it may have been exposed:
+
+1. Explicit secret: set a new `PAYLOAD_SECRET` (32+ random characters) in the hosting settings for Production. Stored secret: in the database console run `UPDATE designos_secrets SET value = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') WHERE name = 'payload';`.
+2. Redeploy, so every running instance picks it up.
+3. Expect these effects:
+   - everyone is signed out;
+   - the AI connection must be connected again (`npm run ai:connect -- live <site>`);
+   - visitors re-enter page passwords;
+   - Preview share links stop working, so make new ones;
+   - sign-ins and AI connection requests that were in progress must be started again.
+
+**Rotate database credentials** (Neon) whenever you need to. With a stored or explicit site secret, nothing else changes. `CRON_SECRET`, if you haven't set one, is derived from the database address and changes with it, so set it explicitly if a scheduler uses it.
+
 ## Dependency audit
 
 **Lockfile.** Regenerate `package-lock.json` with npm 10 (`npx --yes npm@10 install --package-lock-only --ignore-scripts`). Node 22 ships npm 10, which rejects a lockfile written by npm 11 or 12 (their optional-peer handling differs) with "`npm ci` can only install packages when your package.json and package-lock.json are in sync". A lockfile from npm 10 is accepted by npm 10, 11 and 12. CI's Node 22 job catches a mismatch.

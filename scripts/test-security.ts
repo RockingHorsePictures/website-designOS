@@ -12,6 +12,8 @@ const apiKeyMigration = await import('../src/migrations/20261215_170000_api_keys
 const { runAIRequest } = await import('../src/lib/ai-live/request')
 const { policyApproval } = await import('../src/cms/protection')
 const { lockedUses } = await import('../src/lib/references')
+const siteSecret = await import('../src/lib/site-secret')
+const { default: pg } = await import('pg')
 const payload = await getPayload({ config })
 const db = (
   payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: unknown[] }> } }
@@ -559,8 +561,76 @@ try {
     await db.execute(sql`DELETE FROM designos_rate_limits WHERE bucket LIKE 'auth-%'`)
   }
 
+  // 12. Without an explicit PAYLOAD_SECRET, the secret is kept in the site's database. A new site
+  //     gets a random one; an existing site keeps the value it derived from its database address
+  //     before 1.0; changing the database password (its address) no longer changes it.
+  {
+    const url = process.env.DATABASE_URL!
+    const target = new URL(url)
+    const scratchName = `${stamp}_secret`
+    const admin = new pg.Client({ connectionString: url })
+    await admin.connect()
+    try {
+      await admin.query(`CREATE DATABASE ${scratchName}`)
+      target.pathname = `/${scratchName}`
+      const fresh = target.href
+      const newSite: Record<string, string | undefined> = { DATABASE_URL: fresh }
+      assert.equal(await siteSecret.applySiteSecret(newSite), 'database')
+      assert(newSite.PAYLOAD_SECRET!.length >= 32)
+      assert.notEqual(
+        newSite.PAYLOAD_SECRET,
+        siteSecret.legacySecret(newSite),
+        'a new site is random',
+      )
+      // A new password (here: a different address for the same database) keeps the secret.
+      const rotated: Record<string, string | undefined> = {
+        DATABASE_URL: `${fresh}${fresh.includes('?') ? '&' : '?'}application_name=rotated`,
+      }
+      await siteSecret.applySiteSecret(rotated)
+      assert.equal(rotated.PAYLOAD_SECRET, newSite.PAYLOAD_SECRET, 'credentials can change')
+      const preview: Record<string, string | undefined> = {
+        DATABASE_URL: fresh,
+        VERCEL_ENV: 'preview',
+      }
+      await siteSecret.applySiteSecret(preview)
+      assert.notEqual(preview.PAYLOAD_SECRET, newSite.PAYLOAD_SECRET, 'a code preview signs alone')
+      const explicit: Record<string, string | undefined> = {
+        DATABASE_URL: fresh,
+        PAYLOAD_SECRET: 'x'.repeat(40),
+      }
+      assert.equal(await siteSecret.applySiteSecret(explicit), 'environment')
+      assert.equal(explicit.PAYLOAD_SECRET, 'x'.repeat(40), 'an explicit secret wins')
+
+      // An existing site (it has accounts) keeps its pre-1.0 secret.
+      const saved = (
+        await db
+          .execute(sql`SELECT value FROM designos_secrets WHERE name = 'payload'`)
+          .catch(() => ({ rows: [] }))
+      ).rows[0] as { value?: string } | undefined
+      await db.execute(sql`DROP TABLE IF EXISTS designos_secrets`)
+      try {
+        const existing: Record<string, string | undefined> = { DATABASE_URL: url }
+        await siteSecret.applySiteSecret(existing)
+        assert.equal(
+          existing.PAYLOAD_SECRET,
+          siteSecret.legacySecret({ DATABASE_URL: url }),
+          'an existing site keeps its secret',
+        )
+      } finally {
+        await db.execute(sql`DELETE FROM designos_secrets WHERE name = 'payload'`)
+        if (saved?.value)
+          await db.execute(
+            sql`INSERT INTO designos_secrets (name, value) VALUES ('payload', ${saved.value})`,
+          )
+      }
+    } finally {
+      await admin.query(`DROP DATABASE IF EXISTS ${scratchName} WITH (FORCE)`)
+      await admin.end()
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites.',
   )
 } catch (error) {
   console.error(error)

@@ -162,12 +162,14 @@ describe('embeds, hosting defaults and layout', () => {
       DATABASE_URL: 'postgres://a',
     } as never)
     expect(production.SITE_ENV).toBe('production')
-    expect(production.PAYLOAD_SECRET!.length).toBeGreaterThanOrEqual(32)
+    expect(production.CRON_SECRET!.length).toBeGreaterThanOrEqual(32)
+    // The site secret is never derived from the database address any more (src/lib/site-secret.ts).
+    expect(production.PAYLOAD_SECRET).toBeUndefined()
     const other = applyHostedDefaults({
       VERCEL_ENV: 'production',
       DATABASE_URL: 'postgres://b',
     } as never)
-    expect(other.PAYLOAD_SECRET).not.toBe(production.PAYLOAD_SECRET)
+    expect(other.CRON_SECRET).not.toBe(production.CRON_SECRET)
     expect(
       applyHostedDefaults({ VERCEL_ENV: 'preview', DATABASE_URL: 'x' } as never).DATABASE_ENV,
     ).toBeUndefined()

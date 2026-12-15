@@ -1,8 +1,9 @@
-// Hosted defaults (derived secrets) must apply before PAYLOAD_SECRET is read.
+// Hosted defaults must apply before configuration is read.
 import '../env'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { siteOrigin } from '../urls'
+import { purposeKey } from '../keys'
 
 // "Sign in with Google" (OpenID Connect, authorization code + PKCE). Only people an
 // administrator has already added under Users can sign in; nobody is created automatically.
@@ -14,7 +15,7 @@ const COOKIE = 'designos-oauth'
 const jwks = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 const b64 = (buf: Buffer) => buf.toString('base64url')
 const sign = (value: string) =>
-  createHmac('sha256', `${process.env.PAYLOAD_SECRET}|oauth`).update(value).digest('base64url')
+  createHmac('sha256', purposeKey('google-sign-in')).update(value).digest('base64url')
 
 type Pending = { state: string; nonce: string; verifier: string; next: string; exp: number }
 export function beginGoogleSignIn(next: string, origin?: string) {
