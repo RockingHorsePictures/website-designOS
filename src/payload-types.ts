@@ -84,6 +84,7 @@ export interface Config {
     forms: Form;
     'form-submissions': FormSubmission;
     'site-releases': SiteRelease;
+    'audit-log': AuditLog;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-folders': FolderInterface;
@@ -114,6 +115,7 @@ export interface Config {
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     'site-releases': SiteReleasesSelect<false> | SiteReleasesSelect<true>;
+    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -1152,6 +1154,52 @@ export interface SiteRelease {
   createdAt: string;
 }
 /**
+ * Who signed in, published, approved or locked content, changed accounts, imported and deleted. Entries cannot be changed or deleted, and are kept for 12 months.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  action:
+    | 'sign-in'
+    | 'sign-in-refused'
+    | 'second-step'
+    | 'second-step-refused'
+    | 'two-factor-reset'
+    | 'recovery-codes'
+    | 'account-created'
+    | 'role-changed'
+    | 'password-changed'
+    | 'preview'
+    | 'publish'
+    | 'unpublish'
+    | 'approved'
+    | 'locked'
+    | 'unlocked'
+    | 'import'
+    | 'demo-removed'
+    | 'deleted';
+  summary: string;
+  actorEmail?: string | null;
+  actorRole?: string | null;
+  actorId?: number | null;
+  targetCollection?: string | null;
+  targetId?: string | null;
+  ip?: string | null;
+  detail?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1334,6 +1382,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'site-releases';
         value: number | SiteRelease;
+      } | null)
+    | ({
+        relationTo: 'audit-log';
+        value: number | AuditLog;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -1940,6 +1992,23 @@ export interface SiteReleasesSelect<T extends boolean = true> {
   formatVersion?: T;
   snapshot?: T;
   createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log_select".
+ */
+export interface AuditLogSelect<T extends boolean = true> {
+  action?: T;
+  summary?: T;
+  actorEmail?: T;
+  actorRole?: T;
+  actorId?: T;
+  targetCollection?: T;
+  targetId?: T;
+  ip?: T;
+  detail?: T;
   updatedAt?: T;
   createdAt?: T;
 }

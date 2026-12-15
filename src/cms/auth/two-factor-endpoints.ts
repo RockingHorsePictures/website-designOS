@@ -15,6 +15,7 @@ import {
 } from '../../lib/auth/two-factor'
 import { clientIP, withinLimit } from '../../lib/rate-limit'
 import { recentlySignedIn } from './recent-sign-in'
+import { audit } from '../../lib/audit'
 
 // The second sign-in step over the REST API (/api/users/two-factor…). The /two-factor page uses
 // the same endpoints, so scripts and the browser take exactly the same path.
@@ -57,7 +58,22 @@ const verify: Endpoint = {
         !(await withinLimit(req.payload, 'two-factor-ip', clientIP(req.headers), 60 * scale, 900))
       )
         return json({ error: 'Too many attempts. Wait a few minutes and try again.' }, 429)
-      const result = await checkSecondFactor(req.payload, person.id, await body(req))
+      const input = await body(req)
+      const result = await checkSecondFactor(req.payload, person.id, input)
+      const usedRecovery = typeof input.recoveryCode === 'string' && input.recoveryCode !== ''
+      await audit(req.payload, {
+        action: result.ok ? 'second-step' : 'second-step-refused',
+        actor: person,
+        summary: !result.ok
+          ? `${usedRecovery ? 'Recovery code' : 'Two-step code'} refused`
+          : result.recoveryCodes
+            ? 'Turned on two-step sign-in'
+            : usedRecovery
+              ? 'Signed in with a recovery code'
+              : 'Entered a two-step code',
+        target: { collection: 'users', id: person.id },
+        headers: req.headers,
+      })
       if (!result.ok) return json({ error: result.error }, result.status)
       return json({ ok: true, recoveryCodes: result.recoveryCodes }, 200, [
         markerCookie(person._sid, person.id),
@@ -101,7 +117,15 @@ const recoveryCodes: Endpoint = {
       )
     if (!(await enrolled(req.payload, req.user.id)))
       return json({ error: 'Two-step sign-in is not set up yet.' }, 400)
-    return json({ recoveryCodes: await replaceRecoveryCodes(req.payload, req.user.id) })
+    const codes = await replaceRecoveryCodes(req.payload, req.user.id)
+    await audit(req.payload, {
+      action: 'recovery-codes',
+      actor: req.user,
+      summary: 'Made new recovery codes (the old ones stopped working)',
+      target: { collection: 'users', id: req.user.id },
+      headers: req.headers,
+    })
+    return json({ recoveryCodes: codes })
   },
 }
 
@@ -120,6 +144,13 @@ const reset: Endpoint = {
     if (!target) return json({ error: 'Not found.' }, 404)
     await resetSecondFactor(req.payload, target.id)
     const own = String(target.id) === String(req.user.id)
+    await audit(req.payload, {
+      action: 'two-factor-reset',
+      actor: req.user,
+      summary: `Reset two-step sign-in for ${own ? 'their own account' : target.email} and ended ${own ? 'their' : 'that person’s'} sessions`,
+      target: { collection: 'users', id: target.id },
+      headers: req.headers,
+    })
     return json({ ok: true }, 200, own ? [clearMarkerCookie()] : [])
   },
 }

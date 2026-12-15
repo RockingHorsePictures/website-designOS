@@ -8,6 +8,8 @@ import { mayUseAPIKey } from '../auth/api-key-guard'
 import { recentlySignedIn } from '../auth/recent-sign-in'
 import { breachedMessage, timesBreached } from '../../lib/auth/breached-password'
 import { twoFactorEndpoints } from '../auth/two-factor-endpoints'
+import { audit } from '../../lib/audit'
+import { needsSecondFactor } from '../../lib/auth/two-factor'
 
 // PASSWORD_SIGN_IN: "all" (default), "admins" (administrators only, as a break-glass fallback
 // once Google sign-in is set up) or "off". AI connection accounts always use their own
@@ -160,6 +162,9 @@ export const Users: CollectionConfig = {
         // checkBreachedPassword. Scripts using the local API are not checked. If the service is
         // down, the password is allowed.
         const newPassword = (args as { data?: { password?: unknown } }).data?.password
+        // Recorded in the audit log once the change is saved (afterChange below).
+        if (operation === 'update' && typeof newPassword === 'string' && newPassword.length > 0)
+          context.passwordChanged = true
         if (
           (http || context?.checkBreachedPassword) &&
           ['create', 'update', 'resetPassword'].includes(operation) &&
@@ -203,6 +208,45 @@ export const Users: CollectionConfig = {
       },
     ],
     afterChange: [
+      async ({ doc, previousDoc, operation, req, context }) => {
+        // Accounts, roles and passwords in the audit log (src/lib/audit).
+        const target = { collection: 'users', id: doc.id }
+        if (operation === 'create')
+          await audit(
+            req.payload,
+            {
+              action: 'account-created',
+              summary: `Created account ${doc.email} (${doc.role})`,
+              target,
+            },
+            req,
+          )
+        else if (previousDoc?.role !== doc.role)
+          await audit(
+            req.payload,
+            {
+              action: 'role-changed',
+              summary: `Changed the role of ${doc.email} from ${previousDoc?.role} to ${doc.role}`,
+              target,
+            },
+            req,
+          )
+        if (operation === 'update' && context.passwordChanged) {
+          context.passwordChanged = false
+          await audit(
+            req.payload,
+            {
+              action: 'password-changed',
+              summary:
+                String(req.user?.id) === String(doc.id)
+                  ? `Changed their own password (${doc.email})`
+                  : `Changed the password of ${doc.email}`,
+              target,
+            },
+            req,
+          )
+        }
+      },
       async ({ doc, previousDoc, req }) => {
         // An account that stops being the live AI connection loses its key at once.
         if (mayUseAPIKey(previousDoc) && !mayUseAPIKey(doc))
@@ -214,6 +258,51 @@ export const Users: CollectionConfig = {
             data: { enableAPIKey: false, apiKey: null } as never,
           })
         return doc
+      },
+    ],
+    afterLogin: [
+      async ({ user, req }) => {
+        if (req.payloadAPI === 'local') return
+        await audit(req.payload, {
+          action: 'sign-in',
+          actor: user,
+          summary: needsSecondFactor(user)
+            ? 'Signed in with a password (two-step code next)'
+            : 'Signed in with a password',
+          target: { collection: 'users', id: user.id },
+          headers: req.headers,
+        })
+      },
+    ],
+    // A refused password sign-in (wrong email or password) is recorded too.
+    afterError: [
+      async ({ error, req }) => {
+        if (req.payloadAPI === 'local' || !(error instanceof AuthenticationError)) return
+        if (!new URL(req.url || '/', 'http://localhost').pathname.endsWith('/users/login')) return
+        const email = (req.data as { email?: unknown } | undefined)?.email
+        await audit(req.payload, {
+          action: 'sign-in-refused',
+          actor: null,
+          anonymous: true,
+          summary: `Sign-in refused for ${typeof email === 'string' && email ? email.trim().toLowerCase().slice(0, 254) : 'an unknown address'}: wrong email or password`,
+          headers: req.headers,
+        })
+      },
+    ],
+    afterOperation: [
+      async ({ operation, result, req }) => {
+        if (operation === 'resetPassword') {
+          const user = (result as { user?: { id: number; email: string; role?: string } }).user
+          if (user)
+            await audit(req.payload, {
+              action: 'password-changed',
+              actor: user,
+              summary: `Reset their password from an email link (${user.email})`,
+              target: { collection: 'users', id: user.id },
+              headers: req.headers,
+            })
+        }
+        return result
       },
     ],
     beforeLogin: [

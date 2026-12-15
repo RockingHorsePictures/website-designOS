@@ -172,6 +172,8 @@ A lock also covers what the locked content shows. If a locked page shows an imag
 
 Administrators invite people from **Overview → Invite a teammate** (or **Users**). Editors edit and publish; administrators also manage people and settings. With **Sign in with Google** set up, invited people just use their Google account. See [docs/DEPLOY.md](docs/DEPLOY.md#4-optional-sign-in-with-google).
 
+Administrators can see who did what in **Audit log**: sign-ins, publishing, approvals and locks, account changes, imports and deletions over the last 12 months. Nobody can change or delete its entries.
+
 To change an email address or password, you need to have signed in within the last 15 minutes. If you were signed in earlier, sign out, sign in again, then make the change. This stops someone using a computer you left signed in from taking over your account.
 
 ## Building with AI

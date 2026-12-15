@@ -99,6 +99,15 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **Codes count once.** A code from a step at or before the last accepted one is refused, with one step of clock drift either way. The SQL update that accepts a code or recovery code is also the check that nobody used it first.
   - **Throttling.** Code attempts are limited per account and per address.
   - **Account screen.** People make new recovery codes after a recent sign-in. Administrators reset someone's setup, which ends their sessions. `npm run two-factor:reset -- <email>` is the break-glass for a site's last administrator.
+- **Audit log** (`src/lib/audit`, `src/cms/collections/AuditLog.ts`; Administration → Audit log): one entry, with who, when and from where, for each security-relevant action:
+  - **Sign-ins.** Password sign-ins, refused sign-ins, two-step codes (entered, refused, set up, recovery codes) and Google sign-ins.
+  - **Accounts.** Accounts created, role changes, password changes and resets, and two-step resets.
+  - **Publishing.** Previews saved, publishing and unpublishing.
+  - **Sign-offs.** Approvals, locks and their removal (the explicit controls; an edit's automatic approval stamp is not an entry), "claims checked" ticks and fact verification.
+  - **Imports and deletions.** Each import's start and end, demo-content removal, and every record a person or AI connection deletes.
+  - **Who can see it.** Administrators only. Nobody can create, change or delete entries through the API. Entries written during a change join its transaction, so a change that fails leaves none.
+  - **What it holds.** Summaries name records but never hold secrets or enquiry contents (enquiries are named by number). Network addresses are recorded only when the host vouches for them (`clientIP`).
+  - **Retention.** Entries older than 12 months are removed, at most hourly, when a new one is written.
 - **Breached passwords** (`src/lib/auth/breached-password.ts`, the Users `beforeOperation` hook): a new password found in known data breaches is refused, with the reason, wherever a person sets one: creating an account, changing or resetting a password, `/setup` and `BOOTSTRAP_PASSWORD`.
   - **What leaves the server.** Only the first five characters of the password's SHA-1 hash go to Have I Been Pwned's range API, which answers with every breached hash sharing them, padded with decoys. The password itself never leaves.
   - **Service down.** If the service cannot be reached within 4 seconds, the password is allowed and a warning is logged, so nobody is ever locked out by it.

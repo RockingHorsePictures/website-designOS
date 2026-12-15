@@ -253,6 +253,7 @@ try {
   )
   await remove()
 
+  const auditSince = new Date(Date.now() - 1000).toISOString()
   const planned = await plan(bundle, exec)
   assert.equal(
     Object.values(planned.matches).flatMap(Object.values).length,
@@ -261,6 +262,21 @@ try {
   )
   assert(planned.order.indexOf('media') < planned.order.indexOf('clients'), 'files come first')
   const report = await runImport(bundle, planned, exec, { globals: false, removeDemo: false })
+  // The site's audit log records the import's start and end (planning alone records nothing).
+  const imports = (
+    await payload.find({
+      collection: 'audit-log',
+      where: {
+        and: [{ action: { equals: 'import' } }, { createdAt: { greater_than_equal: auditSince } }],
+      },
+      sort: 'createdAt',
+      overrideAccess: true,
+      depth: 0,
+    })
+  ).docs.map((d) => d.summary)
+  assert.equal(imports.length, 2, 'one entry at the start of the import, one at the end')
+  assert.match(imports[0], /^Started importing content: \d+ records from /)
+  assert.match(imports[1], /^Finished importing content: 9 created, 0 updated, 0 problems$/)
   assert.deepEqual(report.errors, [], 'no errors')
   assert.deepEqual(report.unresolved, [], 'every reference resolved')
   assert.deepEqual(report.created, {

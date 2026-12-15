@@ -984,8 +984,287 @@ try {
     }
   }
 
+  // 16. The audit log: sign-ins, publishing, sign-offs, accounts and deletions are recorded with
+  //     who did it. Only administrators read it; nobody writes, changes or deletes entries through
+  //     the API; an entry made inside a change that fails is not kept; old entries are removed.
+  {
+    const { audit, pruneAuditLog } = await import('../src/lib/audit')
+    const { changePublication, releaseID } = await import('../src/lib/releases')
+    const savedURL = process.env.PWNED_PASSWORDS_URL
+    const savedProxy = process.env.TRUSTED_PROXY
+    // Nothing listens there: the breached-password check cannot be reached and allows passwords.
+    process.env.PWNED_PASSWORDS_URL = 'http://127.0.0.1:9'
+    // Addresses are recorded only when a proxy vouches for them.
+    process.env.TRUSTED_PROXY = '1'
+    const addedPages: number[] = []
+    try {
+      const admin16 = await person('admin')
+      const editor16 = await person('editor')
+      const ai16 = await person('ai')
+      const ip = '203.0.113.16'
+      const rest = async (user: unknown) => {
+        const req = await createLocalReq({ user: user as never }, payload)
+        req.payloadAPI = 'REST'
+        req.headers = new Headers({ 'x-real-ip': ip })
+        return req
+      }
+      type Entry = {
+        id: number
+        action: string
+        summary: string
+        actorEmail?: string | null
+        actorRole?: string | null
+        targetId?: string | null
+        ip?: string | null
+      }
+      const since = new Date(Date.now() - 1000).toISOString()
+      const entries = async (action: string) =>
+        (
+          await payload.find({
+            collection: 'audit-log',
+            where: {
+              and: [{ action: { equals: action } }, { createdAt: { greater_than_equal: since } }],
+            },
+            sort: '-createdAt',
+            limit: 100,
+            depth: 0,
+            overrideAccess: true,
+          })
+        ).docs as unknown as Entry[]
+      const find = async (action: string, test: (e: Entry) => boolean, why: string) => {
+        const entry = (await entries(action)).find(test)
+        assert(entry, why)
+        return entry
+      }
+
+      // Reading: administrators only. Writing, changing and deleting: nobody, through the API.
+      await audit(payload, { action: 'deleted', summary: `${stamp} probe`, actor: admin16 })
+      const probe = await find('deleted', (e) => e.summary === `${stamp} probe`, 'entry written')
+      const asAdmin = { user: admin16 as never, overrideAccess: false } as const
+      assert.equal(
+        (
+          await payload.find({
+            collection: 'audit-log',
+            where: { id: { equals: probe.id } },
+            ...asAdmin,
+          })
+        ).totalDocs,
+        1,
+        'administrators read the log',
+      )
+      for (const user of [editor16, ai16])
+        await assert.rejects(
+          payload.find({ collection: 'audit-log', user: user as never, overrideAccess: false }),
+          `${user.role} cannot read the log`,
+        )
+      await assert.rejects(
+        payload.create({
+          collection: 'audit-log',
+          data: { action: 'deleted', summary: 'forged' } as never,
+          ...asAdmin,
+        }),
+        'nobody writes entries through the API',
+      )
+      await assert.rejects(
+        payload.update({
+          collection: 'audit-log',
+          id: probe.id,
+          data: { summary: 'x' },
+          ...asAdmin,
+        }),
+        'nobody changes entries',
+      )
+      await assert.rejects(
+        payload.delete({ collection: 'audit-log', id: probe.id, ...asAdmin }),
+        'nobody deletes entries',
+      )
+
+      // Accounts: creation, role changes and password changes, with who and from where.
+      const newcomer = await payload.create({
+        collection: 'users',
+        req: await rest(admin16),
+        overrideAccess: false,
+        data: {
+          name: `${stamp} newcomer`,
+          email: `${stamp}-newcomer@example.test`,
+          password: randomBytes(18).toString('base64url'),
+          role: 'editor',
+        } as never,
+      })
+      created.push(newcomer.id as number)
+      const made = await find(
+        'account-created',
+        (e) => e.targetId === String(newcomer.id),
+        'account creation recorded',
+      )
+      assert.equal(made.actorEmail, admin16.email)
+      assert.equal(made.ip, ip)
+      await payload.update({
+        collection: 'users',
+        id: newcomer.id,
+        req: await rest(admin16),
+        overrideAccess: false,
+        data: { role: 'admin' } as never,
+      })
+      const promoted = await find(
+        'role-changed',
+        (e) => e.targetId === String(newcomer.id),
+        'role change recorded',
+      )
+      assert.match(promoted.summary, /from editor to admin/)
+      await payload.update({
+        collection: 'users',
+        id: newcomer.id,
+        user: admin16 as never,
+        overrideAccess: true,
+        data: { password: randomBytes(18).toString('base64url') } as never,
+      })
+      const changes = (await entries('password-changed')).filter(
+        (e) => e.targetId === String(newcomer.id),
+      )
+      assert.equal(changes.length, 1, 'a password change is recorded once')
+      assert.equal(changes[0].actorEmail, admin16.email)
+
+      // Sign-ins through the API.
+      const password = randomBytes(18).toString('base64url')
+      await payload.update({
+        collection: 'users',
+        id: editor16.id,
+        overrideAccess: true,
+        data: { password } as never,
+      })
+      await payload.login({
+        collection: 'users',
+        data: { email: editor16.email, password },
+        req: await rest(null),
+      })
+      const signIn = await find(
+        'sign-in',
+        (e) => e.actorEmail === editor16.email,
+        'password sign-in recorded',
+      )
+      assert.match(signIn.summary, /two-step code next/)
+      assert.equal(signIn.ip, ip)
+
+      // Deletions by a person are recorded with the title; by the server itself, not at all.
+      const makePage = async (title: string) => {
+        const page = await payload.create({
+          collection: 'pages',
+          overrideAccess: true,
+          draft: true,
+          data: {
+            title,
+            slug: title.toLowerCase().replace(/\W+/g, '-'),
+            summary: 'Audit.',
+          } as never,
+        })
+        addedPages.push(page.id as number)
+        return page
+      }
+      const doomed = await makePage(`${stamp} doomed`)
+      await payload.delete({ collection: 'pages', id: doomed.id, ...asAdmin })
+      const deletion = await find(
+        'deleted',
+        (e) => e.targetId === String(doomed.id),
+        'a person deleting a page is recorded',
+      )
+      assert.equal(deletion.summary, `Deleted page #${doomed.id} “${stamp} doomed”`)
+      const quiet = await makePage(`${stamp} quiet`)
+      await payload.delete({ collection: 'pages', id: quiet.id, overrideAccess: true })
+      assert(
+        !(await entries('deleted')).some((e) => e.targetId === String(quiet.id)),
+        'server deletions are not recorded',
+      )
+
+      // Human sign-offs: "claims checked" and fact verification.
+      const reviewed = await makePage(`${stamp} reviewed`)
+      await payload.update({
+        collection: 'pages',
+        id: reviewed.id,
+        draft: true,
+        data: { claimsReviewed: true } as never,
+        ...asAdmin,
+      })
+      await find(
+        'approved',
+        (e) => e.targetId === String(reviewed.id) && /Ticked/.test(e.summary),
+        'claims check recorded',
+      )
+      const fact = await payload.create({
+        collection: 'approved-facts',
+        overrideAccess: true,
+        data: { statement: `${stamp} fact`, category: 'company', sourceNote: 'Audit test.' } as never,
+      })
+      await payload.update({
+        collection: 'approved-facts',
+        id: fact.id,
+        data: { verification: 'verified' } as never,
+        ...asAdmin,
+      })
+      await find(
+        'approved',
+        (e) => e.targetId === String(fact.id) && /as verified \(was pending\)/.test(e.summary),
+        'fact verification recorded',
+      )
+      await payload.delete({ collection: 'approved-facts', id: fact.id, overrideAccess: true })
+
+      // Publishing: recorded in the same transaction, so a refused publication leaves nothing.
+      const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
+      await changePublication(payload, admin16 as never, 'preview', releaseID(state.previewRelease))
+      const saved = await find(
+        'preview',
+        (e) => e.actorEmail === admin16.email,
+        'saving a Preview is recorded',
+      )
+      await assert.rejects(changePublication(payload, admin16 as never, 'publish', 999999999))
+      assert(
+        !(await entries('publish')).some((e) => e.actorEmail === admin16.email),
+        'a refused publication leaves no entry',
+      )
+      assert.match(saved.summary, /Saved a site Preview \(release #\d+\)/)
+
+      // An entry inside a transaction that is rolled back is not kept.
+      const req = await createLocalReq({ user: admin16 as never }, payload)
+      req.transactionID = (await payload.db.beginTransaction()) || undefined
+      await audit(payload, { action: 'deleted', summary: `${stamp} rolled back` }, req)
+      await payload.db.rollbackTransaction(req.transactionID!)
+      assert(
+        !(await entries('deleted')).some((e) => e.summary === `${stamp} rolled back`),
+        'rolled-back entries are not kept',
+      )
+
+      // Entries older than 12 months are removed; newer ones stay.
+      await audit(payload, { action: 'deleted', summary: `${stamp} old`, actor: admin16 })
+      const old = await find('deleted', (e) => e.summary === `${stamp} old`, 'old entry written')
+      await db.execute(
+        sql`UPDATE audit_log SET created_at = now() - interval '366 days' WHERE id = ${old.id}`,
+      )
+      await pruneAuditLog(payload)
+      const left = await payload.find({
+        collection: 'audit-log',
+        where: { id: { in: [old.id, probe.id] } },
+        overrideAccess: true,
+        depth: 0,
+      })
+      assert.deepEqual(
+        left.docs.map((d) => d.id),
+        [probe.id],
+        'only the old entry is removed',
+      )
+    } finally {
+      for (const id of addedPages)
+        await payload
+          .delete({ collection: 'pages', id, overrideAccess: true })
+          .catch(() => undefined)
+      if (savedURL === undefined) delete process.env.PWNED_PASSWORDS_URL
+      else process.env.PWNED_PASSWORDS_URL = savedURL
+      if (savedProxy === undefined) delete process.env.TRUSTED_PROXY
+      else process.env.TRUSTED_PROXY = savedProxy
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down).',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed.',
   )
 } catch (error) {
   console.error(error)

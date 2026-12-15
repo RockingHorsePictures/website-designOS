@@ -179,6 +179,53 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: audit log
+
+Branch `feature/1.0-phase1-audit-log`, stacked on the breached-password branch.
+
+- **Before:** nothing recorded who signed in, published, approved, changed roles, imported or deleted, apart from "changed by" on the current release.
+- **Now:** **Administration → Audit log** holds one entry per security-relevant action, with who, when and (on hosted sites) from which network address:
+  - **Sign-ins.** Password sign-ins, refused sign-ins (with the address tried), two-step codes entered or refused, setup, new recovery codes, Google sign-ins and refused Google accounts.
+  - **Accounts.** Creation, role changes, password changes and email-link resets, two-step resets.
+  - **Publishing.** Saving a Preview, publishing, unpublishing.
+  - **Sign-offs.** Approvals, locks and their removal (the controls, not the automatic stamp an edit adds), "claims checked" ticks and fact verification or rejection.
+  - **Imports and deletions.** Each import's start and end (planning alone records nothing), demo-content removal, and every record a person or AI connection deletes.
+  - **Protected.** Administrators read it; editors and AI accounts cannot. Nobody can create, change or delete entries through the API or the admin. An entry made inside a change that fails is rolled back with it.
+  - **Retention.** 12 months (the period the owner chose for enquiries), pruned automatically.
+  - **Privacy.** Summaries never hold secrets or enquiry contents; enquiries are named by number. Addresses are recorded only when the hosting platform vouches for them.
+  - **Content transfer** never moves the log between sites. Imports gained `begin` and `end` steps for it, which change nothing.
+- **Migration:** adds the `audit_log` table (and its enum) and a column on Payload's locked-documents relations table. Nothing existing changes.
+- **Tests:**
+  - **`test:security` section 16 (real database):**
+    - only administrators read the log;
+    - nobody creates, changes or deletes entries through the API;
+    - account creation, role and password changes, and sign-ins are recorded with who and the network address;
+    - deletions by a person are recorded with the title, and deletions by the server are not;
+    - "claims checked" and fact verification are recorded;
+    - saving a Preview is recorded, and a refused publication leaves nothing;
+    - an entry in a rolled-back transaction is not kept;
+    - only entries older than 12 months are pruned.
+
+    With read access opened to everyone, the section fails.
+
+  - **`test:transfer`:** an import records exactly a start and an end entry.
+  - **E2E (`audit-log.spec.ts`):**
+    - the administrator's own sign-in and second step are recorded;
+    - a refused API sign-in is recorded;
+    - removing an approval, approving, locking and unlocking a field are each recorded;
+    - deleting a page and creating an account are recorded;
+    - an editor gets 403;
+    - forging an entry gets 403;
+    - the admin screen lists entries with no way to add one.
+
+- **Verified locally:**
+  - lint and typecheck;
+  - unit tests;
+  - every database suite on a fresh database;
+  - production build;
+  - the full Playwright suite on a fresh database;
+  - screenshots of the list and entry screens.
+
 ## Unreleased — 1.0 Phase 1: breached-password check
 
 Branch `feature/1.0-phase1-breached-passwords`, stacked on the two-step sign-in branch. The owner decided on 2026-12-15: use Have I Been Pwned's range API; if it cannot be reached, allow the password and log it.

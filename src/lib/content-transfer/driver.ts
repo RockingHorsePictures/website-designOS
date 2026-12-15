@@ -42,6 +42,14 @@ export type Operation =
   | { op: 'order'; collection: string; ids: (number | string)[] }
   | { op: 'setOrder'; collection: string; items: { id: number | string; key: string }[] }
   | { op: 'removeDemo'; keep: IDMap }
+  // The start and end of an import, for the audit log. They change nothing.
+  | { op: 'begin'; source: string; records: Record<string, number> }
+  | {
+      op: 'end'
+      created: Record<string, number>
+      updated: Record<string, number>
+      problems: number
+    }
 export type OpResult = {
   id?: number | string
   unresolved?: string[]
@@ -141,6 +149,15 @@ export async function runImport(
   }
   const map = (collection: string, source: number | string, target: number | string) =>
     ((idMap[collection] ||= {})[String(source)] = target)
+  // Recorded in the site's audit log before anything is written.
+  if (
+    !(await run('Starting the import', {
+      op: 'begin',
+      source: bundle.manifest.source,
+      records: bundle.manifest.collections,
+    }))
+  )
+    return report
 
   // 1. Files and records, creating what is new. References to records not created yet are
   //    left out for now and filled in by step 2.
@@ -284,6 +301,12 @@ export async function runImport(
     report.removed.push(...(result?.removed || []))
     for (const f of result?.failed || []) report.errors.push(f)
   }
+  await run('Finishing the import', {
+    op: 'end',
+    created: report.created,
+    updated: report.updated,
+    problems: report.errors.length,
+  })
   step('Finished')
   // References still missing after step 2 point at records the bundle doesn't contain.
   for (const [, result] of final) {

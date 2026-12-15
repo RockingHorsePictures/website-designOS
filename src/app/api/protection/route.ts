@@ -3,6 +3,7 @@ import { editableFields, policyApproval, type Policies } from '@/cms/protection'
 import { createLocalReq, type CollectionSlug, type GlobalSlug } from 'payload'
 import { advisoryLock } from '@/lib/transaction'
 import { lockedUses } from '@/lib/references'
+import { audit, recordName } from '@/lib/audit'
 
 async function target(request: Request) {
   const user = await currentUser()
@@ -91,6 +92,31 @@ export async function POST(request: Request) {
       if (collection)
         await payload.update({ collection, id, data: { protection }, draft: '_status' in doc, req })
       else await payload.updateGlobal({ slug: global as 'theme', data: { protection }, req })
+      const before = ((latest.protection as Policies) || {})[body.field]?.state || 'default'
+      if (before !== body.state) {
+        const label = fields.find((field) => field.name === body.field)?.label || body.field
+        const globalLabel = payload.config.globals.find((g) => g.slug === global)?.label
+        const where = collection
+          ? recordName(payload.collections[collection].config, latest, id)
+          : typeof globalLabel === 'string'
+            ? globalLabel
+            : global
+        await audit(
+          payload,
+          {
+            action: body.state === 'default' ? 'unlocked' : body.state,
+            summary:
+              body.state === 'approved'
+                ? `Approved “${label}” on ${where}`
+                : body.state === 'locked'
+                  ? `Locked “${label}” on ${where}`
+                  : `Removed the ${before === 'locked' ? 'lock' : 'approval'} from “${label}” on ${where}`,
+            target: collection ? { collection, id } : { collection: `global:${global}` },
+            detail: { field: body.field, from: before, to: body.state },
+          },
+          req,
+        )
+      }
       await payload.db.commitTransaction(await req.transactionID)
     } catch (error) {
       await payload.db.rollbackTransaction(await req.transactionID)
