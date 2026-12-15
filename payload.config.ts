@@ -17,6 +17,7 @@ import { Navigation, SiteSettings, Theme, SearchProfile } from './src/cms/global
 import { AIUsage } from './src/cms/collections/AIUsage'
 import { Releases, Publication } from './src/cms/collections/Releases'
 import { AuditLog } from './src/cms/collections/AuditLog'
+import { SessionDetails } from './src/cms/collections/SessionDetails'
 import { auditRecords } from './src/lib/audit'
 import { protectCollection, protectGlobal } from './src/cms/protection'
 import { isAI, readOnlyAI } from './src/cms/access'
@@ -196,7 +197,7 @@ export default buildConfig({
         ? collection
         : protectCollection(collection),
     )
-    .concat(Releases, AuditLog)
+    .concat(Releases, AuditLog, SessionDetails)
     // Deletions and human sign-offs go in the audit log (src/lib/audit).
     .map(auditRecords)
     // Previous / Next on edit screens, following the list the editor came from.

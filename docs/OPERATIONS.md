@@ -59,6 +59,8 @@ Secrets remain in ignored local environment files and encrypted hosting variable
 - signs in with one of their recovery codes (choose "Lost your phone?" on the code screen), then sets up the new phone: an administrator resets them, or they make new codes from their account screen;
 - or asks an administrator, who opens their account and chooses **Reset two-step sign-in**. This signs them out everywhere; they set it up again at their next sign-in.
 
+**Signed-in sessions.** If an account may have been taken over, open it in **Users** and choose **Sign this person out everywhere**: every session stops at once. Then reset its password, and its two-step sign-in if the authenticator may be lost too. People can do the same for themselves on their account screen.
+
 **Audit log.** Administrators see who signed in (and who was refused), published, approved or locked content, changed accounts and roles, imported and deleted in **Administration → Audit log**. Nobody can edit or delete entries, and they are kept for 12 months. To investigate a suspected break-in, filter by **Who** or **Action**; network addresses appear on hosted sites.
 
 **Breached passwords.** A password that has appeared in a known data breach is refused when someone sets it, with the reason. Only a fragment of the password's hash is sent to Have I Been Pwned; the password never leaves the site. If that service is down, passwords are allowed and the server logs `Breached-password check unavailable`. A breached `BOOTSTRAP_PASSWORD` creates no account (the log says why): use `/setup` or choose another.

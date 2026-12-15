@@ -5,6 +5,7 @@ import { markerCookie } from '@/lib/auth/two-factor'
 import { clientIP, withinLimit } from '@/lib/rate-limit'
 import type { TypedUser } from 'payload'
 import { audit } from '@/lib/audit'
+import { recordSession } from '@/lib/auth/sessions'
 
 function back(request: Request, message: string) {
   const url = new URL('/admin/login', request.url)
@@ -61,7 +62,15 @@ export async function GET(request: Request) {
     // Google has already asked for its own second step, so this session needs no code here.
     const { cookie, sid } = await startSession(payload, { ...user, collection: 'users' })
     headers.append('Set-Cookie', cookie)
-    if (sid) headers.append('Set-Cookie', markerCookie(sid, user.id))
+    if (sid) {
+      headers.append('Set-Cookie', markerCookie(sid, user.id))
+      await recordSession(payload, {
+        sid,
+        userId: user.id,
+        headers: request.headers,
+        method: 'google',
+      })
+    }
     headers.append('Set-Cookie', clearCookie)
     await audit(payload, {
       action: 'sign-in',

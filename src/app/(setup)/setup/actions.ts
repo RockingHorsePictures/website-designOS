@@ -6,6 +6,7 @@ import { cms } from '@/lib/cms'
 import { initializeSite } from '@/lib/setup'
 import { codePreview, codePreviewMessage } from '@/lib/code-preview'
 import { startSession } from '@/lib/auth/session'
+import { recordSession } from '@/lib/auth/sessions'
 import { googleEnabled } from '@/lib/auth/google'
 import { clientIP, withinLimit } from '@/lib/rate-limit'
 import { setupCodeStrong } from '@/lib/setup-code'
@@ -68,7 +69,14 @@ export async function createOwner(_: SetupState, form: FormData): Promise<SetupS
     const user = await initializeSite(payload, { name, email, password, company })
     if (useGoogle) redirect('/api/auth/google?next=/admin')
     // A password session: the owner sets up two-step sign-in next (/two-factor).
-    const { cookie } = await startSession(payload, { ...user, collection: 'users' })
+    const { cookie, sid } = await startSession(payload, { ...user, collection: 'users' })
+    if (sid)
+      await recordSession(payload, {
+        sid,
+        userId: user.id,
+        headers: await headers(),
+        method: 'setup',
+      })
     const [pair, ...attributes] = cookie.split(/;\s*/)
     const [cookieName, ...value] = pair.split('=')
     const options = Object.fromEntries(

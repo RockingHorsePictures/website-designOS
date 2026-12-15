@@ -8,6 +8,8 @@ import { mayUseAPIKey } from '../auth/api-key-guard'
 import { recentlySignedIn } from '../auth/recent-sign-in'
 import { breachedMessage, timesBreached } from '../../lib/auth/breached-password'
 import { twoFactorEndpoints } from '../auth/two-factor-endpoints'
+import { sessionEndpoints } from '../auth/session-endpoints'
+import { recordSession, sessionIDFromToken } from '../../lib/auth/sessions'
 import { audit } from '../../lib/audit'
 import { needsSecondFactor } from '../../lib/auth/two-factor'
 
@@ -42,7 +44,7 @@ export const Users: CollectionConfig = {
     // Live-site AI connections authenticate with a key the owner approves (src/lib/ai-live).
     useAPIKey: true,
   },
-  endpoints: twoFactorEndpoints,
+  endpoints: [...twoFactorEndpoints, ...sessionEndpoints],
   admin: {
     useAsTitle: 'email',
     group: 'Administration',
@@ -261,7 +263,16 @@ export const Users: CollectionConfig = {
       },
     ],
     afterLogin: [
-      async ({ user, req }) => {
+      async ({ user, req, token }) => {
+        // What this session came from, for the account screen's list of sessions.
+        const sid = sessionIDFromToken(token)
+        if (sid)
+          await recordSession(req.payload, {
+            sid,
+            userId: user.id,
+            headers: req.headers,
+            method: 'password',
+          })
         if (req.payloadAPI === 'local') return
         await audit(req.payload, {
           action: 'sign-in',
@@ -419,6 +430,11 @@ export const Users: CollectionConfig = {
       name: 'twoFactor',
       type: 'ui',
       admin: { components: { Field: '/src/editor/TwoFactorPanel#TwoFactorPanel' } },
+    },
+    {
+      name: 'signedInSessions',
+      type: 'ui',
+      admin: { components: { Field: '/src/editor/SessionsPanel#SessionsPanel' } },
     },
   ],
 }
