@@ -99,6 +99,11 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **Codes count once.** A code from a step at or before the last accepted one is refused, with one step of clock drift either way. The SQL update that accepts a code or recovery code is also the check that nobody used it first.
   - **Throttling.** Code attempts are limited per account and per address.
   - **Account screen.** People make new recovery codes after a recent sign-in. Administrators reset someone's setup, which ends their sessions. `npm run two-factor:reset -- <email>` is the break-glass for a site's last administrator.
+- **Breached passwords** (`src/lib/auth/breached-password.ts`, the Users `beforeOperation` hook): a new password found in known data breaches is refused, with the reason, wherever a person sets one: creating an account, changing or resetting a password, `/setup` and `BOOTSTRAP_PASSWORD`.
+  - **What leaves the server.** Only the first five characters of the password's SHA-1 hash go to Have I Been Pwned's range API, which answers with every breached hash sharing them, padded with decoys. The password itself never leaves.
+  - **Service down.** If the service cannot be reached within 4 seconds, the password is allowed and a warning is logged, so nobody is ever locked out by it.
+  - **Scripts.** Accounts created by scripts through the local API are not checked unless they ask to be (`context.checkBreachedPassword`).
+  - **Testing.** `PWNED_PASSWORDS_URL` points the check at another server.
 - **Hosting**: `src/lib/env-defaults.mjs` derives environment labels from Vercel and secrets from the site's own database credentials; `scripts/vercel-build.mjs` migrates each deployment's database before building; the Design OS updates Action opens update pull requests (`scripts/upgrade.mjs latest --pr`).
 - **Assets**: releases keep only media and fonts that released content references; anonymous visitors can read only those (Live or Preview), and internal media fields are staff-only.
 - **Admin**: the Overview dashboard (`src/editor/Dashboard.tsx`, `/api/dashboard`), new-page and invite dialogs, a refreshed stylesheet (`src/styles/admin-refresh.css`) and a standalone composer layout.

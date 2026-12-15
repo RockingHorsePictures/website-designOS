@@ -224,3 +224,58 @@ test('pages run only nonce-approved scripts, with no policy violations', async (
   expect(await page.evaluate(() => (window as { __injected?: boolean }).__injected)).toBeUndefined()
   expect(violations.join(' ')).toMatch(/Content.Security.Policy|Refused/i)
 })
+
+test('a password found in data breaches is refused when changing it', async ({ page, browser }) => {
+  // Uses the real Have I Been Pwned range API, as the site does; skipped if it cannot be reached.
+  const reachable = await fetch('https://api.pwnedpasswords.com/range/5BAA6', {
+    signal: AbortSignal.timeout(5000),
+  })
+    .then((r) => r.ok)
+    .catch(() => false)
+  test.skip(!reachable, 'Have I Been Pwned is not reachable from here')
+  await login(page)
+  const base = new URL(page.url()).origin
+  const headers = { Origin: base }
+  const email = `breach-${Date.now()}@example.test`
+  const password = randomBytes(18).toString('base64url')
+  const made = await page.request.post('/api/users', {
+    headers,
+    data: { email, password, name: 'Breach check', role: 'editor' },
+  })
+  expect(made.ok(), await made.text()).toBe(true)
+  const { doc } = await made.json()
+  // Creating an account with a breached password is refused too.
+  const weak = await page.request.post('/api/users', {
+    headers,
+    data: { email: `weak-${email}`, password: 'password1234', name: 'Weak', role: 'editor' },
+  })
+  expect(weak.status()).toBe(400)
+  expect(await weak.text()).toContain('data breach')
+  const context = await browser.newContext({ baseURL: base })
+  try {
+    await apiSignIn(context.request, email, password)
+    const person = await context.newPage()
+    await person.goto('/admin/account')
+    await person.getByRole('button', { name: 'Change Password' }).click()
+    await person.getByLabel('New Password').pressSequentially('password1234')
+    // Save once the admin has checked the typed form (saving mid-check is refused by the admin).
+    const checked = person.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/admin/account'),
+    )
+    await person.getByLabel('Confirm Password').pressSequentially('password1234')
+    await checked
+    await person.getByRole('button', { name: 'Save' }).click()
+    await expect(person.getByText(/appeared in a data breach/).first()).toBeVisible()
+    // The password did not change.
+    const again = await browser.newContext({ baseURL: base })
+    try {
+      const old = await again.request.post('/api/users/login', { data: { email, password } })
+      expect(old.ok()).toBe(true)
+    } finally {
+      await again.close()
+    }
+  } finally {
+    await context.close()
+    await page.request.delete(`/api/users/${doc.id}`, { headers })
+  }
+})

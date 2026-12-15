@@ -2,6 +2,7 @@ import './src/lib/env'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildConfig } from 'payload'
+import { breachedMessage } from './src/lib/auth/breached-password'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { vercelBlobStorage } from './src/cms/storage/vercel-blob-oidc'
@@ -290,8 +291,14 @@ export default buildConfig({
             name: 'Administrator',
             role: 'admin',
           },
+          context: { checkBreachedPassword: true },
         })
       } catch (error) {
+        if ((error as Error).message === breachedMessage) {
+          // A breached BOOTSTRAP_PASSWORD: no account, and the owner uses /setup instead.
+          payload.logger.error(`BOOTSTRAP_PASSWORD was not used. ${breachedMessage}`)
+          return
+        }
         // Another cold-starting instance may have created the administrator first.
         if (!(await payload.count({ collection: 'users' })).totalDocs) throw error
       }

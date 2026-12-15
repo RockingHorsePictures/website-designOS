@@ -9,6 +9,7 @@ import { startSession } from '@/lib/auth/session'
 import { googleEnabled } from '@/lib/auth/google'
 import { clientIP, withinLimit } from '@/lib/rate-limit'
 import { setupCodeStrong } from '@/lib/setup-code'
+import { breachedMessage } from '@/lib/auth/breached-password'
 
 export type SetupState = { error?: string }
 async function releaseSetupClaim(payload: Awaited<ReturnType<typeof cms>>) {
@@ -86,6 +87,7 @@ export async function createOwner(_: SetupState, form: FormData): Promise<SetupS
   } catch (error) {
     if ((error as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw error
     await releaseSetupClaim(payload)
+    if ((error as Error).message === breachedMessage) return { error: breachedMessage }
     return { error: 'The administrator could not be created. Check the details and try again.' }
   }
   // Straight to setting up two-step sign-in (the admin would send them there anyway).
