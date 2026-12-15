@@ -93,6 +93,17 @@ test('builder forms store answers and never trust foreign origins', async ({ pag
     await page.request.get('/api/form-submissions?where[email][equals]=builder@example.test')
   ).json()
   expect(stored.docs[0].data).toMatchObject({ budget: 'large', consent: true })
+  // Only the status and notes of an enquiry can change; what was sent is kept.
+  const edited = await page.request.patch(`/api/form-submissions/${stored.docs[0].id}`, {
+    headers: origin(page),
+    data: { email: 'someone-else@example.test', data: {}, status: 'replied', notes: 'Done.' },
+  })
+  expect(edited.ok(), await edited.text()).toBe(true)
+  const kept = await (
+    await page.request.get(`/api/form-submissions/${stored.docs[0].id}?depth=0`)
+  ).json()
+  expect(kept).toMatchObject({ email: 'builder@example.test', status: 'replied', notes: 'Done.' })
+  expect(kept.data).toMatchObject({ budget: 'large' })
   for (const doc of stored.docs)
     await page.request.delete(`/api/form-submissions/${doc.id}`, { headers: origin(page) })
 })
@@ -127,6 +138,23 @@ test('password-protected pages reveal content only after the password @mobile', 
   const { doc } = await created.json()
   await publishWorkspace(page)
   try {
+    // Releases read through the API never carry the password hash (the site still checks it).
+    const releases = await page.request.get('/api/site-releases?limit=2&sort=-createdAt&depth=0')
+    const text = await releases.text()
+    expect(text).toContain(slug)
+    expect(text).not.toContain('pagePassword')
+    expect(text).not.toContain('scrypt$')
+    // The password form only ever returns to this site, whatever the Referer says.
+    const here = new URL(page.url()).origin
+    for (const referer of [`${here}//evil.example/x`, 'https://evil.example/x']) {
+      const answer = await page.request.post('/api/page-access', {
+        form: { id: String(doc.id), password: 'wrong', back: '/' },
+        headers: { Referer: referer },
+        maxRedirects: 0,
+      })
+      expect(answer.status()).toBe(303)
+      expect(new URL(answer.headers().location).origin).toBe(here)
+    }
     const visitor = await browser.newPage()
     await visitor.goto(`/${slug}`)
     await expect(visitor.getByText('This page is protected.')).toBeVisible()

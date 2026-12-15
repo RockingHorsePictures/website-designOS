@@ -134,7 +134,7 @@ export const Forms: CollectionConfig = {
           type: 'text',
           admin: {
             description:
-              'Each submission is POSTed as JSON, signed with the secret below (header X-DesignOS-Signature: sha256=<hmac>).',
+              'Each submission is POSTed as JSON, signed with the secret below. Check the X-DesignOS-Signature-256 header (t=<time>,v1=<HMAC-SHA256 of "<time>.<body>">) and refuse deliveries more than 5 minutes old.',
           },
           access: { create: adminField, update: adminField },
           validate: (v: unknown) =>

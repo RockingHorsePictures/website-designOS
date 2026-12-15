@@ -1,5 +1,11 @@
 import { codePreview, codePreviewMessage } from '../../lib/code-preview'
-import { APIError, type CollectionConfig, type Where } from 'payload'
+import {
+  APIError,
+  AuthenticationError,
+  type CollectionConfig,
+  type PayloadRequest,
+  type Where,
+} from 'payload'
 import { administrator, adminField, isAI, readOnlyAI } from '../access'
 import { createHmac } from 'node:crypto'
 import { purposeKey } from '../../lib/keys'
@@ -13,6 +19,21 @@ export const passwordPolicy = () =>
   (['all', 'admins', 'off'].includes(process.env.PASSWORD_SIGN_IN || '')
     ? process.env.PASSWORD_SIGN_IN
     : 'all') as 'all' | 'admins' | 'off'
+
+// Whether the signed-in person started this session (by password or Google) in the last 15
+// minutes. Refreshing a session keeps its start time.
+export const recentSignIn = 15 * 60 * 1000
+async function recentlySignedIn(req: PayloadRequest) {
+  const sid = (req.user as { _sid?: string } | null)?._sid
+  if (!req.user || req.user.collection !== 'users' || !sid) return false
+  const me = (await req.payload.db.findOne({
+    collection: 'users',
+    where: { id: { equals: req.user.id } },
+    req,
+  })) as { sessions?: { id: string; createdAt: string | Date }[] } | null
+  const session = me?.sessions?.find((s) => s.id === sid)
+  return Boolean(session && Date.now() - new Date(session.createdAt).getTime() < recentSignIn)
+}
 
 // The throttle key for an account: a salted hash of the address typed, never the address itself.
 const accountKey = (email: unknown) =>
@@ -68,35 +89,6 @@ export const Users: CollectionConfig = {
         // anonymous "first user" registration on a freshly deployed site.
         if (operation === 'create' && http && !req.user)
           throw new APIError('Create the first administrator at /setup.', 403)
-        // Password sign-in policy is enforced before any password is checked, so a disabled
-        // password neither confirms a guess nor can be reset.
-        const policy = passwordPolicy()
-        if (
-          http &&
-          policy !== 'all' &&
-          ['login', 'forgotPassword', 'resetPassword'].includes(operation)
-        ) {
-          const data = (args as { data?: { email?: string; token?: string } }).data || {}
-          const where: Where | null = data.email
-            ? { email: { equals: String(data.email).toLowerCase() } }
-            : data.token
-              ? { resetPasswordToken: { equals: String(data.token) } }
-              : null
-          const found = where
-            ? (
-                await req.payload.find({
-                  collection: 'users',
-                  where,
-                  limit: 1,
-                  depth: 0,
-                  overrideAccess: true,
-                  showHiddenFields: true,
-                })
-              ).docs[0]
-            : null
-          if (policy === 'off' || found?.role !== 'admin')
-            throw new APIError('Password sign-in is turned off. Use Sign in with Google.', 403)
-        }
         if (http && (operation === 'login' || operation === 'forgotPassword')) {
           const ip = clientIP(req.headers)
           // Local development (test suites sign in repeatedly) uses much higher ceilings.
@@ -122,6 +114,62 @@ export const Users: CollectionConfig = {
             )
               throw busy()
           }
+        }
+        // Password sign-in policy is enforced before any password is checked, so a disabled
+        // password neither confirms a guess nor can be reset. Refusals look exactly like a wrong
+        // password or an unknown address, so sign-in never reveals who has an account or who is
+        // an administrator.
+        const policy = passwordPolicy()
+        if (
+          http &&
+          policy !== 'all' &&
+          ['login', 'forgotPassword', 'resetPassword'].includes(operation)
+        ) {
+          const data = (args as { data?: { email?: string; token?: string } }).data || {}
+          const where: Where | null = data.email
+            ? { email: { equals: String(data.email).toLowerCase() } }
+            : data.token
+              ? { resetPasswordToken: { equals: String(data.token) } }
+              : null
+          const found = where
+            ? (
+                await req.payload.find({
+                  collection: 'users',
+                  where,
+                  limit: 1,
+                  depth: 0,
+                  overrideAccess: true,
+                  showHiddenFields: true,
+                })
+              ).docs[0]
+            : null
+          if (policy === 'off' || found?.role !== 'admin') {
+            if (operation === 'login') throw new AuthenticationError(req.t)
+            // The same "success" as for any address, but nothing is sent (and the reset itself is
+            // refused below).
+            if (operation === 'forgotPassword') return { ...args, disableEmail: true }
+            throw new APIError('Password sign-in is turned off. Use Sign in with Google.', 403)
+          }
+        }
+        // Changing an email address or password needs a recent sign-in, so a session left open
+        // (or stolen) cannot take over an account.
+        if (http && operation === 'update') {
+          const { data, id } = args as { data?: Record<string, unknown>; id?: number | string }
+          const password = typeof data?.password === 'string' && data.password.length > 0
+          let email = typeof data?.email === 'string'
+          if (email && id !== undefined) {
+            const current = (await req.payload.db.findOne({
+              collection: 'users',
+              where: { id: { equals: id } },
+              req,
+            })) as { email?: string } | null
+            email = String(data!.email).trim().toLowerCase() !== current?.email?.toLowerCase()
+          }
+          if ((password || email) && !(await recentlySignedIn(req)))
+            throw new APIError(
+              'For your safety, sign out and sign in again, then change the email address or password within 15 minutes.',
+              403,
+            )
         }
         return args
       },
@@ -163,7 +211,7 @@ export const Users: CollectionConfig = {
         const policy = passwordPolicy()
         if (req.payloadAPI === 'local' || user.role === 'ai' || policy === 'all') return user
         if (policy === 'admins' && user.role === 'admin') return user
-        throw new APIError('Password sign-in is turned off. Use Sign in with Google.', 403)
+        throw new AuthenticationError(req.t)
       },
     ],
   },

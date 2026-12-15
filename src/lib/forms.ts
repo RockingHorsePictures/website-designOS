@@ -77,11 +77,21 @@ async function publicAddress(url: string) {
 export async function safeWebhookTarget(url: string) {
   return Boolean(await publicAddress(url).catch(() => null))
 }
+// X-DesignOS-Signature-256 signs the time with the body (t=<unix seconds>,v1=<HMAC-SHA256 of
+// "<t>.<body>">), so a receiver can refuse old or replayed deliveries. X-DesignOS-Signature (body
+// only) is kept for receivers set up before it existed.
+export function webhookSignatures(secret: string, json: string, now = Date.now()) {
+  const timestamp = Math.floor(now / 1000)
+  const hmac = (value: string) => createHmac('sha256', secret).update(value).digest('hex')
+  return {
+    'X-DesignOS-Signature': `sha256=${hmac(json)}`,
+    'X-DesignOS-Signature-256': `t=${timestamp},v1=${hmac(`${timestamp}.${json}`)}`,
+  }
+}
 export async function deliverWebhook(url: string, secret: string, body: unknown) {
   const address = await publicAddress(url).catch(() => null)
   if (!address) return 'blocked'
   const json = JSON.stringify(body)
-  const signature = createHmac('sha256', secret).update(json).digest('hex')
   // Connect to exactly the address that was checked, so DNS cannot change between check and use.
   const dispatcher = new Agent({
     connect: {
@@ -94,7 +104,7 @@ export async function deliverWebhook(url: string, secret: string, body: unknown)
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'DesignOS-Webhook/1.0',
-        'X-DesignOS-Signature': `sha256=${signature}`,
+        ...webhookSignatures(secret, json),
       },
       body: json,
       redirect: 'manual',

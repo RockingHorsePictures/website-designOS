@@ -179,6 +179,26 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: smaller hardening
+
+Branch `feature/1.0-phase1-hardening`, stacked on the secrets branch. Eight of the ten low-severity items. Random Blob keys and the nonce-based CSP get their own PRs.
+
+- **Release reads.** Site releases keep page-password hashes for the site's own checks. Every read through the API now has them removed, for people and for the AI connection (`withoutPagePasswords`).
+- **Webhooks.** A new `X-DesignOS-Signature-256: t=<unix>,v1=<HMAC of "t.body">` header lets receivers refuse old or replayed deliveries. The body-only `X-DesignOS-Signature` is still sent for existing receivers. Verification is documented in OPERATIONS.
+- **Page-password redirect.** A Referer of `https://site//evil.example/x` sent visitors to `evil.example`. The old code built the return address with `new URL(path, base)`. The return path is now set on the site's own address, and an off-site Referer is ignored, for the channel too (`pageAccessReturn`).
+- **Enquiries.** Field-level access makes everything except status and notes unchangeable.
+- **Re-authentication.** Over HTTP, changing an email address or password needs a session that started in the last 15 minutes; Payload keeps a session's start time across refreshes. The admin UI shows the message.
+- **Login answers.** A sign-in refused by `PASSWORD_SIGN_IN` now gets the same 401 as a wrong password. Before, it got a distinct 403, which revealed which addresses are administrators. A reset request for such an account succeeds silently and sends nothing. Throttling now runs before the policy check, so refused accounts are throttled too.
+- **GraphQL** is disabled. No route was mounted; this is now explicit.
+- **`/.well-known/security.txt`** lists `SECURITY_CONTACT`, or the Live Site Settings email. A site with neither returns 404.
+- **Tests:**
+  - Unit (`tests/unit/hardening.test.ts`): webhook signatures; `security.txt`; hash stripping in every language; the return path.
+  - `test:security` section 13. Reverting any one fix makes it fail, as checked for releases, enquiries and Users.
+  - E2E: release API and Referer checks in the protected-page test; enquiry edits; email and password changes right after sign-in; the same answer for a wrong password and an unknown address; `security.txt` and GraphQL.
+- **Verified locally:**
+  - All database suites on a fresh database; 80 unit tests; production build; 31 Playwright tests.
+  - In the admin UI: changing a password straight after signing in works. After the session was aged by 20 minutes in the database, the account screen showed "For your safety, sign out and sign in again…".
+
 ## Unreleased — 1.0 Phase 1: a site secret that survives credential changes
 
 Branch `feature/1.0-phase1-secrets`, stacked on the lockouts branch.
