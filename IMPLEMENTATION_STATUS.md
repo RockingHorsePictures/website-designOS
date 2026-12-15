@@ -201,6 +201,11 @@ Security fix, high severity (confirmed against the code). Branch `feature/1.0-ph
   - production build;
   - 22 desktop and 4 mobile Playwright tests;
   - the account screen renders normally, without API key controls.
+- **Data-loss fix (same PR): released files survive bulk deletes.**
+  - **Seen in CI:** `test:releases` failed once on Node 24 with "released file … is kept".
+  - **Cause:** Payload deletes a bulk operation's records concurrently (unless the database adapter is in single-transaction mode). The files each record had to keep for its releases were stashed in one shared list on the request. The first record's `afterDelete` restored that list and then cleared it, before Payload had removed the second record's file, so the second file was lost. On a site, the Live or Preview release would then show a broken image.
+  - **Fix:** kept files are held per record (`collection:id`) in `src/cms/protection.ts`, for deletes and file replacements alike.
+  - **Test:** `test:releases` now replays the exact interleaving through the real hooks. It deterministically fails on the old code ("concurrent delete keeps released file 2") and passes on the new.
 
 ## Unreleased — 1.0 Phase 0: patched dependencies and stronger CI
 
