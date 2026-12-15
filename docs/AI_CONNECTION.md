@@ -20,6 +20,8 @@ It prints a link and a short code. The owner opens the link signed in as an admi
 
 Connecting again (for example from another computer) replaces the previous key, so only the most recently approved tool stays connected. Overview → AI editing → **Disconnect** revokes it at once.
 
+This key is the only API key a site has. Nobody can create, change or read an API key through the admin or the API, and a key signs in only the live AI account. Changing that account's role, or disconnecting it, revokes its key.
+
 ```sh
 npm run ai:check      # what the connection can do right now
 npm run ai:context    # refresh .designos/ai-context.json (content, approvals, locks)

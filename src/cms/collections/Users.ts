@@ -2,6 +2,7 @@ import { codePreview, codePreviewMessage } from '../../lib/code-preview'
 import { APIError, type CollectionConfig, type Where } from 'payload'
 import { administrator, adminField, isAI, readOnlyAI } from '../access'
 import { withinLimit, clientIP } from '../../lib/rate-limit'
+import { mayUseAPIKey } from '../auth/api-key-guard'
 
 // PASSWORD_SIGN_IN: "all" (default), "admins" (administrators only, as a break-glass fallback
 // once Google sign-in is set up) or "off". AI connection accounts always use their own
@@ -94,11 +95,34 @@ export const Users: CollectionConfig = {
     ],
     beforeChange: [
       async ({ data, originalDoc }) => {
-        // API keys are only for AI connections, never for people.
-        const role = data.role ?? originalDoc?.role
-        if (data.enableAPIKey && role !== 'ai')
-          throw new APIError('API keys can only be turned on for AI connection accounts.', 400)
+        // API keys are only for the live AI connection, never for people. The key fields cannot be
+        // written through the API at all (see the apiKey field below); this also stops server code
+        // from giving one to the wrong account.
+        const account = {
+          role: data.role ?? originalDoc?.role,
+          aiConnection: data.aiConnection ?? originalDoc?.aiConnection,
+        }
+        // (An update carries the stored values along: only a key being added or changed counts.)
+        const addsKey =
+          (data.enableAPIKey && !originalDoc?.enableAPIKey) ||
+          (data.apiKey && data.apiKey !== originalDoc?.apiKey)
+        if (addsKey && !mayUseAPIKey(account))
+          throw new APIError('API keys can only be turned on for the live AI connection.', 400)
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, req }) => {
+        // An account that stops being the live AI connection loses its key at once.
+        if (mayUseAPIKey(previousDoc) && !mayUseAPIKey(doc))
+          await req.payload.update({
+            collection: 'users',
+            id: doc.id,
+            overrideAccess: true,
+            req,
+            data: { enableAPIKey: false, apiKey: null } as never,
+          })
+        return doc
       },
     ],
     beforeLogin: [
@@ -111,6 +135,14 @@ export const Users: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      // Payload's built-in API key fields, merged with this override. Nobody can set, change or
+      // read a key through the API or the admin; only the server's AI connection code
+      // (src/lib/ai-live, which bypasses access) issues and revokes the live AI key.
+      name: 'apiKey',
+      type: 'text',
+      access: { create: () => false, read: () => false, update: () => false },
+    },
     {
       name: 'aiReadOnly',
       type: 'checkbox',
