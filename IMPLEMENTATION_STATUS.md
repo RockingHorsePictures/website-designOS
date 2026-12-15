@@ -216,6 +216,7 @@ Branch `feature/1.0-phase1-two-factor`, stacked on the CSP branch. The first of 
   - **Each code counts once,** even when sent twice at the same moment: the SQL update that accepts it is also the check.
   - **Throttling:** attempts are limited per account and per address.
   - **Recovery.** A person can make new recovery codes after a recent sign-in. Administrators reset a lost phone from the account screen, which ends that person's sessions. `npm run two-factor:reset -- <email>` is the break-glass for the last administrator.
+  - **After `/setup`** the new owner goes straight to `/two-factor`.
   - **Packages:** `qrcode` 1.5.4 (MIT, server-side SVG). The lockfile was updated with npm 10, as before.
 - **Migration:** adds five nullable columns to `users`. Nothing existing changes, and existing people set up two-step sign-in at their next password sign-in.
 - **Tests:**
@@ -252,7 +253,8 @@ Branch `feature/1.0-phase1-two-factor`, stacked on the CSP branch. The first of 
   - production build;
   - the full Playwright suite (35 tests) on a fresh database;
   - the break-glass command;
-  - screenshots of the setup page, the recovery codes and the account panel.
+  - screenshots of the setup page, the recovery codes and the account panel;
+  - the account screen with no hydration error (its date now has one fixed format, the same on the server and in the browser).
 
 ## Unreleased — 1.0 Phase 1: nonce-based Content Security Policy, opt-in HSTS preload
 
