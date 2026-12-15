@@ -47,17 +47,30 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     ).json()
   ).doc as { id: number }
 
-  // The AI tool asks to connect and prints a link; the administrator approves it.
+  // The AI tool asks to connect and prints a link and a code; the administrator types the code,
+  // checks where the request came from, and approves it.
   const cli = spawn(process.execPath, ['scripts/ai.mjs', 'connect', 'live', base])
   let out = ''
   cli.stdout.on('data', (d) => (out += d))
   cli.stderr.on('data', (d) => (out += d))
   const exited = new Promise<number>((resolve) => cli.on('close', (code) => resolve(code ?? 1)))
-  await expect.poll(() => /\/connect-ai\?code=/.test(out), { timeout: 20_000 }).toBe(true)
-  const url = /(https?:\/\/\S+\/connect-ai\?code=\S+)/.exec(out)![1]
+  await expect.poll(() => /Code: \S+/.test(out), { timeout: 20_000 }).toBe(true)
+  const url = /(https?:\/\/\S+\/connect-ai)\s/.exec(out)![1]
   const code = /Code: (\S+)/.exec(out)![1]
-  await page.goto(url)
-  await expect(page.getByText(code, { exact: true })).toBeVisible()
+  // A code in someone else's link is never filled in for you.
+  await page.goto(`${url}?code=${code}`)
+  await expect(page.getByRole('note')).toContainText("links don't fill in the code")
+  await expect(page.getByLabel('Code shown by your AI tool')).toHaveValue('')
+  // A wrong code finds nothing.
+  await page.getByLabel('Code shown by your AI tool').fill('ZZZZ-ZZZZ')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'No connection request has that code' }),
+  ).toBeVisible()
+  await page.getByLabel('Code shown by your AI tool').fill(code.toLowerCase())
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByText('Browser or tool')).toBeVisible()
+  await expect(page.getByText(/^(Less than a minute|\d+ minutes?) ago$/)).toBeVisible()
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
   await expect(page.getByText(/^Connected\./)).toBeVisible()
   expect(await exited).toBe(0)

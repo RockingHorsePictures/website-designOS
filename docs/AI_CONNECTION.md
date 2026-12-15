@@ -16,7 +16,7 @@ In the website's folder:
 npm run ai:connect -- live https://your-site.com
 ```
 
-It prints a link and a short code. The owner opens the link signed in as an administrator, checks the code matches, and chooses **Connect**. The command then finishes by itself. The key is saved in `.designos/ai-live.json`, which Git ignores. Never print, commit or paste it.
+It prints a link and a short code. The owner opens the link signed in as an administrator and **types the code** (a link never fills it in, so following a link someone else sent is not enough to connect their tool). The page shows where the request came from (IP address when the host reports it, browser or tool, how long ago) and warns when approving replaces the current connection. The owner chooses **Connect**, and the command finishes by itself. Every administrator is emailed when a connection is approved (when SMTP is set up; otherwise it is logged), with a reminder of how to disconnect it. The key is saved in `.designos/ai-live.json`, which Git ignores. Never print, commit or paste it.
 
 Connecting again (for example from another computer) replaces the previous key, so only the most recently approved tool stays connected. Overview → AI editing → **Disconnect** revokes it at once.
 

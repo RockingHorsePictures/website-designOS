@@ -7,10 +7,12 @@ import {
 } from 'node:crypto'
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import { APIError, type Payload } from 'payload'
+import { siteOrigin } from '../urls'
 
 // Connecting an AI coding tool to the live site, without passwords or database credentials:
 //   1. the tool asks for a connection and gets a short code plus a private secret;
-//   2. an administrator opens /connect-ai?code=… and approves it;
+//   2. an administrator opens /connect-ai, types the code their own tool shows, checks where the
+//      request came from and approves it (every administrator is emailed);
 //   3. the tool collects a key for the site's "AI — live site" account, once.
 // The account reads the workspace and, only while the owner allows AI edits, saves drafts. It can
 // never save a Preview, publish, approve, unlock or delete (src/cms/protection.ts).
@@ -40,7 +42,10 @@ type Row = {
   status: string
   sealed_key: string | null
   created_at: string
+  ip: string | null
+  user_agent: string | null
 }
+export type Requester = { ip?: string | null; userAgent?: string | null }
 async function find(payload: Payload, code: string) {
   await db(payload).execute(
     sql`DELETE FROM designos_ai_connect WHERE created_at < now() - make_interval(mins => ${minutes})`,
@@ -51,19 +56,70 @@ async function find(payload: Payload, code: string) {
   return rows[0] as Row | undefined
 }
 
-export async function startConnection(payload: Payload, label: string) {
+export async function startConnection(payload: Payload, label: string, from: Requester = {}) {
   const random = randomBytes(8)
   const raw = [...random].map((b) => alphabet[b % alphabet.length]).join('')
   const code = `${raw.slice(0, 4)}-${raw.slice(4)}`
   const secret = randomBytes(32).toString('base64url')
-  await db(payload).execute(sql`INSERT INTO designos_ai_connect (code, secret_hash, label)
-    VALUES (${code}, ${hash(secret)}, ${label.slice(0, 80) || 'AI coding tool'})`)
+  await db(payload)
+    .execute(sql`INSERT INTO designos_ai_connect (code, secret_hash, label, ip, user_agent)
+    VALUES (${code}, ${hash(secret)}, ${label.slice(0, 80) || 'AI coding tool'},
+      ${from.ip?.slice(0, 64) || null}, ${from.userAgent?.slice(0, 200) || null})`)
   return { code, secret, expiresInMinutes: minutes }
 }
 
+// What the administrator checks before approving: who asked, from where, how long ago, and
+// whether approving replaces the tool that is connected now.
 export async function pendingConnection(payload: Payload, code: string) {
   const row = await find(payload, code)
-  return row && row.status === 'pending' ? { code: row.code, label: row.label } : null
+  if (!row || row.status !== 'pending') return null
+  return {
+    code: row.code,
+    label: row.label,
+    ip: row.ip,
+    userAgent: row.user_agent,
+    minutesAgo: Math.max(0, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 60_000)),
+    replacesConnection: (await aiStatus(payload)).connected,
+  }
+}
+
+// Every administrator hears about a new AI connection, so one that was not theirs is noticed.
+async function notifyAdmins(
+  payload: Payload,
+  row: Row,
+  approver: { email?: string | null },
+  site: string,
+) {
+  if (!process.env.SMTP_HOST) {
+    payload.logger.info(`AI connection approved by ${approver.email} (${row.label}, ${row.ip}).`)
+    return
+  }
+  const admins = await payload.find({
+    collection: 'users',
+    where: { role: { equals: 'admin' } },
+    depth: 0,
+    limit: 100,
+    overrideAccess: true,
+  })
+  const to = admins.docs.map((u) => u.email).filter(Boolean)
+  if (!to.length) return
+  await payload
+    .sendEmail({
+      to: to.join(','),
+      subject: `An AI tool was connected to ${new URL(site).host}`,
+      text: [
+        `${approver.email || 'An administrator'} connected an AI tool to ${site}.`,
+        '',
+        `Tool: ${row.label}`,
+        `Requested from: ${row.ip || 'unknown address'}`,
+        `Browser or tool: ${row.user_agent || 'unknown'}`,
+        `Approved: ${new Date().toUTCString()}`,
+        '',
+        'It can read the workspace, and save drafts only while AI edits are allowed. It replaced any earlier AI connection.',
+        `If you did not expect this, disconnect it now: ${site}/admin (Overview → AI editing → Disconnect).`,
+      ].join('\n'),
+    })
+    .catch(() => payload.logger.warn('AI connection approved; the notification email failed.'))
 }
 
 // The site's single live AI account (created on first approval).
@@ -93,7 +149,13 @@ export async function liveAIUser(payload: Payload, create = false) {
   })
 }
 
-export async function decideConnection(payload: Payload, code: string, allow: boolean) {
+export async function decideConnection(
+  payload: Payload,
+  code: string,
+  allow: boolean,
+  approver: { email?: string | null } = {},
+  site = siteOrigin(),
+) {
   const row = await find(payload, code)
   if (!row || row.status !== 'pending')
     throw new APIError(
@@ -118,6 +180,7 @@ export async function decideConnection(payload: Payload, code: string, allow: bo
   await db(payload)
     .execute(sql`UPDATE designos_ai_connect SET status = 'approved', sealed_key = ${seal(key)}
     WHERE code = ${row.code}`)
+  await notifyAdmins(payload, row, approver, site)
   return { allowed: true }
 }
 

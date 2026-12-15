@@ -179,6 +179,21 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: AI connection approval that can't be phished by a link
+
+Branch `feature/1.0-phase1-ai-connect`, stacked on the reference-locks branch.
+
+- **The gap (confirmed).** `npm run ai:connect` printed `/connect-ai?code=…`. Anyone could start a request and send that link to an administrator. One click on **Connect** handed the sender a key with the live AI account's access. The page showed no requester details and no warning that the current connection would be replaced, and other administrators were not told.
+- **Fix:**
+  - The link is now plain `/connect-ai`, and a code in a link is ignored, with a note saying so. The administrator types the code their own tool shows. Lookups are limited to 20 per administrator per 15 minutes.
+  - Before deciding, the administrator sees the tool's name, where it came from (the IP as reported by the host, and the user agent), how long ago it was requested, and a warning when it replaces the current connection.
+  - On approval, every administrator is emailed (or it is logged without SMTP) with who approved, the requester details and how to disconnect.
+  - A migration adds `ip` and `user_agent` to `designos_ai_connect`. It is additive. On a host without a trusted proxy the IP is not stored and shows "Not known on this server".
+- **Tests:**
+  - `test:ai-live` checks the review details, the replacement warning on a second request, and the notification email (its recipients are every administrator; it names the approver, the tool, the address and how to disconnect).
+  - The AI-live browser test checks that a code in a link is not filled in, that a wrong code is refused, and that typing the code (in any case) shows the details before **Connect**.
+- **Verified locally:** all database suites on a fresh database; `migrate:create` reports no drift; production build; 23 desktop and 4 mobile Playwright tests.
+
 ## Unreleased — 1.0 Phase 1: locks cover the records locked content shows
 
 Branch `feature/1.0-phase1-reference-locks`, stacked on the approvals branch.

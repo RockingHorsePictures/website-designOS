@@ -30,14 +30,66 @@ const write = (user: never, input: Parameters<typeof runAIRequest>[2]) =>
 const existingLive = await live.liveAIUser(payload)
 try {
   // 1. Connecting: the owner approves a code; the key is handed over exactly once.
-  const started = await live.startConnection(payload, 'Test tool')
+  const started = await live.startConnection(payload, 'Test tool', {
+    ip: '203.0.113.7',
+    userAgent: 'node',
+  })
   assert.match(started.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/)
-  assert.equal((await live.pendingConnection(payload, started.code))?.label, 'Test tool')
+  // The administrator sees who asked, from where and when, and whether it replaces a connection.
+  const review = await live.pendingConnection(payload, started.code.toLowerCase())
+  assert.deepEqual(
+    { ...review, replacesConnection: undefined },
+    {
+      code: started.code,
+      label: 'Test tool',
+      ip: '203.0.113.7',
+      userAgent: 'node',
+      minutesAgo: 0,
+      replacesConnection: undefined,
+    },
+  )
+  assert.equal(review!.replacesConnection, Boolean(existingLive?.enableAPIKey))
   assert.equal(
     (await live.collectConnection(payload, started.code, started.secret)).status,
     'pending',
   )
-  await live.decideConnection(payload, started.code, true)
+  // Every administrator is emailed when a connection is approved.
+  const sent: { to?: string; subject?: string; text?: string }[] = []
+  const realSend = payload.sendEmail
+  const smtp = process.env.SMTP_HOST
+  process.env.SMTP_HOST = 'smtp.example.test'
+  payload.sendEmail = (async (message: (typeof sent)[number]) => {
+    sent.push(message)
+  }) as never
+  try {
+    await live.decideConnection(
+      payload,
+      started.code,
+      true,
+      { email: 'owner@example.test' },
+      'https://site.example',
+    )
+  } finally {
+    payload.sendEmail = realSend
+    if (smtp === undefined) delete process.env.SMTP_HOST
+    else process.env.SMTP_HOST = smtp
+  }
+  const admins = await payload.find({
+    collection: 'users',
+    where: { role: { equals: 'admin' } },
+    depth: 0,
+    limit: 100,
+    overrideAccess: true,
+  })
+  assert.equal(sent.length, 1, 'one notification email')
+  assert.deepEqual(
+    sent[0].to!.split(',').sort(),
+    admins.docs.map((u) => u.email).sort(),
+    'it goes to every administrator',
+  )
+  assert.equal(sent[0].subject, 'An AI tool was connected to site.example')
+  for (const detail of ['owner@example.test', 'Test tool', '203.0.113.7', 'Disconnect'])
+    assert(sent[0].text!.includes(detail), `the email names ${detail}`)
   assert.equal((await live.collectConnection(payload, started.code, 'wrong')).status, 'expired')
   const collected = await live.collectConnection(payload, started.code, started.secret)
   assert.equal(collected.status, 'approved')
@@ -48,6 +100,11 @@ try {
     'the key is handed over once',
   )
   const declined = await live.startConnection(payload, 'Other tool')
+  assert.equal(
+    (await live.pendingConnection(payload, declined.code))!.replacesConnection,
+    true,
+    'a second request warns that it replaces the connection',
+  )
   await live.decideConnection(payload, declined.code, false)
   assert.equal(
     (await live.collectConnection(payload, declined.code, declined.secret)).status,

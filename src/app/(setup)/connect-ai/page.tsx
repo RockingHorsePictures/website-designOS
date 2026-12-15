@@ -1,13 +1,13 @@
-import { cms, currentUser } from '@/lib/cms'
+import { currentUser } from '@/lib/cms'
 import { codePreview, codePreviewMessage } from '@/lib/code-preview'
-import { pendingConnection } from '@/lib/ai-live/connect'
 import { ConnectDecision } from './ConnectDecision'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Connect your AI', robots: { index: false, follow: false } }
 
-// Opened from the link `npm run ai:connect -- live <site>` prints. An administrator approves (or
-// declines) the AI tool's connection request.
+// Opened from the link `npm run ai:connect -- live <site>` prints. An administrator types the code
+// their AI tool shows, checks the request and approves (or declines) it. A code in the link is
+// ignored: following someone else's link must never be enough to connect their tool.
 export default async function ConnectAI({
   searchParams,
 }: {
@@ -38,9 +38,7 @@ export default async function ConnectAI({
         <h1>Connect your AI</h1>
         <p className="setup-lead">Sign in as an administrator first, then open this link again.</p>
         <p>
-          <a href={`/admin/login?redirect=${encodeURIComponent(`/connect-ai?code=${code}`)}`}>
-            Sign in
-          </a>
+          <a href={`/admin/login?redirect=${encodeURIComponent('/connect-ai')}`}>Sign in</a>
         </p>
       </>,
     )
@@ -51,24 +49,18 @@ export default async function ConnectAI({
         <p className="setup-lead">Only an administrator can connect an AI tool to this website.</p>
       </>,
     )
-  const pending = code ? await pendingConnection(await cms(), code) : null
-  if (!pending)
-    return card(
-      <>
-        <h1>This request has expired</h1>
-        <p className="setup-lead">
-          Connection requests last 15 minutes. Ask your AI to run{' '}
-          <code>npm run ai:connect -- live</code> again.
-        </p>
-      </>,
-    )
   return card(
     <>
-      <h1>Connect your AI?</h1>
+      <h1>Connect your AI</h1>
       <p className="setup-lead">
-        <strong>{pending.label}</strong> wants to connect to this website with the code{' '}
-        <code>{pending.code}</code>. Check it matches what your AI tool shows.
+        Type the code your AI tool shows (from <code>npm run ai:connect -- live</code>). Codes last
+        15 minutes.
       </p>
+      {code && (
+        <p role="note" className="setup-warning">
+          For your safety, links don&apos;t fill in the code. Type the one your own AI tool shows.
+        </p>
+      )}
       <ul className="setup-list">
         <li>It can read your workspace: pages, records, settings and their approvals.</li>
         <li>
@@ -79,7 +71,7 @@ export default async function ConnectAI({
           It can never save a Preview, publish, approve, unlock, change locked fields or delete.
         </li>
       </ul>
-      <ConnectDecision code={pending.code} />
+      <ConnectDecision />
     </>,
   )
 }
