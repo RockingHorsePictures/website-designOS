@@ -7,6 +7,16 @@ import os from 'node:os'
 import { setupFailure } from './recovery.mjs'
 
 // Quote a value so node:util parseEnv returns it unchanged (it does not unescape \").
+// Node versions Payload supports: ^22.23.5 || ^24.22.3 || >=26.13.1 (kept in step with package.json).
+export function supportedNode(version) {
+  const [major, minor, patch] = String(version).replace(/^v/, '').split('.').map(Number)
+  const atLeast = (m, p) => minor > m || (minor === m && patch >= p)
+  if (major === 22) return atLeast(23, 5)
+  if (major === 24) return atLeast(22, 3)
+  if (major === 26) return atLeast(13, 1)
+  return major > 26
+}
+
 export function envLine(value) {
   const text = String(value)
   if (/[\r\n]/.test(text)) return null

@@ -4,9 +4,27 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DATABASE_ENV: local
+  SITE_ENV: local
+  DB_PUSH: 'false'
+  PAYLOAD_SECRET: ci-only-random-test-secret-not-for-any-real-environment
+  NEXT_PUBLIC_SERVER_URL: http://localhost:3000
+  SEED_EMAIL: editor@example.test
+  SEED_PASSWORD: ci-only-example-password-not-for-production
+  AI_ENABLED: 'false'
 jobs:
   verify:
+    name: Linux · Node ${{ matrix.node }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Design OS repository also checks the oldest supported Node major; sites check one.
+        node: ${{ github.repository == 'RockingHorsePictures/website-designOS' && fromJSON('["22","24"]') || fromJSON('["24"]') }}
     services:
       postgres:
         image: postgres:17
@@ -19,21 +37,15 @@ jobs:
           --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       DATABASE_URL: postgresql://designos:ci-only@localhost:5432/designos_test
-      DATABASE_ENV: local
-      SITE_ENV: local
-      DB_PUSH: 'false'
-      PAYLOAD_SECRET: ci-only-random-test-secret-not-for-any-real-environment
-      NEXT_PUBLIC_SERVER_URL: http://localhost:3000
-      SEED_EMAIL: editor@example.test
-      SEED_PASSWORD: ci-only-example-password-not-for-production
-      AI_ENABLED: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      # Production dependencies must have no high or critical advisories.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run migrate
       - run: npm run seed
       - run: npm run typecheck
@@ -49,12 +61,47 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm start > /tmp/designos-server.log 2>&1 &
-      - run: npx wait-on http://localhost:3000 --timeout 60000
+      - run: npx --yes wait-on@9.5.1 http://localhost:3000 --timeout 60000
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: test-evidence
+          name: test-evidence-node${{ matrix.node }}
           path: |
             playwright-report/
             test-results/
+            /tmp/designos-server.log
+
+  windows:
+    # Owners and developers use Windows; the installer, embedded tooling and path handling are
+    # checked there too. Only in the Design OS repository (Windows minutes cost more on sites).
+    if: github.repository == 'RockingHorsePictures/website-designOS'
+    name: Windows · Node 24
+    runs-on: windows-latest
+    env:
+      DATABASE_URL: postgresql://postgres:root@localhost:5432/designos_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Start the runner's PostgreSQL
+        shell: pwsh
+        run: |
+          $service = Get-Service -Name postgresql*
+          Set-Service -InputObject $service -Status running -StartupType automatic
+          & "$env:PGBIN\pg_isready"
+          $env:PGPASSWORD = 'root'
+          & "$env:PGBIN\psql" -U postgres -c "CREATE DATABASE designos_test"
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:installer
+      - run: npm run migrate
+      - run: npm run seed
+      - run: npm run test:integration
+      - run: npm run test:releases
+      - run: npm run test:ordering
+      - run: npm run test:transfer
+      - run: npm run test:ai
+      - run: npm run test:ai-live

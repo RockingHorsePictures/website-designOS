@@ -1,6 +1,12 @@
 import { test, expect, type Page } from '@playwright/test'
 import { spawn, spawnSync } from 'node:child_process'
 import { rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+// Never touch the developer's real connection: the CLI children inherit this throwaway path.
+const liveFile = path.join(os.tmpdir(), `designos-e2e-ai-live-${process.pid}.json`)
+process.env.DESIGNOS_AI_LIVE_FILE = liveFile
 
 async function login(page: Page) {
   await page.goto('/admin/login')
@@ -23,7 +29,7 @@ test('an approved AI connection saves drafts only while allowed, and its changes
   test.setTimeout(120_000)
   const stamp = `ai${Date.now()}`
   const base = testInfo.project.use.baseURL || 'http://localhost:3000'
-  rmSync('.designos/ai-live.json', { force: true })
+  rmSync(liveFile, { force: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await login(page)
   const origin = { Origin: new URL(page.url()).origin }
@@ -102,6 +108,6 @@ test('an approved AI connection saves drafts only while allowed, and its changes
   await expect(panel.getByText('Not connected', { exact: true })).toBeVisible()
   expect(() => bridge('check')).toThrow(/not valid any more/)
 
-  rmSync('.designos/ai-live.json', { force: true })
+  rmSync(liveFile, { force: true })
   await page.request.delete(`/api/services/${service.id}`, { headers: origin })
 })

@@ -22,7 +22,7 @@ Open your site's repository in Claude Code and run `/designos-build`. Start with
 
 ## Develop locally
 
-Requirements: Node 22+ (24 tested) and npm. A local PostgreSQL is included; to use your own PostgreSQL 17/18 instead, point `DATABASE_URL` at it and skip `db:local`.
+Requirements: Node 22.23.5+, 24.22.3+ or 26.13.1+ (22 and 24 are tested in CI) and npm. A local PostgreSQL is included; to use your own PostgreSQL 17/18 instead, point `DATABASE_URL` at it and skip `db:local`.
 
 ```sh
 npm ci
@@ -53,4 +53,4 @@ Open http://localhost:3000 and http://localhost:3000/admin. The seed is idempote
 | Local installer and starter export | [docs/NEW_SITE.md](docs/NEW_SITE.md)                                                       |
 | What is verified                   | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)                                       |
 
-Core versions are pinned: Next.js 16.3.5, Payload 3.89.0, React 19.3.0, Puck 0.23.0. MIT licensed.
+Core versions are pinned: Next.js 16.5.1, Payload 3.96.0, React 19.3.1, Puck 0.24.3. MIT licensed.

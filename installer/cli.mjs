@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 import { startWizard } from './server.mjs'
-if (Number(process.versions.node.split('.')[0]) < 22)
-  throw new Error('Install Node.js 22 or newer, then run this command again.')
+import { supportedNode } from './workflow.mjs'
+// The website's CMS (Payload) needs a patched Node release on a supported major line.
+if (!supportedNode(process.versions.node))
+  throw new Error(
+    `Node.js ${process.versions.node} is not supported. Install Node.js 24 LTS (24.22.3 or newer), then run this command again.`,
+  )
 await startWizard({ openBrowser: !process.argv.includes('--no-open') })

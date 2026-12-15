@@ -12,7 +12,7 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/admin$/)
 }
 
-test('every base section renders accessibly with structured data from visible content', async ({
+test('every base section renders accessibly with structured data from visible content @mobile', async ({
   page,
 }) => {
   await login(page)

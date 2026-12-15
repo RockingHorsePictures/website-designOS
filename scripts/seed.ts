@@ -1,4 +1,5 @@
 import nextEnv from '@next/env'
+import type { Where } from 'payload'
 nextEnv.loadEnvConfig(process.cwd())
 const { getPayload } = await import('payload')
 const { default: config } = await import('../payload.config')
@@ -179,10 +180,12 @@ if (
       },
     },
   })
-const media = await payload.find({
-  collection: 'media',
-  where: { filename: { equals: 'demo-swatch.png' } },
-})
+// Find the demo image by its fixture marker, not its exact filename: when a file of that name is
+// already in storage (an earlier local database), the upload is stored as demo-swatch-1.png etc.
+const demoSwatch: Where = {
+  and: [{ demo: { equals: true } }, { filename: { like: 'demo-swatch' } }],
+}
+const media = await payload.find({ collection: 'media', where: demoSwatch, limit: 1 })
 if (!media.totalDocs) {
   const { default: sharp } = await import('sharp')
   const image = await sharp({
@@ -206,9 +209,7 @@ const library = await payload.find({
   where: { slug: { equals: 'section-library' } },
 })
 if (!library.totalDocs) {
-  const swatch = (
-    await payload.find({ collection: 'media', where: { filename: { equals: 'demo-swatch.png' } } })
-  ).docs[0]
+  const swatch = (await payload.find({ collection: 'media', where: demoSwatch, limit: 1 })).docs[0]
   const image = { image: swatch?.id ?? null, alt: '', decorative: false }
   const none = { image: null, alt: '', decorative: false }
   const demoText = 'Demo text. Replace with approved copy.'

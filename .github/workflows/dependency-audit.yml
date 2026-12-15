@@ -1,0 +1,57 @@
+# Weekly check of Design OS's own dependencies. A new high or critical advisory in production
+# dependencies opens (or updates) one issue, so a patched release can go out to every site. Only in
+# the Design OS repository: sites get dependency fixes as Design OS updates.
+name: Dependency audit
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'RockingHorsePictures/website-designOS'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Audit production dependencies
+        id: audit
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high > audit.txt 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          npm outdated > outdated.txt 2>&1
+          exit 0
+      - name: Open or update the advisory issue
+        if: steps.audit.outputs.status != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Dependency advisories need a Design OS release"
+          {
+            echo "\`npm audit --omit=dev --audit-level=high\` reports advisories (run ${{ github.run_id }})."
+            echo
+            echo '```'
+            tail -n 80 audit.txt
+            echo '```'
+            echo
+            echo "<details><summary>npm outdated</summary>"
+            echo
+            echo '```'
+            cat outdated.txt
+            echo '```'
+            echo "</details>"
+          } > body.md
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file body.md
+          else
+            gh issue create --title "$title" --body-file body.md
+          fi
