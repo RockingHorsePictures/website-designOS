@@ -161,7 +161,10 @@ try {
   assert.deepEqual(await readStoredFile(payload, 'media', image), pixel, 'and can read it')
   // The record's address is the site's own file route (released files only), so server features
   // read files straight from storage: automatic alt text and content export.
-  assert(!String(image.url).includes('blob.vercel-storage.com'), 'files are served by the site')
+  assert(
+    !new URL(String(image.url), 'http://site.test').hostname.endsWith('.blob.vercel-storage.com'),
+    'files are served by the site',
+  )
   const bundle = await exportContent(payload, {
     only: (slug, doc) => slug === 'media' && doc.id === image.id,
   })

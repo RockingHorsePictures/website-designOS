@@ -34,7 +34,11 @@ const localPath = (payload: Payload, collection: string, folder: string, filenam
   const dir = typeof upload === 'object' && upload.staticDir ? upload.staticDir : collection
   // A relative path resolves against the working directory at run time. Never build it from
   // process.cwd() here: Vercel's file tracing would then copy the whole project into the function.
-  return path.join(dir, folder, path.basename(filename))
+  // The folder and filename come from stored records; still, never read outside the upload folder.
+  const root = path.normalize(dir)
+  const file = path.normalize(path.join(root, folder, path.basename(filename)))
+  if (!file.startsWith(root + path.sep)) throw new Error('Invalid file location.')
+  return file
 }
 
 // Whether an upload's file is really in storage (Vercel Blob with a token or OIDC, or the local
