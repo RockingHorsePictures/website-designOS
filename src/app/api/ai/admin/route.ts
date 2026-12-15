@@ -7,6 +7,7 @@ import {
   decideConnection,
   disconnectAI,
   pendingConnection,
+  renewAIKey,
   setAIEditing,
 } from '@/lib/ai-live/connect'
 import { withinLimit } from '@/lib/rate-limit'
@@ -72,6 +73,16 @@ export async function POST(request: Request) {
         summary: days
           ? `Allowed AI edits for ${days} ${days === 1 ? 'day' : 'days'}`
           : 'Turned AI edits off (the AI connection can still read)',
+        actor: user,
+        headers: request.headers,
+      })
+      return json(await aiStatus(payload))
+    }
+    if (body.action === 'renew') {
+      const until = await renewAIKey(payload)
+      await audit(payload, {
+        action: 'ai-renewed',
+        summary: `Renewed the AI connection until ${until.toISOString().slice(0, 10)}`,
         actor: user,
         headers: request.headers,
       })

@@ -17,6 +17,7 @@ type Change = {
 }
 type State = {
   connected: boolean
+  key: { expiresAt: string | null; expired: boolean; renewSoon: boolean; daysLeft: number } | null
   editingUntil: string | null
   lastChange: string | null
   canManage: boolean
@@ -84,9 +85,11 @@ export function AIEditing() {
         <span className={`dos-pill ${state.editingUntil ? 'dos-pill--on' : ''}`} role="status">
           {!state.connected
             ? 'Not connected'
-            : state.editingUntil
-              ? `On until ${when(state.editingUntil)}`
-              : 'Read-only'}
+            : state.key?.expired
+              ? 'Expired'
+              : state.editingUntil
+                ? `On until ${when(state.editingUntil)}`
+                : 'Read-only'}
         </span>
       </div>
       {!state.connected ? (
@@ -100,6 +103,39 @@ export function AIEditing() {
           {state.editingUntil
             ? 'Your AI can save drafts in this workspace. Nothing is visible to anyone until you Save to Preview, and nothing goes live until you publish.'
             : 'Your AI can read this website. Allow edits when you want it to save drafts here.'}
+        </p>
+      )}
+      {state.connected && state.key && (state.key.expired || state.key.renewSoon) && (
+        <div className="dos-ai-renew" role="alert">
+          <p>
+            {state.key.expired
+              ? 'Your AI connection has expired, so your AI cannot read or edit this website.'
+              : `Your AI connection stops working in ${state.key.daysLeft} ${state.key.daysLeft === 1 ? 'day' : 'days'}.`}{' '}
+            {state.canManage
+              ? 'Renew it to keep using it, or let it expire if nobody needs it.'
+              : 'Ask an administrator to renew it.'}
+          </p>
+          {state.canManage && (
+            <button
+              type="button"
+              className="dos-button dos-button--primary"
+              disabled={busy}
+              onClick={() =>
+                act(
+                  { action: 'renew' },
+                  () => 'Renewed: your AI connection works for 90 more days.',
+                )
+              }
+            >
+              Renew for 90 days
+            </button>
+          )}
+        </div>
+      )}
+      {state.connected && state.key?.expiresAt && !state.key.expired && !state.key.renewSoon && (
+        <p className="dos-muted dos-ai-expiry">
+          The connection&rsquo;s key works until {when(state.key.expiresAt)}. You will be reminded
+          to renew it.
         </p>
       )}
       {state.connected && state.canManage && (

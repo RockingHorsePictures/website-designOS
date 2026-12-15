@@ -990,6 +990,11 @@ export interface User {
    */
   aiReadOnly?: boolean | null;
   aiWriteUntil?: string | null;
+  /**
+   * Renew it from Overview → AI editing.
+   */
+  aiKeyExpiresAt?: string | null;
+  aiKeyReminded?: boolean | null;
   aiConnection?: 'live' | null;
   name: string;
   role: 'admin' | 'editor' | 'ai';
@@ -1186,6 +1191,7 @@ export interface AuditLog {
     | 'ai-connected'
     | 'ai-connection-refused'
     | 'ai-disconnected'
+    | 'ai-renewed'
     | 'ai-editing'
     | 'signed-out-everywhere';
   summary: string;
@@ -1919,6 +1925,8 @@ export interface UsersSelect<T extends boolean = true> {
   lockUntil?: T;
   aiReadOnly?: T;
   aiWriteUntil?: T;
+  aiKeyExpiresAt?: T;
+  aiKeyReminded?: T;
   aiConnection?: T;
   name?: T;
   role?: T;

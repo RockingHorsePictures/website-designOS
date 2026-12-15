@@ -122,6 +122,12 @@ try {
         overrideAccess: true,
       })
     ).docs[0]
+  // The approved key lasts 90 days (src/lib/ai-live/expiry.ts).
+  const approvedKey = (await live.aiStatus(payload)).key
+  assert(
+    approvedKey && !approvedKey.expired && approvedKey.daysLeft === 90,
+    'the key lasts 90 days',
+  )
   const connected = await logged('ai-connected')
   assert(connected, 'the connection is in the audit log')
   assert.equal(connected.alert, true, 'and is a security alert')

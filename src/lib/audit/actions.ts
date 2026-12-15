@@ -23,6 +23,7 @@ export const auditActions = [
   { value: 'ai-connected', label: 'AI connected' },
   { value: 'ai-connection-refused', label: 'AI connection refused' },
   { value: 'ai-disconnected', label: 'AI disconnected' },
+  { value: 'ai-renewed', label: 'AI connection renewed' },
   { value: 'ai-editing', label: 'AI editing changed' },
   { value: 'signed-out-everywhere', label: 'Signed out everywhere' },
 ] as const

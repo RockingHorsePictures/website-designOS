@@ -406,6 +406,26 @@ export const Users: CollectionConfig = {
       access: { create: adminField, update: adminField },
     },
     {
+      // The live AI connection's key stops working after this (src/lib/ai-live/expiry.ts). Set
+      // when the connection is approved or renewed; never through the API.
+      name: 'aiKeyExpiresAt',
+      type: 'date',
+      label: 'AI connection key expires',
+      admin: {
+        condition: (data) => data?.role === 'ai',
+        readOnly: true,
+        description: 'Renew it from Overview → AI editing.',
+      },
+      access: { create: () => false, update: () => false },
+    },
+    {
+      // Whether administrators were emailed that the key expires soon (reset on renewal).
+      name: 'aiKeyReminded',
+      type: 'checkbox',
+      hidden: true,
+      access: { create: () => false, update: () => false },
+    },
+    {
       name: 'aiConnection',
       type: 'select',
       options: [{ label: 'Live site (approved from the admin)', value: 'live' }],

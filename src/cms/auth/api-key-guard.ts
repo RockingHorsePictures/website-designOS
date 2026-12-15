@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { keyExpired } from '../../lib/ai-live/expiry'
 
 // API keys are only for the site's live AI connection (src/lib/ai-live), never for people.
 // Payload's built-in key sign-in accepts any account that has a key, so this wraps it: a key
@@ -21,6 +22,9 @@ export function restrictAPIKeySignIn(payload: Payload) {
     strategy.authenticate = async (args) => {
       const result = await authenticate(args)
       if (result.user && !mayUseAPIKey(result.user as never)) return { user: null }
+      // An expired key signs in nobody until an administrator renews it.
+      if (result.user && keyExpired((result.user as { aiKeyExpiresAt?: string }).aiKeyExpiresAt))
+        return { user: null }
       return result
     }
     strategy.designosGuarded = true

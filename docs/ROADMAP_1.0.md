@@ -86,7 +86,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] a human audit log (publish, approve/unlock, role changes, sign-ins, imports, deletes) _(Administration → Audit log, administrators only; entries kept for 12 months, the period the owner chose for enquiries on 2026-12-15)_;
   - [x] a session list with revoke and "sign out everywhere" _(account screen; administrators also on anyone's account)_;
   - [x] alerts for new admins or AI connections _(email to every administrator, and on administrators' Overview for 14 days)_;
-  - [ ] expiry for AI read keys;
+  - [x] expiry for AI read keys _(90 days, reminders from 14 days before, one-click renewal by an administrator: the owner's decision of 2026-12-15)_;
   - [ ] enquiry retention and deletion (GDPR).
 
 **Data-loss and correctness bugs**

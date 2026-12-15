@@ -179,6 +179,50 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: AI connection key expiry
+
+Branch `feature/1.0-phase1-ai-key-expiry`, stacked on the security-alerts branch.
+
+- **Before:** an approved AI connection key worked until someone disconnected it.
+- **Now** (the owner's decision of 2026-12-15):
+  - **Lifetime.** The key lasts 90 days from approval or renewal. Expired keys, and keys without a date, sign in nobody.
+  - **Reminders** start 14 days before:
+    - Overview → AI editing shows "stops working in N days", with **Renew for 90 days** for administrators ("ask an administrator" for editors);
+    - every administrator is emailed once, the next time the AI uses the key;
+    - the AI tool's status carries a `warning` to pass on.
+  - **Renewal** is one click, also after expiry. The same key keeps working, and the renewal is in the audit log.
+  - **When expired,** the panel says "Expired". The AI tool's error says the key may have expired and an administrator can renew it.
+  - **The date** is set only by the server: not through the API, not by an administrator's edit.
+- **Migration:**
+  - adds `ai_key_expires_at` and `ai_key_reminded` to `users`, and an audit-log action;
+  - gives a key that works today 90 days, so connected sites keep working after the update.
+- **Tests:**
+  - **Unit:** 90 days; renewal asked from 14 days; expiry on the date; no date means expired.
+  - **`test:security` section 19 (real database):**
+    - a key without a date is refused, and the migration step makes it work for about 90 days;
+    - an administrator cannot change the date through the API;
+    - 10 days before: renewal asked, and exactly one reminder email over two uses;
+    - an expired key is refused;
+    - renewal makes the same key work for 90 days and resets the reminder;
+    - disconnecting stops the key and leaves nothing to renew.
+
+    With the guard's expiry check removed, the section fails.
+
+  - **`test:ai-live`:** an approved key lasts 90 days.
+  - **E2E (`ai-live.spec.ts`):**
+    - the panel shows the expiry date;
+    - 10 days before, it asks for renewal and the AI tool's status warns;
+    - an expired key is refused with the renewal hint, and the panel says "Expired";
+    - **Renew for 90 days** makes the same key work again, with no warning.
+
+- **Verified locally:**
+  - lint and typecheck;
+  - unit tests;
+  - every database suite on a fresh database;
+  - no schema drift;
+  - production build;
+  - the full Playwright suite on a fresh database.
+
 ## Unreleased — 1.0 Phase 1: security alerts
 
 Branch `feature/1.0-phase1-security-alerts`, stacked on the sessions branch.
