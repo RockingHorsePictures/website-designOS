@@ -1,6 +1,7 @@
 import type { Payload, TypedUser } from 'payload'
 import { releaseID } from './releases'
 import { googleEnabled } from './auth/google'
+import { passwordPolicy } from '../cms/collections/Users'
 import { enabledLocales } from './locales'
 import { codePreview } from './code-preview'
 import { updateWorkflowLink } from './update-workflow'
@@ -174,6 +175,17 @@ export async function dashboard(payload: Payload, user: TypedUser) {
             done: googleEnabled(),
             href: '/admin/collections/users',
           },
+          // Once Google works, passwords are best kept as an administrator fallback only.
+          ...(googleEnabled()
+            ? [
+                {
+                  id: 'passwords',
+                  label: 'Keep passwords for administrators only (PASSWORD_SIGN_IN=admins)',
+                  done: passwordPolicy() !== 'all',
+                  href: 'https://github.com/RockingHorsePictures/website-designOS/blob/stable/docs/DEPLOY.md#4-optional-sign-in-with-google',
+                },
+              ]
+            : []),
           ...(siteRepo
             ? [
                 {

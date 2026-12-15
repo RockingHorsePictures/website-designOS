@@ -8,6 +8,7 @@ import { codePreview, codePreviewMessage } from '@/lib/code-preview'
 import { sessionCookie } from '@/lib/auth/session'
 import { googleEnabled } from '@/lib/auth/google'
 import { clientIP, withinLimit } from '@/lib/rate-limit'
+import { setupCodeStrong } from '@/lib/setup-code'
 
 export type SetupState = { error?: string }
 async function releaseSetupClaim(payload: Awaited<ReturnType<typeof cms>>) {
@@ -27,13 +28,18 @@ const sameCode = (given: string, expected: string) => {
 export async function createOwner(_: SetupState, form: FormData): Promise<SetupState> {
   if (codePreview()) return { error: codePreviewMessage() }
   const payload = await cms()
-  if (!(await withinLimit(payload, 'setup', clientIP(await headers()), 10, 900)))
+  // Per network address, and a ceiling across all addresses so spread-out guessing stalls too.
+  if (
+    !(await withinLimit(payload, 'setup', clientIP(await headers()), 10, 900)) ||
+    !(await withinLimit(payload, 'setup-all', 'all', 30, 3600))
+  )
     return { error: 'Too many attempts. Wait a few minutes and try again.' }
   if ((await payload.count({ collection: 'users', overrideAccess: true })).totalDocs)
     return { error: 'This website is already set up. Sign in at /admin.' }
   const expected = process.env.DESIGNOS_SETUP_CODE || ''
   if (await setupCodeRequired()) {
-    if (expected.length < 8) return { error: 'Set DESIGNOS_SETUP_CODE first (see below).' }
+    if (!setupCodeStrong(expected))
+      return { error: 'Set DESIGNOS_SETUP_CODE to 16 or more random characters first (see below).' }
     if (!sameCode(String(form.get('code') || ''), expected))
       return { error: 'That setup code is not correct.' }
   }

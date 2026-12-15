@@ -61,10 +61,10 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 - [x] **Locks on referenced content.** Locks don't extend to referenced content (media file replacement, reusable blocks, forms, team members used by a locked page). Treat such content as protected, or at least block AI replacement and warn humans.
 - [x] **AI connection approval.** It is phishable. The owner must type the code shown by their own tool, see the requester's IP, user agent and age, and be warned that approving replaces the existing connection. Email all admins on approval.
 - [x] **`/preview` access.** `/preview` and Preview-only assets are public on the live domain. Require a session or an expiring signed share link, with a setting.
-- [ ] **Lockouts and setup.**
-  - [ ] Password lockout must not block Google sign-in. Replace hard lockout with per-IP and per-account throttling.
-  - [ ] Recommend `PASSWORD_SIGN_IN=admins` once Google is set up.
-  - [ ] Require a setup code of 16+ random characters plus a global attempt cap.
+- [x] **Lockouts and setup.**
+  - [x] Password lockout must not block Google sign-in. Replace hard lockout with per-IP and per-account throttling.
+  - [x] Recommend `PASSWORD_SIGN_IN=admins` once Google is set up.
+  - [x] Require a setup code of 16+ random characters plus a global attempt cap.
 - [ ] **Secrets.**
   - [ ] Stop deriving `PAYLOAD_SECRET` from the full `DATABASE_URL`: rotating credentials silently breaks sessions, API keys, AI connections and page-password cookies. Generate and store a random secret (the Deploy Button generates one, with a migration path for existing sites).
   - [ ] Derive per-purpose keys with HKDF.
