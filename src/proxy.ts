@@ -3,6 +3,26 @@ import { contentSecurityPolicy, makeNonce } from './lib/csp'
 import { defaultLocale, isLocale } from './lib/locales'
 
 const shareCookie = 'designos_preview_share' // src/lib/preview-access.ts
+const secondStepCookie = 'designos-2fa' // src/lib/auth/two-factor.ts
+
+const staffArea = /^\/(admin|editor|preview|workspace-preview|connect-ai)(\/|$)/
+const signInPage = /^\/admin\/(login|logout|forgot|reset|verify|create-first-user)(\/|$)/
+
+// Whether this browser holds a password session that has not completed the second sign-in step
+// (src/lib/auth/two-factor.ts). This only routes the person to /two-factor: the CMS itself ignores
+// such a session, whatever the cookies say.
+export function awaitingSecondStep(request: NextRequest) {
+  const token = request.cookies.get('payload-token')?.value
+  if (!token) return false
+  let sid: unknown
+  try {
+    sid = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sid
+  } catch {
+    return false
+  }
+  if (typeof sid !== 'string') return false
+  return request.cookies.get(secondStepCookie)?.value.split('.')[0] !== sid
+}
 
 // Every page gets a fresh script nonce and the Content Security Policy that requires it
 // (src/lib/csp.ts). Next.js reads the nonce from the request's policy header and adds it to its
@@ -11,7 +31,14 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
   headers.delete('x-nonce')
   headers.delete('content-security-policy')
-  if (/^\/api(\/|$)/.test(request.nextUrl.pathname)) return route(request, headers)
+  const path = request.nextUrl.pathname
+  if (/^\/api(\/|$)/.test(path)) return route(request, headers)
+  if (staffArea.test(path) && !signInPage.test(path) && awaitingSecondStep(request)) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/two-factor'
+    url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`
+    return NextResponse.redirect(url, 303)
+  }
   const nonce = makeNonce()
   const policy = contentSecurityPolicy(nonce, {
     development: process.env.NODE_ENV === 'development',

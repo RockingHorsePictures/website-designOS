@@ -990,6 +990,19 @@ export interface User {
   name: string;
   role: 'admin' | 'editor' | 'ai';
   googleSub?: string | null;
+  totpSecret?: string | null;
+  totpPending?: string | null;
+  totpLastStep?: number | null;
+  totpRecoveryCodes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  totpEnabledAt?: string | null;
   updatedAt: string;
   createdAt: string;
   enableAPIKey?: boolean | null;
@@ -1828,6 +1841,11 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   googleSub?: T;
+  totpSecret?: T;
+  totpPending?: T;
+  totpLastStep?: T;
+  totpRecoveryCodes?: T;
+  totpEnabledAt?: T;
   updatedAt?: T;
   createdAt?: T;
   enableAPIKey?: T;

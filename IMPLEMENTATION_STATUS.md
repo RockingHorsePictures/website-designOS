@@ -179,6 +179,57 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: two-step sign-in
+
+Branch `feature/1.0-phase1-two-factor`, stacked on the CSP branch. The first of Phase 1's missing security features. The owner decided on 2026-12-15: authenticator codes, required for every person who signs in with a password.
+
+- **Before:** a password alone signed anyone in.
+- **Now:**
+  - **No code, no session.** After a password sign-in, Payload's session counts for nothing until a code from an authenticator app is entered. `requireSecondFactor` wraps Payload's session check; startup fails if a Payload update renames it. The check needs a signed cookie naming that exact session. Staff pages send the browser to `/two-factor`.
+  - **First sign-in** shows a QR code and the key, confirms one code, then shows ten one-time recovery codes once.
+  - **Google and AI accounts.** Google sign-in sessions count at once, because Google asks for its own second step. AI connection accounts are exempt.
+  - **Storage.** Secrets are encrypted (AES-256-GCM, purpose key) and recovery codes are stored as keyed hashes. Neither is readable or writable through the API.
+  - **Each code counts once,** even when sent twice at the same moment: the SQL update that accepts it is also the check.
+  - **Throttling:** attempts are limited per account and per address.
+  - **Recovery.** A person can make new recovery codes after a recent sign-in. Administrators reset a lost phone from the account screen, which ends that person's sessions. `npm run two-factor:reset -- <email>` is the break-glass for the last administrator.
+  - **Packages:** `qrcode` 1.5.4 (MIT, server-side SVG). The lockfile was updated with npm 10, as before.
+- **Migration:** adds five nullable columns to `users`. Nothing existing changes, and existing people set up two-step sign-in at their next password sign-in.
+- **Tests:**
+  - **Unit:**
+    - RFC 6238's reference codes;
+    - base32;
+    - the drift window and replay refusal;
+    - encryption and tamper refusal;
+    - recovery codes;
+    - the session marker (wrong session, account or signature refused);
+    - safe return paths;
+    - the proxy redirect.
+  - **`test:security` section 14 (real database):**
+    - a password session alone is signed out;
+    - a marker works only for its own session;
+    - AI accounts are exempt;
+    - setup keeps one secret across reloads;
+    - simultaneous duplicate codes, setups and recovery codes count once;
+    - stored values are encrypted or hashed, hidden from the account itself, and cannot be written or switched off through the API;
+    - a reset ends sessions.
+  - **E2E (`two-factor.spec.ts`):**
+    - setup from first sign-in, with no CSP violations;
+    - a pending session gets 403 from the API and is redirected from staff pages;
+    - wrong and reused codes and recovery codes are refused;
+    - recovery-code sign-in works;
+    - a non-administrator cannot reset;
+    - the administrator's reset from the account screen ends the person's sessions and starts setup afresh;
+    - signing out before the code removes the session on the server.
+  - **Browser tests** now sign in through the shared `tests/e2e/auth.ts`, with the seeded account's test secret `SEED_TOTP_SECRET`, reusing one session.
+- **Verified locally:**
+  - lint and typecheck;
+  - 104 unit tests;
+  - every database suite on a fresh database;
+  - production build;
+  - the full Playwright suite (35 tests) on a fresh database;
+  - the break-glass command;
+  - screenshots of the setup page, the recovery codes and the account panel.
+
 ## Unreleased — 1.0 Phase 1: nonce-based Content Security Policy, opt-in HSTS preload
 
 Branch `feature/1.0-phase1-csp`, stacked on the Blob keys branch. This completes the Phase 1 low-severity list.

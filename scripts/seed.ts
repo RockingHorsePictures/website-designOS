@@ -18,6 +18,27 @@ if (!users.totalDocs)
       role: 'admin',
     },
   })
+// Automated tests sign in with a code made from this known secret (a local test database only).
+if (process.env.SITE_ENV === 'local' && process.env.SEED_TOTP_SECRET) {
+  const { seal } = await import('../src/lib/auth/two-factor')
+  const seeded = await payload.find({
+    collection: 'users',
+    where: { email: { equals: process.env.SEED_EMAIL || 'editor@example.test' } },
+    limit: 1,
+    showHiddenFields: true,
+  })
+  const user = seeded.docs[0] as { id: number; totpEnabledAt?: string | null } | undefined
+  if (user && !user.totpEnabledAt)
+    await payload.db.updateOne({
+      collection: 'users',
+      id: user.id,
+      data: {
+        totpSecret: seal(process.env.SEED_TOTP_SECRET),
+        totpEnabledAt: new Date().toISOString(),
+      },
+      returning: false,
+    })
+}
 const pages = await payload.find({ collection: 'pages', where: { slug: { equals: 'home' } } })
 if (!pages.totalDocs)
   await payload.create({

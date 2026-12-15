@@ -786,8 +786,119 @@ try {
     }
   }
 
+  // 14. Two-step sign-in: a password session counts only after a code, each code and recovery
+  //     code counts once (even when sent twice at the same moment), and secrets stay hidden.
+  {
+    const factor = await import('../src/lib/auth/two-factor')
+    const { totp, currentStep } = await import('../src/lib/auth/totp')
+    const password = randomBytes(18).toString('base64url')
+    const editor14 = await person('editor', { password })
+    const ai14 = await person('ai', { password })
+    const signIn = async (user: { email: string }) => {
+      const { token } = await payload.login({
+        collection: 'users',
+        data: { email: user.email, password },
+      })
+      const sid = JSON.parse(Buffer.from(token!.split('.')[1], 'base64url').toString()).sid
+      return { token: token!, sid: sid as string }
+    }
+    const who = async (token: string, marker?: string) =>
+      (
+        await payload.auth({
+          headers: new Headers({
+            Authorization: `JWT ${token}`,
+            ...(marker ? { cookie: `designos-2fa=${marker}` } : {}),
+          }),
+        })
+      ).user
+    const session = await signIn(editor14)
+    assert.equal(await who(session.token), null, 'a password alone signs nobody in')
+    assert.equal(await who(session.token, factor.markerValue('another', editor14.id)), null)
+    assert.equal(await who(session.token, `${session.sid}.forged`), null)
+    assert.equal(
+      (await who(session.token, factor.markerValue(session.sid, editor14.id)))?.id,
+      editor14.id,
+      'the session that completed the second step is signed in',
+    )
+    const other = await signIn(editor14)
+    assert.equal(
+      await who(other.token, factor.markerValue(session.sid, editor14.id)),
+      null,
+      'a marker belongs to one session only',
+    )
+    assert.equal((await who((await signIn(ai14)).token))?.id, ai14.id, 'AI accounts need no code')
+    const pending = await factor.signedInPerson(
+      payload,
+      new Headers({ Authorization: `JWT ${session.token}` }),
+    )
+    assert.equal(pending?.id, editor14.id, 'the two-step pages see whose session it is')
+
+    const setup = (await factor.setupDetails(payload, editor14.id))!
+    assert.equal((await factor.setupDetails(payload, editor14.id))?.secret, setup.secret)
+    const check = (input: Record<string, string>) =>
+      factor.checkSecondFactor(payload, editor14.id, input)
+    const step = currentStep()
+    assert.equal((await check({ code: '000000' })).ok, false)
+    const setups = await Promise.all([1, 2].map(() => check({ code: totp(setup.secret, step) })))
+    assert.equal(setups.filter((r) => r.ok).length, 1, 'set up once')
+    const recovery = (setups.find((r) => r.ok) as { recoveryCodes: string[] }).recoveryCodes
+    assert.equal(recovery.length, 10)
+    const raw = (
+      await db.execute(
+        sql`SELECT totp_secret AS secret, totp_pending AS pending, totp_recovery_codes AS codes, totp_enabled_at AS since FROM users WHERE id = ${editor14.id}`,
+      )
+    ).rows[0] as { secret: string; pending: string | null; codes: string[]; since: Date }
+    assert(raw.since && raw.pending === null)
+    assert(!raw.secret.includes(setup.secret), 'the secret is stored encrypted')
+    assert.equal(factor.unseal(raw.secret), setup.secret)
+    assert(!JSON.stringify(raw.codes).includes(recovery[0]), 'recovery codes stored as hashes')
+    assert.equal(await factor.setupDetails(payload, editor14.id), null, 'no new secret once set up')
+
+    assert.equal((await check({ code: totp(setup.secret, step) })).ok, false, 'used once only')
+    assert.equal((await check({ code: totp(setup.secret, step - 1) })).ok, false)
+    const next = await Promise.all([1, 2].map(() => check({ code: totp(setup.secret, step + 1) })))
+    assert.equal(next.filter((r) => r.ok).length, 1, 'a code sent twice at once counts once')
+    const recovered = await Promise.all([1, 2].map(() => check({ recoveryCode: recovery[1] })))
+    assert.equal(recovered.filter((r) => r.ok).length, 1, 'a recovery code counts once')
+    assert.equal((await check({ recoveryCode: recovery[2].toUpperCase() })).ok, true)
+    const replaced = await factor.replaceRecoveryCodes(payload, editor14.id)
+    assert.equal((await check({ recoveryCode: recovery[3] })).ok, false, 'old codes stop working')
+    assert.equal((await check({ recoveryCode: replaced[0] })).ok, true)
+
+    // Nobody reads or writes the two-step fields through the API, the account itself included.
+    const self = { ...editor14, _sid: session.sid }
+    const read = (await payload.findByID({
+      collection: 'users',
+      id: editor14.id,
+      overrideAccess: false,
+      user: self,
+    })) as unknown as Record<string, unknown>
+    for (const field of ['totpSecret', 'totpPending', 'totpRecoveryCodes', 'totpLastStep'])
+      assert.equal(read[field], undefined, `${field} is hidden`)
+    await payload.update({
+      collection: 'users',
+      id: editor14.id,
+      overrideAccess: false,
+      user: self,
+      data: { totpSecret: 'X', totpEnabledAt: null, totpRecoveryCodes: [] } as never,
+    })
+    const after = (
+      await db.execute(
+        sql`SELECT totp_secret AS secret, totp_enabled_at AS since FROM users WHERE id = ${editor14.id}`,
+      )
+    ).rows[0] as { secret: string; since: Date | null }
+    assert.equal(after.secret, raw.secret)
+    assert(after.since, 'two-step sign-in cannot be switched off through the API')
+
+    // An administrator's reset ends the person's sessions and starts setup afresh.
+    await factor.resetSecondFactor(payload, editor14.id)
+    assert.equal(await who(session.token, factor.markerValue(session.sid, editor14.id)), null)
+    assert.notEqual((await factor.setupDetails(payload, editor14.id))?.secret, setup.secret)
+    await db.execute(sql`DELETE FROM designos_rate_limits WHERE bucket LIKE 'auth-%'`)
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions.',
   )
 } catch (error) {
   console.error(error)

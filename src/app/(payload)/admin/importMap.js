@@ -29,6 +29,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { MediaActions as MediaActions_5625d81197fd14ec925f801ba4c65ea2 } from '../../../../src/editor/MediaActions'
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { TwoFactorPanel as TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f } from '../../../../src/editor/TwoFactorPanel'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { ColorField as ColorField_25a97ef5de04efea1e828c9fe3a483ab } from '../../../../src/editor/ColorField'
 import { TypographyPreview as TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808 } from '../../../../src/editor/TypographyPreview'
@@ -74,6 +75,7 @@ export const importMap = {
   "/src/editor/MediaActions#MediaActions": MediaActions_5625d81197fd14ec925f801ba4c65ea2,
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "/src/editor/TwoFactorPanel#TwoFactorPanel": TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "/src/editor/ColorField#ColorField": ColorField_25a97ef5de04efea1e828c9fe3a483ab,
   "/src/editor/TypographyPreview#TypographyPreview": TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808,

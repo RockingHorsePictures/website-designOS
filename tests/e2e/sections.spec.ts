@@ -1,16 +1,7 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { login } from './auth'
 import AxeBuilder from '@axe-core/playwright'
 import { publishWorkspace } from './helpers'
-
-async function login(page: Page) {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin$/)
-}
 
 test('every base section renders accessibly with structured data from visible content @mobile', async ({
   page,

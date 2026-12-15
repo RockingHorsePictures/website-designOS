@@ -15,6 +15,8 @@ env:
   NEXT_PUBLIC_SERVER_URL: http://localhost:3000
   SEED_EMAIL: editor@example.test
   SEED_PASSWORD: ci-only-example-password-not-for-production
+  # Test-only authenticator secret for the seeded account (scripts/seed.ts, tests/e2e/auth.ts).
+  SEED_TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
   AI_ENABLED: 'false'
 jobs:
   verify:

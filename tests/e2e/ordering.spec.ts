@@ -1,14 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import { login } from './auth'
 
-async function login(page: Page) {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin$/)
-}
 const teamOrder = async (page: Page) =>
   (
     (await (await page.request.get('/api/team-members?sort=_order&limit=100&depth=0')).json()) as {

@@ -1,6 +1,7 @@
 import { cms } from '@/lib/cms'
 import { clearCookie, finishGoogleSignIn, googleEnabled, SignInError } from '@/lib/auth/google'
-import { sessionCookie } from '@/lib/auth/session'
+import { startSession } from '@/lib/auth/session'
+import { markerCookie } from '@/lib/auth/two-factor'
 import { clientIP, withinLimit } from '@/lib/rate-limit'
 import type { TypedUser } from 'payload'
 
@@ -48,7 +49,10 @@ export async function GET(request: Request) {
         data: { googleSub: identity.sub },
       })
     const headers = new Headers({ Location: new URL(identity.next, request.url).href })
-    headers.append('Set-Cookie', await sessionCookie(payload, { ...user, collection: 'users' }))
+    // Google has already asked for its own second step, so this session needs no code here.
+    const { cookie, sid } = await startSession(payload, { ...user, collection: 'users' })
+    headers.append('Set-Cookie', cookie)
+    if (sid) headers.append('Set-Cookie', markerCookie(sid, user.id))
     headers.append('Set-Cookie', clearCookie)
     return new Response(null, { status: 302, headers })
   } catch (error) {
