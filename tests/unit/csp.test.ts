@@ -43,7 +43,10 @@ describe('Content Security Policy', () => {
     )) as { ResolveThemeOnClient: (props: { serverTheme: string }) => never }
     const hashes = ['light', 'dark'].map((serverTheme) => {
       const html = renderToStaticMarkup(createElement(ResolveThemeOnClient, { serverTheme }))
-      const body = html.replace(/^<script>/, '').replace(/<\/script>$/, '')
+      // React renders exactly <script>…</script>; the hash covers what is between.
+      const [open, close] = ['<script>', '</script>']
+      expect(html.startsWith(open) && html.endsWith(close)).toBe(true)
+      const body = html.slice(open.length, -close.length)
       return `'sha256-${createHash('sha256').update(body).digest('base64')}'`
     })
     expect(adminThemeScriptHashes).toEqual(hashes)
