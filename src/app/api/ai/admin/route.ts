@@ -10,6 +10,7 @@ import {
   setAIEditing,
 } from '@/lib/ai-live/connect'
 import { withinLimit } from '@/lib/rate-limit'
+import { audit } from '@/lib/audit'
 import { listAIChanges, undoAIChange } from '@/lib/ai-live/changes'
 import { failure, json, sameOrigin } from '@/lib/ai-live/http'
 
@@ -66,10 +67,26 @@ export async function POST(request: Request) {
     if (body.action === 'editing') {
       const days = Math.max(0, Math.min(30, Number(body.days) || 0))
       await setAIEditing(payload, days ? new Date(Date.now() + days * 86_400_000) : null)
+      await audit(payload, {
+        action: 'ai-editing',
+        summary: days
+          ? `Allowed AI edits for ${days} ${days === 1 ? 'day' : 'days'}`
+          : 'Turned AI edits off (the AI connection can still read)',
+        actor: user,
+        headers: request.headers,
+      })
       return json(await aiStatus(payload))
     }
     if (body.action === 'disconnect') {
+      const was = (await aiStatus(payload)).connected
       await disconnectAI(payload)
+      if (was)
+        await audit(payload, {
+          action: 'ai-disconnected',
+          summary: 'Disconnected the AI tool (its key stopped working)',
+          actor: user,
+          headers: request.headers,
+        })
       return json(await aiStatus(payload))
     }
     // The administrator types the code their own AI tool shows; guesses are limited.

@@ -1183,6 +1183,10 @@ export interface AuditLog {
     | 'demo-removed'
     | 'deleted'
     | 'session-ended'
+    | 'ai-connected'
+    | 'ai-connection-refused'
+    | 'ai-disconnected'
+    | 'ai-editing'
     | 'signed-out-everywhere';
   summary: string;
   actorEmail?: string | null;
@@ -1200,6 +1204,10 @@ export interface AuditLog {
     | number
     | boolean
     | null;
+  /**
+   * Every administrator was told (by email, and on Overview for 14 days).
+   */
+  alert?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2031,6 +2039,7 @@ export interface AuditLogSelect<T extends boolean = true> {
   targetId?: T;
   ip?: T;
   detail?: T;
+  alert?: T;
   updatedAt?: T;
   createdAt?: T;
 }

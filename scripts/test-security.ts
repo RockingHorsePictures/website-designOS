@@ -1413,8 +1413,106 @@ try {
     }
   }
 
+  // 18. Security alerts: a new administrator (not the site's first) is an audit-log alert, shown
+  //     on administrators' Overview for 14 days and emailed to every administrator.
+  {
+    const { recentAlerts } = await import('../src/lib/security-alerts')
+    const sent: { to?: string; subject?: string; text?: string }[] = []
+    const realSend = payload.sendEmail
+    const smtp = process.env.SMTP_HOST
+    const savedURL = process.env.PWNED_PASSWORDS_URL
+    process.env.SMTP_HOST = 'smtp.example.test'
+    process.env.PWNED_PASSWORDS_URL = 'http://127.0.0.1:9'
+    payload.sendEmail = (async (message: (typeof sent)[number]) => {
+      sent.push(message)
+    }) as never
+    try {
+      const promoter = await person('admin')
+      sent.length = 0
+      const editor18 = await person('editor')
+      assert.equal(sent.length, 0, 'a new editor is not an alert')
+      const req = await createLocalReq({ user: promoter }, payload)
+      await payload.update({
+        collection: 'users',
+        id: editor18.id,
+        data: { role: 'admin' },
+        overrideAccess: false,
+        req,
+      })
+      assert.equal(sent.length, 1, 'one email for the promotion')
+      const admins = await payload.find({
+        collection: 'users',
+        where: { role: { equals: 'admin' } },
+        depth: 0,
+        limit: 100,
+        overrideAccess: true,
+      })
+      assert.deepEqual(
+        sent[0].to!.split(',').sort(),
+        admins.docs.map((u) => u.email).sort(),
+        'to every administrator, the new one included',
+      )
+      assert.match(sent[0].subject!, new RegExp(`^${editor18.email} is now an administrator \\(`))
+      assert(sent[0].text!.includes(`${promoter.email} made ${editor18.email} an administrator.`))
+      assert(sent[0].text!.includes(`/admin/collections/users/${editor18.id}`))
+      const entry = (
+        await payload.find({
+          collection: 'audit-log',
+          where: {
+            and: [
+              { action: { equals: 'role-changed' } },
+              { targetId: { equals: String(editor18.id) } },
+            ],
+          },
+          depth: 0,
+          overrideAccess: true,
+        })
+      ).docs
+      assert.equal(entry.length, 1, 'recorded once')
+      assert.equal(entry[0].alert, true)
+      assert.equal(entry[0].summary, `Changed the role of ${editor18.email} from editor to admin`)
+      assert.equal(entry[0].actorEmail, promoter.email)
+      assert(
+        (await recentAlerts(payload)).some((a) => a.id === entry[0].id),
+        'on Overview',
+      )
+
+      // Taking the role away, or another edit, is not an alert.
+      sent.length = 0
+      await payload.update({
+        collection: 'users',
+        id: editor18.id,
+        data: { name: 'Renamed admin' },
+        overrideAccess: true,
+      })
+      await payload.update({
+        collection: 'users',
+        id: editor18.id,
+        data: { role: 'editor' },
+        overrideAccess: true,
+      })
+      assert.equal(sent.length, 0, 'no alert for other changes')
+      // Created as an administrator (by the server, while others exist): an alert.
+      const direct = await person('admin')
+      assert.equal(sent.length, 1)
+      assert(sent[0].text!.startsWith(`The server made ${direct.email} an administrator.`))
+
+      // After 14 days it leaves Overview (it stays in the audit log).
+      await db.execute(
+        sql`UPDATE audit_log SET created_at = now() - interval '15 days' WHERE id = ${entry[0].id}`,
+      )
+      assert(!(await recentAlerts(payload)).some((a) => a.id === entry[0].id), 'gone after 14 days')
+    } finally {
+      payload.sendEmail = realSend
+      if (smtp === undefined) delete process.env.SMTP_HOST
+      else process.env.SMTP_HOST = smtp
+      if (savedURL === undefined) delete process.env.PWNED_PASSWORDS_URL
+      else process.env.PWNED_PASSWORDS_URL = savedURL
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator.',
   )
 } catch (error) {
   console.error(error)

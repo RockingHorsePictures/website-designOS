@@ -16,6 +16,8 @@ export type AuditEntry = {
   target?: { collection?: string; id?: number | string }
   detail?: Record<string, unknown>
   headers?: Headers
+  // A change every administrator should hear about (src/lib/security-alerts.ts).
+  alert?: boolean
 }
 
 export const auditRetentionDays = 365
@@ -40,6 +42,7 @@ export async function audit(payload: Payload, entry: AuditEntry, req?: PayloadRe
     targetId: entry.target?.id === undefined ? null : String(entry.target.id),
     ip: ip && ip !== 'direct' && ip !== 'unknown' ? ip.slice(0, 64) : null,
     detail: entry.detail || null,
+    alert: Boolean(entry.alert),
   }
   try {
     await payload.create({

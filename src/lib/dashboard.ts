@@ -1,5 +1,6 @@
 import type { Payload, TypedUser } from 'payload'
 import { releaseID } from './releases'
+import { recentAlerts } from './security-alerts'
 import { googleEnabled } from './auth/google'
 import { passwordPolicy } from '../cms/collections/Users'
 import { enabledLocales } from './locales'
@@ -227,6 +228,8 @@ export async function dashboard(payload: Payload, user: TypedUser) {
     checklist,
     templates,
     aiConnected,
+    // New administrators and AI connections in the last 14 days (src/lib/security-alerts.ts).
+    securityAlerts: user.role === 'admin' ? await recentAlerts(payload) : [],
     version: pkg.version,
     // Code previews are read-only test copies: no creating or publishing there.
     readOnly: codePreview(),

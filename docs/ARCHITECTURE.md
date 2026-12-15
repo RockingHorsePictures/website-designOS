@@ -99,6 +99,12 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **Codes count once.** A code from a step at or before the last accepted one is refused, with one step of clock drift either way. The SQL update that accepts a code or recovery code is also the check that nobody used it first.
   - **Throttling.** Code attempts are limited per account and per address.
   - **Account screen.** People make new recovery codes after a recent sign-in. Administrators reset someone's setup, which ends their sessions. `npm run two-factor:reset -- <email>` is the break-glass for a site's last administrator.
+- **Security alerts** (`src/lib/security-alerts.ts`): when someone becomes an administrator (except the site's first) or an AI tool is connected:
+  - **Email.** Every administrator is emailed, the new one included, when email is set up.
+  - **Overview.** The audit-log entry is marked as an alert and appears on administrators' Overview for 14 days, with a link to the audit log.
+
+  The audit log also records AI connection requests refused, disconnections and changes to AI editing.
+
 - **Signed-in sessions** (`src/lib/auth/sessions.ts`, `src/cms/auth/session-endpoints.ts`, `src/editor/SessionsPanel.tsx`):
   - **Where.** The account screen lists the person's sessions: the device, the time of sign-in, the method (password, Google or setup) and, on hosted sites, the network address.
   - **Signing out.** Any one session can be signed out, or all of them, or all but this one. Administrators see and sign out anyone's sessions from that person's account.

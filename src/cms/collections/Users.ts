@@ -11,6 +11,8 @@ import { twoFactorEndpoints } from '../auth/two-factor-endpoints'
 import { sessionEndpoints } from '../auth/session-endpoints'
 import { recordSession, sessionIDFromToken } from '../../lib/auth/sessions'
 import { audit } from '../../lib/audit'
+import { securityAlert } from '../../lib/security-alerts'
+import { siteOrigin } from '../../lib/urls'
 import { needsSecondFactor } from '../../lib/auth/two-factor'
 
 // PASSWORD_SIGN_IN: "all" (default), "admins" (administrators only, as a break-glass fallback
@@ -213,7 +215,41 @@ export const Users: CollectionConfig = {
       async ({ doc, previousDoc, operation, req, context }) => {
         // Accounts, roles and passwords in the audit log (src/lib/audit).
         const target = { collection: 'users', id: doc.id }
-        if (operation === 'create')
+        // A new administrator is an alert to every administrator, except the site's first.
+        const newAdmin =
+          doc.role === 'admin' &&
+          (operation === 'create' || previousDoc?.role !== 'admin') &&
+          (
+            await req.payload.count({
+              collection: 'users',
+              where: { and: [{ role: { equals: 'admin' } }, { id: { not_equals: doc.id } }] },
+              overrideAccess: true,
+              req,
+            })
+          ).totalDocs > 0
+        if (newAdmin) {
+          const by = (req.user as { email?: string } | undefined)?.email
+          await securityAlert(
+            req.payload,
+            {
+              action: operation === 'create' ? 'account-created' : 'role-changed',
+              summary:
+                operation === 'create'
+                  ? `Created account ${doc.email} (admin)`
+                  : `Changed the role of ${doc.email} from ${previousDoc?.role} to admin`,
+              target,
+            },
+            {
+              subject: `${doc.email} is now an administrator`,
+              lines: [
+                `${by || 'The server'} made ${doc.email} an administrator.`,
+                'Administrators can manage people, settings, AI access and publishing.',
+                `If you did not expect this, remove their access and check the audit log: ${siteOrigin()}/admin/collections/users/${doc.id}`,
+              ],
+            },
+            { req },
+          )
+        } else if (operation === 'create')
           await audit(
             req.payload,
             {

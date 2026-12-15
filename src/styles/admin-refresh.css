@@ -969,3 +969,15 @@ body:has(.template-minimal),
   text-transform: none;
   letter-spacing: -0.015em;
 }
+/* New administrators and AI connections in the last 14 days (Overview, administrators only). */
+.dos-security-alerts > div {
+  flex: 1;
+}
+.dos-security-alerts ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.dos-security-alerts em {
+  color: var(--dos-muted, inherit);
+  font-style: normal;
+}
