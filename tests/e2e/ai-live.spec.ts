@@ -93,6 +93,9 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     data: { title: `AI title ${stamp}` },
     expectedUpdatedAt: read().updatedAt,
   })
+  // The AI's edit is flagged for a person's factual review.
+  expect(read()).toMatchObject({ aiAssisted: true, claimsReviewed: false })
+
   // The key cannot change content any other way (no stale check, log or Undo there).
   const key = { Authorization: `users API-Key ${JSON.parse(readFileSync(liveFile, 'utf8')).key}` }
   const keyOnly = await http.newContext()
