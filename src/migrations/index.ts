@@ -24,6 +24,7 @@ import * as migration_20261215_232520_security_alerts from './20261215_232520_se
 import * as migration_20261215_233359_ai_key_expiry from './20261215_233359_ai_key_expiry';
 import * as migration_20261215_234811_enquiry_retention from './20261215_234811_enquiry_retention';
 import * as migration_20261216_081709_release_designos_version from './20261216_081709_release_designos_version';
+import * as migration_20261216_102012_scheduled_publish from './20261216_102012_scheduled_publish';
 
 export const migrations = [
   {
@@ -154,6 +155,11 @@ export const migrations = [
   {
     up: migration_20261216_081709_release_designos_version.up,
     down: migration_20261216_081709_release_designos_version.down,
-    name: '20261216_081709_release_designos_version'
+    name: '20261216_081709_release_designos_version',
+  },
+  {
+    up: migration_20261216_102012_scheduled_publish.up,
+    down: migration_20261216_102012_scheduled_publish.down,
+    name: '20261216_102012_scheduled_publish'
   },
 ];

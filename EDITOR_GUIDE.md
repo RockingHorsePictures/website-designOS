@@ -14,7 +14,10 @@ Nothing you edit reaches visitors until you publish the whole site:
 2. The bar at the top of every admin screen shows where your site stands, for example _3 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)_. **What changed** lists each page, setting, image or menu that differs, field by field, from your edits to Preview and from Preview to Live, including anything deleted.
 3. Choose **Save to Preview** in that bar. This captures the whole saved workspace as a fixed version. Unsaved form changes are left out.
 4. Open **View Preview**. Preview is private and hidden from search engines. People signed in to your admin can see it. To show it to anyone else, use **Who can see Preview → Create share link** on Overview and send them the link. It works for 1, 7 (the default) or 30 days, until you choose **Revoke all share links**. Administrators can make Preview public instead. Later edits don't change Preview until you save another one.
-5. Choose **Publish to Live** and confirm. Exactly the version you reviewed goes live. **View Live** opens the public site.
+5. Choose **Publish to Live**, then **Publish now**. Exactly the version you reviewed goes live. **View Live** opens the public site.
+
+   **Publish later:** instead of **Publish now**, pick a date and time and choose **Publish later**. The bar shows when it goes live, with **Cancel scheduled publish**. Exactly the Preview you reviewed goes live then. If you publish, restore or unpublish by hand before that time, the schedule is cancelled, because it was made for the site as it was. Your site needs a scheduler for this; whoever hosts it sets that up once (docs/OPERATIONS.md, "Scheduled publishing"). If it isn't set up, the bar tells you once the time has passed.
+
 6. **Unpublish site** on Overview shows **Coming soon** instead, keeping all content. Publish again whenever you're ready.
 
 **Release history** on Overview keeps every version you've saved to Preview, newest first, with who saved it, when, and which is the Preview and which is Live. **Make this the Preview** brings an earlier version back to check or share. **Restore Live to vN** puts it back on the live site at once, which is how to undo a publish. Nothing is deleted, so you can always go forward again, and your current edits aren't affected.
@@ -183,7 +186,7 @@ A lock also covers what the locked content shows. If a locked page shows an imag
 
 ## History
 
-**Versions** on each record restore earlier content into your workspace without changing Live. Your current approvals and locks always stay: a restore that would change a locked field is refused until you unlock it. Scheduled document changes affect the workspace only; publishing the whole site on a schedule isn't available yet, so publish from Overview.
+**Versions** on each record restore earlier content into your workspace without changing Live. Your current approvals and locks always stay: a restore that would change a locked field is refused until you unlock it. Scheduled document changes from older versions affect the workspace only; to publish the whole site at a set time, use **Publish later**.
 
 ## Team and sign-in
 

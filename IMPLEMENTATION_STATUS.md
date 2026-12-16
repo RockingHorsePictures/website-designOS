@@ -179,6 +179,44 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 3: whole-site scheduled publishing
+
+Branch `feature/1.0-phase3-scheduled-publish`, stacked on the renames branch.
+
+- **Verified problem:** the whole site could only be published by hand. Payload's document schedules only changed the workspace, and EDITOR_GUIDE.md said whole-site scheduling wasn't available.
+- **Now:**
+  - **Publish later**, in the status bar's Publish to Live confirmation, takes a date and time. It queues a `publishSite` Payload job (`src/lib/scheduled-publish.ts`), stored in PostgreSQL, for exactly the current Preview release.
+  - When due, the job publishes that release as the person who scheduled it, through `changePublication` (one transaction, audited, IndexNow).
+  - **Safeguards:**
+    - The job does nothing, and says why, if Live changed after scheduling or the person can no longer publish.
+    - Publishing, restoring or unpublishing by hand cancels a waiting schedule. Scheduling again replaces it.
+    - The internal action can't be sent to `/api/publication`.
+    - The jobs collection has no REST access. AI accounts can't schedule (test:ai).
+  - **In the status bar:**
+    - "vN goes live <time>", with **Cancel scheduled publish**;
+    - "was due" plus a note when the scheduler hasn't run it five minutes after the time;
+    - for three days, why a scheduled publish didn't happen.
+  - Jobs run when `GET /api/payload-jobs/run?allQueues=true` is called with `Authorization: Bearer <CRON_SECRET>` (or by an administrator). docs/OPERATIONS.md sets out each plan:
+    - Vercel Pro: a per-minute Vercel Cron.
+    - Vercel Hobby: a GitHub Actions workflow to copy, every 5 minutes, off until its variable is set. Hobby rejects crons more often than daily, so none ships in `vercel.json`.
+    - Other hosts: cron.
+    - On every plan, `CRON_SECRET` must be set explicitly.
+  - The confirm button is now **Publish now**. EDITOR_GUIDE.md is updated.
+- **Migration** `20261216_102012_scheduled_publish`: adds `publishSite` to the job task enums (`ADD VALUE`, expand-only). Rolling it back removes scheduled-publish jobs first.
+- **Tests:**
+  - e2e `scheduled-publish.spec.ts`:
+    - a time over a year ahead is refused;
+    - schedule, then cancel;
+    - schedule again, then "was due" and the overdue note;
+    - an anonymous call to the run endpoint is refused;
+    - the job runner publishes exactly that release;
+    - a later restore cancels a newer schedule;
+    - a job that finds Live changed does nothing and the bar says why;
+    - the internal action is refused;
+    - all audit entries are present.
+  - test:ai: AI accounts can't schedule or create jobs.
+- **Verified in the running app** (production build): the confirmation with Publish later, and the scheduled pill, at desktop and phone sizes.
+
 ## Unreleased — 1.0 Phase 3: renames, wording and "Code is separate"
 
 Branch `feature/1.0-phase3-renames`, stacked on the release history branch.

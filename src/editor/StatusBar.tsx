@@ -35,7 +35,20 @@ type State = {
   live: Release | null
   canPublish: boolean
   defaultLocale: string
+  // Whole-site scheduled publishing (src/lib/scheduled-publish.ts).
+  scheduled: { release: number; at: string; by: string } | null
+  failed: { release: number; at: string; reason: string } | null
 }
+const when = (at: string) =>
+  new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+// The datetime-local value for tomorrow at 09:00 on this computer's clock.
+function tomorrowMorning() {
+  const date = new Date(Date.now() + 86_400_000)
+  date.setHours(9, 0, 0, 0)
+  return local(date)
+}
+const local = (date: Date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 
 export function ago(at: string | null, now = Date.now()) {
   if (!at) return ''
@@ -61,9 +74,15 @@ export function StatusBar() {
   const [confirm, setConfirm] = useState(false)
   const [details, setDetails] = useState(false)
   const [problems, setProblems] = useState<Problem[]>([])
+  const [later, setLater] = useState(tomorrowMorning)
+  // The time the state was read, for "overdue" and the earliest time to schedule.
+  const [now, setNow] = useState(() => Date.now())
   const refresh = useCallback(async () => {
     const response = await fetch('/api/publication/changes').catch(() => null)
-    if (response?.ok) setState(await response.json())
+    if (response?.ok) {
+      setState(await response.json())
+      setNow(Date.now())
+    }
   }, [])
   // Again on every screen change, when the window regains focus, and every 30 seconds.
   useEffect(() => {
@@ -73,6 +92,7 @@ export function StatusBar() {
       .then((value) => {
         if (!value) return
         setState(value)
+        setNow(Date.now())
         // Lets the public site offer this person an edit bar (src/components/site/EditBar.tsx).
         try {
           localStorage.setItem(editorMark, '1')
@@ -96,21 +116,30 @@ export function StatusBar() {
   }, [refresh])
   if (!state || state.codePreview || pathname?.startsWith('/admin/login')) return null
 
-  async function run(action: 'preview' | 'publish') {
+  async function run(action: 'preview' | 'publish' | 'schedule' | 'cancel-schedule') {
     setBusy(true)
     setMessage('')
     try {
+      const at = action === 'schedule' ? new Date(later).toISOString() : undefined
       const response = await fetch('/api/publication', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, expected: state?.preview?.id ?? null }),
+        body: JSON.stringify({ action, expected: state?.preview?.id ?? null, at }),
       })
       const body = await response.json()
       setProblems(Array.isArray(body.problems) ? body.problems : [])
       if (!response.ok)
         throw new Error(body.problems?.length ? problemSummary(body.problems) : body.error)
       setConfirm(false)
-      setMessage(action === 'preview' ? 'Saved to Preview.' : 'Published to Live.')
+      setMessage(
+        action === 'preview'
+          ? 'Saved to Preview.'
+          : action === 'publish'
+            ? 'Published to Live.'
+            : action === 'schedule'
+              ? `Preview v${state?.preview?.id} will go live ${when(at!)}.`
+              : 'Scheduled publish cancelled.',
+      )
       window.dispatchEvent(new Event(publicationEvent))
       await refresh()
     } catch (error) {
@@ -123,6 +152,10 @@ export function StatusBar() {
   const unreleased = state.unreleased.length
   // Preview can go Live whenever it differs from Live, whatever edits wait in the workspace.
   const publishable = Boolean(state.preview && (unreleased > 0 || !state.live))
+  // Due more than 5 minutes ago and still waiting: nothing is running the site's scheduled jobs.
+  const overdue = Boolean(
+    state.scheduled && new Date(state.scheduled.at).getTime() < now - 5 * 60_000,
+  )
   return (
     <section className="dos-statusbar" aria-label="Site status" data-state={state.state}>
       <ol className="dos-statusbar-path">
@@ -142,6 +175,15 @@ export function StatusBar() {
         <li className={state.live ? 'is-done' : 'is-empty'} title={who('Published', state.live)}>
           {state.live ? `Live v${state.live.id} (${ago(state.live.at)})` : 'Not live yet'}
         </li>
+        {state.scheduled && (
+          <li
+            className={overdue ? 'is-late' : 'is-scheduled'}
+            title={`Scheduled by ${state.scheduled.by}`}
+          >
+            v{state.scheduled.release} {overdue ? 'was due' : 'goes live'}{' '}
+            {when(state.scheduled.at)}
+          </li>
+        )}
       </ol>
       <div className="dos-statusbar-actions">
         {(edits > 0 || unreleased > 0) && (
@@ -175,6 +217,16 @@ export function StatusBar() {
             View Live ↗
           </a>
         )}
+        {state.scheduled && state.canPublish && (
+          <button
+            type="button"
+            className="dos-statusbar-link"
+            disabled={busy}
+            onClick={() => void run('cancel-schedule')}
+          >
+            Cancel scheduled publish
+          </button>
+        )}
       </div>
       {confirm && (
         <div className="dos-statusbar-confirm" role="alertdialog" aria-label="Publish to Live">
@@ -182,6 +234,7 @@ export function StatusBar() {
             Publish Preview v{state.preview?.id} as the whole live site?{' '}
             {count(unreleased, 'change', 'changes')} will go live. Edits not in Preview stay in your
             workspace.
+            {state.scheduled ? ' Publishing now cancels the scheduled publish.' : ''}
           </p>
           <button
             type="button"
@@ -189,12 +242,43 @@ export function StatusBar() {
             disabled={busy}
             onClick={() => void run('publish')}
           >
-            Publish
+            Publish now
           </button>
+          <span className="dos-statusbar-later">
+            <label>
+              or at{' '}
+              <input
+                type="datetime-local"
+                value={later}
+                min={local(new Date(now + 2 * 60_000))}
+                onChange={(event) => setLater(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="dos-button"
+              disabled={busy || !later}
+              onClick={() => void run('schedule')}
+            >
+              Publish later
+            </button>
+          </span>
           <button type="button" className="dos-button" onClick={() => setConfirm(false)}>
             Cancel
           </button>
         </div>
+      )}
+      {overdue && (
+        <p className="dos-statusbar-problems" role="note">
+          The scheduled publish hasn&rsquo;t run. The site&rsquo;s scheduler may not be set up: ask
+          whoever hosts it (docs/OPERATIONS.md, &ldquo;Scheduled publishing&rdquo;), or publish now.
+        </p>
+      )}
+      {state.failed && !state.scheduled && (
+        <p className="dos-statusbar-problems" role="note">
+          The scheduled publish of v{state.failed.release} didn&rsquo;t happen:{' '}
+          {state.failed.reason}
+        </p>
       )}
       {message && (
         <p className="dos-statusbar-message" role="status">

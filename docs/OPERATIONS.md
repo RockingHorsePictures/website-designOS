@@ -22,9 +22,52 @@ Payload versions recover previous content edits. Restore and review a version, t
 
 ## Scheduled publishing
 
-Whole-site publication is now explicit from Overview. Legacy scheduled document operations only update workspace state and do not release a site. Do not promise timed whole-site launches using the document job runner.
+**Publish later** (in the status bar's Publish to Live confirmation) puts the current Preview on Live at a chosen time (`src/lib/scheduled-publish.ts`).
 
-An authenticated scheduler calls `/api/payload-jobs/run?allQueues=true` with the deployment's CRON_SECRET. Jobs are stored in PostgreSQL and survive process restarts. Review failed jobs in Payload/admin or logs. Local development runs a minute worker. The current Hobby preview has no automatic scheduler; its endpoint is tested by explicit invocation. Configure a production scheduler before relying on timed changes (see Manual deployment, step 7, below), and verify publication occurs at the scheduled time.
+- **What it does:** it queues a `publishSite` job, stored in PostgreSQL. When the job is due and something runs the site's jobs, it publishes exactly the Preview release that was scheduled, as the person who scheduled it, in the normal publishing transaction (audited, search engines notified).
+- **What stops it:**
+  - It does nothing if Live changed after scheduling, or if that person can no longer publish.
+  - Publishing, restoring or unpublishing by hand cancels a waiting schedule.
+  - Scheduling again replaces it.
+- **What people see:** the status bar shows the schedule with **Cancel scheduled publish**. If the time passes by more than 5 minutes and the job hasn't run, the bar says the scheduler may not be set up. If a scheduled publish didn't happen, the bar says why for three days. The audit log keeps every step.
+- **Older document schedules:** scheduled document changes, from older versions, only update the workspace. They never release the site.
+
+**Something must run the jobs.** It calls `GET /api/payload-jobs/run?allQueues=true` with `Authorization: Bearer <CRON_SECRET>`; administrators may call it too, and anyone else is refused. Set `CRON_SECRET` explicitly (a long random value) in the hosting's Production environment. If it isn't set, the site derives one that a scheduler can't know. Local development (`SITE_ENV=local`) runs jobs every minute by itself.
+
+| Hosting                  | How to run the jobs                                                                                                                                                                           | When it publishes                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Vercel Pro or Enterprise | Add `"crons": [{ "path": "/api/payload-jobs/run?allQueues=true", "schedule": "* * * * *" }]` to the site's `vercel.json`. Vercel Cron sends `CRON_SECRET` itself and runs only in Production. | Within a minute or so                                                              |
+| Vercel Hobby             | Vercel Cron runs at most daily here, and a deployment with a more frequent cron fails, so use the GitHub workflow below (or any cron service that can send the header).                       | Usually within 5–15 minutes; GitHub can run scheduled workflows late at busy times |
+| Other hosting            | A system cron or the platform's scheduler running the same request every minute.                                                                                                              | As often as it runs                                                                |
+
+For Vercel Hobby, save this as `.github/workflows/scheduled-jobs.yml` in the website's repository. Then add the repository variable `DESIGNOS_SITE_URL` (for example `https://www.example.com`) and the repository secret `CRON_SECRET`, with the same value as in Vercel. Until the variable is set, the workflow doesn't run.
+
+```yaml
+name: Scheduled jobs
+# Runs this site's timed jobs, such as scheduled publishing (docs/OPERATIONS.md).
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  run:
+    if: vars.DESIGNOS_SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run due jobs
+        env:
+          SITE_URL: ${{ vars.DESIGNOS_SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$CRON_SECRET" || { echo 'Add the CRON_SECRET repository secret.'; exit 1; }
+          curl --fail-with-body -sS --max-time 120 -A designos-scheduler \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${SITE_URL%/}/api/payload-jobs/run?allQueues=true"
+```
+
+GitHub turns off scheduled workflows in a public repository after 60 days without commits; re-enable it on the Actions tab. Before relying on it, schedule a test publish a few minutes ahead and check that it happens.
 
 ## Search onboarding / legacy URL inventory
 
@@ -143,7 +186,7 @@ Default topology is GitHub → Vercel with separate managed PostgreSQL and Blob 
 
 5. Create the first administrator at `/setup` (with `DESIGNOS_SETUP_CODE`), or temporarily with `BOOTSTRAP_EMAIL` and `BOOTSTRAP_PASSWORD` (16+ characters), removed after first start.
 6. Test a Preview: sign in, upload an image, save and publish a test page, redeploy, and confirm the upload persists. Preview must send noindex headers.
-7. Timed jobs: configure an authenticated scheduler calling `/api/payload-jobs/run?allQueues=true` with `Authorization: Bearer <CRON_SECRET>`. On a suitable Vercel plan, add `"crons": [{ "path": "/api/payload-jobs/run?allQueues=true", "schedule": "* * * * *" }]` to `vercel.json` (Vercel Cron runs only in Production; Hobby allows daily schedules only). Test before relying on timed publication.
+7. Timed jobs (scheduled publishing): set `CRON_SECRET` and a scheduler for your plan, as in [Scheduled publishing](#scheduled-publishing). Test before relying on it.
 
 Keep `.vercelignore`: the Vercel CLI does not apply every Git exclusion when uploading local source. Vercel's Hobby plan is for non-commercial use; company websites need a Pro team.
 

@@ -79,7 +79,7 @@ test('the status bar follows an edit from the workspace to Preview to Live @mobi
 
     // 4. Published: Live has the Preview; the deletion still waits in the workspace.
     await bar.getByRole('button', { name: 'Publish to Live', exact: true }).click()
-    await bar.getByRole('button', { name: 'Publish', exact: true }).click()
+    await bar.getByRole('button', { name: 'Publish now', exact: true }).click()
     await expect(bar.getByRole('status')).toContainText('Published to Live')
     await expect(bar).toContainText('1 edit not in Preview')
     await expect(bar.getByRole('button', { name: 'Publish to Live', exact: true })).toBeDisabled()

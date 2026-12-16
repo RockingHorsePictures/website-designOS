@@ -1,5 +1,6 @@
 import { cms, currentUser } from '@/lib/cms'
 import { changePublication, releaseID } from '@/lib/releases'
+import { changeSchedule, scheduledAction } from '@/lib/scheduled-publish'
 export async function GET() {
   const user = await currentUser()
   if (!user) return new Response('Sign in', { status: 401 })
@@ -20,10 +21,14 @@ export async function POST(request: Request) {
   const user = await currentUser()
   if (!user) return new Response('Sign in', { status: 401 })
   try {
-    const { action, expected, release = null } = await request.json()
+    const { action, expected, release = null, at } = await request.json()
     const valid = (id: unknown) => id === null || (Number.isSafeInteger(id) && (id as number) > 0)
     if (!valid(expected) || !valid(release)) return new Response('Invalid release', { status: 400 })
-    await changePublication(await cms(), user, action, expected, release)
+    // Only the scheduled job itself publishes "as scheduled" (src/lib/scheduled-publish.ts).
+    if (action === scheduledAction) return new Response('Unknown action', { status: 400 })
+    if (action === 'schedule' || action === 'cancel-schedule')
+      await changeSchedule(await cms(), user, action, expected, at)
+    else await changePublication(await cms(), user, action, expected, release)
     return Response.json({ ok: true })
   } catch (error) {
     // Expected publishing problems carry a status and a readable message; anything else (for

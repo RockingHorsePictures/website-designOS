@@ -992,3 +992,26 @@ a.dos-record-nav__link:focus-visible {
 .dos-history .dos-publish-confirm {
   flex-basis: 100%;
 }
+
+/* Scheduled publishing in the status bar (src/editor/StatusBar.tsx). */
+.dos-statusbar-path li.is-scheduled {
+  background: #eef4ff;
+  color: #1d3f8f;
+}
+.dos-statusbar-path li.is-late {
+  background: #fef0c7;
+  color: #93370d;
+}
+.dos-statusbar-later {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dos-statusbar-later input {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--dos-border);
+  border-radius: 8px;
+  font: inherit;
+}
