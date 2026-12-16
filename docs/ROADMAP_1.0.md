@@ -106,14 +106,14 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Make the rule expand-only, with a `destructive: true` release flag that holds auto-merge and explains the backup step. _Updates are merged by hand, so the hold is on the production deploy, until `DESIGNOS_CONFIRM_DESTRUCTIVE` names the migration. The update PR warns and explains the backup._
   - [x] Make sure a failed deploy never leaves the old code on an incompatible schema.
 - [x] **Blocking unresolved conflicts.** Production builds and CI must fail while any `*.designos-upstream` file exists. Record unresolved paths in a `pendingConflicts` manifest so the next update re-applies them. Today a merged update PR with conflicts silently and permanently loses upstream changes, including security fixes.
-- [ ] **Running the right updater.** Sites currently run their own old `scripts/upgrade.mjs`. Run the target release's updater, by cloning the verified tag or using a versioned `npx` package. Verify releases by commit SHA or signature.
-  - [ ] Run export and merge without a write token, and commit from a separate job.
-  - [ ] Close superseded update PRs.
-  - [ ] Fail loudly when a PR can't be created.
-  - [ ] Use a GitHub token for version checks.
-  - [ ] Refuse downgrades.
-  - [ ] Validate the hash algorithm.
-  - [ ] Add workflow concurrency.
+- [ ] **Running the right updater.** Sites currently run their own old `scripts/upgrade.mjs`. Run the target release's updater, by cloning the verified tag or using a versioned `npx` package. Verify releases by commit SHA or signature. _Built and tested end to end, and rehearsed with real releases (v0.8.0 → v0.8.1, commits checked against GitHub). Still needs one workflow run on a real site._
+  - [ ] Run export and merge without a write token, and commit from a separate job. _Both halves tested locally; the two-job workflow still needs a real run._
+  - [x] Close superseded update PRs.
+  - [x] Fail loudly when a PR can't be created.
+  - [x] Use a GitHub token for version checks.
+  - [x] Refuse downgrades.
+  - [x] Validate the hash algorithm.
+  - [x] Add workflow concurrency.
 - [ ] **Snapshot merge (H4).** Fix the schema snapshot merge so the base-to-next diff is also applied to every site snapshot that sorts after the release's. Regenerate `payload-types.ts` and `importMap.js` rather than text-merging them.
 - [ ] **Testing update PRs.** Make sure update PRs are actually tested. Use a GitHub App token so CI triggers, or run checks inside the update job: `npm ci`, typecheck, unit tests, and a check that every stored composition and the current Live/Preview snapshots parse against the new schemas, run on the Neon preview branch (a copy of production). Put the results in the PR body.
 - [ ] **Section prop versioning.**

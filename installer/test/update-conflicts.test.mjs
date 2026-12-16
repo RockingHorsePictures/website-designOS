@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSyn
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { testOptions } from './helpers.mjs'
 import { upgrade } from '../../scripts/upgrade.mjs'
 import { conflictsFile, upstreamCopies } from '../../scripts/update-conflicts.mjs'
 
@@ -39,11 +40,11 @@ function releases(temp) {
 }
 function site(temp, upstream, name) {
   const dir = path.join(temp, name)
-  git(temp, 'clone', '-q', '--branch', 'v1.0.0', upstream, dir)
+  git(temp, 'clone', '-q', '-c', 'core.autocrlf=false', '--branch', 'v1.0.0', upstream, dir)
   identity(dir)
   git(dir, 'switch', '-q', '-c', 'main')
   const remote = path.join(temp, `${name}-remote.git`)
-  git(temp, 'init', '-q', '--bare', remote)
+  git(temp, 'init', '-q', '--bare', '-b', 'main', remote)
   git(dir, 'remote', 'set-url', 'origin', remote)
   write(dir, 'notes.md', 'a\nb changed by the site\nc\n')
   git(dir, 'commit', '-q', '-am', 'Site edit')
@@ -63,7 +64,7 @@ test('an unmerged update conflict is offered again by the next update, and clear
   const temp = mkdtempSync(path.join(os.tmpdir(), 'designos-update-'))
   try {
     const upstream = releases(temp)
-    const options = { upstream, openPullRequest: () => {} }
+    const options = testOptions(upstream)
 
     // Update 1 → 2: the site and the release changed the same line.
     const unmerged = site(temp, upstream, 'unmerged')

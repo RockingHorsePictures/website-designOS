@@ -1,0 +1,216 @@
+// End to end: the updates workflow's two jobs, release checks and running the release's own
+// updater, against local git releases.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { upgrade } from '../../scripts/upgrade.mjs'
+import {
+  compareVersions,
+  publishUpdate,
+  supersededPullRequests,
+} from '../../scripts/publish-update.mjs'
+import { fakeGitHub, testOptions } from './helpers.mjs'
+
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' }).toString()
+const identity = (cwd) => {
+  git(cwd, 'config', 'user.name', 'Design OS test')
+  git(cwd, 'config', 'user.email', 'test@example.test')
+  git(cwd, 'config', 'core.autocrlf', 'false')
+}
+const read = (dir, name) => readFileSync(path.join(dir, name), 'utf8').replace(/\r\n/g, '\n')
+const quietly = async (run) => {
+  const log = console.log
+  console.log = () => {}
+  try {
+    return await run()
+  } finally {
+    console.log = log
+  }
+}
+
+function setup() {
+  const temp = mkdtempSync(path.join(os.tmpdir(), 'designos-workflow-'))
+  const upstream = path.join(temp, 'upstream')
+  git(temp, 'init', '-q', '-b', 'main', upstream)
+  identity(upstream)
+  const release = (version, files) => {
+    writeFileSync(path.join(upstream, 'designos-release.json'), JSON.stringify({ version }) + '\n')
+    for (const [name, text] of Object.entries(files)) writeFileSync(path.join(upstream, name), text)
+    git(upstream, 'add', '-A')
+    git(upstream, 'commit', '-q', '-m', version)
+    git(upstream, 'tag', `v${version}`)
+  }
+  release('1.0.0', { 'notes.md': 'one\n' })
+  release('2.0.0', { 'notes.md': 'two\n', 'added.md': 'new in 2\n' })
+  const remote = path.join(temp, 'remote.git')
+  git(temp, 'init', '-q', '--bare', '-b', 'main', remote)
+  const site = path.join(temp, 'site')
+  git(temp, 'clone', '-q', '-c', 'core.autocrlf=false', '--branch', 'v1.0.0', upstream, site)
+  identity(site)
+  git(site, 'switch', '-q', '-c', 'main')
+  git(site, 'remote', 'set-url', 'origin', remote)
+  git(site, 'push', '-q', 'origin', 'main')
+  return { temp, upstream, remote, site, release }
+}
+const fresh = (temp, remote, name) => {
+  const dir = path.join(temp, name)
+  git(temp, 'clone', '-q', '-c', 'core.autocrlf=false', remote, dir)
+  identity(dir)
+  return dir
+}
+
+test('versions order releases and pre-releases; only older update PRs are superseded', () => {
+  assert(compareVersions('v1.10.0', 'v1.9.9') > 0)
+  assert(compareVersions('v2.0.0-rc.2', 'v2.0.0') < 0)
+  assert(compareVersions('v2.0.0-rc.10', 'v2.0.0-rc.9') > 0)
+  assert.equal(compareVersions('1.2.3', 'v1.2.3'), 0)
+  assert.deepEqual(
+    supersededPullRequests(
+      [
+        { number: 1, headRefName: 'designos/update-v1.5.0' },
+        { number: 2, headRefName: 'designos/update-v2.0.0' },
+        { number: 3, headRefName: 'designos/update-v3.0.0' },
+        { number: 4, headRefName: 'feature/designos/update-v0.1.0' },
+        { number: 5, headRefName: 'designos/update-latest' },
+      ],
+      'v2.0.0',
+    ).map((pr) => pr.number),
+    [1],
+  )
+})
+
+test('the read-only job prepares a patch; the publish job opens the PR and closes older ones', async () => {
+  const { temp, upstream, remote, site } = setup()
+  try {
+    const out = path.join(temp, 'prepared')
+    const plan = await quietly(() =>
+      upgrade(['v2.0.0', '--prepare', out], site, testOptions(upstream)),
+    )
+    assert.equal(plan.changes.length, 3)
+    const request = JSON.parse(readFileSync(path.join(out, 'pr.json'), 'utf8'))
+    assert.equal(request.tag, 'v2.0.0')
+    assert.match(read(out, 'update.patch'), /new in 2/)
+    // Nothing was pushed by the prepare step.
+    assert.equal(git(site, 'ls-remote', '--heads', 'origin').includes('designos/update'), false)
+
+    const publisher = fresh(temp, remote, 'publisher')
+    const github = fakeGitHub([
+      { number: 7, headRefName: 'designos/update-v1.5.0' },
+      { number: 8, headRefName: 'my-feature' },
+    ])
+    await quietly(() => publishUpdate(publisher, out, github))
+    assert.deepEqual(
+      github.calls.created.map((pr) => [pr.branch, pr.title]),
+      [['designos/update-v2.0.0', 'Update Design OS to v2.0.0']],
+    )
+    assert.deepEqual(
+      github.calls.closed.map((c) => c.number),
+      [7],
+    )
+    const check = fresh(temp, remote, 'check')
+    git(check, 'switch', '-q', 'designos/update-v2.0.0')
+    assert.equal(read(check, 'added.md'), 'new in 2\n')
+    assert.equal(JSON.parse(read(check, 'designos-release.json')).version, '2.0.0')
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('a pull request that cannot be opened fails loudly, and a rerun opens it', async () => {
+  const { temp, upstream, site } = setup()
+  try {
+    const refusing = {
+      ...fakeGitHub(),
+      create: () => {
+        throw Object.assign(new Error('x'), {
+          stderr: 'GitHub Actions is not permitted to create pull requests',
+        })
+      },
+    }
+    await assert.rejects(
+      quietly(() => upgrade(['v2.0.0', '--pr'], site, testOptions(upstream, refusing))),
+      /could not be opened \(GitHub Actions is not permitted to create pull requests\)\. In GitHub → Settings → Actions/,
+    )
+    // The branch was pushed; the next run only opens the pull request.
+    git(site, 'switch', '-q', 'main')
+    const github = fakeGitHub()
+    await quietly(() => upgrade(['v2.0.0', '--pr'], site, testOptions(upstream, github)))
+    assert.equal(github.calls.created.length, 1)
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('updates refuse downgrades, unknown hashes and releases that do not match their commit', async () => {
+  const { temp, upstream, site } = setup()
+  try {
+    const said = []
+    const log = console.log
+    console.log = (line) => said.push(line)
+    try {
+      writeFileSync(path.join(site, 'designos-release.json'), JSON.stringify({ version: '3.0.0' }))
+      git(site, 'commit', '-q', '-am', 'Pretend to be newer')
+      const plan = await upgrade(['v2.0.0', '--pr'], site, testOptions(upstream))
+      assert.deepEqual(plan.changes, [])
+      assert.match(said.at(-1), /newer than v2\.0\.0\. Updates never go back/)
+    } finally {
+      console.log = log
+    }
+    git(site, 'reset', '-q', '--hard', 'HEAD~1')
+
+    writeFileSync(
+      path.join(site, 'designos-installation.json'),
+      JSON.stringify({ version: '1.0.0', hashAlgorithm: 'md5', files: {} }),
+    )
+    git(site, 'add', '-A')
+    git(site, 'commit', '-q', '-m', 'Old manifest')
+    await assert.rejects(
+      upgrade(['v2.0.0', '--pr'], site, testOptions(upstream)),
+      /uses the file hash "md5", which this updater doesn't know/,
+    )
+    git(site, 'reset', '-q', '--hard', 'HEAD~1')
+
+    const tampered = {
+      ...testOptions(upstream),
+      releaseCommit: async (tag) =>
+        tag === 'v2.0.0' ? '0'.repeat(40) : git(upstream, 'rev-parse', `${tag}^{commit}`).trim(),
+    }
+    await assert.rejects(
+      upgrade(['v2.0.0', '--pr'], site, tampered),
+      /downloaded v2\.0\.0 does not match its release commit/,
+    )
+    assert.equal(git(site, 'status', '--porcelain'), '')
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('the release’s own updater runs the update, from the checked download', async () => {
+  const { temp, upstream, site, release } = setup()
+  try {
+    execFileSync('git', ['-C', upstream, 'rm', '-q', '--cached', '--ignore-unmatch', 'x'])
+    const updater = `import { writeFileSync } from 'node:fs'
+writeFileSync('delegated.json', JSON.stringify({ argv: process.argv.slice(2), delegated: process.env.DESIGNOS_UPDATE_DELEGATED, temp: process.env.DESIGNOS_UPDATE_TEMP, from: import.meta.url }))
+`
+    execFileSync('git', ['-C', upstream, 'checkout', '-q', 'main'])
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(path.join(upstream, 'scripts'), { recursive: true })
+    writeFileSync(path.join(upstream, 'scripts', 'upgrade.mjs'), updater)
+    release('3.0.0', {})
+    const out = path.join(temp, 'prepared')
+    const result = await upgrade(['v3.0.0', '--prepare', out], site, testOptions(upstream))
+    assert.equal(result.delegated, true)
+    const marker = JSON.parse(readFileSync(path.join(site, 'delegated.json'), 'utf8'))
+    assert.equal(marker.argv[0], 'v3.0.0')
+    assert.equal(marker.argv[1], '--prepare')
+    assert.equal(path.resolve(marker.argv[2]), path.resolve(out))
+    assert.equal(marker.delegated, '1')
+    assert.match(decodeURIComponent(marker.from), /source-v3\.0\.0\/scripts\/upgrade\.mjs$/)
+    assert(existsSync(path.join(marker.temp, 'source-v3.0.0')))
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})

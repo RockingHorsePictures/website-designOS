@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: sites run the release's own updater, checked, without write access
+
+Branch `feature/1.0-phase2-right-updater`, stacked on the pending-conflicts branch.
+
+- **Verified problems:**
+  - The updates workflow ran the site's own old `scripts/upgrade.mjs`, with `contents: write`, in one job.
+  - Releases were cloned by tag with no check.
+  - Version lookups were anonymous.
+  - Nothing refused a downgrade or an unknown `hashAlgorithm`.
+  - A PR that couldn't be opened only logged a line, and the next run then said "already exists, nothing to do" for ever.
+  - Older update PRs stayed open.
+  - Workflow concurrency already existed (`designos-update`, not cancelled).
+- **Now:**
+  - **Release checks.** `githubReleaseCommit` asks GitHub, with the workflow token when present, for the tag's commit and requires it to be on main (compare `identical` or `ahead`). Every clone used must match that commit.
+  - **The release's own updater.** After the checks, the site's updater runs the release's `scripts/upgrade.mjs` from that checked download, with the same flags. It passes `DESIGNOS_UPDATE_DELEGATED` and its temp folder so the clones are reused.
+  - **Refusals.** Downgrades are refused. An installer manifest whose hash isn't `sha256-lf-text-v1`, or whose version disagrees with `designos-release.json`, stops the update.
+  - **New `--prepare <folder>` mode.** It writes `update.patch` and `pr.json` and pushes nothing.
+  - **`scripts/publish-update.mjs`.** It applies the patch to `designos/update-<tag>` and refuses any change under `.github/`. It then commits and pushes. If the branch already exists, it only makes sure the PR is open. It fails loudly with the GitHub setting to change when a PR can't be opened, and closes older open update PRs with a link to the new one. `--pr` uses the same code.
+  - **`designos-update.yml`.** The workflow has `permissions: {}`. A `prepare` job (`contents: read`) uploads an artifact; a `publish` job (`contents: write`, `pull-requests: write`) runs only the site's own publisher. Artifact actions are pinned by SHA.
+- **Tests:**
+  - **End to end** (`installer/test/update-workflow.test.mjs`, local git releases):
+    - prepare then publish from a fresh clone: branch contents, PR opened, only the older update PR closed;
+    - an unopenable PR fails with the settings hint, and a rerun opens it without re-pushing;
+    - refusals: a downgrade, an `md5` manifest, and a release whose download doesn't match its commit (tree untouched);
+    - delegation runs the release's updater from `source-<tag>` with the same arguments.
+
+    Mutation checks, each caught: disabling the commit match, and disabling delegation.
+
+  - **Unit tests:** version order, including pre-releases, and which PRs count as superseded.
+  - **Against real GitHub:** `githubReleaseCommit('v0.8.1')` returns the tag's commit, and an unmerged branch is refused.
+  - **Real rehearsal:** a site exported from v0.8.0, planned to v0.8.1 by the new updater. It checked both releases, handed over to v0.8.1's updater, and planned 15 changes with no conflicts.
+
+- **Not verified yet:** the two-job workflow hasn't run on a real site's GitHub, which needs a site repository and the owner's go-ahead. Existing sites receive the new workflow as a file to copy by hand, as for any workflow change.
+
 ## Unreleased — 1.0 Phase 2: unmerged update changes block deploys and are never lost
 
 Branch `feature/1.0-phase2-pending-conflicts`, stacked on the safe-migrations branch.
