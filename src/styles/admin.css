@@ -1478,3 +1478,127 @@ html[data-theme='dark'] .dos-serp__title {
     width: auto;
   }
 }
+
+/* Command palette (src/editor/CommandPalette.tsx). */
+.dos-palette-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--dos-border);
+  border-radius: 8px;
+  background: var(--dos-surface);
+  color: var(--theme-elevation-600);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-palette-button:hover {
+  color: var(--theme-text);
+}
+.dos-palette-button--header {
+  width: auto;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.dos-palette-button--header span {
+  margin-inline-end: 4px;
+}
+.dos-palette-button kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--dos-border);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+}
+.dos-palette {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(34rem, calc(100vh - 4rem));
+  margin: 8vh auto auto;
+  padding: 0;
+  border: 1px solid var(--dos-border);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.24);
+}
+.dos-palette::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+.dos-palette__box {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+.dos-palette input {
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--dos-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.dos-palette input:focus-visible {
+  outline: 2px solid var(--theme-success-500, #2563eb);
+  outline-offset: -2px;
+}
+.dos-palette__list {
+  flex: 1;
+  overflow: auto;
+  padding: 6px;
+}
+.dos-palette__group {
+  padding: 8px 10px 4px;
+  color: var(--theme-elevation-600);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dos-palette__option {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.dos-palette__option[aria-selected='true'] {
+  background: var(--theme-elevation-100);
+}
+.dos-palette__option small {
+  color: var(--theme-elevation-600);
+}
+.dos-palette__empty {
+  margin: 0;
+  padding: 16px 10px;
+  color: var(--theme-elevation-600);
+}
+.dos-palette__status:empty {
+  display: none;
+}
+.dos-palette__status,
+.dos-palette__hint {
+  margin: 0;
+  padding: 6px 18px;
+  border-top: 1px solid var(--dos-border);
+  color: var(--theme-elevation-600);
+  font-size: 12px;
+}
+@media (max-width: 768px) {
+  .dos-palette {
+    margin-top: 1rem;
+    max-height: calc(100vh - 2rem);
+  }
+  .dos-palette__hint,
+  .dos-palette-button--header {
+    display: none;
+  }
+}

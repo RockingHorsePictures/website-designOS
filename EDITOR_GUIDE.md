@@ -6,6 +6,13 @@ Open **your-site.com/admin** and sign in, with Google if your administrator has 
 
 The dashboard shows whether your site is live and up to date, your pages, posts and new enquiries, a **Getting started** checklist, recent edits and quick actions. **New page** creates a page (blank, from a simple starter, or from one of your templates) and opens it in the composer. Administrators can **Invite a teammate** here.
 
+**Search** (top right, or **Ctrl K** / **⌘K** anywhere; on a phone, **Search and go to…** in the menu) finds anything on the site and takes you there:
+
+- type a screen's name (**Theme**, **Enquiries**, **Navigation**) to go to it, or **New page** / **New blog post** to start one;
+- type two or more letters to search the text of every page, post, service, case study, team member, client, reusable block, form, fact, redirect, image and enquiry, and the navigation and Site Settings, including words inside page sections and saved changes not yet in Preview.
+
+Search shows only what you can open (contributors and reviewers don't see enquiries, for example) and searches the language you're editing. Use ↑ and ↓ to choose, **Enter** to open and **Esc** to close.
+
 The **bell** at the top right shows what happened while you were away, from the last 30 days, with a count of what's new since you last opened it. Each item opens the record it is about. It lists:
 
 - new enquiries (not spam), for editors and administrators;

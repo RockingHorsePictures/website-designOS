@@ -314,6 +314,13 @@ export function Dashboard() {
         .then((value) => {
           setData(value)
           setFailed(false)
+          // The command palette's "New page" opens this dialog (src/editor/palette-commands.ts).
+          const url = new URL(window.location.href)
+          if (url.searchParams.get('new') === 'page') {
+            url.searchParams.delete('new')
+            window.history.replaceState(null, '', url)
+            if (!value.readOnly) setDialog('page')
+          }
         })
         .catch(() => {
           if (!controller.signal.aborted) setFailed(true)
