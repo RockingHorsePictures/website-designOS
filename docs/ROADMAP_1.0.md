@@ -127,7 +127,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [ ] Add a `designos-overrides.json` for intentionally deleted or owned core files.
   - [ ] Exclude product-only files (IMPLEMENTATION_STATUS, site-workspace.json, demo docs) from site updates.
   - [ ] Write an ADR evaluating core as a versioned npm package (`@designos/core`) for later.
-- [x] **One version source.** Use a single source for the version (package.json, designos-release.json, installer/release.json, installer/package.json), checked by a test. Automate release notes that flag migrations.
+- [x] **One version source.** _(#34)_ Use a single source for the version (package.json, designos-release.json, installer/release.json, installer/package.json), checked by a test. Automate release notes that flag migrations.
 
 ## Phase 3: A clear Preview and Live path
 
