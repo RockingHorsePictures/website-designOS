@@ -55,7 +55,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     data.facts.map((f) => ({ id: f.id, label: f.statement.slice(0, 80) })),
     'None: needs evidence',
   )
-  const media = (label = 'Image') => mediaField(label, data.media)
+  const media = (label = 'Image') => mediaField(label)
   return {
     Intro: {
       heading,

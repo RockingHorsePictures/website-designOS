@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: the composer's image picker
+
+Branch `feature/1.0-phase4-media-picker`, stacked on the section locks branch (#47).
+
+- **Verified problems:**
+  - Images were chosen from a plain dropdown of descriptions, with no thumbnails, search, folders or upload.
+  - The dropdown listed only the newest 1,000 images.
+  - The composer canvas showed no images at all: its media query selected `url` without `filename`, so Payload returned `url: null`. This was confirmed against the REST API.
+- **Now** (`src/editor/MediaPicker.tsx`):
+  - An image field shows the chosen image's thumbnail and description, with **Choose image**/**Change image** and **Remove**. It respects read-only (locked) sections.
+  - The dialog lists the whole library, newest first, 24 at a time with **Show more images**. It searches description, caption and file name, filters by folder, and uploads in place: the new image goes into the chosen folder and is selected.
+  - A chosen image joins the composer's known media, so the canvas shows it at once.
+  - The composer page loads only the images that the page, its reusable blocks, team, clients and posts use (with `filename`, so URLs resolve), instead of the newest 1,000.
+  - `mediaField(label)` no longer needs the media list. The old second argument is still accepted, for site sections.
+- **Tests:** e2e `media-picker.spec.ts`:
+  - paging past the first 24;
+  - search and folder filters;
+  - choosing, after which the canvas shows the image;
+  - upload in place, then save, which stores the new id;
+  - reopening shows the image in the canvas and the field.
+- **Verified in the running app:** screenshots of the field and the dialog.
+
 ## Unreleased — 1.0 Phase 4: section locks and Locked content
 
 Branch `feature/1.0-phase4-section-locks`, stacked on the locks branch (#46). This completes the roadmap's **Locks** item.

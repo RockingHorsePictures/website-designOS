@@ -272,3 +272,159 @@
     sans-serif;
   pointer-events: none;
 }
+
+/* The image picker (src/editor/MediaPicker.tsx). */
+.dos-media-field {
+  display: grid;
+  gap: 8px;
+}
+.dos-media-field-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dos-media-chosen {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.dos-media-chosen img,
+.dos-media-missing {
+  width: 72px;
+  height: 54px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #eef0f4;
+}
+.dos-media-missing {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+.dos-media-none {
+  margin: 0;
+  color: #5b6475;
+  font-size: 13px;
+}
+.dos-media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dos-media-actions button,
+.dos-media-more,
+.dos-media-upload {
+  padding: 6px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-media-dialog {
+  width: min(960px, 94vw);
+  max-height: 88vh;
+  padding: 20px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgb(15 23 42 / 0.25);
+}
+.dos-media-dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+}
+.dos-media-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dos-media-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.dos-media-head button {
+  border: 0;
+  background: none;
+  font-size: 24px;
+  cursor: pointer;
+}
+.dos-media-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px 6px;
+}
+.dos-media-filters input[type='search'] {
+  flex: 1 1 240px;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  font: inherit;
+}
+.dos-media-filters select {
+  padding: 8px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  font: inherit;
+}
+.dos-media-upload {
+  position: relative;
+}
+.dos-media-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dos-media-upload:focus-within {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.dos-media-status {
+  min-height: 1.4em;
+  margin: 0 0 8px;
+  color: #5b6475;
+  font-size: 13px;
+}
+.dos-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-media-grid button {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dos-media-grid button:hover,
+.dos-media-grid button:focus-visible {
+  border-color: #2563eb;
+}
+.dos-media-grid img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #eef0f4;
+}
+.dos-media-grid span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dos-media-more {
+  display: block;
+  margin: 14px auto 0;
+}
