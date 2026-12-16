@@ -5,7 +5,8 @@
 // (src/lib/migration-safety.mjs), so the code still live keeps working on the migrated schema, and
 // the new code only goes live once both steps succeed. Migrations hold a lock, so two deployments
 // never migrate at once. In production, a pending migration first needs a Neon branch backup, and a
-// destructive one a confirmation (scripts/production-migrations.mjs).
+// destructive one a confirmation (scripts/production-migrations.mjs). Production never deploys a site
+// with unmerged update changes (scripts/update-conflicts.mjs).
 import { spawnSync } from 'node:child_process'
 import '../src/lib/env-defaults.mjs'
 
@@ -14,6 +15,14 @@ const run = (command, args) => {
   if (result.status !== 0) process.exit(result.status || 1)
 }
 const vercel = process.env.VERCEL_ENV
+if (vercel === 'production') {
+  const { unresolvedMessage, upstreamCopies } = await import('./update-conflicts.mjs')
+  const copies = upstreamCopies()
+  if (copies.length) {
+    console.error(unresolvedMessage(copies))
+    process.exit(1)
+  }
+}
 if (vercel === 'preview' && process.env.DATABASE_ENV !== 'preview') {
   console.error(
     '\nCode previews need their own database. In Vercel → Storage → your Neon database, turn on preview branches, then add DESIGNOS_PREVIEW_DATA=branch to the Preview environment. Production is not affected.\n',

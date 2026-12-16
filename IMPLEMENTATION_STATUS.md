@@ -179,6 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: unmerged update changes block deploys and are never lost
+
+Branch `feature/1.0-phase2-pending-conflicts`, stacked on the safe-migrations branch.
+
+- **Verified problem:** after an update PR with conflicts, `scripts/upgrade.mjs` recorded the new release's hashes as the site's baseline. If the PR was merged with the `.designos-upstream` copies unmerged, the next update saw the change as already applied, and the upstream change (perhaps a security fix) was lost for good. Nothing stopped such a site from deploying.
+- **Now** (`scripts/update-conflicts.mjs`):
+  - The updater records each unmerged change in `designos-conflicts.json`: path, release, old baseline, upstream hash. Workflow files that must be copied by hand are recorded the same way.
+  - The next update keeps the old baseline for anything still unmerged, so it offers the change again (no auto-merge against the wrong base). Anything merged since (copy deleted, or workflow matching the release) takes the release's baseline.
+  - A release that deletes a site-changed file leaves an empty copy for review.
+  - Production builds stop while any `*.designos-upstream` file exists. `npm test` fails too, so every site's existing CI catches it with no workflow change. `npm run check:conflicts` lists them.
+  - The update PR says the live site won't update until the changes are merged.
+- **Tests:**
+  - **Unit:** the repository has no copies (the guard that runs in every site); detection skips `node_modules` and `.next`; settling rules.
+  - **End to end** (`installer/test/update-conflicts.test.mjs`): real `upgrade()` runs through local git releases v1 → v2 → v3.
+    - A conflict left unmerged is offered again by the next update, with its original baseline.
+    - A conflict merged by hand gives a clean next update and removes the manifest.
+    - Reverting the fix makes the second update plan nothing for the file, which is exactly the old loss.
+  - **Simulated production build:** with a copy present it exits 1 before building.
+
 ## Unreleased — 1.0 Phase 2: production migrations that can't break a site
 
 Branch `feature/1.0-phase2-safe-migrations`, stacked on the AI alt-text branch. Owner decisions of 2026-12-16: Neon branch backups, stop the deploy if the backup fails, and hold destructive migrations until confirmed.

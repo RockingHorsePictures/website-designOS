@@ -105,7 +105,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Wrap migrate in `pg_advisory_lock`.
   - [x] Make the rule expand-only, with a `destructive: true` release flag that holds auto-merge and explains the backup step. _Updates are merged by hand, so the hold is on the production deploy, until `DESIGNOS_CONFIRM_DESTRUCTIVE` names the migration. The update PR warns and explains the backup._
   - [x] Make sure a failed deploy never leaves the old code on an incompatible schema.
-- [ ] **Blocking unresolved conflicts.** Production builds and CI must fail while any `*.designos-upstream` file exists. Record unresolved paths in a `pendingConflicts` manifest so the next update re-applies them. Today a merged update PR with conflicts silently and permanently loses upstream changes, including security fixes.
+- [x] **Blocking unresolved conflicts.** Production builds and CI must fail while any `*.designos-upstream` file exists. Record unresolved paths in a `pendingConflicts` manifest so the next update re-applies them. Today a merged update PR with conflicts silently and permanently loses upstream changes, including security fixes.
 - [ ] **Running the right updater.** Sites currently run their own old `scripts/upgrade.mjs`. Run the target release's updater, by cloning the verified tag or using a versioned `npx` package. Verify releases by commit SHA or signature.
   - [ ] Run export and merge without a write token, and commit from a separate job.
   - [ ] Close superseded update PRs.
