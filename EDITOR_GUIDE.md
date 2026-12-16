@@ -174,6 +174,8 @@ For example, lock **Background** to keep it white while leaving Accent editable.
 - **Who can unlock:** anyone who can publish can approve and lock. By default they can also unlock. An administrator can choose **Site Settings → Locks → Administrators only**. Then others see **Ask to unlock**, which records the request for administrators in the audit log.
 - **When a change is refused** because of a lock, the message names the field and who locked it.
 - **Images and fonts:** only their descriptive fields (such as alt text) can be approved or locked, not the file's own details (name, size, dimensions).
+- **One section at a time:** in the page composer, select a section and choose **Lock this section**. A locked section shows **🔒 Locked**, and its settings are read-only for everyone, people and AI. It can't be removed, though you can still move it and change the sections around it. Locking Columns locks the sections inside them. Unlock it in the composer, or under **Locked sections** in the page's Approvals & locks. Save the composer first: locks apply to the saved page.
+- **Locked content** (in the menu) lists everything locked on the site: each field and section, who locked it and when, and any unlock requests still waiting.
 
 **AI contributor** accounts can read approvals and edit unlocked content. They can't unlock, approve, verify facts, delete, publish, read enquiries, or change where visitors' data goes (form delivery, analytics, verification codes). If AI needs a locked value changed, it will ask you to unlock it; lock it again after review.
 

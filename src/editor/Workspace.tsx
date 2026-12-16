@@ -71,6 +71,9 @@ export function WorkspaceNav() {
         Overview <span aria-hidden="true">↗</span>
       </a>
       <p>Manage your website</p>
+      <a href="/admin/locked" className="dos-nav-locked">
+        Locked content
+      </a>
     </div>
   )
 }

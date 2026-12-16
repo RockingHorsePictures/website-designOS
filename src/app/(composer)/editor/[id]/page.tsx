@@ -9,6 +9,8 @@ import { postSummary } from '@/components/site/Sections'
 import { publicForm } from '@/lib/form-definitions'
 import { loadSiteSections } from '@/lib/site-sections'
 import { defaultLocale, enabledLocales, isLocale } from '@/lib/locales'
+import { canApprove, canUnlock } from '@/lib/lock-rights'
+import { sectionPrefix, type Policies } from '@/cms/protection'
 
 export const metadata = { title: 'Page composer', robots: { index: false, follow: false } }
 // The visual composer for a page or a reusable block, in one language at a time.
@@ -45,7 +47,12 @@ export default async function Editor({
       overrideAccess: false,
       ...localized,
     } as never)
-    .catch(() => null)) as { title: string; composition?: unknown; updatedAt: string } | null
+    .catch(() => null)) as {
+    title: string
+    composition?: unknown
+    updatedAt: string
+    protection?: Policies
+  } | null
   if (!doc) notFound()
   const read = { user, overrideAccess: false, depth: 0, pagination: false, ...localized } as const
   const [projects, services, team, clients, media, facts, posts, categories, forms, blocks] =
@@ -156,8 +163,23 @@ export default async function Editor({
         back={`/admin/collections/${collection}/${id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`}
       />
     )
+  // Locked sections, and whether this person may lock and unlock them (src/editor/composer-locks).
+  const policies = doc.protection || {}
+  const lockable = payload.collections[collection].config.fields.some(
+    (field) => 'name' in field && field.name === 'protection',
+  )
+  const locks = Object.fromEntries(
+    Object.entries(policies)
+      .filter(([key, policy]) => key.startsWith(sectionPrefix) && policy?.state === 'locked')
+      .map(([key, policy]) => [key.slice(sectionPrefix.length), { by: policy.by, at: policy.at }]),
+  )
+  const whole = policies.composition?.state === 'locked' ? policies.composition : null
   return (
     <PageComposer
+      locks={locks}
+      allLocked={whole ? { by: whole.by, at: whole.at } : null}
+      canLock={lockable && canApprove(user)}
+      canUnlock={lockable && (await canUnlock(payload, user))}
       id={id}
       collection={collection}
       locale={locale}

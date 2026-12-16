@@ -1047,3 +1047,58 @@ a.dos-record-nav__link:focus-visible {
   gap: 6px;
   margin-block: 8px 12px;
 }
+.dos-policy-sections {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.dos-policy-sections > p {
+  margin: 0;
+}
+
+/* Admin → Locked content (src/editor/LockedContent.tsx). */
+.dos-locked {
+  max-width: 880px;
+  padding-block: 24px 48px;
+}
+.dos-locked-waiting {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fffaeb;
+  color: #93370d;
+}
+.dos-locked-record {
+  margin-top: 24px;
+}
+.dos-locked-record h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.dos-locked-record ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-locked-record li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+}
+.dos-locked-request {
+  flex-basis: 100%;
+  order: 3;
+  color: #93370d;
+  font-size: 13px;
+}
+.dos-nav-locked {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+}

@@ -1,23 +1,23 @@
 import { cms, currentUser } from '@/lib/cms'
-import { lockableFields, policyApproval, type Policies, type Policy } from '@/cms/protection'
-import { createLocalReq, type CollectionSlug, type GlobalSlug, type Payload } from 'payload'
+import {
+  compositionSections,
+  lockableFields,
+  policyApproval,
+  sectionKey,
+  sectionLabel,
+  sectionPrefix,
+  type Policies,
+  type Policy,
+} from '@/cms/protection'
+import { createLocalReq, type CollectionSlug, type GlobalSlug } from 'payload'
+import { canApprove, canUnlock } from '@/lib/lock-rights'
+import { defaultLocale, isLocale, type LocaleCode } from '@/lib/locales'
 import { advisoryLock } from '@/lib/transaction'
 import { lockedUses } from '@/lib/references'
 import { audit, recordName } from '@/lib/audit'
 
-type User = NonNullable<Awaited<ReturnType<typeof currentUser>>>
 const states = ['default', 'approved', 'locked'] as const
 type State = (typeof states)[number]
-
-// Approving and locking: anyone who can publish. Removing a lock: the same people, or only
-// administrators when Site Settings → Locks says so.
-const canApprove = (user: User) => ['admin', 'editor'].includes(user.role)
-async function canUnlock(payload: Payload, user: User) {
-  if (user.role === 'admin') return true
-  if (!canApprove(user)) return false
-  const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
-  return settings.unlocking !== 'admins'
-}
 
 async function target(request: Request) {
   const user = await currentUser()
@@ -27,13 +27,24 @@ async function target(request: Request) {
   const collection = params.get('collection') as CollectionSlug | null
   const global = params.get('global') as GlobalSlug | null
   const id = Number(params.get('id'))
+  // Sections are read in the language being composed (compositions are per language).
+  const asked = params.get('locale')
+  const locale: LocaleCode = isLocale(asked) ? asked : defaultLocale
   const config = collection
     ? payload.collections[collection]?.config
     : payload.config.globals.find((item) => item.slug === global)
   if (!config?.fields.some((field) => 'name' in field && field.name === 'protection'))
     throw new Error('This target does not support approvals.')
   const doc = collection
-    ? await payload.findByID({ collection, id, depth: 0, draft: true, overrideAccess: false, user })
+    ? await payload.findByID({
+        collection,
+        id,
+        depth: 0,
+        draft: true,
+        locale,
+        overrideAccess: false,
+        user,
+      })
     : await payload.findGlobal({ slug: global!, depth: 0, overrideAccess: false, user })
   const globalLabel = payload.config.globals.find((g) => g.slug === global)?.label
   const where = (latest: Record<string, unknown>) =>
@@ -48,19 +59,32 @@ async function target(request: Request) {
     collection,
     global,
     id,
+    locale,
     doc: doc as unknown as Record<string, unknown>,
     fields: lockableFields(config as { fields: typeof config.fields; upload?: unknown }),
     where,
   }
 }
+// The page's or block's sections, each lockable on its own (src/cms/protection.ts).
+const sectionsOf = (doc: Record<string, unknown>) =>
+  compositionSections(doc.composition).flatMap((section) =>
+    typeof section?.props?.id === 'string'
+      ? [{ name: sectionKey(section.props.id), label: sectionLabel(section) }]
+      : [],
+  )
 export async function GET(request: Request) {
   try {
     const { doc, fields, user, payload, collection, id } = await target(request)
+    const policies = (doc.protection || {}) as Policies
     const uses = collection ? await lockedUses(payload, { collection, id }) : []
     return Response.json(
       {
         fields: fields.map((field) => ({ ...field, value: doc[field.name as keyof typeof doc] })),
-        policies: doc.protection || {},
+        policies,
+        sections: sectionsOf(doc).map((section) => ({
+          ...section,
+          ...(policies[section.name] || { state: 'default' }),
+        })),
         canApprove: canApprove(user),
         canUnlock: await canUnlock(payload, user),
         updatedAt: doc.updatedAt,
@@ -80,31 +104,38 @@ export async function GET(request: Request) {
   }
 }
 
-// Body: { field, state } for one field, { all: state } for every field of the record, or
-// { request: field } to ask for a lock to be removed (recorded in the audit log, for whoever can
-// unlock it; src/app/(payload)/admin/locked).
+// Body: { field, state } for one field or one section (`section:<id>`, locked or not), { all: state }
+// for every field of the record, or { request: field } to ask for a lock to be removed (recorded in
+// the audit log, and listed under Locked content for whoever can unlock it).
 export async function POST(request: Request) {
   if (request.headers.get('origin') !== new URL(request.url).origin)
     return new Response('Invalid origin', { status: 403 })
   try {
-    const { payload, user, collection, global, id, doc, fields, where } = await target(request)
+    const { payload, user, collection, global, id, locale, doc, fields, where } =
+      await target(request)
     if (user.role === 'ai')
       return Response.json(
         { error: 'Ask a person to approve this change in the admin.' },
         { status: 403 },
       )
     const body = await request.json()
-    const label = (name: string) => fields.find((field) => field.name === name)?.label || name
+    const sections = sectionsOf(doc)
+    const known = (name: unknown): name is string =>
+      typeof name === 'string' && [...fields, ...sections].some((item) => item.name === name)
+    // “Summary” for a field; the Hero section “Welcome” for a section.
+    const named = (name: string) =>
+      name.startsWith(sectionPrefix)
+        ? `the ${sections.find((item) => item.name === name)?.label || 'section'}`
+        : `“${fields.find((field) => field.name === name)?.label || name}”`
     const targetRef = collection ? { collection, id } : { collection: `global:${global}` }
     if (typeof body.request === 'string') {
-      if (!fields.some((field) => field.name === body.request))
-        return new Response('Invalid field', { status: 400 })
+      if (!known(body.request)) return new Response('Invalid field', { status: 400 })
       const policy = ((doc.protection as Policies) || {})[body.request]
       if (policy?.state !== 'locked')
-        return Response.json({ error: 'That field is not locked.' }, { status: 409 })
+        return Response.json({ error: 'That is not locked.' }, { status: 409 })
       await audit(payload, {
         action: 'unlock-requested',
-        summary: `Asked to unlock “${label(body.request)}” on ${where(doc)}`,
+        summary: `Asked to unlock ${named(body.request)} on ${where(doc)}`,
         actor: user,
         headers: request.headers,
         target: targetRef,
@@ -123,7 +154,9 @@ export async function POST(request: Request) {
     if (
       !states.includes(state) ||
       !names.length ||
-      !names.every((name) => fields.some((field) => field.name === name))
+      !names.every(known) ||
+      // Sections are locked or not; they have no separate approval.
+      (state === 'approved' && names.some((name) => name.startsWith(sectionPrefix)))
     )
       return new Response('Invalid approval', { status: 400 })
     const unlocking = await canUnlock(payload, user)
@@ -133,7 +166,7 @@ export async function POST(request: Request) {
     try {
       await advisoryLock(req, 742193802)
       const latest = (collection
-        ? await payload.findByID({ collection, id, depth: 0, draft: true, req })
+        ? await payload.findByID({ collection, id, depth: 0, draft: true, locale, req })
         : await payload.findGlobal({ slug: global!, depth: 0, req })) as unknown as Record<
         string,
         unknown
@@ -148,25 +181,28 @@ export async function POST(request: Request) {
       if (unlocked.length && !unlocking)
         throw Object.assign(
           new Error(
-            `Only administrators can unlock on this site (Site Settings → Locks). Ask an administrator to unlock ${unlocked.map((name) => `“${label(name)}”`).join(', ')}.`,
+            `Only administrators can unlock on this site (Site Settings → Locks). Ask an administrator to unlock ${unlocked.map(named).join(', ')}.`,
           ),
           { status: 403 },
         )
+      let updatedAt = latest.updatedAt
       if (changed.length) {
         const stamp: Policy = { state, by: user.email, at: new Date().toISOString() }
         const protection = {
           ...current,
           ...Object.fromEntries(changed.map((name) => [name, stamp])),
         }
-        if (collection)
-          await payload.update({
-            collection,
-            id,
-            data: { protection },
-            draft: '_status' in doc,
-            req,
-          })
-        else await payload.updateGlobal({ slug: global as 'theme', data: { protection }, req })
+        const saved = collection
+          ? await payload.update({
+              collection,
+              id,
+              data: { protection },
+              draft: '_status' in doc,
+              locale,
+              req,
+            })
+          : await payload.updateGlobal({ slug: global as 'theme', data: { protection }, req })
+        updatedAt = (saved as { updatedAt?: string }).updatedAt
         for (const name of changed) {
           const before = current[name]?.state || 'default'
           await audit(
@@ -175,10 +211,10 @@ export async function POST(request: Request) {
               action: state === 'default' ? 'unlocked' : state,
               summary:
                 state === 'approved'
-                  ? `Approved “${label(name)}” on ${where(latest)}`
+                  ? `Approved ${named(name)} on ${where(latest)}`
                   : state === 'locked'
-                    ? `Locked “${label(name)}” on ${where(latest)}`
-                    : `Removed the ${before === 'locked' ? 'lock' : 'approval'} from “${label(name)}” on ${where(latest)}`,
+                    ? `Locked ${named(name)} on ${where(latest)}`
+                    : `Removed the ${before === 'locked' ? 'lock' : 'approval'} from ${named(name)} on ${where(latest)}`,
               target: targetRef,
               detail: { field: name, from: before, to: state },
             },
@@ -187,7 +223,7 @@ export async function POST(request: Request) {
         }
       }
       await payload.db.commitTransaction(await req.transactionID)
-      return Response.json({ ok: true, changed: changed.length })
+      return Response.json({ ok: true, changed: changed.length, updatedAt })
     } catch (error) {
       await payload.db.rollbackTransaction(await req.transactionID)
       throw error

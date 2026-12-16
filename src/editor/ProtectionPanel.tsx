@@ -1,5 +1,5 @@
 'use client'
-import { useDocumentInfo, useFormModified } from '@payloadcms/ui'
+import { useDocumentInfo, useFormModified, useLocale } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useCallback } from 'react'
 
@@ -13,6 +13,8 @@ type Info = {
   canApprove: boolean
   canUnlock: boolean
   updatedAt: string
+  // Page and block sections, locked one at a time in the page composer.
+  sections?: { name: string; label: string; state: State; by?: string; at?: string }[]
   lockedUses?: { title: string; field: string; href: string }[]
 }
 const describe: Record<State, string> = {
@@ -23,12 +25,15 @@ const describe: Record<State, string> = {
 export function ProtectionPanel() {
   const { id, collectionSlug, globalSlug } = useDocumentInfo()
   const modified = useFormModified()
+  const locale = useLocale()?.code
   const router = useRouter()
   const [info, setInfo] = useState<Info | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const query = new URLSearchParams(
-    collectionSlug ? { collection: collectionSlug, id: String(id) } : { global: globalSlug || '' },
+    collectionSlug
+      ? { collection: collectionSlug, id: String(id), ...(locale ? { locale } : {}) }
+      : { global: globalSlug || '' },
   ).toString()
   const refresh = useCallback(async () => {
     const response = await fetch(`/api/protection?${query}`)
@@ -74,6 +79,7 @@ export function ProtectionPanel() {
   const anySet = info.fields.some((field) => stateOf(field.name) !== 'default')
   const allLocked = info.fields.every((field) => stateOf(field.name) === 'locked')
   const blocked = busy || !info.canApprove || modified
+  const lockedSections = (info.sections || []).filter((section) => section.state === 'locked')
   return (
     <>
       {uses.length > 0 && (
@@ -149,7 +155,7 @@ export function ProtectionPanel() {
                     onClick={() =>
                       void send(
                         { request: field.name },
-                        'Asked. Administrators see your request in the audit log.',
+                        'Asked. Administrators see your request in Locked content.',
                       )
                     }
                   >
@@ -176,6 +182,49 @@ export function ProtectionPanel() {
             )
           })}
         </div>
+        {lockedSections.length > 0 && (
+          <div className="dos-policy-sections" role="group" aria-label="Locked sections">
+            <strong>Locked sections</strong>
+            <p>Lock and unlock sections in the page composer, or unlock them here.</p>
+            {lockedSections.map((section) => (
+              <div className="dos-policy" key={section.name}>
+                <div>
+                  <strong>{section.label}</strong>
+                  {section.by && <small>Locked by {section.by}</small>}
+                </div>
+                {info.canUnlock ? (
+                  <button
+                    type="button"
+                    className="dos-button"
+                    disabled={blocked}
+                    onClick={() =>
+                      void send(
+                        { field: section.name, state: 'default' },
+                        `The ${section.label} is unlocked.`,
+                      )
+                    }
+                  >
+                    Unlock
+                  </button>
+                ) : info.canApprove ? (
+                  <button
+                    type="button"
+                    className="dos-button"
+                    disabled={busy}
+                    onClick={() =>
+                      void send(
+                        { request: section.name },
+                        'Asked. Administrators see your request in Locked content.',
+                      )
+                    }
+                  >
+                    Ask to unlock
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
       </details>
     </>
   )

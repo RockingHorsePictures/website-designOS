@@ -144,6 +144,49 @@ try {
     }),
     /approval controls/,
   )
+  // A locked section: the AI may change the page around it, never the section itself.
+  {
+    const intro = (id: string, heading: string) => ({
+      type: 'Intro' as const,
+      props: { id, heading, body: '', style: 'plain' as const },
+    })
+    const sections = (...content: ReturnType<typeof intro>[]) => ({ root: { props: {} }, content })
+    const lockedPage = await payload.create({
+      collection: 'pages',
+      data: {
+        title: 'Section lock check',
+        slug: `section-lock-${Date.now()}`,
+        summary: 'Checks section locks for AI.',
+        composition: sections(intro('keep', 'Keep me'), intro('free', 'Free')),
+      },
+      user: admin,
+    })
+    await payload.update({
+      collection: 'pages',
+      id: lockedPage.id,
+      data: { protection: { 'section:keep': { state: 'locked', by: admin.email } } },
+      req,
+    })
+    const aiSave = (...content: ReturnType<typeof intro>[]) =>
+      payload.update({
+        collection: 'pages',
+        id: lockedPage.id,
+        data: { composition: sections(...content) },
+        user: writeUser,
+        context: { aiBridge },
+        overrideAccess: false,
+      })
+    await assert.rejects(aiSave(intro('keep', 'AI changed'), intro('free', 'Free')), /is locked/)
+    await assert.rejects(aiSave(intro('free', 'Free')), /is locked/)
+    await aiSave(intro('keep', 'Keep me'), intro('free', 'AI changed this one'))
+    await payload.update({
+      collection: 'pages',
+      id: lockedPage.id,
+      data: { protection: {} },
+      req,
+    })
+    await payload.delete({ collection: 'pages', id: lockedPage.id, user: admin })
+  }
   await assert.rejects(
     changePublication(payload, writeUser, 'preview', null),
     /Only|publish|person|editor/i,
