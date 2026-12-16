@@ -149,6 +149,23 @@ function comparable(value: unknown): string {
   }
   return JSON.stringify(normalize(value))
 }
+// A record's form (Page settings, Block settings…) sends back every field it loaded, including two it
+// never edits: the sections, edited in the composer, and approvals and locks, changed only by the
+// approval controls. A form opened before someone saved those elsewhere would send older copies:
+// putting the sections back as they were, or being refused as a change to the locks. Its save
+// carries the version it was opened at, so for an older version the newest stored values (of the
+// latest draft, in the language being saved) are kept. Leaving them out is not enough: Payload
+// would fill them from the published record or the defaults.
+export const formCannotEdit = ['composition', 'protection'] as const
+export function keepWhatTheFormCannotEdit(
+  data: Record<string, unknown>,
+  latest: Record<string, unknown> | undefined,
+  req: Pick<PayloadRequest, 'payloadAPI' | 'context'>,
+) {
+  if (!latest || req.payloadAPI !== 'REST' || req.context.isRestoringVersion) return
+  if (typeof data.updatedAt !== 'string' || data.updatedAt === latest.updatedAt) return
+  for (const name of formCannotEdit) if (name in latest) data[name] = latest[name]
+}
 export async function checkProtection({
   data,
   originalDoc,
@@ -278,6 +295,7 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
             : originalDoc
           if (originalDoc?.id && ['media', 'fonts'].includes(config.slug))
             await protectBrandAsset(req, config.slug as 'media' | 'fonts', originalDoc.id)
+          keepWhatTheFormCannotEdit(data, latest, req)
           const checked = await checkProtection({
             data,
             originalDoc: latest,

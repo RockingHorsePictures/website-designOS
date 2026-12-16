@@ -179,6 +179,39 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: stale composer saves keep everyone's work
+
+Branch `feature/1.0-phase1-stale-composer`, stacked on the composition-repair branch.
+
+- **Verified bugs:**
+  1. A composer save after someone else's returned "This changed in another window. Reload before saving." Reloading lost the person's changes.
+  2. There was no copy of unsaved changes.
+  3. Page settings opened before a composer save sent back the older sections and approvals. Reproduced in the browser: the save was refused as "Only the approval controls can change field locks.", and without that guard the older sections would have been written back.
+- **Now:**
+  - **Conflicts.** The 409 carries the newer version. The composer keeps the person's changes on screen and offers **Keep mine (replace theirs)** (saves against the newer version) or **Load theirs (discard mine)**. A newer version that needs repair opens the repair screen.
+  - **Browser backup.** Unsaved changes are kept in `localStorage`, one copy per record and language, with the version they were based on. Reopening offers **Restore my changes** / **Discard them**. Restored changes still check for a newer version before saving. The copy is removed on save or discard and ignored after a week.
+  - **Record forms.** A REST save from a form opened at an older version keeps the latest draft's sections and approvals (`keepWhatTheFormCannotEdit`). Everything the form edits is still saved. Other writers and version restores are unaffected.
+- **Tests:**
+  - **Unit (`stale-edits.test.ts`):**
+    - the stale-form rule, including no change for an up-to-date form, in-process writes, restores and saves without a version;
+    - backup keys, expiry and clearing;
+    - comparison ignoring key order and Puck's empty zones.
+
+    A mutation that disables the rule fails it.
+
+  - **E2E (`stale-composer.spec.ts`):**
+    - Page settings saved after a composer save keep the new sections. The test fails on the old code.
+    - Keep mine replaces the newer save.
+    - The backup survives a reload and is restored; its save raises the conflict again, and Load theirs replaces it.
+    - A normal save afterwards leaves no backup behind.
+
+- **Verified locally:**
+  - typecheck and lint;
+  - 124 unit tests;
+  - all database suites;
+  - production build;
+  - the full Playwright suite on a fresh database.
+
 ## Unreleased — 1.0 Phase 1: invalid compositions are repaired, never opened empty
 
 Branch `feature/1.0-phase1-composition-repair`, stacked on the composer-links branch.
