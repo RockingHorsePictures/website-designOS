@@ -161,6 +161,11 @@ export default buildConfig({
           Component: '/src/editor/LockedContent#LockedContentView',
           path: '/locked',
         },
+        // Words changed across the site, respecting locks (src/lib/find-replace.ts).
+        findReplace: {
+          Component: '/src/editor/FindReplaceView#FindReplaceView',
+          path: '/find-replace',
+        },
       },
       graphics: {
         Logo: '/src/editor/Workspace#WorkspaceLogo',

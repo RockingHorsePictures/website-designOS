@@ -30,7 +30,7 @@ const perCollection = 500
 const maxResults = 30
 
 // Keys whose strings are not content: identifiers, settings and record-keeping.
-const skipped = new Set([
+export const skipped = new Set([
   'id',
   'createdAt',
   'updatedAt',
@@ -70,12 +70,13 @@ const skipped = new Set([
   'ip',
 ])
 
+export const isTimestamp = (value: string) => /^\d{4}-\d{2}-\d{2}T\d{2}:/.test(value)
+
 // The searchable text of a record: every content string, with rich text as plain words.
 export function recordText(value: unknown, key = ''): string {
   if (skipped.has(key)) return ''
   // Timestamps are record-keeping, not content.
-  if (typeof value === 'string')
-    return /^\d{4}-\d{2}-\d{2}T\d{2}:/.test(value) ? '' : plainText(value)
+  if (typeof value === 'string') return isTimestamp(value) ? '' : plainText(value)
   if (Array.isArray(value)) return value.map((item) => recordText(item, key)).join(' ')
   if (value && typeof value === 'object') {
     // Rich text has a root node; a page composition has a root too, but its text is in content.

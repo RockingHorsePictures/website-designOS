@@ -2195,8 +2195,142 @@ try {
     }
   }
 
+  // 25. Find and replace (src/lib/find-replace.ts): people who can edit only; locked fields are
+  //     kept; a record saved since the preview is skipped; contributors' changes need approval
+  //     again; enquiries are never touched; each run is in the audit log.
+  {
+    const { applyReplace, findMatches } = await import('../src/lib/find-replace')
+    const editor25 = await person('editor')
+    const contributor25 = await person('contributor')
+    const reviewer25 = await person('reviewer')
+    const word = `Zq${stamp}`
+    const page = await payload.create({
+      collection: 'pages',
+      overrideAccess: true,
+      draft: true,
+      data: {
+        title: `${word} title`,
+        slug: `${stamp}-replace`,
+        summary: `About ${word} here`,
+      } as never,
+    })
+    await payload.update({
+      collection: 'pages',
+      id: page.id,
+      draft: true,
+      data: { protection: { title: { state: 'locked', by: editor25.email } } } as never,
+      user: editor25 as never,
+      overrideAccess: false,
+      context: { policyApproval },
+    })
+    const enquiry = await payload.create({
+      collection: 'form-submissions',
+      overrideAccess: true,
+      data: { name: `Visitor ${word}`, email: 'visitor@example.test', status: 'new' } as never,
+    })
+    const options = { find: word, replace: 'Replaced' }
+    try {
+      await assert.rejects(
+        findMatches(payload, reviewer25 as never, options),
+        /can’t change content/,
+      )
+      await assert.rejects(
+        applyReplace(payload, reviewer25 as never, options, [
+          { key: `pages:${page.id}`, updatedAt: '' },
+        ]),
+        /can’t change content/,
+      )
+      await assert.rejects(
+        findMatches(payload, editor25 as never, { find: 'a', replace: 'b' }),
+        /two characters/,
+      )
+      const found = await findMatches(payload, editor25 as never, options)
+      assert.deepEqual(
+        found.map((r) => r.key),
+        [`pages:${page.id}`],
+        'enquiries are never matched',
+      )
+      const plan = found[0]
+      assert.deepEqual(
+        plan.fields.map((f) => [f.field, f.locked, f.count]),
+        [
+          ['title', true, 0],
+          ['summary', false, 1],
+        ],
+      )
+      // Saved since the preview: skipped, nothing overwritten.
+      const stale = await applyReplace(payload, contributor25 as never, options, [
+        { key: plan.key, updatedAt: '2000-01-01T00:00:00.000Z' },
+      ])
+      assert.equal(stale.changed.length, 0)
+      assert.match(stale.skipped[0].reason, /since you searched/)
+      // A contributor's replacement is saved, but the field needs an editor's approval again.
+      await payload.update({
+        collection: 'pages',
+        id: page.id,
+        draft: true,
+        data: { summary: `About ${word} here.` } as never,
+        user: editor25 as never,
+        overrideAccess: false,
+      })
+      const fresh = (await findMatches(payload, contributor25 as never, options))[0]
+      const done = await applyReplace(payload, contributor25 as never, options, [
+        { key: fresh.key, updatedAt: fresh.updatedAt },
+      ])
+      assert.equal(done.changed.length, 1, JSON.stringify(done.skipped))
+      const after = (await payload.findByID({
+        collection: 'pages',
+        id: page.id,
+        draft: true,
+        overrideAccess: true,
+      })) as unknown as {
+        title: string
+        summary: string
+        protection: Record<string, { state: string }>
+      }
+      assert.equal(after.summary, 'About Replaced here.')
+      assert.equal(after.title, `${word} title`, 'the locked title is kept')
+      assert.equal(
+        after.protection.summary?.state,
+        'default',
+        'a contributor change needs approval',
+      )
+      assert.equal(after.protection.title?.state, 'locked')
+      const stillThere = await payload.findByID({
+        collection: 'form-submissions',
+        id: enquiry.id,
+        overrideAccess: true,
+      })
+      assert.equal((stillThere as { name: string }).name, `Visitor ${word}`)
+      const logged = await payload.find({
+        collection: 'audit-log',
+        where: {
+          and: [
+            { action: { equals: 'find-replace' } },
+            { actorEmail: { equals: contributor25.email } },
+          ],
+        },
+        overrideAccess: true,
+      })
+      assert.equal(logged.docs.length, 1)
+    } finally {
+      // Locked content can't be deleted: unlock it first.
+      await payload.update({
+        collection: 'pages',
+        id: page.id,
+        draft: true,
+        data: { protection: {} } as never,
+        user: editor25 as never,
+        overrideAccess: false,
+        context: { policyApproval },
+      })
+      await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
+      await payload.delete({ collection: 'form-submissions', id: enquiry.id, overrideAccess: true })
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run.',
   )
 } catch (error) {
   console.error(error)

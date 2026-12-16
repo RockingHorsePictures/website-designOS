@@ -212,7 +212,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [ ] **Site-wide tools:**
   - [x] a command palette; _(#78)_
   - [x] content search across the site; _(#78)_
-  - [ ] find-and-replace (respecting locks);
+  - [x] find-and-replace (respecting locks); _(#79)_
   - [ ] a human activity log with readable before/after;
   - [ ] an AI changes view showing before/after values, "Undo all", confirmation before deletions, and a rationale and batch ID per AI change;
   - [x] roles beyond admin and editor (contributor without publish, reviewer, per-collection permissions); _(#76: contributor and reviewer. Per-collection permissions come after 1.0, by owner decision.)_

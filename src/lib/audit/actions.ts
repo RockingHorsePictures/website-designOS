@@ -28,5 +28,6 @@ export const auditActions = [
   { value: 'ai-renewed', label: 'AI connection renewed' },
   { value: 'ai-editing', label: 'AI editing changed' },
   { value: 'signed-out-everywhere', label: 'Signed out everywhere' },
+  { value: 'find-replace', label: 'Find and replace' },
 ] as const
 export type AuditAction = (typeof auditActions)[number]['value']

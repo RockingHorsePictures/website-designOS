@@ -76,6 +76,9 @@ export function WorkspaceNav() {
       <a href="/admin/locked" className="dos-nav-locked">
         Locked content
       </a>
+      <a href="/admin/find-replace" className="dos-nav-locked">
+        Find and replace
+      </a>
     </div>
   )
 }
