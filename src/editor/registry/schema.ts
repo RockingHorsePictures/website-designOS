@@ -33,7 +33,13 @@ const section = <T extends string, P extends z.ZodRawShape>(type: T, props: P) =
     .object({
       type: z.literal(type),
       props: z
-        .object({ id: z.string().min(1), motion: z.enum(motionPresets).optional(), ...props })
+        .object({
+          id: z.string().min(1),
+          motion: z.enum(motionPresets).optional(),
+          // The version of these settings (src/editor/registry/versions.ts); set when saved.
+          _v: z.number().int().min(1).optional(),
+          ...props,
+        })
         .strict(),
     })
     .strict()
@@ -453,6 +459,9 @@ export function sectionCatalog() {
   return sectionTypes.map((type) => ({
     type,
     ...sectionMeta[type],
-    props: z.toJSONSchema(sectionSchemas[type].shape.props),
+    // The stored version (_v) is set when saved, never by the author.
+    props: z.toJSONSchema(
+      (sectionSchemas[type].shape.props as z.ZodObject<z.ZodRawShape>).omit({ _v: true }),
+    ),
   }))
 }

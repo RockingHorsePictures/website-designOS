@@ -1147,6 +1147,7 @@ export interface SiteRelease {
   id: number;
   label: string;
   formatVersion: number;
+  designosVersion?: string | null;
   snapshot:
     | {
         [k: string]: unknown;
@@ -2028,6 +2029,7 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
 export interface SiteReleasesSelect<T extends boolean = true> {
   label?: T;
   formatVersion?: T;
+  designosVersion?: T;
   snapshot?: T;
   createdBy?: T;
   updatedAt?: T;

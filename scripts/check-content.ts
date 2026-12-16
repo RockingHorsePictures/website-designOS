@@ -11,6 +11,7 @@ const { default: config } = await import('../payload.config')
 const { diagnoseComposition } = await import('../src/editor/registry/diagnose')
 const { enabledLocales } = await import('../src/lib/locales')
 const { releaseID } = await import('../src/lib/releases')
+const { readReleaseSnapshot } = await import('../src/lib/release-format')
 
 type Doc = { id: number | string; title?: unknown; name?: unknown; composition?: unknown }
 const payload = await getPayload({ config })
@@ -63,13 +64,16 @@ try {
     const id = releaseID(value)
     if (!id) continue
     const release = await payload.findByID({ collection: 'site-releases', id, depth: 0 })
-    if (release.formatVersion !== 1) {
+    const notes: string[] = []
+    const readable = readReleaseSnapshot(release, { log: (note) => notes.push(note) })
+    if (!readable) {
       problems.push(
-        `${label} release #${id} uses format ${release.formatVersion}, which this code cannot read.`,
+        `${label} release #${id} (format ${release.formatVersion}) can't be read by this code.`,
       )
       continue
     }
-    const snapshot = release.snapshot as {
+    for (const note of notes) console.log(note)
+    const snapshot = readable as unknown as {
       collections?: Record<string, Doc[]>
       translations?: Record<string, { collections?: Record<string, Doc[]> }>
     }

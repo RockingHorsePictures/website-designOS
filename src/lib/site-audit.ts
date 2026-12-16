@@ -1,5 +1,6 @@
 import { auditContent, type Finding } from './quality'
-import { compositionSchema, type Composition } from '../editor/registry/schema'
+import { type Composition } from '../editor/registry/schema'
+import { readComposition } from '../editor/registry/diagnose'
 import { parseBlocks } from './markdown'
 import { contentPath, type ContentCollection } from './urls'
 
@@ -84,9 +85,9 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
         if (description)
           descriptions.set(description, [...(descriptions.get(description) || []), target])
       }
-      const parsed = compositionSchema.safeParse(doc.composition)
-      if (parsed.success)
-        for (const href of linksIn(parsed.data as Composition))
+      // The sections the site shows.
+      if (doc.composition)
+        for (const href of linksIn(readComposition(doc.composition).composition))
           outgoing.push({ from: target, admin, href })
     }
   const add = (level: Finding['level'], target: string, message: string, admin?: string) =>

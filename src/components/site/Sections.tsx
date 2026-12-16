@@ -11,14 +11,22 @@ import {
 } from '@/components/sections'
 import {
   allSections,
-  blockCompositionSchema,
   compositionMedia,
   type AnySection,
   type Composition,
 } from '@/editor/registry/schema'
+import { readComposition, type SkippedSection } from '@/editor/registry/diagnose'
 import { publicForm, type PublicForm } from '@/lib/form-definitions'
 import type { SiteSetting } from '@/payload-types'
 
+// Sections a page can't show are left out and reported in the server log, never shown blank.
+export function logSkippedSections(where: string, skipped: SkippedSection[]) {
+  console.warn(
+    `[designos] ${where}: skipped ${skipped.length} section(s) that don't fit their rules: ${skipped
+      .map((s) => `#${s.index + 1} ${s.type} (${s.problems.join('; ')})`)
+      .join(', ')}. Open it in the composer to repair them.`,
+  )
+}
 const idOf = (value: unknown): number | null =>
   typeof value === 'number'
     ? value
@@ -72,8 +80,9 @@ export async function sectionData(
       ...read,
     })
     for (const doc of found.docs) {
-      const parsed = blockCompositionSchema.safeParse(doc.composition)
-      if (parsed.success) blocks[doc.id] = parsed.data.content as AnySection[]
+      const { composition: block, skipped } = readComposition(doc.composition, 'blocks')
+      if (skipped.length) logSkippedSections(`blocks #${doc.id}`, skipped)
+      blocks[doc.id] = block.content
     }
   }
   const everything = [

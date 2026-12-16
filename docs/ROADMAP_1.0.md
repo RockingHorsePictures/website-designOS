@@ -116,11 +116,11 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Add workflow concurrency.
 - [x] **Snapshot merge (H4).** Fix the schema snapshot merge so the base-to-next diff is also applied to every site snapshot that sorts after the release's. Regenerate `payload-types.ts` and `importMap.js` rather than text-merging them.
 - [x] **Testing update PRs.** Make sure update PRs are actually tested. Use a GitHub App token so CI triggers, or run checks inside the update job: `npm ci`, typecheck, unit tests, and a check that every stored composition and the current Live/Preview snapshots parse against the new schemas, run on the Neon preview branch (a copy of production). Put the results in the PR body. _Update-job checks are in the body. The content check runs in the code Preview build on its Neon branch, so its result is the Preview's status and log on the PR._
-- [ ] **Section prop versioning.**
-  - [ ] Add `version` and `migrate(props, from)` upcasters to each section.
-  - [ ] Apply them on read for the workspace and releases.
-  - [ ] Render valid sections and skip and log invalid ones; never blank a page.
-  - [ ] Store `designosVersion` on releases, and upcast old release formats on read instead of throwing (today an unknown `formatVersion` takes the whole site down).
+- [x] **Section prop versioning.**
+  - [x] Add `version` and `migrate(props, from)` upcasters to each section.
+  - [x] Apply them on read for the workspace and releases.
+  - [x] Render valid sections and skip and log invalid ones; never blank a page.
+  - [x] Store `designosVersion` on releases, and upcast old release formats on read instead of throwing (today an unknown `formatVersion` takes the whole site down).
 - [ ] **A real core/site boundary, so customised sites stop conflicting.**
   - [ ] Add site-owned extension registries: `src/site/sections/*` through a `defineSection({type, version, schema, defaults, fields, render, load?, migrate?, client?})` API, `src/site/collections.ts`, `globals.ts`, `migrations/`, `styles.css`, and layout and slot overrides.
   - [ ] Core never ships files under `src/site`, and the updater never touches them. Make `customisationRoots` actually enforced.

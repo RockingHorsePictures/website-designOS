@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: section versions, and pages and releases that never go blank
+
+Branch `feature/1.0-phase2-section-versions`, stacked on the test-update-prs branch.
+
+- **Verified problem:**
+  - The public page renderer parsed the whole composition at once. One section that didn't fit its rules (after a section change, or written outside the composer) hid every section on the page. Reusable blocks and the site audit worked the same way.
+  - A release whose `formatVersion` wasn't 1 threw in `src/lib/site.ts`, so every public page errored.
+  - Changing a section's props needed a database data migration over pages, versions and releases. Releases are frozen, so it couldn't be done safely.
+- **Now:**
+  - **Section versions** (`src/editor/registry/versions.ts`). Every section has a `version` (all 1 today) and, once past 1, `migrate(props, from)`. `upcastComposition` brings older sections up to date on read: the composer and its diagnosis and repairs, page and block rendering from the workspace and from releases, quality and site audits, `npm run sections -- validate` (the AI bridge's `validate_composition`) and `npm run check:content`. `prepareForSave` (composer save route and a `beforeValidate` hook on page and block compositions) stores the current shape and stamps `props._v`. Unstamped sections count as version 1 unless they already fit the current rules. `_v` is optional in every schema and left out of the AI section catalog.
+  - **Pages never go blank.** `readComposition` (`diagnose.ts`) keeps every section that fits its rules, including the valid ones inside a Columns section. It drops the rest (unknown type, invalid settings, repeated ID, nesting, more than 60) and reports them. Pages and reusable blocks log `[designos] pages #<id>: skipped …` and show everything else.
+  - **Releases.** New releases record `designosVersion` (from `designos-release.json`, which also supplies `releaseFormat`). Migration `20261216_081709_release_designos_version` adds a nullable column, so it's expand-only. `readReleaseSnapshot` (`src/lib/release-format.ts`):
+    - upcasts older formats step by step (`releaseUpcasters`; none yet);
+    - reads a newer format with the same shape, with a log line;
+    - returns nothing (with a log line) for one it can't read. The site then shows its "Coming soon" page instead of an error.
+
+    The content check reports only releases it can't read.
+
+- **Tests:**
+  - **Unit** (`tests/unit/section-versions.test.ts`, 10):
+    - upcasting, including inside Columns;
+    - current-shape sections without a version;
+    - stamping on save;
+    - a failing upcaster leaves the section as saved;
+    - skipping and reporting bad sections, including in Columns and blocks;
+    - release formats: current, newer, upcast, unreadable, failing upcaster.
+  - The release test asserts `formatVersion` and `designosVersion` on a captured release.
+  - **In the running app** (production build, seeded disposable database, desktop and mobile):
+    - With two bad sections added to the live release, `/section-library` shows the other 9 sections and logs both.
+    - A format-2 release renders all 10.
+    - An unreadable release (format 7, garbage snapshot) returns 200 with "Coming soon".
+    - After restoring the release, all 10 show.
+  - 45 Playwright tests, every database suite and the content check pass; the drift check finds no schema changes.
+
 ## Unreleased — 1.0 Phase 2: update pull requests are tested
 
 Branch `feature/1.0-phase2-test-update-prs`, stacked on the snapshot-merge branch.
