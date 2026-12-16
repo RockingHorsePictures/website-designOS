@@ -1102,6 +1102,9 @@ a.dos-record-nav__link:focus-visible {
   margin-top: 8px;
   font-size: 13px;
 }
+.dos-nav-home:has(+ .dos-nav-tools) {
+  margin-bottom: 0;
+}
 .dos-media-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1697,4 +1700,70 @@ html[data-theme='dark'] .dos-serp__title {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Activity (src/editor/Activity.tsx). */
+.dos-activity {
+  max-width: 960px;
+  padding-block: 24px 48px;
+}
+.dos-activity__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-block: 16px;
+}
+.dos-activity__filters select {
+  padding: 6px 8px;
+  border: 1px solid var(--dos-border);
+  border-radius: 6px;
+  background: var(--theme-elevation-0);
+  color: inherit;
+  font: inherit;
+}
+.dos-activity__filters p {
+  margin: 0;
+}
+.dos-activity__list {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.dos-activity__list > li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dos-border);
+}
+.dos-activity__summary {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dos-activity__summary time,
+.dos-activity__summary small,
+.dos-activity__field {
+  color: var(--theme-elevation-600);
+}
+.dos-activity__changes {
+  margin: 6px 0 0;
+  padding-inline-start: 16px;
+  list-style: none;
+}
+.dos-activity__changes li {
+  display: grid;
+  gap: 2px;
+  margin-block: 6px;
+  overflow-wrap: anywhere;
+}
+.dos-activity__values del {
+  color: #b42318;
+}
+.dos-activity__values ins {
+  color: #067647;
+  text-decoration: none;
+}
+/* Phones: the save controls have no room for the record's Activity link; Activity is in the menu. */
+@media (max-width: 768px) {
+  .dos-record-activity {
+    display: none;
+  }
 }

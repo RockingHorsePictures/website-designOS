@@ -179,6 +179,37 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: activity log
+
+Branch `feature/1.0-phase4-activity-log`, stacked on the find-and-replace branch (#79).
+
+- **Recording (`src/lib/activity.ts`):** save and delete hooks on every content collection and protected global write one entry per change by a person to `designos_activity`, in the same transaction as the change.
+  - Each entry has the time, the person and their role, the action (added, changed or deleted), the record and its title, and the language.
+  - Changes are listed field by field with short readable before and after values: text, rich text as plain words, select labels, linked records by number, arrays and groups by path, and page sections by name (followed by section id, so a new heading isn't a new section). Approvals and locks are named ("Approvals & locks › Summary: Approved → Locked").
+  - Passwords show as "changed (not shown)"; their values, even hashed, are never stored.
+- **Never recorded:**
+  - AI writes (they stay in Changes by AI, with Undo);
+  - changes by the server itself;
+  - refused changes (the entry rolls back with the change);
+  - accounts, enquiries, the audit log and release records.
+- **Storage:** migration `20261216_200000_activity_log` (new table, expand-only). Entries older than 12 months are removed, at most hourly.
+- **Access:** `GET /api/activity` (filters: person, record, global; paged), for editors and administrators only; contributors, reviewers and AI get 403.
+- **Screen:** Admin → Activity (`/admin/activity`), with a Person filter and "Show older activity". Entries link to their records.
+  - Each record and settings screen has an **Activity** button beside Save, opening that record's history. On phones it is hidden, because the save controls have no room; Activity is in the menu.
+  - The side menu's Locked content, Find and replace and Activity links now follow roles (`src/editor/WorkspaceLinks.tsx`), and the command palette has "Activity" for editors and administrators.
+- **Roadmap:** the Forms and enquiries and Records groups are ticked, since all their items were done in #67–#74 and #77.
+- **Tests:**
+  - Unit `activity.test.ts`: readable values, sections followed by id, hidden passwords, approvals, record-keeping ignored.
+  - Security section 26:
+    - created, changed and deleted entries with before and after;
+    - password values never stored;
+    - approvals named;
+    - refused and server changes not logged;
+    - settings changes recorded;
+    - readers limited to editors and administrators.
+  - Section 7 also checks that AI writes never appear here.
+  - e2e `activity.spec.ts`, desktop and mobile.
+
 ## Unreleased — 1.0 Phase 4: find and replace
 
 Branch `feature/1.0-phase4-find-replace`, stacked on the command palette branch (#78).

@@ -10,6 +10,7 @@ import { RowLabel as RowLabel_fa17f8d77ec49447f1b8c8a62b769474 } from '../../../
 import { QualityPanel as QualityPanel_3b8342939f5192e87d588a687f346775 } from '../../../../src/editor/QualityPanel'
 import { ProtectionPanel as ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2 } from '../../../../src/editor/ProtectionPanel'
 import { ListMemory as ListMemory_af6402ed020a44a63f51a9dcd9c03025 } from '../../../../src/editor/RecordNav'
+import { RecordActivityLink as RecordActivityLink_5692f6c23ed3458580ffb7efd31e3a4a } from '../../../../src/editor/WorkspaceLinks'
 import { RecordNav as RecordNav_af6402ed020a44a63f51a9dcd9c03025 } from '../../../../src/editor/RecordNav'
 import { SaveButton as SaveButton_b07e92b66aeb44c17f4387270f1bcb45 } from '../../../../src/editor/SaveButton'
 import { Hidden as Hidden_b07e92b66aeb44c17f4387270f1bcb45 } from '../../../../src/editor/SaveButton'
@@ -62,8 +63,10 @@ import { WorkspaceHome as WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2 } from 
 import { GoogleSignIn as GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3 } from '../../../../src/editor/SignIn'
 import { MenuPaletteButton as MenuPaletteButton_ee99f8a07cd87f838c0e252695792a74 } from '../../../../src/editor/CommandPalette'
 import { WorkspaceNav as WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
+import { WorkspaceLinks as WorkspaceLinks_5692f6c23ed3458580ffb7efd31e3a4a } from '../../../../src/editor/WorkspaceLinks'
 import { CommandPaletteProvider as CommandPaletteProvider_ee99f8a07cd87f838c0e252695792a74 } from '../../../../src/editor/CommandPalette'
 import { LockedContentView as LockedContentView_19b1a2f753c9e2a128bf85d7b039e588 } from '../../../../src/editor/LockedContent'
+import { ActivityView as ActivityView_870033f7afa6c99e606a29510f29b16f } from '../../../../src/editor/ActivityView'
 import { FindReplaceView as FindReplaceView_e1861919304a0f6369d7683f456a161b } from '../../../../src/editor/FindReplaceView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -84,6 +87,8 @@ export const importMap = {
   '/src/editor/QualityPanel#QualityPanel': QualityPanel_3b8342939f5192e87d588a687f346775,
   '/src/editor/ProtectionPanel#ProtectionPanel': ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2,
   '/src/editor/RecordNav#ListMemory': ListMemory_af6402ed020a44a63f51a9dcd9c03025,
+  '/src/editor/WorkspaceLinks#RecordActivityLink':
+    RecordActivityLink_5692f6c23ed3458580ffb7efd31e3a4a,
   '/src/editor/RecordNav#RecordNav': RecordNav_af6402ed020a44a63f51a9dcd9c03025,
   '/src/editor/SaveButton#SaveButton': SaveButton_b07e92b66aeb44c17f4387270f1bcb45,
   '/src/editor/SaveButton#Hidden': Hidden_b07e92b66aeb44c17f4387270f1bcb45,
@@ -163,9 +168,11 @@ export const importMap = {
   '/src/editor/CommandPalette#MenuPaletteButton':
     MenuPaletteButton_ee99f8a07cd87f838c0e252695792a74,
   '/src/editor/Workspace#WorkspaceNav': WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2,
+  '/src/editor/WorkspaceLinks#WorkspaceLinks': WorkspaceLinks_5692f6c23ed3458580ffb7efd31e3a4a,
   '/src/editor/CommandPalette#CommandPaletteProvider':
     CommandPaletteProvider_ee99f8a07cd87f838c0e252695792a74,
   '/src/editor/LockedContent#LockedContentView': LockedContentView_19b1a2f753c9e2a128bf85d7b039e588,
+  '/src/editor/ActivityView#ActivityView': ActivityView_870033f7afa6c99e606a29510f29b16f,
   '/src/editor/FindReplaceView#FindReplaceView': FindReplaceView_e1861919304a0f6369d7683f456a161b,
   '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
 }
