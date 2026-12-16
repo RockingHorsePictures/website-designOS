@@ -1,0 +1,16 @@
+# This site's own code
+
+Everything under `src/site/` belongs to this website. Design OS updates never change or delete it
+(they only add a registry file a newer release introduces). Put bespoke work here rather than in
+Design OS's files, and updates apply without conflicts.
+
+| File                  | What it registers                                       |
+| --------------------- | ------------------------------------------------------- |
+| `sections/schemas.ts` | Section shapes (`defineSectionSchema`), pure            |
+| `sections/index.ts`   | Section fields, renderers and loaders (`defineSection`) |
+| `collections.ts`      | CMS collections                                         |
+| `globals.ts`          | CMS globals                                             |
+| `layout.tsx`          | Header, footer and regions around the main content      |
+| `styles.css`          | Styles loaded after Design OS's                         |
+
+Site migrations stay in `src/migrations/` (see docs/SECTIONS.md, "Where site code lives").

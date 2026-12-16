@@ -1,6 +1,9 @@
 import { z } from 'zod'
-import { embedAllowed, safeLink } from '../../lib/urls'
 import { listingOrders } from '../../lib/ordering'
+import { embedURL, emptyLink, emptyMedia, href, id, linkRef, mediaRef, short, text } from './props'
+import { siteSectionSchemas } from '../../site/sections/schemas'
+import { checkSiteSection, type SectionCategory } from './define'
+export { linkRef, mediaRef }
 
 // Section contracts: the stored shape of every editor-facing section. Pure TypeScript so the CMS
 // config, CLI tools and tests can import it. Renderers live in src/components/sections and Puck
@@ -10,15 +13,6 @@ import { listingOrders } from '../../lib/ordering'
 // It is not a design template. Bespoke site designs add their own sections (see docs/SECTIONS.md) and
 // may restyle or replace these renderers, keeping each section's stored props compatible.
 
-const text = z.string().max(10000)
-const short = z.string().max(300)
-const id = z.number().int().positive()
-const href = z.string().refine(safeLink, 'Use a safe internal link or https URL.')
-const optionalHref = z.string().refine((v) => v === '' || safeLink(v), 'Use a safe link.')
-export const mediaRef = z
-  .object({ image: id.nullable(), alt: short, decorative: z.boolean() })
-  .strict()
-export const linkRef = z.object({ label: short, href: optionalHref }).strict()
 const factRef = id.nullable()
 const mode = z.enum(['all', 'manual'])
 // How a list section orders its records; 'default' follows Site Settings → Listing order.
@@ -177,22 +171,32 @@ const leafSchemas = {
   Form: section('Form', { heading: text, body: text, formId: id.nullable() }),
   Embed: section('Embed', {
     title: short,
-    url: z.string().refine((v) => v === '' || embedAllowed(v), 'Use a supported embed link.'),
+    url: embedURL,
     aspect: z.enum(['16:9', '4:3', '1:1', 'tall']),
     caption: short,
   }),
   GlobalBlock: section('GlobalBlock', { blockId: id.nullable() }),
 }
-// Columns hold other sections (not further columns) in up to three slots.
-const leafSection = z.discriminatedUnion(
-  'type',
-  Object.values(leafSchemas) as unknown as [
-    (typeof leafSchemas)[keyof typeof leafSchemas],
-    ...(typeof leafSchemas)[keyof typeof leafSchemas][],
-  ],
+// The site's own sections (src/site/sections/schemas.ts), checked as they load. They are typed as
+// their own definitions; core code treats them like any section it doesn't name.
+const taken = new Set<string>([...Object.keys(leafSchemas), 'Columns'])
+const siteSchemas = Object.fromEntries(
+  siteSectionSchemas.map((definition) => {
+    checkSiteSection(definition, taken)
+    taken.add(definition.type)
+    return [definition.type, section(definition.type, definition.schema)]
+  }),
 )
+// Columns hold other sections (not further columns) in up to three slots.
+const leafSection = z.discriminatedUnion('type', [
+  ...Object.values(leafSchemas),
+  ...Object.values(siteSchemas),
+] as unknown as [
+  (typeof leafSchemas)[keyof typeof leafSchemas],
+  ...(typeof leafSchemas)[keyof typeof leafSchemas][],
+])
 const slot = z.array(leafSection).max(12)
-export const sectionSchemas = {
+const coreSchemas = {
   ...leafSchemas,
   Columns: section('Columns', {
     layout: z.enum(['1-1', '2-1', '1-2', '1-1-1']),
@@ -202,18 +206,19 @@ export const sectionSchemas = {
     third: slot,
   }),
 }
+export const sectionSchemas = { ...coreSchemas, ...siteSchemas } as typeof coreSchemas
+// Whether a section type is one of this site's own (src/site/sections).
+export const isSiteSection = (type: string) => Object.hasOwn(siteSchemas, type)
 export type SectionType = keyof typeof sectionSchemas
 export type SectionOf<T extends SectionType> = z.infer<(typeof sectionSchemas)[T]>
 export type SectionProps<T extends SectionType> = Omit<SectionOf<T>['props'], 'id'>
 export type AnySection = { [T in SectionType]: SectionOf<T> }[SectionType]
 
-const emptyMedia = { image: null, alt: '', decorative: false }
-const emptyLink = { label: '', href: '' }
 // Editor metadata and starting values. Defaults are neutral and empty: they are never copy.
 export const sectionMeta: {
   [T in SectionType]: {
     label: string
-    category: 'Layout' | 'Text' | 'Media' | 'Records' | 'Proof' | 'Actions'
+    category: SectionCategory
     description: string
     defaults: SectionProps<T>
   }
@@ -394,6 +399,13 @@ export const sectionMeta: {
     defaults: { layout: '1-1', align: 'start', first: [], second: [], third: [] },
   },
 }
+for (const definition of siteSectionSchemas)
+  (sectionMeta as Record<string, unknown>)[definition.type] = {
+    label: definition.label,
+    category: definition.category,
+    description: definition.description ?? '',
+    defaults: definition.defaults,
+  }
 export const sectionTypes = Object.keys(sectionSchemas) as SectionType[]
 
 // Page-level composer options. `pageHeader: hidden` lets the first Hero supply the page's h1.

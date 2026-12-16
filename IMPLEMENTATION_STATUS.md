@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: a site's own sections, collections, layout and styles
+
+Branch `feature/1.0-phase2-site-registries`, stacked on the core/site boundary branch.
+
+- **Verified problem:** a site's bespoke section could only be added by editing Design OS's own files: the registry schema, composer config, renderer map and data loader. The same was true of collections, globals, the header and footer, and styles. Those are core files, so every update to them conflicted.
+- **Now:**
+  - **Sections.** `src/site/sections/schemas.ts` lists each section's stored shape with `defineSectionSchema`. This file is pure, so the CMS configuration and the CLI tools can load it. `src/site/sections/index.ts` adds fields, renderer and optional loader with `defineSection`. Site sections join the one registry:
+    - stored and validated in compositions, including inside Columns and reusable blocks;
+    - listed for AI tools, checked by the content check;
+    - versioned with `migrate`, rendered on the site and in the composer, with their own composer fields.
+  - **Safeguards on site sections.** `checkSiteSection` refuses a clashing or non-PascalCase type, the reserved props (`id`, `motion`, `_v`), defaults that don't fit, and a version above 1 without `migrate`.
+  - **Loaders.** `load({ find, findGlobal, locale, editing })` reads through the `find` it is given: the shown release on the public site, the workspace in the composer. It runs only for sections on the page. A failing loader is logged, and the page still renders.
+  - **Collections and globals.** `src/site/collections.ts` and `globals.ts` go through the same protection as Design OS's: approvals and locks, audit, ordering, AI bridge and content transfer. `release: true` freezes them into site releases.
+  - **Layout and styles.** `src/site/layout.tsx` can replace the header and footer, or add `beforeMain` and `afterMain` regions. Design OS's own versions moved to `src/components/site/SiteFrame.tsx`. `src/site/styles.css` loads after the core styles.
+  - **Shared helpers.** Prop helpers (`src/editor/registry/props.ts`, re-exported by `define.ts`) and composer field helpers (`fields.tsx`) are shared by core and site sections.
+  - **Deferred:**
+    - client islands (`client?`) wait for Phase 6;
+    - site migrations stay in `src/migrations/` (see the boundary entry).
+- **Tests:**
+  - **Unit** (`tests/unit/site-sections.test.ts`, with a mocked Awards site section at version 2):
+    - validation, catalog, metadata and versions;
+    - upcasting a version 1 page;
+    - rendering with loaded data;
+    - composer fields and categories;
+    - loaders running only for sections on the page, with a failing loader logged;
+    - every `checkSiteSection` refusal.
+  - **Registry** (`registry.test.ts`): now covers site sections in every site. It checks both site registries list the same types, versions and props, in the same order.
+  - 156 unit tests and 31 installer tests pass. Typecheck and lint pass. The drift check reports no schema changes.
+- **Verified in the running app** (a production build), with a temporary Awards collection, section, layout region and stylesheet that were then removed:
+  - the collection shows in the admin's Content group, and records were created through the API;
+  - the composer lists Awards, previews it with loaded records, and offers its record picker;
+  - after a composer save and Preview → Live, the public page shows only the chosen award, with the site's border colour and the `afterMain` region, at 1280 and 390 px;
+  - the release snapshot carries the `awards` records, and the content check accepts the stored section.
+
 ## Unreleased — 1.0 Phase 2: updates keep to the core/site boundary
 
 Branch `feature/1.0-phase2-site-boundary`, stacked on the Dependabot branch.

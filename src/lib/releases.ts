@@ -9,8 +9,10 @@ import { notifyIndexNow } from './search/indexnow'
 import { contentCollections, contentPath } from './urls'
 import { defaultLocale, enabledLocales } from './locales'
 import { designosVersion, releaseFormat } from './release-format'
+import { siteCollections } from '../site/collections'
+import { siteGlobals } from '../site/globals'
 
-export const releaseCollections = [
+const coreReleaseCollections = [
   'pages',
   'posts',
   'categories',
@@ -24,7 +26,17 @@ export const releaseCollections = [
   'fonts',
   'redirects',
 ] as const
-export const releaseGlobals = ['theme', 'site-settings', 'navigation', 'search-profile'] as const
+const coreReleaseGlobals = ['theme', 'site-settings', 'navigation', 'search-profile'] as const
+// Plus the site's own collections and globals marked `release: true` (src/site). They are typed as
+// Design OS's: code that names a collection only ever names its own.
+export const releaseCollections = [
+  ...coreReleaseCollections,
+  ...siteCollections.filter((c) => c.release).map((c) => c.slug),
+] as unknown as typeof coreReleaseCollections
+export const releaseGlobals = [
+  ...coreReleaseGlobals,
+  ...siteGlobals.filter((g) => g.release).map((g) => g.slug),
+] as unknown as typeof coreReleaseGlobals
 const draftCollections = ['pages', 'posts', 'case-studies', 'services']
 export type ReleaseCollection = (typeof releaseCollections)[number]
 export type ReleaseGlobal = (typeof releaseGlobals)[number]

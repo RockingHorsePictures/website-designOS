@@ -7,6 +7,7 @@ import { emptyComposition, type AnySection } from '@/editor/registry/schema'
 import type { EditorData } from '@/editor/registry/config'
 import { postSummary } from '@/components/site/Sections'
 import { publicForm } from '@/lib/form-definitions'
+import { loadSiteSections } from '@/lib/site-sections'
 import { defaultLocale, enabledLocales, isLocale } from '@/lib/locales'
 
 export const metadata = { title: 'Page composer', robots: { index: false, follow: false } }
@@ -127,6 +128,19 @@ export default async function Editor({
         }
       }),
     locale,
+    // Every site section's data, from the workspace: it feeds their fields and previews.
+    site: await loadSiteSections(null, {
+      find: (options) => payload.find({ ...read, draft: true, ...options } as never) as never,
+      findGlobal: (options) =>
+        payload.findGlobal({
+          ...localized,
+          ...options,
+          user,
+          overrideAccess: false,
+        } as never) as never,
+      locale,
+      editing: true,
+    }),
   }
   // An invalid composition never opens as empty (Save would wipe the page): it is repaired first.
   const found = diagnoseComposition(doc.composition, collection)

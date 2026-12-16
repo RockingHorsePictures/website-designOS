@@ -1,25 +1,23 @@
 import { CodePreviewBanner } from '@/components/site/CodePreviewBanner'
 import '@/styles/code-preview.css'
-import { SiteLink } from '@/components/site/SiteLink'
 import { siteCMS, siteView, siteSnapshot, siteLocale, siteLocales } from '@/lib/site'
 import '@/styles/proof.css'
 import '@/styles/typography.css'
+// The site's own styles come after Design OS's (src/site/styles.css).
+import '@/site/styles.css'
+import { siteLayout } from '@/site/layout'
+import { DefaultFooter, DefaultHeader } from '@/components/site/SiteFrame'
+import type { SiteChromeProps } from '@/lib/site-registry'
 import { previewUser } from '@/lib/cms'
 import { tokenStyle } from '@/design-system/tokens'
 import { typographyStyle } from '@/design-system/typography'
 import { CustomFonts } from '@/design-system/CustomFonts'
-import Image from 'next/image'
 import { draftMode, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { LiveRefresh } from '@/editor/LiveRefresh'
 import { imageSrc, siteOrigin } from '@/lib/urls'
 import { localeLabel, localePath, rtlLocales, defaultLocale } from '@/lib/locales'
-import {
-  Analytics,
-  Announcement,
-  CookieSettingsLink,
-  MotionObserver,
-} from '@/components/site/SiteChrome'
+import { Analytics, Announcement, MotionObserver } from '@/components/site/SiteChrome'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata() {
@@ -81,8 +79,22 @@ export default async function Layout({ children }: { children: React.ReactNode }
     siteLocales(),
     headers().then((h) => h.get('x-designos-path') || '/'),
   ])
-  const logo = settings.logo && typeof settings.logo === 'object' ? settings.logo : null
   const channel = view === 'preview' ? '/preview' : view === 'workspace' ? '/workspace-preview' : ''
+  // The site frame: Design OS's header and footer unless src/site/layout.tsx replaces them.
+  const chrome: SiteChromeProps = {
+    settings,
+    navigation,
+    locale,
+    languages: locales.map((code) => ({
+      code,
+      label: localeLabel(code),
+      href: `${channel}${localePath(path, code)}` || '/',
+      current: code === locale,
+    })),
+  }
+  const Header = siteLayout.Header ?? DefaultHeader
+  const Footer = siteLayout.Footer ?? DefaultFooter
+  const { beforeMain: BeforeMain, afterMain: AfterMain } = siteLayout
   const announcement = settings.announcement
   const analytics = settings.analytics
   return (
@@ -110,44 +122,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             dismissible={announcement.dismissible}
           />
         )}
-        <header className="site-header">
-          <SiteLink href="/" className="site-logo">
-            {logo?.url ? (
-              <Image
-                src={imageSrc(logo.url)}
-                alt={settings.companyName}
-                width={logo.width || 240}
-                height={logo.height || 80}
-                unoptimized
-                style={{ maxWidth: 240, maxHeight: 64, width: 'auto', height: 'auto' }}
-              />
-            ) : (
-              settings.companyName
-            )}
-          </SiteLink>
-          <nav aria-label="Main navigation">
-            {navigation.primary?.map((l) => (
-              <SiteLink key={l.id} href={l.url}>
-                {l.label}
-              </SiteLink>
-            ))}
-          </nav>
-          {locales.length > 1 && (
-            <nav aria-label="Language" className="language-switcher">
-              {locales.map((code) => (
-                <a
-                  key={code}
-                  href={`${channel}${localePath(path, code)}` || '/'}
-                  hrefLang={code}
-                  lang={code}
-                  aria-current={code === locale ? 'true' : undefined}
-                >
-                  {localeLabel(code)}
-                </a>
-              ))}
-            </nav>
-          )}
-        </header>
+        <Header {...chrome} />
         {user && (
           <aside className="notice">
             Authenticated draft preview
@@ -156,18 +131,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
             </form>
           </aside>
         )}
+        {BeforeMain && <BeforeMain {...chrome} />}
         <main id="main">{children}</main>
-        <footer className="site-footer">
-          <p>{settings.footerText}</p>
-          <nav aria-label="Footer navigation">
-            {navigation.footer?.map((l) => (
-              <SiteLink href={l.url} key={l.id}>
-                {l.label}
-              </SiteLink>
-            ))}
-            {analytics?.provider === 'ga4' && <CookieSettingsLink />}
-          </nav>
-        </footer>
+        {AfterMain && <AfterMain {...chrome} />}
+        <Footer {...chrome} />
         <MotionObserver />
         {view === 'live' && analytics?.provider && analytics.provider !== 'none' && (
           <Analytics
