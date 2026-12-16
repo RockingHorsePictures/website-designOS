@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: large images are shrunk to fit the upload limit
+
+Branch `feature/1.0-phase4-large-uploads`, stacked on the Replace image branch (#61).
+
+- **Verified problem:** hosted sites refuse request bodies over 4.5 MB (Vercel), so phone photos failed to upload with an unhelpful error. No screen said what the limit was.
+- **Owner decision:** shrink oversized images in the browser rather than upload straight to storage. The full-size original of a shrunk image isn't kept.
+- **Now:**
+  - **The helper.** `fitUpload` (`src/lib/fit-upload.ts`) leaves files of 4 MB or less untouched (headroom under 4.5 MB for the rest of the request).
+  - **Bigger images are redrawn:** at most 4096px on the long edge (EXIF orientation applied, metadata such as GPS dropped), at quality 0.9 then 0.82, then 80% smaller each round until they fit. JPEG stays JPEG; PNG, WebP and AVIF become WebP, which keeps transparency.
+  - **Used everywhere a person uploads:**
+    - the composer picker's **Upload new image**;
+    - **Replace image**;
+    - Media's own upload field, on create and in **Bulk Upload**. A watcher in the Media form shrinks the chosen file, and Save waits through Payload's upload status.
+  - **The limits are stated** beside each upload control. A host's 413 response becomes a clear message.
+- **Tests:**
+  - Unit `fit-upload.test.ts`: pass-through rules and limit text.
+  - e2e `large-uploads.spec.ts`:
+    - a 12-megapixel noisy JPEG from the picker is stored under 4 MB, at most 4096px across;
+    - a 4500px PNG from the Media create form is stored as WebP, under 4 MB, at most 4096px across;
+    - a Bulk Upload file is stored under 4 MB.
+- **Verified in the running app:** desktop and mobile screenshots of the create form after shrinking (14.8 MB to 4.0 MB).
+
 ## Unreleased — 1.0 Phase 4: Replace image keeps unsaved edits
 
 Branch `feature/1.0-phase4-replace-image`, stacked on the media list branch (#60).

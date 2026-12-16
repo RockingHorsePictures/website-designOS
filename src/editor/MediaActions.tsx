@@ -1,10 +1,40 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDocumentInfo, useField, useForm, useFormModified } from '@payloadcms/ui'
+import { fitBytes, fitUpload, megabytes, tooLargeMessage, uploadLimitNote } from '../lib/fit-upload'
+
+// A file chosen in Media's own upload field (new image, or Bulk Upload) that is over the upload
+// limit is shrunk to fit before it can be saved; Save waits while that happens.
+function useFitChosenFile() {
+  const { setUploadStatus } = useDocumentInfo()
+  const { value, setValue } = useField<File | null>({ path: 'file' })
+  const [note, setNote] = useState('')
+  const big = value instanceof File && value.size > fitBytes ? value : null
+  useEffect(() => {
+    if (!big) return
+    let live = true
+    setUploadStatus?.('uploading')
+    void fitUpload(big)
+      .then((fitted) => {
+        if (!live) return
+        if (fitted === big) return setNote(tooLargeMessage)
+        setValue(fitted)
+        setNote(
+          `Shrunk ${big.name} from ${megabytes(big.size)} to ${megabytes(fitted.size)} to fit the upload limit.`,
+        )
+      })
+      .finally(() => setUploadStatus?.('idle'))
+    return () => {
+      live = false
+    }
+  }, [big, setUploadStatus, setValue])
+  return big ? `Shrinking ${big.name} (${megabytes(big.size)}) to fit the upload limit…` : note
+}
 
 // Image tools on the media edit screen: replace the file everywhere it's used, and suggest alt text.
 export function MediaActions() {
   const { id } = useDocumentInfo()
+  const fitNote = useFitChosenFile()
   const { dispatchFields, setModified, submit } = useForm()
   const modified = useFormModified()
   const { value: source } = useField<string>({ path: 'altSource' })
@@ -14,7 +44,7 @@ export function MediaActions() {
   const [replacing, setReplacing] = useState('')
   const input = useRef<HTMLInputElement>(null)
 
-  async function replace(file: File) {
+  async function replace(chosen: File) {
     // Replacing reloads the page, so edits not yet saved (description, caption, focal point…) are
     // saved first, as Save would. If they can't be saved, nothing is replaced.
     if (modified) {
@@ -27,7 +57,13 @@ export function MediaActions() {
         return
       }
     }
-    setReplacing('Uploading the new image…')
+    setReplacing('Preparing the new image…')
+    const file = await fitUpload(chosen)
+    setReplacing(
+      file === chosen
+        ? 'Uploading the new image…'
+        : `Shrunk from ${megabytes(chosen.size)} to ${megabytes(file.size)} to fit the upload limit. Uploading…`,
+    )
     const form = new FormData()
     form.set('file', file)
     form.set('_payload', JSON.stringify({}))
@@ -39,7 +75,8 @@ export function MediaActions() {
     const body = await res.json().catch(() => ({}))
     if (!res.ok) {
       setReplacing(
-        body?.errors?.[0]?.message ||
+        (res.status === 413 && tooLargeMessage) ||
+          body?.errors?.[0]?.message ||
           'The image could not be replaced. Check it is a JPEG, PNG, WebP or AVIF.',
       )
       return
@@ -50,6 +87,8 @@ export function MediaActions() {
 
   return (
     <div className="dos-media-actions">
+      <p className="dos-media-limit">{uploadLimitNote}</p>
+      {fitNote && <p role="status">{fitNote}</p>}
       {id && (
         <div className="dos-media-replace">
           <p>
@@ -74,7 +113,7 @@ export function MediaActions() {
           <button
             type="button"
             className="btn btn--style-secondary btn--size-small"
-            disabled={Boolean(replacing) && !/^(The image|Your changes)/.test(replacing)}
+            disabled={Boolean(replacing) && !/^(The image|This image|Your changes)/.test(replacing)}
             onClick={() => input.current?.click()}
           >
             Choose a new image…

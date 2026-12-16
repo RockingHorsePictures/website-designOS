@@ -796,3 +796,8 @@ html[data-theme='dark']:not(:has(#frame-root)) {
   fill: var(--dos-c-surface);
   stroke: var(--dos-c-border);
 }
+.dos-media-limit {
+  margin: 0;
+  color: var(--dos-c-text-muted);
+  font-size: 12px;
+}
