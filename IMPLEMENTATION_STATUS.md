@@ -179,6 +179,21 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: the composer follows the admin's light or dark theme
+
+Branch `feature/1.0-phase4-dark-composer`, stacked on the validation errors branch (#54).
+
+- **Owner decision:** the dark-mode composer follows the admin theme.
+- **Verified problem:** the admin had Light, Dark and Automatic, but the composer was always light with hard-coded colours. Puck has no dark theme of its own.
+- **Now:**
+  - `src/app/(composer)/layout.tsx` reads Payload's `payload-theme` cookie (set when someone picks Light or Dark) and sets `data-theme` on `<html>`.
+  - With no cookie (Automatic), `composer.css` follows `prefers-color-scheme`.
+  - The composer's colours are tokens (`--dos-c-*`). In dark, Puck's grey and azure scales are mirrored so its panels, fields and buttons follow.
+  - Puck copies the composer's `<html>` attributes and styles into the preview frame, so the dark rules exclude any document containing `#frame-root`. The preview keeps the site's colours.
+  - Self-contained notices (lock, warning, status tones) keep their light-on-colour pairs, which read on both.
+- **Tests:** e2e `dark-composer.spec.ts` covers chosen Dark, chosen Light on a dark system, and Automatic on a dark system, and checks the preview frame keeps the same colours in all three.
+- **Verified in the running app:** dark screenshots of the add panel, fields, the formatting toolbar and the link dialog, with the admin in dark beside them.
+
 ## Unreleased — 1.0 Phase 4: validation errors that name the section and field
 
 Branch `feature/1.0-phase4-validation-errors`, stacked on the add panel branch (#53).

@@ -1,8 +1,108 @@
+/* Composer colours. Light by default; dark when the admin is dark (Payload's theme, set on <html>
+   by the composer layout) or, with no choice made, when the system prefers dark. Puck's own grey
+   and azure scales are mirrored in dark so its panels follow. Puck copies these attributes and
+   styles into the preview frame (#frame-root); the frame is the site, so it stays out of the dark
+   theme. */
+:root {
+  --dos-c-page: #f6f8fc;
+  --dos-c-surface: #fff;
+  --dos-c-surface-muted: #eef2f7;
+  --dos-c-border: #d0d5dd;
+  --dos-c-text: #0f172a;
+  --dos-c-text-muted: #5b6475;
+  --dos-c-accent: #2563eb;
+  --dos-c-accent-soft: #eef4ff;
+  --dos-c-media: #b9c4d6;
+  --dos-c-danger: #b42318;
+  color-scheme: light;
+}
+html[data-theme='dark']:not(:has(#frame-root)) {
+  --dos-c-page: #0f1115;
+  --dos-c-surface: #181a1f;
+  --dos-c-surface-muted: #23262d;
+  --dos-c-border: #3a3f48;
+  --dos-c-text: #eef0f4;
+  --dos-c-text-muted: #a3aab8;
+  --dos-c-accent: #7aa7ff;
+  --dos-c-accent-soft: #1d2a44;
+  --dos-c-media: #4a5262;
+  --dos-c-danger: #ff8a7a;
+  --puck-color-white: #181818;
+  --puck-color-black: #ffffff;
+  --puck-color-grey-01: #fafafa;
+  --puck-color-grey-02: #f5f5f5;
+  --puck-color-grey-03: #efefef;
+  --puck-color-grey-04: #dcdcdc;
+  --puck-color-grey-05: #c3c3c3;
+  --puck-color-grey-06: #ababab;
+  --puck-color-grey-07: #949494;
+  --puck-color-grey-08: #767676;
+  --puck-color-grey-09: #404040;
+  --puck-color-grey-10: #292929;
+  --puck-color-grey-11: #222222;
+  --puck-color-grey-12: #1d1d1d;
+  --puck-color-azure-01: #f7faff;
+  --puck-color-azure-02: #e7eef7;
+  --puck-color-azure-03: #cfdff0;
+  --puck-color-azure-04: #88b0da;
+  --puck-color-azure-05: #6499cf;
+  --puck-color-azure-06: #3479be;
+  --puck-color-azure-07: #0158ad;
+  --puck-color-azure-08: #014292;
+  --puck-color-azure-09: #002c77;
+  --puck-color-azure-10: #10233f;
+  --puck-color-azure-11: #0d1b30;
+  --puck-color-azure-12: #0a1526;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]):not(:has(#frame-root)) {
+    --dos-c-page: #0f1115;
+    --dos-c-surface: #181a1f;
+    --dos-c-surface-muted: #23262d;
+    --dos-c-border: #3a3f48;
+    --dos-c-text: #eef0f4;
+    --dos-c-text-muted: #a3aab8;
+    --dos-c-accent: #7aa7ff;
+    --dos-c-accent-soft: #1d2a44;
+    --dos-c-media: #4a5262;
+    --dos-c-danger: #ff8a7a;
+    --puck-color-white: #181818;
+    --puck-color-black: #ffffff;
+    --puck-color-grey-01: #fafafa;
+    --puck-color-grey-02: #f5f5f5;
+    --puck-color-grey-03: #efefef;
+    --puck-color-grey-04: #dcdcdc;
+    --puck-color-grey-05: #c3c3c3;
+    --puck-color-grey-06: #ababab;
+    --puck-color-grey-07: #949494;
+    --puck-color-grey-08: #767676;
+    --puck-color-grey-09: #404040;
+    --puck-color-grey-10: #292929;
+    --puck-color-grey-11: #222222;
+    --puck-color-grey-12: #1d1d1d;
+    --puck-color-azure-01: #f7faff;
+    --puck-color-azure-02: #e7eef7;
+    --puck-color-azure-03: #cfdff0;
+    --puck-color-azure-04: #88b0da;
+    --puck-color-azure-05: #6499cf;
+    --puck-color-azure-06: #3479be;
+    --puck-color-azure-07: #0158ad;
+    --puck-color-azure-08: #014292;
+    --puck-color-azure-09: #002c77;
+    --puck-color-azure-10: #10233f;
+    --puck-color-azure-11: #0d1b30;
+    --puck-color-azure-12: #0a1526;
+    color-scheme: dark;
+  }
+}
+
 /* Page composer chrome (the Puck editor keeps its own styles). */
 .dos-composer-body {
   margin: 0;
   font-family: 'Inter Variable', system-ui, sans-serif;
-  background: #f6f8fc;
+  color: var(--dos-c-text);
+  background: var(--dos-c-page);
 }
 .composer-bar {
   display: flex;
@@ -10,8 +110,8 @@
   align-items: center;
   gap: 12px 20px;
   padding: 10px 18px;
-  background: #ffffff;
-  border-bottom: 1px solid #e3e8f0;
+  background: var(--dos-c-surface);
+  border-bottom: 1px solid var(--dos-c-border);
   font-size: 14px;
   animation: composer-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -21,9 +121,9 @@
   align-items: center;
   padding: 7px 12px;
   border-radius: 10px;
-  color: #0f172a;
+  color: var(--dos-c-text);
   text-decoration: none;
-  background: #eef4ff;
+  background: var(--dos-c-accent-soft);
   font-weight: 600;
   transition: transform 0.15s;
 }
@@ -38,19 +138,19 @@
   gap: 4px;
   padding: 3px;
   border-radius: 10px;
-  background: #eef2f7;
+  background: var(--dos-c-surface-muted);
 }
 .composer-languages a {
   padding: 4px 10px;
   border-radius: 8px;
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
   text-decoration: none;
   font-weight: 650;
   font-size: 12px;
 }
 .composer-languages a[aria-current] {
-  background: #ffffff;
-  color: #2563eb;
+  background: var(--dos-c-surface);
+  color: var(--dos-c-accent);
   box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
 }
 .composer-status {
@@ -61,8 +161,8 @@
   padding: 5px 12px;
   border-radius: 999px;
   font-size: 13px;
-  background: #eef2f7;
-  color: #5b6475;
+  background: var(--dos-c-surface-muted);
+  color: var(--dos-c-text-muted);
   transition:
     background 0.3s,
     color 0.3s;
@@ -83,7 +183,7 @@
   background: #fffaeb;
 }
 .composer-status.tone-error {
-  color: #b42318;
+  color: var(--dos-c-danger);
   background: #fef3f2;
 }
 .composer-save {
@@ -122,7 +222,7 @@
   max-width: 760px;
   margin: 0 auto;
   padding: 28px 20px 64px;
-  color: #0f172a;
+  color: var(--dos-c-text);
   line-height: 1.5;
 }
 .dos-repair h1 {
@@ -137,15 +237,15 @@
 .dos-repair-item {
   margin: 16px 0;
   padding: 16px 18px;
-  border: 1px solid #e3e8f0;
+  border: 1px solid var(--dos-c-border);
   border-radius: 14px;
-  background: #fff;
+  background: var(--dos-c-surface);
 }
 .dos-repair-item ul,
 .dos-repair-item ol {
   margin: 6px 0 12px;
   padding-left: 20px;
-  color: #344054;
+  color: var(--dos-c-text);
 }
 .dos-repair-actions {
   display: flex;
@@ -156,27 +256,27 @@
   font: inherit;
   font-weight: 600;
   padding: 7px 14px;
-  border: 1px solid #c7d2e4;
+  border: 1px solid var(--dos-c-border);
   border-radius: 10px;
-  color: #0f172a;
-  background: #fff;
+  color: var(--dos-c-text);
+  background: var(--dos-c-surface);
   cursor: pointer;
 }
 .repair-button:hover {
-  background: #eef4ff;
+  background: var(--dos-c-accent-soft);
 }
 .repair-link {
   font: inherit;
   padding: 0;
   border: 0;
-  color: #2563eb;
+  color: var(--dos-c-accent);
   background: none;
   text-decoration: underline;
   cursor: pointer;
 }
 .repair-note {
   margin: 8px 0 0;
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
   font-size: 0.9rem;
 }
 .dos-repair-save {
@@ -191,7 +291,7 @@
   font-weight: 600;
 }
 .repair-error {
-  color: #b42318;
+  color: var(--dos-c-danger);
 }
 /* Unsaved changes found, and someone else saved (src/editor/PageComposer.tsx). */
 .composer-notice {
@@ -213,14 +313,14 @@
   font: inherit;
   font-weight: 600;
   padding: 7px 14px;
-  border: 1px solid #c7d2e4;
+  border: 1px solid var(--dos-c-border);
   border-radius: 10px;
-  color: #0f172a;
-  background: #fff;
+  color: var(--dos-c-text);
+  background: var(--dos-c-surface);
   cursor: pointer;
 }
 .composer-plain:hover:not(:disabled) {
-  background: #eef4ff;
+  background: var(--dos-c-accent-soft);
 }
 /* Where this page is in Preview and on Live (src/editor/record-state.ts). */
 .composer-site {
@@ -230,11 +330,11 @@
   font-size: 13px;
 }
 .composer-site a {
-  color: #175cd3;
+  color: var(--dos-c-accent);
   font-weight: 600;
 }
 .composer-site span {
-  color: #5b6270;
+  color: var(--dos-c-text-muted);
 }
 
 /* Section locks (src/editor/composer-locks.tsx). */
@@ -243,7 +343,7 @@
   gap: 8px;
   margin: 12px 16px 4px;
   padding: 12px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 8px;
   font-size: 13px;
   line-height: 1.45;
@@ -257,7 +357,7 @@
   color: #93370d;
 }
 .composer-lock-hint {
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
 }
 .composer-lock-badge {
   position: absolute;
@@ -295,7 +395,7 @@
   height: 54px;
   border-radius: 6px;
   object-fit: cover;
-  background: #eef0f4;
+  background: var(--dos-c-surface-muted);
 }
 .dos-media-missing {
   display: grid;
@@ -304,7 +404,7 @@
 }
 .dos-media-none {
   margin: 0;
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
   font-size: 13px;
 }
 .dos-media-actions {
@@ -316,9 +416,9 @@
 .dos-picker-more,
 .dos-media-upload {
   padding: 6px 12px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--dos-c-surface);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -358,13 +458,13 @@
 .dos-picker-filters input[type='search'] {
   flex: 1 1 240px;
   padding: 8px 10px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 6px;
   font: inherit;
 }
 .dos-picker-filters select {
   padding: 8px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 6px;
   font: inherit;
 }
@@ -378,13 +478,13 @@
   cursor: pointer;
 }
 .dos-media-upload:focus-within {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--dos-c-accent);
   outline-offset: 2px;
 }
 .dos-picker-status {
   min-height: 1.4em;
   margin: 0 0 8px;
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
   font-size: 13px;
 }
 .dos-media-grid {
@@ -400,9 +500,9 @@
   gap: 6px;
   width: 100%;
   padding: 6px;
-  border: 1px solid #e4e7ec;
+  border: 1px solid var(--dos-c-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--dos-c-surface);
   text-align: left;
   font: inherit;
   font-size: 12px;
@@ -410,14 +510,14 @@
 }
 .dos-media-grid button:hover,
 .dos-media-grid button:focus-visible {
-  border-color: #2563eb;
+  border-color: var(--dos-c-accent);
 }
 .dos-media-grid img {
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 4px;
   object-fit: cover;
-  background: #eef0f4;
+  background: var(--dos-c-surface-muted);
 }
 .dos-media-grid span {
   overflow: hidden;
@@ -448,16 +548,16 @@
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 6px;
   font: inherit;
   font-size: 14px;
 }
 .dos-link-row button {
   padding: 6px 12px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--dos-c-surface);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -465,11 +565,11 @@
 .dos-link-hint,
 .dos-link-error {
   margin: 0;
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
   font-size: 12px;
 }
 .dos-link-error {
-  color: #b42318;
+  color: var(--dos-c-danger);
 }
 .dos-picker-dialog h3 {
   margin: 14px 0 6px;
@@ -487,9 +587,9 @@
   gap: 2px;
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #e4e7ec;
+  border: 1px solid var(--dos-c-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--dos-c-surface);
   text-align: left;
   font: inherit;
   font-size: 13px;
@@ -497,10 +597,10 @@
 }
 .dos-link-list button:hover,
 .dos-link-list button:focus-visible {
-  border-color: #2563eb;
+  border-color: var(--dos-c-accent);
 }
 .dos-link-list span {
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -519,16 +619,16 @@
   min-width: 32px;
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--dos-c-surface);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .dos-md-toolbar button:hover,
 .dos-md-toolbar button:focus-visible {
-  border-color: #2563eb;
+  border-color: var(--dos-c-accent);
 }
 .dos-md-toolbar .dos-md-bold {
   font-weight: 700;
@@ -540,7 +640,7 @@
   box-sizing: border-box;
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--dos-c-border);
   border-radius: 6px;
   font: inherit;
   font-size: 14px;
@@ -555,13 +655,13 @@
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid #e4e7ec;
+  border: 1px solid var(--dos-c-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--dos-c-surface);
   cursor: grab;
 }
 .composer-drawer-item:hover {
-  border-color: #2563eb;
+  border-color: var(--dos-c-accent);
 }
 .composer-drawer-text {
   display: grid;
@@ -575,7 +675,7 @@
 .composer-drawer-text span {
   display: -webkit-box;
   overflow: hidden;
-  color: #5b6475;
+  color: var(--dos-c-text-muted);
   font-size: 12px;
   line-height: 1.35;
   -webkit-box-orient: vertical;
@@ -585,24 +685,24 @@
   width: 56px;
   height: 40px;
   border-radius: 4px;
-  background: #f2f4f7;
+  background: var(--dos-c-surface-muted);
   object-fit: cover;
 }
 .composer-thumb rect {
-  fill: #d0d5dd;
+  fill: var(--dos-c-border);
 }
 .composer-thumb .composer-thumb-h {
-  fill: #667085;
+  fill: var(--dos-c-text-muted);
 }
 .composer-thumb .composer-thumb-b {
-  fill: #2563eb;
+  fill: var(--dos-c-accent);
 }
 .composer-thumb .composer-thumb-i,
 .composer-thumb .composer-thumb-m {
-  fill: #b9c4d6;
+  fill: var(--dos-c-media);
 }
 .composer-thumb .composer-thumb-c,
 .composer-thumb .composer-thumb-q {
-  fill: #fff;
-  stroke: #d0d5dd;
+  fill: var(--dos-c-surface);
+  stroke: var(--dos-c-border);
 }
