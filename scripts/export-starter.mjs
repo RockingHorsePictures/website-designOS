@@ -73,7 +73,9 @@ for (const name of files) {
           ['.local', '.vercel', '.git', 'node_modules', 'media', 'font-files'].includes(p) ||
           (p.startsWith('.env') && name !== '.env.example'),
       ) ||
-    /\.(pem|key|log)$/i.test(name)
+    /\.(pem|key|log)$/i.test(name) ||
+    // Design OS's own repository settings; sites take dependency upgrades through updates.
+    name === '.github/dependabot.yml'
   )
     continue
   const target = path.resolve(destination, name)

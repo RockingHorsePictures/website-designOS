@@ -2,7 +2,7 @@
 // updater, against local git releases.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -251,6 +251,26 @@ test('failed checks mark the pull request for review and show their output', asy
     assert.equal(
       git(site, 'show', '--name-only', '--format=', 'HEAD').includes('check-output.txt'),
       false,
+    )
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('files under .github that a site does not have never block its update', async () => {
+  const { temp, upstream, remote, site, release } = setup()
+  try {
+    // Design OS's own repository settings (Dependabot), which sites never receive.
+    mkdirSync(path.join(upstream, '.github'), { recursive: true })
+    release('3.0.0', { 'notes.md': 'three\n', '.github/dependabot.yml': 'version: 2\n' })
+    const out = path.join(temp, 'prepared')
+    await quietly(() => upgrade(['v3.0.0', '--prepare', out], site, testOptions(upstream)))
+    assert.doesNotMatch(read(out, 'update.patch'), /dependabot/)
+    const github = fakeGitHub([])
+    await quietly(() => publishUpdate(fresh(temp, remote, 'publisher'), out, github))
+    assert.deepEqual(
+      github.calls.created.map((pr) => pr.branch),
+      ['designos/update-v3.0.0'],
     )
   } finally {
     rmSync(temp, { recursive: true, force: true })
