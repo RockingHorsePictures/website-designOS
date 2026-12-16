@@ -230,7 +230,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Serve the last good release if the database is unavailable. _(#86: running instances keep the last release they read. #88: cached Live pages are served even by a newly started instance; verified with the database refusing connections.)_
   - [x] Set a Postgres pool size suited to serverless. _(#86)_
 - [x] **Error pages:** branded `error.tsx` and `global-error.tsx`. Return 503 with `Retry-After` for "Coming soon". _(#89)_
-- [ ] **Rich text:** release-aware Lexical converters. Inline images currently render `null`, and internal links render `href="#"`.
+- [x] **Rich text:** release-aware Lexical converters. Inline images currently render `null`, and internal links render `href="#"`. _(#90)_
 - [ ] **Images:**
   - [ ] AVIF and WebP;
   - [ ] preload the LCP image only, using the non-deprecated API;
