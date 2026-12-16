@@ -1,5 +1,6 @@
 import { cms, currentUser } from '@/lib/cms'
 import { invitationDays, inviteTeammate } from '@/lib/invitation'
+import { isPersonRole } from '@/lib/roles'
 
 // Administrators invite teammates by email (src/lib/invitation.ts): the account gets an unusable
 // random password, and the invitation, in the site's name, links to setting a password (for 7
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     String(body.name || '')
       .trim()
       .slice(0, 120) || email
-  const role = body.role === 'admin' ? 'admin' : 'editor'
+  const role = isPersonRole(body.role) ? body.role : 'editor'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return Response.json({ error: 'Enter a valid email address.' }, { status: 400 })
   const payload = await cms()

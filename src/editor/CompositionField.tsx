@@ -1,5 +1,6 @@
 'use client'
-import { useDocumentInfo, useField, useLocale } from '@payloadcms/ui'
+import { useAuth, useDocumentInfo, useField, useLocale } from '@payloadcms/ui'
+import { canEdit } from '../lib/roles'
 import type { JSONFieldClientComponent } from 'payload'
 import { sectionMeta } from './registry/schema'
 import { diagnoseComposition } from './registry/diagnose'
@@ -8,6 +9,7 @@ export const CompositionField: JSONFieldClientComponent = ({ path }) => {
   const { value } = useField({ path })
   const { id, collectionSlug } = useDocumentInfo()
   const locale = useLocale()
+  const { user } = useAuth()
   const found = diagnoseComposition(value, collectionSlug === 'blocks' ? 'blocks' : 'pages')
   // The composer opens pages by default: a reusable block names its collection, and both open in
   // the language being edited here.
@@ -36,7 +38,9 @@ export const CompositionField: JSONFieldClientComponent = ({ path }) => {
       ) : (
         <p>No sections yet.</p>
       )}
-      {id ? (
+      {!canEdit(user as { role?: string } | null) ? (
+        <p>Reviewers see the sections here and the whole page in Preview.</p>
+      ) : id ? (
         <a href={composer}>Open {collectionSlug === 'blocks' ? 'block' : 'page'} composer</a>
       ) : (
         <p>Save this page to open the composer.</p>

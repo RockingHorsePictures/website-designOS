@@ -1,5 +1,5 @@
 import type { CollectionConfig, CollectionSlug, Field } from 'payload'
-import { authenticated, humanField, publishedOrAuthenticated } from '../access'
+import { authenticated, signOffField, publishedOrAuthenticated } from '../access'
 import { contentPath, safeLink, validSlug, type ContentCollection } from '../../lib/urls'
 import { previewWidths } from '../../design-system/tokens'
 import { slugify, uniqueSlug } from '../../lib/slugs'
@@ -257,7 +257,7 @@ export const evidenceFields: Field[] = [
     type: 'checkbox',
     label: 'A person has checked factual claims',
     defaultValue: false,
-    access: { create: humanField, update: humanField },
+    access: { create: signOffField, update: signOffField },
   },
 ]
 export function editorialConfig(

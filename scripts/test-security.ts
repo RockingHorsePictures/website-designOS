@@ -21,7 +21,10 @@ const db = (
 
 const stamp = `sec${Date.now()}`
 const created: number[] = []
-const person = async (role: 'admin' | 'editor' | 'ai', extra: Record<string, unknown> = {}) => {
+const person = async (
+  role: 'admin' | 'editor' | 'contributor' | 'reviewer' | 'ai',
+  extra: Record<string, unknown> = {},
+) => {
   const doc = await payload.create({
     collection: 'users',
     overrideAccess: true,
@@ -1887,8 +1890,186 @@ try {
     }
   }
 
+  // 22. Roles (src/lib/roles.ts): contributors edit but never approve, sign off, delete, publish
+  //     or read enquiries, and their changes go back to "editable default"; reviewers read and
+  //     approve but change nothing else; only administrators and editors lock and publish.
+  {
+    const { canApprove, canLock, canUnlock } = await import('../src/lib/lock-rights')
+    const { changePublication, releaseID } = await import('../src/lib/releases')
+    const { destinationField, signOffField } = await import('../src/cms/access')
+    const editor22 = await person('editor')
+    const contributor = await person('contributor')
+    const reviewer = await person('reviewer')
+    const as = (user: unknown) => ({ user: user as never, overrideAccess: false })
+    const refused = async (work: Promise<unknown>, what: string, reason: RegExp = /./) => {
+      await assert.rejects(work, reason, what)
+    }
+    const service = await payload.create({
+      collection: 'services',
+      data: {
+        title: `${stamp} Roles service`,
+        summary: 'A service for the role checks.',
+        claimsReviewed: true,
+        _status: 'published',
+      } as never,
+      ...as(editor22),
+    })
+    try {
+      // An editor's edit approves the fields they changed.
+      const approved = (await payload.findByID({
+        collection: 'services',
+        id: service.id,
+        depth: 0,
+        overrideAccess: true,
+      })) as unknown as { protection: Record<string, { state: string }> }
+      assert.equal(approved.protection.title?.state, 'approved')
+
+      // Contributors: edit and save; the change needs an editor again.
+      const edited = (await payload.update({
+        collection: 'services',
+        id: service.id,
+        data: { title: `${stamp} Roles service, edited`, claimsReviewed: true } as never,
+        ...as(contributor),
+      })) as unknown as {
+        title: string
+        claimsReviewed: boolean
+        aiAssisted?: boolean
+        protection: Record<string, { state: string }>
+      }
+      assert.equal(edited.title, `${stamp} Roles service, edited`)
+      assert.equal(edited.protection.title.state, 'default', 'a contributor change is not approved')
+      assert.equal(edited.claimsReviewed, false, 'a contributor cannot sign off claims')
+      assert.notEqual(edited.aiAssisted, true, 'a person is not AI')
+      const draft = await payload.create({
+        collection: 'services',
+        draft: true,
+        data: { title: `${stamp} Contributor draft`, _status: 'draft' } as never,
+        ...as(contributor),
+      })
+      await refused(
+        payload.delete({ collection: 'services', id: draft.id, ...as(contributor) }),
+        'contributors do not delete',
+      )
+      await payload.delete({ collection: 'services', id: draft.id, overrideAccess: true })
+      await refused(
+        payload.find({ collection: 'form-submissions', ...as(contributor) }),
+        'contributors do not read enquiries',
+      )
+      const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
+      await refused(
+        changePublication(
+          payload,
+          contributor as never,
+          'preview',
+          releaseID(state.previewRelease),
+        ),
+        'contributors do not publish',
+      )
+      const contributorReq = { req: { user: contributor } } as never
+      assert.equal(signOffField(contributorReq), false)
+      assert.equal(destinationField(contributorReq), false, "visitors' data stays with editors")
+      assert.equal(canApprove(contributor), false)
+      assert.equal(canLock(contributor), false)
+      assert.equal(await canUnlock(payload, contributor), false)
+
+      // Reviewers: read everything but enquiries, sign off, approve; change nothing else.
+      assert.equal(
+        (await payload.findByID({ collection: 'services', id: service.id, ...as(reviewer) })).id,
+        service.id,
+      )
+      await refused(
+        payload.find({ collection: 'form-submissions', ...as(reviewer) }),
+        'reviewers do not read enquiries',
+      )
+      await refused(
+        payload.create({
+          collection: 'services',
+          draft: true,
+          data: { title: `${stamp} Reviewer draft`, _status: 'draft' } as never,
+          ...as(reviewer),
+        }),
+        'reviewers do not create',
+        /not allowed/,
+      )
+      const signed = (await payload.update({
+        collection: 'services',
+        id: service.id,
+        data: { title: `${stamp} Reviewer rewrite`, claimsReviewed: true } as never,
+        ...as(reviewer),
+      })) as unknown as { title: string; claimsReviewed: boolean }
+      assert.equal(signed.title, `${stamp} Roles service, edited`, 'reviewers do not edit')
+      assert.equal(signed.claimsReviewed, true, 'reviewers sign off claims')
+      await refused(
+        payload.delete({ collection: 'services', id: service.id, ...as(reviewer) }),
+        'reviewers do not delete',
+      )
+      const versions = await payload.findVersions({
+        collection: 'services',
+        where: { parent: { equals: service.id } },
+        sort: 'createdAt',
+        limit: 1,
+        overrideAccess: true,
+      })
+      await refused(
+        payload.restoreVersion({
+          collection: 'services',
+          id: versions.docs[0].id as never,
+          ...as(reviewer),
+        }),
+        'reviewers do not restore versions',
+        /Reviewers can approve content but not change it/,
+      )
+      await refused(
+        payload.updateGlobal({ slug: 'theme', data: { accent: '#000000' }, ...as(reviewer) }),
+        'reviewers do not change settings',
+      )
+      const home = (
+        await payload.find({
+          collection: 'pages',
+          where: { slug: { equals: 'home' } },
+          draft: true,
+          depth: 0,
+          limit: 1,
+          overrideAccess: true,
+        })
+      ).docs[0] as unknown as { id: number; composition?: { content?: unknown[] } }
+      if (home)
+        await refused(
+          payload.update({
+            collection: 'pages',
+            id: home.id,
+            draft: true,
+            data: { composition: { ...home.composition, content: [] } } as never,
+            ...as(reviewer),
+          }),
+          'reviewers do not compose',
+          /Reviewers can approve content but not change it/,
+        )
+      const image = (await payload.find({ collection: 'media', limit: 1, overrideAccess: true }))
+        .docs[0]
+      if (image)
+        await refused(
+          payload.update({
+            collection: 'media',
+            id: image.id,
+            data: { alt: 'Changed by a reviewer' } as never,
+            ...as(reviewer),
+          }),
+          'reviewers do not change images',
+        )
+      assert.equal(canApprove(reviewer), true)
+      assert.equal(canLock(reviewer), false)
+      assert.equal(await canUnlock(payload, reviewer), false)
+      assert.equal(destinationField({ req: { user: reviewer } } as never), false)
+      // Editors and administrators still lock, unlock and delete.
+      assert.equal(canLock(editor22), true)
+    } finally {
+      await payload.delete({ collection: 'services', id: service.id, overrideAccess: true })
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish.',
   )
 } catch (error) {
   console.error(error)

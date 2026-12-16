@@ -1,5 +1,6 @@
 import { cms, currentUser } from '@/lib/cms'
 import { codePreview } from '@/lib/code-preview'
+import { canEdit } from '@/lib/roles'
 import { defaultLocale } from '@/lib/locales'
 import { recordForPath } from '@/lib/site-state'
 
@@ -17,8 +18,9 @@ export async function GET(request: Request) {
   return Response.json(
     {
       edit: found ? `/admin/collections/${found.collection}/${found.id}${locale}` : null,
+      // Reviewers don't compose (src/lib/roles.ts).
       composer:
-        found?.collection === 'pages'
+        found?.collection === 'pages' && canEdit(user)
           ? `/editor/${found.id}${found.locale !== defaultLocale ? `?locale=${found.locale}` : ''}`
           : null,
       title: found?.title ?? null,

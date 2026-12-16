@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
-import { administrator, authenticated, humanField } from '../access'
+import { administrator, authenticated, signOffField } from '../access'
 
 export const ApprovedFacts: CollectionConfig = {
   slug: 'approved-facts',
@@ -42,10 +42,10 @@ export const ApprovedFacts: CollectionConfig = {
       options: ['pending', 'verified', 'rejected'],
       defaultValue: 'pending',
       required: true,
-      access: { create: humanField, update: humanField },
+      access: { create: signOffField, update: signOffField },
       admin: { description: 'Only a person can verify or reject a fact.' },
     },
-    { name: 'verifiedAt', type: 'date', access: { create: humanField, update: humanField } },
+    { name: 'verifiedAt', type: 'date', access: { create: signOffField, update: signOffField } },
     { name: 'reviewAt', type: 'date' },
     { name: 'client', type: 'relationship', relationTo: 'clients' },
     { name: 'project', type: 'relationship', relationTo: 'case-studies' },

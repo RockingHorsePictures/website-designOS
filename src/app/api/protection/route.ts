@@ -10,7 +10,7 @@ import {
   type Policy,
 } from '@/cms/protection'
 import { createLocalReq, type CollectionSlug, type GlobalSlug } from 'payload'
-import { canApprove, canUnlock } from '@/lib/lock-rights'
+import { canApprove, canLock, canUnlock } from '@/lib/lock-rights'
 import { defaultLocale, isLocale, type LocaleCode } from '@/lib/locales'
 import { advisoryLock } from '@/lib/transaction'
 import { lockedUses } from '@/lib/references'
@@ -86,6 +86,7 @@ export async function GET(request: Request) {
           ...(policies[section.name] || { state: 'default' }),
         })),
         canApprove: canApprove(user),
+        canLock: canLock(user),
         canUnlock: await canUnlock(payload, user),
         updatedAt: doc.updatedAt,
         // Locked content elsewhere that shows this record (src/lib/references).
@@ -145,10 +146,12 @@ export async function POST(request: Request) {
     }
     if (!canApprove(user))
       return Response.json(
-        { error: 'Only editors and administrators can approve or lock.' },
+        { error: 'Only editors, reviewers and administrators can approve.' },
         { status: 403 },
       )
     const state = (body.all ?? body.state) as State
+    if (state === 'locked' && !canLock(user))
+      return Response.json({ error: 'Only editors and administrators can lock.' }, { status: 403 })
     const names: string[] =
       body.all !== undefined ? fields.map((field) => field.name) : [body.field]
     if (

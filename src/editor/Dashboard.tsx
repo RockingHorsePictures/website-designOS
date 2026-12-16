@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { slugify } from '../lib/slugs'
+import { roleDescriptions, roleLabels } from '../lib/roles'
 import { useRouter } from 'next/navigation'
 import type { Dashboard as Data } from '../lib/dashboard'
 import { publicationEvent } from './publication-event'
@@ -273,8 +274,11 @@ function Invite({ onClose }: { onClose: () => void }) {
           <label>
             Role
             <select name="role" defaultValue="editor">
-              <option value="editor">Editor: edits content and publishes</option>
-              <option value="admin">Administrator: also manages people and settings</option>
+              {(['editor', 'contributor', 'reviewer', 'admin'] as const).map((role) => (
+                <option key={role} value={role}>
+                  {roleLabels[role]}: {roleDescriptions[role]}
+                </option>
+              ))}
             </select>
           </label>
           {error && (
@@ -461,7 +465,10 @@ export function Dashboard() {
         {[
           ['Pages', data.counts.pages, '/admin/collections/pages'],
           ['Blog posts', data.counts.posts, '/admin/collections/posts'],
-          ['New enquiries', data.newEnquiries ?? 0, '/admin/collections/form-submissions'],
+          // Enquiries are for editors and administrators only.
+          ...(data.newEnquiries === null
+            ? []
+            : [['New enquiries', data.newEnquiries, '/admin/collections/form-submissions']]),
           ['Languages', data.languages.length, '/admin/globals/site-settings'],
         ].map(([label, value, href], i) => (
           <a
@@ -579,7 +586,7 @@ export function Dashboard() {
                   ☺
                 </span>
                 <strong>Invite a teammate</strong>
-                <span>Editors and administrators</span>
+                <span>Editors, contributors, reviewers</span>
               </button>
             )}
             {data.user.role === 'admin' && (

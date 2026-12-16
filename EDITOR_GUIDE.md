@@ -226,7 +226,14 @@ A lock also covers what the locked content shows. If a locked page shows an imag
 
 ## Team and sign-in
 
-Administrators invite people from **Overview → Invite a teammate** (or **Users**). Editors edit and publish content, menus, forms, the theme and most of Site Settings, and they read and answer enquiries. Only administrators manage people and AI access, read the audit log, and choose how long enquiries are kept, who can unlock content and where form submissions are sent (webhooks). The invitation email comes in your site's name and colours. Its link to set a password works once, for 7 days. If email isn't set up, the dialog shows that link for you to send yourself. With **Sign in with Google** set up, invited people can just use their Google account. If password sign-in is off for their role, the email invites them to sign in with Google instead. See [docs/DEPLOY.md](docs/DEPLOY.md#4-optional-sign-in-with-google).
+Administrators invite people from **Overview → Invite a teammate** (or **Users**), choosing a role:
+
+- **Editor**: edits and publishes content, menus, forms, the theme and most of Site Settings; approves, locks and deletes; reads and answers enquiries.
+- **Contributor**: edits and saves in the workspace, including new pages. Can't approve, sign off claims, lock, unlock, delete, publish, read enquiries or change where visitors' data goes. Their changes go back to **Editable default** until an editor approves them, and a contributor's change to checked content clears **A person has checked factual claims**.
+- **Reviewer**: reads everything except enquiries, approves fields (**Approvals & locks**), ticks **A person has checked factual claims** and verifies facts. Everything else is read-only for them, and they can't lock, publish or use the composer; they check pages in Preview.
+- **Administrator**: everything an editor does. Only administrators manage people and AI access, read the audit log, and choose how long enquiries are kept, who can unlock content and where form submissions are sent (webhooks).
+
+The invitation email comes in your site's name and colours. Its link to set a password works once, for 7 days. If email isn't set up, the dialog shows that link for you to send yourself. With **Sign in with Google** set up, invited people can just use their Google account. If password sign-in is off for their role, the email invites them to sign in with Google instead. See [docs/DEPLOY.md](docs/DEPLOY.md#4-optional-sign-in-with-google).
 
 An AI connection works for 90 days at a time. From 14 days before it stops, **Overview → AI editing** asks an administrator to **Renew for 90 days** (one click; administrators are emailed too). If nobody uses it any more, let it expire.
 

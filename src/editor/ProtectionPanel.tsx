@@ -11,6 +11,8 @@ type Info = {
   fields: { name: string; label: string; value: unknown; defaultValue?: unknown }[]
   policies: Record<string, { state: State; by?: string; at?: string }>
   canApprove: boolean
+  // Reviewers approve but don't lock (src/lib/roles.ts).
+  canLock?: boolean
   canUnlock: boolean
   updatedAt: string
   // Page and block sections, locked one at a time in the page composer.
@@ -111,7 +113,7 @@ export function ProtectionPanel() {
             <button
               type="button"
               className="dos-button"
-              disabled={blocked || allLocked}
+              disabled={blocked || allLocked || !info.canLock}
               onClick={() => void send({ all: 'locked' }, 'Every field is locked.')}
             >
               Lock all
@@ -175,7 +177,9 @@ export function ProtectionPanel() {
                   >
                     <option value="default">Editable default</option>
                     <option value="approved">Approved</option>
-                    <option value="locked">Locked</option>
+                    <option value="locked" disabled={!info.canLock}>
+                      Locked
+                    </option>
                   </select>
                 )}
               </div>
@@ -206,7 +210,7 @@ export function ProtectionPanel() {
                   >
                     Unlock
                   </button>
-                ) : info.canApprove ? (
+                ) : (
                   <button
                     type="button"
                     className="dos-button"
@@ -220,7 +224,7 @@ export function ProtectionPanel() {
                   >
                     Ask to unlock
                   </button>
-                ) : null}
+                )}
               </div>
             ))}
           </div>

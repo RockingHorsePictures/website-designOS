@@ -7,6 +7,7 @@ import { googleEnabled } from './auth/google'
 import { passwordPolicy } from '../cms/collections/Users'
 import { enabledLocales } from './locales'
 import { codePreview } from './code-preview'
+import { canEdit, canPublish } from './roles'
 import { updateWorkflowLink } from './update-workflow'
 import pkg from '../../package.json'
 
@@ -49,7 +50,7 @@ const newer = (a: string, b: string) => {
 // Everything the Overview needs in one request, read as the signed-in user.
 export async function dashboard(payload: Payload, user: TypedUser) {
   const read = { user, overrideAccess: false, depth: 0 } as const
-  const staff = user.role === 'admin' || user.role === 'editor'
+  const staff = canPublish(user)
   const [settings, theme, publication, ...recent] = await Promise.all([
     payload.findGlobal({ slug: 'site-settings', ...read }),
     payload.findGlobal({ slug: 'theme', ...read }),
@@ -235,7 +236,8 @@ export async function dashboard(payload: Payload, user: TypedUser) {
     retentionNotice: user.role === 'admin' ? await retentionNotice(payload) : null,
     version: pkg.version,
     // Code previews are read-only test copies: no creating or publishing there.
-    readOnly: codePreview(),
+    // Reviewers read and approve; nothing on Overview creates for them (src/lib/roles.ts).
+    readOnly: codePreview() || !canEdit(user),
     update:
       release.version && newer(release.version, pkg.version)
         ? {

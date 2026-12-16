@@ -179,6 +179,36 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: contributor and reviewer roles
+
+Branch `feature/1.0-phase4-roles`, stacked on the guide fixes branch (#75). The roles follow the owner decision; per-collection permissions come after 1.0.
+
+- **One place for the rules:** `src/lib/roles.ts` holds the roles, their labels and descriptions, and `canPublish`, `canEdit`, `canSignOff`, `isReviewer` and `needsApproval`. `lock-rights` splits approving (`canApprove`: admin, editor, reviewer) from locking (`canLock`: admin, editor). Unlocking is unchanged: editors and administrators, or administrators only.
+- **Field access:** `humanField` is split in two.
+  - `signOffField` (claims reviewed, fact verification and its date, approved reference links) allows administrators, editors and reviewers.
+  - `destinationField` (form redirect, storage and notify settings, the webhook secret, analytics, the cookie policy link, verification codes) allows administrators and editors.
+  - AI and contributors get neither.
+- **Wrappers** (`protectCollection`, `protectGlobal`, folders):
+  - create and global updates need `canEdit`, so reviewers create nothing and don't change settings;
+  - reviewers update only collections that have sign-offs, and `lockAware` makes every other field read-only for them (server and form);
+  - reviewers can't restore versions or change a composition;
+  - only administrators and editors delete.
+- **Approvals:**
+  - An edit stamps "approved" only for administrators and editors.
+  - A contributor's change, like an AI change, returns an approved field to editable default.
+  - It also clears "A person has checked factual claims" and puts a verified fact back to pending; `aiAssisted` is still set only by AI.
+  - The approvals API lets reviewers approve but not lock; the panel disables "Lock all" and "Locked" for them.
+- **Screens:**
+  - Reviewers: Overview hides New page and Quick actions, the composer sends them to the record, and the composer links are hidden.
+  - Contributors and reviewers don't see the enquiries count; the publish buttons are disabled with a hint.
+  - The invite dialog and email offer all four roles.
+  - The Users role field lists them with a description.
+- **Migration:** `20261216_171826_roles_contributor_reviewer` adds two enum values (expand-only).
+- **Tests:**
+  - Security section 22 checks contributors and reviewers against the server's rules, with refusal reasons pinned.
+  - e2e `roles.spec.ts` covers the reviewer at desktop and mobile, and the contributor at desktop.
+- **Screenshots:** a reviewer's record and approvals view.
+
 ## Unreleased — 1.0 Phase 4: the editor guide matches the code
 
 Branch `feature/1.0-phase4-guide-fixes`, stacked on the colour contrast branch (#74). Each of the audit's seven EDITOR_GUIDE mismatches was checked against the code. Some were already fixed by earlier Phase 4 PRs; the rest are fixed here.

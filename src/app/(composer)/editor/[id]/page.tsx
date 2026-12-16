@@ -9,7 +9,8 @@ import { postSummary } from '@/components/site/Sections'
 import { publicForm } from '@/lib/form-definitions'
 import { loadSiteSections } from '@/lib/site-sections'
 import { defaultLocale, enabledLocales, isLocale } from '@/lib/locales'
-import { canApprove, canUnlock } from '@/lib/lock-rights'
+import { canLock, canUnlock } from '@/lib/lock-rights'
+import { canEdit } from '@/lib/roles'
 import { sectionPrefix, type Policies } from '@/cms/protection'
 
 export const metadata = { title: 'Page composer', robots: { index: false, follow: false } }
@@ -32,6 +33,9 @@ export default async function Editor({
   const payload = await cms()
   const collection = query.collection === 'blocks' ? 'blocks' : 'pages'
   if (!Number.isSafeInteger(id)) notFound()
+  // Reviewers approve on the record's edit screen and check the page in Preview; they don't
+  // compose (src/lib/roles.ts).
+  if (!canEdit(user)) redirect(`/admin/collections/${collection}/${id}`)
   const settings = await payload.findGlobal({
     slug: 'site-settings',
     user,
@@ -201,7 +205,7 @@ export default async function Editor({
     <PageComposer
       locks={locks}
       allLocked={whole ? { by: whole.by, at: whole.at } : null}
-      canLock={lockable && canApprove(user)}
+      canLock={lockable && canLock(user)}
       canUnlock={lockable && (await canUnlock(payload, user))}
       id={id}
       collection={collection}

@@ -25,7 +25,8 @@ import { fileInAnyRelease } from '../lib/release-assets'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { isAI, readOnlyAI } from './access'
+import { isAI, readOnlyAI, signOffField } from './access'
+import { canEdit, canPublish, canSignOff, isReviewer, needsApproval } from '../lib/roles'
 import { requireAIBridge } from './ai-bridge'
 import { resetApprovalsOnAIEdit } from './approvals'
 import { describeUses, inlineCollections, lockedUses } from '../lib/references'
@@ -206,7 +207,9 @@ export function lockAware(fields: Field[]): Field[] {
         access: {
           ...field.access,
           update: (args) =>
-            args.siblingData === undefined && lockedIn(args.doc, name)
+            // Reviewers read everything but change only sign-offs (src/lib/roles.ts).
+            (isReviewer(args.req?.user) && own !== signOffField) ||
+            (args.siblingData === undefined && lockedIn(args.doc, name))
               ? false
               : own
                 ? own(args)
@@ -302,8 +305,16 @@ export async function checkProtection({
 }) {
   requireWritable(req)
   const policies = (originalDoc?.protection || {}) as Policies
-  const approved =
-    req.context.policyApproval === policyApproval && req.user && req.user.role !== 'ai'
+  const approved = req.context.policyApproval === policyApproval && canSignOff(req.user)
+  // Reviewers never change content; field access already keeps their values out of the form.
+  if (
+    isReviewer(req.user) &&
+    !restoring &&
+    'composition' in data &&
+    originalDoc &&
+    comparable(data.composition) !== comparable(originalDoc.composition)
+  )
+    throw new APIError('Reviewers can approve content but not change it.', 403)
   // A restored version carries the approval record from its own time. Current approvals and
   // locks always win: restoring content never changes policies.
   if (restoring) delete data.protection
@@ -325,10 +336,13 @@ export async function checkProtection({
       })
     // Imported content is reviewed after the import, so it is not stamped as approved.
     if (req.context.designosImport) continue
-    if (req.user && !isAI(req.user) && !approved)
-      next[field.name] = { state: 'approved', by: req.user.email, at: new Date().toISOString() }
-    // An AI change is not a human approval: the field returns to an editable default.
-    else if (isAI(req.user) && policies[field.name]?.state === 'approved')
+    // A reviewer's sign-off (factual review, verification) is not a content edit.
+    if (isReviewer(req.user)) continue
+    if (canPublish(req.user) && !approved)
+      next[field.name] = { state: 'approved', by: req.user!.email, at: new Date().toISOString() }
+    // An AI or contributor change is not an approval: the field returns to an editable default
+    // until an editor approves it.
+    else if (needsApproval(req.user) && policies[field.name]?.state === 'approved')
       next[field.name] = { state: 'default', by: req.user!.email, at: new Date().toISOString() }
   }
   data.protection = next
@@ -350,22 +364,40 @@ function protectionFields(): Field[] {
     },
   ]
 }
+// Whether a collection has sign-offs a reviewer can tick (Claims reviewed, fact verification).
+function hasSignOffs(fields: Field[]): boolean {
+  return fields.some((field) =>
+    'name' in field && field.name
+      ? field.type !== 'ui' && field.access?.update === signOffField
+      : field.type === 'tabs'
+        ? field.tabs.some((tab) => hasSignOffs(tab.fields))
+        : 'fields' in field && hasSignOffs(field.fields),
+  )
+}
 export function protectCollection(config: CollectionConfig): CollectionConfig {
+  const reviewable = hasSignOffs(config.fields)
   return {
     ...config,
     access: {
       ...config.access,
+      // Roles: src/lib/roles.ts. Reviewers and read-only AI create nothing.
       create: (args) =>
-        readOnlyAI(args.req.user) || codePreview()
+        readOnlyAI(args.req.user) || codePreview() || !canEdit(args.req.user)
           ? false
           : (config.access?.create?.(args) ?? Boolean(args.req.user)),
+      // Reviewers update only where there is something to sign off; field access keeps
+      // everything else read-only for them (lockAware).
       update: (args) =>
-        readOnlyAI(args.req.user) || codePreview()
+        readOnlyAI(args.req.user) ||
+        codePreview() ||
+        !(canEdit(args.req.user) || (reviewable && isReviewer(args.req.user)))
           ? false
           : (config.access?.update?.(args) ?? Boolean(args.req.user)),
-      // AI accounts edit unlocked content but never delete records or files.
+      // Only administrators and editors delete: never AI, contributors or reviewers.
       delete: (args) =>
-        isAI(args.req.user) ? false : (config.access?.delete?.(args) ?? Boolean(args.req.user)),
+        !canPublish(args.req.user)
+          ? false
+          : (config.access?.delete?.(args) ?? Boolean(args.req.user)),
       read: ['media', 'fonts'].includes(config.slug)
         ? config.access?.read
         : ({ req }) => Boolean(req.user),
@@ -380,6 +412,9 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
         async ({ req, operation, args }) => {
           if (['create', 'update', 'delete', 'restoreVersion'].includes(operation))
             requireWritable(req)
+          // Restoring an old version changes content, which reviewers never do.
+          if (operation === 'restoreVersion' && req.user && !canEdit(req.user))
+            throw new APIError('Reviewers can approve content but not change it.', 403)
           if (
             ['media', 'fonts'].includes(config.slug) &&
             ['create', 'update'].includes(operation) &&
@@ -494,8 +529,9 @@ export function protectGlobal(config: GlobalConfig): GlobalConfig {
     access: {
       ...config.access,
       read: ({ req }) => Boolean(req.user),
+      // Reviewers read settings; approvals go through the approval controls.
       update: (args) =>
-        readOnlyAI(args.req.user) || codePreview()
+        readOnlyAI(args.req.user) || codePreview() || !canEdit(args.req.user)
           ? false
           : (config.access?.update?.(args) ?? Boolean(args.req.user)),
     },

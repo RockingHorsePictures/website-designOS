@@ -1,13 +1,15 @@
 import type { CollectionBeforeChangeHook } from 'payload'
 import { isAI } from './access'
+import { needsApproval } from '../lib/roles'
 
-// Human sign-offs vouch for specific content. When an AI account changes that content, the
-// sign-off no longer covers it, so it returns to unreviewed:
+// Human sign-offs vouch for specific content. When an AI account or a contributor (who can't sign
+// off: src/lib/roles.ts) changes that content, the sign-off no longer covers it, so it returns to
+// unreviewed:
 // - an Approved Fact's verification (statement, source, category or what it is about) goes back
 //   to Pending, without a verified date;
-// - a record's "A person has checked factual claims" is cleared, and it is marked as including
-//   AI-assisted claims.
-// A person's own edit keeps their sign-off: they are the reviewer.
+// - a record's "A person has checked factual claims" is cleared, and after an AI change it is
+//   marked as including AI-assisted claims.
+// An editor's or administrator's own edit keeps their sign-off: they are the reviewer.
 
 const factContent = [
   'statement',
@@ -56,7 +58,8 @@ export const resetApprovalsOnAIEdit: CollectionBeforeChangeHook = ({
   operation,
   req,
 }) => {
-  if (operation !== 'update' || !originalDoc || !isAI(req.user)) return data
+  // Also a contributor's change: they can't sign off, so what vouched for the old content goes.
+  if (operation !== 'update' || !originalDoc || !needsApproval(req.user)) return data
   const changed = (keys: string[]) => keys.some((k) => k in data && !same(data[k], originalDoc[k]))
   if (collection.slug === 'approved-facts') {
     if (originalDoc.verification !== 'pending' && changed(factContent)) {
@@ -70,7 +73,7 @@ export const resetApprovalsOnAIEdit: CollectionBeforeChangeHook = ({
     changed(Object.keys(data).filter((k) => !notContent.has(k)))
   ) {
     data.claimsReviewed = false
-    data.aiAssisted = true
+    if (isAI(req.user)) data.aiAssisted = true
   }
   return data
 }
