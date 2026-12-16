@@ -515,6 +515,10 @@ try {
     req.headers = new Headers({ 'x-real-ip': ip })
     return payload.login({ collection: 'users', data: { email, password: pass }, req })
   }
+  // The limits count in fixed 15-minute and 1-hour windows; a run that crossed a boundary would
+  // start counting again partway through, so a boundary less than a minute away is waited out.
+  const toBoundary = 900_000 - (Date.now() % 900_000)
+  if (toBoundary < 60_000) await new Promise((resolve) => setTimeout(resolve, toBoundary + 1000))
   try {
     for (let i = 0; i < 10; i++)
       await assert.rejects(overHTTP(signer.email, 'wrong', '198.51.100.1'), /incorrect|invalid/i)
@@ -1755,8 +1759,136 @@ try {
     }
   }
 
+  // 21. Invitations: in the site's name, with a set-password link that works once for 7 days
+  //     (not Payload's 1-hour reset email); only roles allowed a password get the link; without
+  //     email the link is returned for the administrator to pass on.
+  {
+    const { inviteTeammate } = await import('../src/lib/invitation')
+    const sent: { to?: string; subject?: string; text?: string; html?: string }[] = []
+    const realSend = payload.sendEmail
+    const saved = {
+      smtp: process.env.SMTP_HOST,
+      policy: process.env.PASSWORD_SIGN_IN,
+      id: process.env.GOOGLE_CLIENT_ID,
+      secret: process.env.GOOGLE_CLIENT_SECRET,
+    }
+    const restore = (key: string, value: string | undefined) =>
+      value === undefined ? delete process.env[key] : (process.env[key] = value)
+    payload.sendEmail = (async (message: (typeof sent)[number]) => {
+      sent.push(message)
+    }) as never
+    const admin21 = await person('admin')
+    const invited = async (role: 'admin' | 'editor') => {
+      const email = `${stamp}-invited-${role}-${sent.length}-${created.length}@example.test`
+      const result = await inviteTeammate(payload, admin21, {
+        name: 'New Person',
+        email,
+        role,
+        site: 'https://www.example.test',
+      })
+      const doc = (
+        await payload.find({
+          collection: 'users',
+          where: { email: { equals: email } },
+          depth: 0,
+          overrideAccess: true,
+          showHiddenFields: true,
+        })
+      ).docs[0] as unknown as {
+        id: number
+        role: string
+        resetPasswordToken?: string | null
+        resetPasswordExpiration?: string | null
+      }
+      created.push(doc.id)
+      return { ...result, doc, email }
+    }
+    try {
+      delete process.env.GOOGLE_CLIENT_ID
+      delete process.env.GOOGLE_CLIENT_SECRET
+      process.env.PASSWORD_SIGN_IN = 'all'
+      process.env.SMTP_HOST = 'smtp.example.test'
+      const one = await invited('editor')
+      assert.equal(one.doc.role, 'editor')
+      assert.equal(one.emailed, true)
+      assert.equal(sent.length, 1, 'one invitation email')
+      assert.equal(sent[0].to, one.email)
+      assert.match(sent[0].subject!, /invited you to edit the .+ website$/)
+      assert(one.doc.resetPasswordToken, 'a set-password token')
+      assert(
+        sent[0].text!.includes(
+          `https://www.example.test/admin/reset/${one.doc.resetPasswordToken}`,
+        ),
+      )
+      assert(sent[0].html!.includes('Set your password'))
+      const days =
+        (new Date(one.doc.resetPasswordExpiration!).getTime() - Date.now()) / (24 * 60 * 60 * 1000)
+      assert(days > 6.9 && days <= 7, `the link lasts 7 days (got ${days.toFixed(2)})`)
+      // The link sets the password once.
+      await payload.resetPassword({
+        collection: 'users',
+        data: {
+          token: one.doc.resetPasswordToken!,
+          password: randomBytes(24).toString('base64url'),
+        },
+        overrideAccess: true,
+      })
+      await assert.rejects(
+        payload.resetPassword({
+          collection: 'users',
+          data: {
+            token: one.doc.resetPasswordToken!,
+            password: randomBytes(24).toString('base64url'),
+          },
+          overrideAccess: true,
+        }),
+        'the link works once',
+      )
+      // Password sign-in for administrators only: an editor gets no link, and with no Google
+      // there is nothing to email.
+      process.env.PASSWORD_SIGN_IN = 'admins'
+      sent.length = 0
+      const two = await invited('editor')
+      assert.equal(two.link, null)
+      assert.equal(two.doc.resetPasswordToken ?? null, null)
+      assert.equal(two.emailed, false)
+      assert.equal(sent.length, 0)
+      // With Google, the editor is invited to sign in with Google instead.
+      process.env.GOOGLE_CLIENT_ID = 'test-id'
+      process.env.GOOGLE_CLIENT_SECRET = 'test-secret'
+      const three = await invited('editor')
+      assert.equal(three.emailed, true)
+      assert(!sent[0].text!.includes('Set your password'))
+      assert(sent[0].text!.includes('Sign in with Google using'))
+      // Without email, the link comes back for the administrator.
+      delete process.env.SMTP_HOST
+      process.env.PASSWORD_SIGN_IN = 'all'
+      sent.length = 0
+      const four = await invited('admin')
+      assert.equal(four.emailed, false)
+      assert.equal(sent.length, 0)
+      assert.equal(four.link, `https://www.example.test/admin/reset/${four.doc.resetPasswordToken}`)
+      // Only administrators invite: an editor cannot create the account.
+      const editor21 = await person('editor')
+      await assert.rejects(
+        inviteTeammate(payload, editor21, {
+          name: 'Nobody',
+          email: `${stamp}-refused@example.test`,
+          role: 'editor',
+          site: 'https://www.example.test',
+        }),
+      )
+    } finally {
+      payload.sendEmail = realSend
+      restore('SMTP_HOST', saved.smtp)
+      restore('PASSWORD_SIGN_IN', saved.policy)
+      restore('GOOGLE_CLIENT_ID', saved.id)
+      restore('GOOGLE_CLIENT_SECRET', saved.secret)
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password.',
   )
 } catch (error) {
   console.error(error)

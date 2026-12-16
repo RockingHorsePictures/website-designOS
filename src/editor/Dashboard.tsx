@@ -183,6 +183,8 @@ function NewPage({ templates, onClose }: { templates: Data['templates']; onClose
 }
 function Invite({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState('')
+  const [link, setLink] = useState('')
+  const [copied, setCopied] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -198,7 +200,10 @@ function Invite({ onClose }: { onClose: () => void }) {
     const body = await res.json().catch(() => ({}))
     setBusy(false)
     if (!res.ok) setError(body.error || 'The invitation failed.')
-    else setMessage(body.message)
+    else {
+      setMessage(body.message)
+      setLink(typeof body.link === 'string' ? body.link : '')
+    }
   }
   return (
     <Modal title="Invite a teammate" onClose={onClose}>
@@ -207,6 +212,29 @@ function Invite({ onClose }: { onClose: () => void }) {
           <p className="dos-success" role="status">
             {message}
           </p>
+          {link && (
+            <div className="dos-share-link">
+              <label>
+                Set-password link
+                <input readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+              </label>
+              <button
+                type="button"
+                className="dos-button"
+                onClick={() =>
+                  void navigator.clipboard
+                    ?.writeText(link)
+                    .then(() => setCopied('Link copied.'))
+                    .catch(() => setCopied('Select the link and copy it.'))
+                }
+              >
+                Copy
+              </button>
+              <small role="status">
+                {copied || 'Anyone with this link can set the password, so send it only to them.'}
+              </small>
+            </div>
+          )}
           <div className="dos-button-row">
             <button type="button" className="dos-button dos-button--primary" onClick={onClose}>
               Done
