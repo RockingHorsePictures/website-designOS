@@ -407,3 +407,9 @@ iframe {
 .section-anchor {
   scroll-margin-top: 24px;
 }
+
+.site-error {
+  max-width: 40rem;
+  margin: 4rem auto;
+  padding: 0 1.25rem;
+}

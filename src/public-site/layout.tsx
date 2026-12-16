@@ -17,6 +17,7 @@ import { LiveRefresh } from '@/editor/LiveRefresh'
 import { imageSrc, siteOrigin } from '@/lib/urls'
 import { rtlLocales, defaultLocale } from '@/lib/locales'
 import { liveScriptSources } from '@/lib/csp'
+import { comingSoon, comingSoonStyle } from '@/lib/coming-soon'
 import { Analytics, Announcement, MotionObserver } from '@/components/site/SiteChrome'
 
 // The public site's root layout, for Live (src/app/(site), cached at the CDN) and for Preview,
@@ -68,21 +69,10 @@ export async function SiteLayout({
       <html lang="en">
         <body>
           <CodePreviewBanner />
-          <main
-            id="main"
-            style={{
-              minHeight: '100vh',
-              display: 'grid',
-              placeContent: 'center',
-              textAlign: 'center',
-              padding: 32,
-              background: '#fafafa',
-              color: '#18181b',
-              fontFamily: 'system-ui, sans-serif',
-            }}
-          >
-            <h1>Coming soon</h1>
-            <p>We’re preparing something new. Please check back soon.</p>
+          {/* Live visitors normally get this page with 503 from src/proxy.ts. */}
+          <main id="main" style={comingSoonStyle}>
+            <h1>{comingSoon.heading}</h1>
+            <p>{comingSoon.message}</p>
           </main>
         </body>
       </html>

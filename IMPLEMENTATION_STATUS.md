@@ -179,6 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: error pages and Coming soon with 503
+
+Branch `feature/1.0-phase5-error-pages`, stacked on CDN-cached Live pages (#88).
+
+- **Coming soon:**
+  - While nothing is Live (before the first publish, or after unpublishing), Live addresses return 503 with `Retry-After: 3600` and a small noindex page. Search engines treat that as temporary, so pages already indexed stay indexed.
+  - A layout cannot set a status, and a proxy rewrite cannot carry one. So the proxy asks `/api/site-state` (`liveSite` in `src/proxy.ts`) and rewrites to `/api/coming-soon`.
+  - A Live answer is remembered for 15 seconds per server; "nothing Live" is asked again every time, with concurrent requests sharing one check. The site therefore appears the moment it is first published.
+  - If the check fails, pages are served as usual, and the layout's own Coming soon page remains as the fallback.
+- **Error pages:**
+  - `src/public-site/error.tsx` shows a failing page inside the site's layout and theme, with "Try again", a home link that keeps the language, and the log reference.
+  - `src/app/global-error.tsx` replaces the whole document when a layout fails, with its own styles.
+  - Neither shows the error message.
+- **Verified:**
+  - Unit tests (301): the proxy check (memory, sharing, failing open, which addresses are affected), and both error pages rendered (no error details leak; the language is kept).
+  - New e2e test: after unpublishing, Live addresses return 503 with `Retry-After` and Coming soon. After restoring, the home page is back immediately.
+  - Full e2e suite: 119 passed, 1 phone-only skip. All database suites and lint pass.
+  - **Database outage, cold start:** the cached home page was served (HIT), and a page never cached showed the global error page (500) at desktop and mobile, with no policy violations.
+
 ## Unreleased — 1.0 Phase 5: Live pages cached at the CDN
 
 Branch `feature/1.0-phase5-cdn-live`, stacked on pages without inline scripts (#87). Owner decision (2026-12-16): Live pages are cached at the CDN under a nonce-free policy and refresh on publish; Preview, admin and forms keep nonces.

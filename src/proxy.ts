@@ -77,11 +77,43 @@ export function siteRoute(url: URL, cookieNames: string[]): SiteRoute {
   return { kind: 'site', view, locale, rest, cached, target: base + (rest === '/' ? '' : rest) }
 }
 
+// Whether a release is Live, asked of /api/site-state. While nothing is Live, Live addresses get
+// the Coming soon page with 503 (src/lib/coming-soon.ts). A Live site is checked again at most
+// every 15 seconds per server; one that isn't, on every request (concurrent requests share one
+// check), so the site appears the moment it is first published. If the check fails, pages are
+// served as usual: the site layout shows Coming soon itself.
+const liveCheck: { live: boolean; at: number; pending: Promise<boolean> | null } = {
+  live: true,
+  at: -Infinity,
+  pending: null,
+}
+export const liveCheckInterval = 15_000
+export async function liveSite(origin: string, load: typeof fetch = fetch, now = Date.now()) {
+  if (liveCheck.live && now - liveCheck.at < liveCheckInterval) return true
+  liveCheck.pending ??= load(new URL('/api/site-state', origin), {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(1500),
+  })
+    .then(async (response) => {
+      if (!response.ok) return liveCheck.live
+      const body = (await response.json()) as { live?: unknown }
+      return typeof body.live === 'boolean' ? body.live : liveCheck.live
+    })
+    .catch(() => liveCheck.live)
+    .then((live) => {
+      Object.assign(liveCheck, { live, at: now, pending: null })
+      return live
+    })
+  return liveCheck.pending
+}
+export const resetLiveCheck = () =>
+  Object.assign(liveCheck, { live: true, at: -Infinity, pending: null })
+
 // Every page gets a Content Security Policy (src/lib/csp.ts). Pages rendered per request get a
 // fresh script nonce: Next.js reads it from the request's policy header and adds it to its
 // scripts, and server components read it from x-nonce. Cached Live pages get the nonce-free
 // policy. A client can never supply either header.
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
   headers.delete('x-nonce')
   headers.delete('content-security-policy')
@@ -107,7 +139,12 @@ export function proxy(request: NextRequest) {
     headers.set('x-nonce', nonce)
     headers.set('content-security-policy', policy)
   }
-  const response = route(request, headers, decision)
+  const response =
+    decision.kind === 'site' &&
+    decision.view === 'live' &&
+    !(await liveSite(request.nextUrl.origin))
+      ? NextResponse.rewrite(new URL('/api/coming-soon', request.nextUrl))
+      : route(request, headers, decision)
   response.headers.set('Content-Security-Policy', policy)
   return response
 }
