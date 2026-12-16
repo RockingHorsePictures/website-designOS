@@ -6,6 +6,15 @@ Open **your-site.com/admin** and sign in, with Google if your administrator has 
 
 The dashboard shows whether your site is live and up to date, your pages, posts and new enquiries, a **Getting started** checklist, recent edits and quick actions. **New page** creates a page (blank, from a simple starter, or from one of your templates) and opens it in the composer. Administrators can **Invite a teammate** here.
 
+The **bell** at the top right shows what happened while you were away, from the last 30 days, with a count of what's new since you last opened it. Each item opens the record it is about. It lists:
+
+- new enquiries (not spam), for editors and administrators;
+- requests to unlock content, for whoever can unlock;
+- changes made by AI to review, for editors and administrators;
+- other people's publishing and approvals, for everyone.
+
+Your own actions aren't listed. Notifications are only shown here; they send no emails. Enquiry emails are set per form.
+
 ## Save, preview and publish
 
 Nothing you edit reaches visitors until you publish the whole site:

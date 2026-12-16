@@ -2068,8 +2068,89 @@ try {
     }
   }
 
+  // 23. Notifications (src/lib/notifications.ts): each role sees only its events, never their own
+  //     actions, and "seen" is per person.
+  {
+    const { notificationsFor } = await import('../src/lib/notifications')
+    const { audit } = await import('../src/lib/audit')
+    const editor23 = await person('editor')
+    const contributor23 = await person('contributor')
+    const reviewer23 = await person('reviewer')
+    const enquiry = await payload.create({
+      collection: 'form-submissions',
+      overrideAccess: true,
+      data: { name: `${stamp} Visitor`, email: 'visitor@example.test', status: 'new' } as never,
+    })
+    const spam = await payload.create({
+      collection: 'form-submissions',
+      overrideAccess: true,
+      data: { name: `${stamp} Spammer`, email: 'spam@example.test', status: 'spam' } as never,
+    })
+    await audit(payload, {
+      action: 'unlock-requested',
+      summary: `${stamp} Asked to unlock “Title”`,
+      actor: contributor23 as never,
+      target: { collection: 'pages', id: 1 },
+    })
+    await audit(payload, {
+      action: 'publish',
+      summary: `${stamp} Published v99 to Live`,
+      actor: editor23 as never,
+    })
+    try {
+      const titles = async (user: unknown) =>
+        (await notificationsFor(payload, user as never)).items.map((item) => item.title)
+      const mine = (list: string[]) => list.filter((title) => title.includes(stamp))
+      const forEditor = mine(await titles(editor23))
+      assert(forEditor.some((t) => t.startsWith(`New enquiry from ${stamp} Visitor`)))
+      assert(!forEditor.some((t) => t.includes('Spammer')), 'spam is not a notification')
+      assert(
+        forEditor.some((t) => t.includes('Asked to unlock')),
+        'editors can unlock here',
+      )
+      assert(!forEditor.some((t) => t.includes('Published v99')), 'not your own actions')
+      const forContributor = mine(await titles(contributor23))
+      assert(
+        forContributor.some((t) => t.includes('Published v99')),
+        'everyone sees publishing',
+      )
+      assert(!forContributor.some((t) => t.includes('enquiry')), 'no enquiries for contributors')
+      assert(!forContributor.some((t) => t.includes('Asked to unlock')), 'nor unlock requests')
+      const forReviewer = mine(await titles(reviewer23))
+      assert(!forReviewer.some((t) => t.includes('enquiry')), 'no enquiries for reviewers')
+      assert(forReviewer.some((t) => t.includes('Published v99')))
+      // Seen: unread counts only what came after.
+      const before = await notificationsFor(payload, reviewer23 as never)
+      assert(before.unread > 0)
+      const seen = { ...reviewer23, notificationsSeenAt: new Date().toISOString() }
+      assert.equal((await notificationsFor(payload, seen as never)).unread, 0)
+      // People can't set it through the API.
+      await payload.update({
+        collection: 'users',
+        id: reviewer23.id,
+        data: { notificationsSeenAt: '2000-01-01T00:00:00.000Z' } as never,
+        user: reviewer23 as never,
+        overrideAccess: false,
+      })
+      const stored = (await payload.findByID({
+        collection: 'users',
+        id: reviewer23.id,
+        overrideAccess: true,
+        showHiddenFields: true,
+      })) as unknown as { notificationsSeenAt?: string | null }
+      assert.notEqual(stored.notificationsSeenAt, '2000-01-01T00:00:00.000Z')
+      assert.deepEqual(await notificationsFor(payload, { role: 'ai' } as never), {
+        items: [],
+        unread: 0,
+      })
+    } finally {
+      for (const id of [enquiry.id, spam.id])
+        await payload.delete({ collection: 'form-submissions', id, overrideAccess: true })
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions.',
   )
 } catch (error) {
   console.error(error)

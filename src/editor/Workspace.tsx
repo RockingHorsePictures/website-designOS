@@ -55,11 +55,13 @@ export function EnvironmentBadge() {
       }
     >
       <span aria-hidden="true" />
-      {label === 'Code preview'
-        ? 'Code preview · read-only'
-        : label === 'Production'
-          ? 'Live site'
-          : `${label} workspace`}
+      <span className="dos-environment__label">
+        {label === 'Code preview'
+          ? 'Code preview · read-only'
+          : label === 'Production'
+            ? 'Live site'
+            : `${label} workspace`}
+      </span>
     </span>
   )
 }

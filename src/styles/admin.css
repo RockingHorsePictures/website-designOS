@@ -107,19 +107,19 @@ body {
   background: var(--dos-surface);
   color: var(--theme-text);
 }
-.dos-environment > span {
+.dos-environment > span[aria-hidden] {
   width: 6px;
   height: 6px;
   background: #b17b19;
   border-radius: 50%;
 }
-.dos-environment--production > span {
+.dos-environment--production > span[aria-hidden] {
   background: #2a8b57;
 }
-.dos-environment--code-preview > span {
+.dos-environment--code-preview > span[aria-hidden] {
   background: #b45309;
 }
-.dos-environment--local > span {
+.dos-environment--local > span[aria-hidden] {
   background: #788780;
 }
 .dos-nav-home {
@@ -1361,5 +1361,120 @@ html[data-theme='dark'] .dos-serp__title {
 @media (max-width: 640px) {
   .dos-contrast small {
     display: block;
+  }
+}
+
+/* Notifications bell in the admin header (src/editor/Notifications.tsx). */
+.dos-bell {
+  position: relative;
+  display: inline-flex;
+  margin-inline-end: 0.5rem;
+}
+.dos-bell__button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 999px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  cursor: pointer;
+}
+.dos-bell__button:focus-visible {
+  outline: 2px solid var(--theme-success-500, #2563eb);
+  outline-offset: 2px;
+}
+.dos-bell__count {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  min-width: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--theme-error-600, #b91c1c);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+}
+.dos-bell__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 50;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: min(70vh, 32rem);
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+  background: var(--theme-elevation-0);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  /* Payload's header actions don't wrap; the list should. */
+  white-space: normal;
+}
+.dos-bell__panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.dos-bell__panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-bell__panel li + li {
+  border-top: 1px solid var(--theme-elevation-100);
+}
+.dos-bell__panel a {
+  display: grid;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0.25rem;
+  color: var(--theme-text);
+  text-decoration: none;
+}
+.dos-bell__panel a:hover,
+.dos-bell__panel a:focus-visible {
+  background: var(--theme-elevation-50);
+}
+.dos-bell__panel small {
+  color: var(--theme-elevation-600);
+}
+.dos-bell__panel li[data-new] span:last-child {
+  font-weight: 600;
+}
+.dos-bell__new {
+  color: var(--theme-error-600, #b91c1c);
+  font-weight: 600;
+}
+/* Phones: the header's actions get about 60px beside the language picker, so the workspace badge
+   shows only its dot (its name stays for screen readers and as a tooltip) and the bell's panel is
+   pinned below the header. */
+@media (max-width: 768px) {
+  .dos-environment {
+    padding: 7px;
+  }
+  .dos-environment__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dos-bell {
+    margin-inline-end: 0;
+  }
+  .dos-bell__panel {
+    position: fixed;
+    top: var(--dos-bell-top, 4rem);
+    max-height: calc(100vh - var(--dos-bell-top, 4rem) - 1rem);
+    right: 1rem;
+    left: 1rem;
+    width: auto;
   }
 }

@@ -196,7 +196,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] derive field keys from labels; _(#67)_
   - [x] a readable answers view; _(#68)_
   - [x] statuses, CSV export and reply; _(#69)_
-  - [ ] in-app notifications;
+  - [x] in-app notifications; _(#77)_
   - [x] a branded invitation email with a 7-day link, instead of the default 1-hour reset email. _(#70)_
 - [ ] **Records:**
   - [x] automatic slugs from titles; _(#71)_
