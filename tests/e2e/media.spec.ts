@@ -29,6 +29,9 @@ test('an image can be replaced in place and the library organised into folders',
     // Replace image keeps the record (and every place that uses it) and swaps the file.
     await page.goto(`/admin/collections/media/${created.doc.id}`)
     await expect(page.getByText('Replace image', { exact: true })).toBeVisible()
+    // Replacing reloads the page when it is done (src/editor/MediaActions.tsx): wait for that
+    // before going elsewhere, or the reload can interrupt the next navigation.
+    const reloaded = page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame())
     await page.locator('.dos-media-replace input[type=file]').setInputFiles({
       name: `new-${stamp}.png`,
       mimeType: 'image/png',
@@ -44,6 +47,8 @@ test('an image can be replaced in place and the library organised into folders',
           ).filename,
       )
       .toBe(`new-${stamp}.png`)
+    await reloaded
+    await page.waitForLoadState()
 
     // Folders: move the image into one and find it by browsing.
     await page.request.patch(`/api/media/${created.doc.id}`, { data: { folder: folder.doc.id } })
