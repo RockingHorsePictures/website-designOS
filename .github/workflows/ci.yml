@@ -50,6 +50,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run migrate
       - run: npm run seed
+      - run: npm run check:content
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -104,6 +105,7 @@ jobs:
       - run: npm run test:installer
       - run: npm run migrate
       - run: npm run seed
+      - run: npm run check:content
       - run: npm run test:integration
       - run: npm run test:releases
       - run: npm run test:ordering

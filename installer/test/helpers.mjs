@@ -20,4 +20,6 @@ export const testOptions = (upstream, github = fakeGitHub()) => ({
   upstream,
   github,
   releaseCommit: async (tag) => git(upstream, 'rev-parse', `${tag}^{commit}`).trim(),
+  // The update job's checks need a real site; these releases are only a few files.
+  runChecks: () => [{ name: 'Unit tests', command: 'npm test', ok: true }],
 })
