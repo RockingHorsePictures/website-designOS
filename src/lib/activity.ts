@@ -58,6 +58,7 @@ const ignored = new Set([
   'prefix',
   'folder',
   'notificationsSeenAt',
+  'tourCompletedAt',
 ])
 // Changes shown without their values.
 const secret = /password|secret|token|apikey/i

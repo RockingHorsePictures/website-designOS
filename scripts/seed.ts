@@ -27,7 +27,17 @@ if (process.env.SITE_ENV === 'local' && process.env.SEED_TOTP_SECRET) {
     limit: 1,
     showHiddenFields: true,
   })
-  const user = seeded.docs[0] as { id: number; totpEnabledAt?: string | null } | undefined
+  const user = seeded.docs[0] as
+    | { id: number; totpEnabledAt?: string | null; tourCompletedAt?: string | null }
+    | undefined
+  // Tests drive the admin directly; tests/e2e/tour.spec.ts shows the first sign-in tour itself.
+  if (user && !user.tourCompletedAt)
+    await payload.db.updateOne({
+      collection: 'users',
+      id: user.id,
+      data: { tourCompletedAt: new Date().toISOString() },
+      returning: false,
+    })
   if (user && !user.totpEnabledAt)
     await payload.db.updateOne({
       collection: 'users',

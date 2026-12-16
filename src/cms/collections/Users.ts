@@ -461,6 +461,14 @@ export const Users: CollectionConfig = {
       access: { create: () => false, update: () => false },
     },
     {
+      // When this person finished or skipped the first sign-in tour (src/editor/Help.tsx). Set only
+      // by /api/tour; never shown.
+      name: 'tourCompletedAt',
+      type: 'date',
+      admin: { hidden: true },
+      access: { create: () => false, update: () => false },
+    },
+    {
       // Google's stable account ID, linked on first Google sign-in. Never shown or editable.
       name: 'googleSub',
       type: 'text',

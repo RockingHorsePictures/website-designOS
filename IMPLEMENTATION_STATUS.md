@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: onboarding tour and contextual help
+
+Branch `feature/1.0-phase4-tour`, stacked on the Changes by AI branch (#81).
+
+- **Help on every screen:** a **?** button in the admin header (phones: **Help for this screen** in the side menu) opens a panel explaining the screen you're on. The text lives in `src/lib/help.ts`, keyed by admin path. Record IDs and `create` are folded into one screen.
+  - Specific help for Overview, Pages (list and record), Blog posts, Images, Enquiries, Forms, Approved Facts, Redirects, People, Reusable blocks, Audit log, Navigation, Site Settings, Theme, Search Strategy, Locked content, Find and replace, Activity and Changes by AI.
+  - Any other list, record or settings screen gets general help about saving, approvals and ordering.
+- **Onboarding tour** (owner decision: starts once on first sign-in, skippable, replayable from Help):
+  - Seven steps, worded for the person's role: welcome, the Edits ▸ Preview ▸ Live bar, the menu, Search (Ctrl/⌘ K), the bell, approvals and locks, and Help.
+  - Each step highlights what it describes when it is on screen; phones keep some of it in the closed menu, so those steps only explain.
+  - **Skip tour**, **Esc** or **Done** ends it. The tour never blocks the page: only its card takes clicks.
+  - It starts on Overview for anyone whose `users.tourCompletedAt` is empty. `POST /api/tour` (same origin, signed-in people only, not AI) sets it. The field is hidden and closed to the REST API, like `notificationsSeenAt`.
+- **Existing people:** migration `20261216_220000_tour_completed` adds the column and marks everyone already there as done, because they have signed in before. They can take the tour from Help.
+- **Tests:**
+  - The local test seed marks its test user done, so other e2e tests drive the admin directly.
+  - Unit `tests/unit/help.test.ts`: screen matching, help per screen and the fallback, and role-aware steps.
+  - e2e `tests/e2e/tour.spec.ts`, on desktop and phone:
+    - the tour starts for someone who hasn't seen it, highlights the status bar, and goes back and forward;
+    - Skip records it and it doesn't come back after a reload;
+    - Help on Pages explains Pages and replays the tour to Done;
+    - Esc closes Help.
+
 ## Unreleased — 1.0 Phase 4: Changes by AI view
 
 Branch `feature/1.0-phase4-ai-changes`, stacked on the activity-log branch (#80).

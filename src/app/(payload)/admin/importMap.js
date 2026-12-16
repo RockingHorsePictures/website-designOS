@@ -57,14 +57,17 @@ import { StatusBar as StatusBar_34604bbecbbad083da1c4b0acc3bab09 } from '../../.
 import { WorkspaceIcon as WorkspaceIcon_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { WorkspaceLogo as WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { HeaderPaletteButton as HeaderPaletteButton_ee99f8a07cd87f838c0e252695792a74 } from '../../../../src/editor/CommandPalette'
+import { HeaderHelpButton as HeaderHelpButton_9df29c00e61296f7dbac340bb7828bb9 } from '../../../../src/editor/Help'
 import { NotificationBell as NotificationBell_b84b568489471002364c0f5f29a53296 } from '../../../../src/editor/Notifications'
 import { EnvironmentBadge as EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { WorkspaceHome as WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { GoogleSignIn as GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3 } from '../../../../src/editor/SignIn'
 import { MenuPaletteButton as MenuPaletteButton_ee99f8a07cd87f838c0e252695792a74 } from '../../../../src/editor/CommandPalette'
+import { MenuHelpButton as MenuHelpButton_9df29c00e61296f7dbac340bb7828bb9 } from '../../../../src/editor/Help'
 import { WorkspaceNav as WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { WorkspaceLinks as WorkspaceLinks_5692f6c23ed3458580ffb7efd31e3a4a } from '../../../../src/editor/WorkspaceLinks'
 import { CommandPaletteProvider as CommandPaletteProvider_ee99f8a07cd87f838c0e252695792a74 } from '../../../../src/editor/CommandPalette'
+import { HelpProvider as HelpProvider_9df29c00e61296f7dbac340bb7828bb9 } from '../../../../src/editor/Help'
 import { LockedContentView as LockedContentView_19b1a2f753c9e2a128bf85d7b039e588 } from '../../../../src/editor/LockedContent'
 import { AIChangesView as AIChangesView_9525068138137a53a2a2d9bc31de3158 } from '../../../../src/editor/AIChangesView'
 import { ActivityView as ActivityView_870033f7afa6c99e606a29510f29b16f } from '../../../../src/editor/ActivityView'
@@ -162,16 +165,19 @@ export const importMap = {
   '/src/editor/Workspace#WorkspaceLogo': WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/CommandPalette#HeaderPaletteButton':
     HeaderPaletteButton_ee99f8a07cd87f838c0e252695792a74,
+  '/src/editor/Help#HeaderHelpButton': HeaderHelpButton_9df29c00e61296f7dbac340bb7828bb9,
   '/src/editor/Notifications#NotificationBell': NotificationBell_b84b568489471002364c0f5f29a53296,
   '/src/editor/Workspace#EnvironmentBadge': EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/Workspace#WorkspaceHome': WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/SignIn#GoogleSignIn': GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3,
   '/src/editor/CommandPalette#MenuPaletteButton':
     MenuPaletteButton_ee99f8a07cd87f838c0e252695792a74,
+  '/src/editor/Help#MenuHelpButton': MenuHelpButton_9df29c00e61296f7dbac340bb7828bb9,
   '/src/editor/Workspace#WorkspaceNav': WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/WorkspaceLinks#WorkspaceLinks': WorkspaceLinks_5692f6c23ed3458580ffb7efd31e3a4a,
   '/src/editor/CommandPalette#CommandPaletteProvider':
     CommandPaletteProvider_ee99f8a07cd87f838c0e252695792a74,
+  '/src/editor/Help#HelpProvider': HelpProvider_9df29c00e61296f7dbac340bb7828bb9,
   '/src/editor/LockedContent#LockedContentView': LockedContentView_19b1a2f753c9e2a128bf85d7b039e588,
   '/src/editor/AIChangesView#AIChangesView': AIChangesView_9525068138137a53a2a2d9bc31de3158,
   '/src/editor/ActivityView#ActivityView': ActivityView_870033f7afa6c99e606a29510f29b16f,

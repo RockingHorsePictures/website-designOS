@@ -1076,6 +1076,7 @@ export interface User {
    */
   role: 'admin' | 'editor' | 'contributor' | 'reviewer' | 'ai';
   notificationsSeenAt?: string | null;
+  tourCompletedAt?: string | null;
   googleSub?: string | null;
   totpSecret?: string | null;
   totpPending?: string | null;
@@ -2028,6 +2029,7 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   notificationsSeenAt?: T;
+  tourCompletedAt?: T;
   googleSub?: T;
   totpSecret?: T;
   totpPending?: T;
