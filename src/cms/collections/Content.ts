@@ -34,7 +34,12 @@ export const CaseStudies: CollectionConfig = {
             imageFields(),
             imageFields('thumbnail'),
             videoFields,
-            { name: 'gallery', type: 'array', fields: [imageFields('asset')] },
+            {
+              name: 'gallery',
+              type: 'array',
+              labels: { singular: 'Image', plural: 'Images' },
+              fields: [imageFields('asset')],
+            },
             {
               name: 'results',
               type: 'textarea',
