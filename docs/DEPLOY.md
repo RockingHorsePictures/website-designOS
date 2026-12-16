@@ -72,7 +72,16 @@ Every week your repository's **Design OS updates** Action checks for a new relea
 - **Merge** the pull request to update your live site. The database is updated during that deployment.
 - Files you (or your AI) customised are never overwritten. When an update changed one of them too, it's merged automatically where possible: `package.json` entry by entry (your packages stay), the lock file regenerated, and text files where the edits don't overlap. Database migrations a site added itself are kept too: the migration list is rebuilt, and new schema snapshots are merged with the site's own tables. Only genuinely overlapping edits are left for review: the pull request lists them and saves the new version beside yours as `<file>.designos-upstream`. Ask Claude Code to "merge the Design OS update conflicts" before merging.
 
-The admin Overview shows when an update is available. To check straight away, open **Actions → Design OS updates → Run workflow**. Before merging an update that changes the database, check that Neon backups cover at least the last day (Neon → your project → **Backup & Restore**).
+The admin Overview shows when an update is available. To check straight away, open **Actions → Design OS updates → Run workflow**.
+
+**Database backups before updates.** Before a production deployment changes the database, it saves a copy as a Neon branch named `designos-before-<commit>-<time>`. The last 5 are kept. This needs two settings in Vercel → your project → **Settings → Environment Variables** (Production):
+
+- **`NEON_API_KEY`**: in Neon (Vercel → Storage → your database → **Open in Neon**), go to **Account settings → API keys** and create one.
+- **`NEON_PROJECT_ID`**: Neon → your project → **Settings**. Vercel's Neon integration may already have added it.
+
+Without them, a deployment that changes the database stops before changing anything, and your live site keeps running as it is. The build log says what to add. To restore, open the backup branch in Neon and use **Restore** (or reset your main branch from it).
+
+**Updates that remove data.** Rarely, an update must remove or change stored data. Its pull request says so, and the production deployment stops before changing anything until you confirm. Check the backup, then add `DESIGNOS_CONFIRM_DESTRUCTIVE` with the migration names the pull request gives, and redeploy. Remove the setting afterwards.
 
 ## Work on the site with Claude Code
 

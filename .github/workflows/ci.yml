@@ -61,6 +61,7 @@ jobs:
       - run: npm run test:ai-live
       - run: npm run test:security
       - run: npm run test:storage
+      - run: npm run test:migrations
       - run: npm run test:installer
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -111,3 +112,4 @@ jobs:
       - run: npm run test:ai-live
       - run: npm run test:security
       - run: npm run test:storage
+      - run: npm run test:migrations

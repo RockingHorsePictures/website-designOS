@@ -1,5 +1,11 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
+// Released before 1.0's expand-only rule (src/lib/migration-safety.mjs).
+export const destructive = {
+  reason:
+    'Moves translatable values into *_locales tables (copied there first) and drops the old columns; code before 0.4 cannot read them.',
+}
+
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   // Turns on field translations. Hand-edited so existing content survives: every value that moves
   // from a table into its new *_locales table is copied there first, as the main language.

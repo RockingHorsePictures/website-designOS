@@ -31,6 +31,7 @@
     "upgrade": "node scripts/upgrade.mjs",
     "installer:start": "node installer/cli.mjs",
     "test:installer": "node --test installer/test/*.test.mjs",
+    "test:migrations": "tsx scripts/test-migrations.ts",
     "ai:connect": "node scripts/ai.mjs connect",
     "ai:check": "node scripts/ai.mjs check",
     "ai:context": "node scripts/ai.mjs context",
