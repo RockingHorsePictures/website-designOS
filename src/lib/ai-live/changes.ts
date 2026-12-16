@@ -6,12 +6,15 @@ import {
   type Payload,
   type TypedUser,
 } from 'payload'
+import { describeChanges, type ActivityChange } from '../activity'
 import { allUses, describeUses } from '../references'
 
-// Overview → Changes by AI: what the live AI connection changed, and Undo. Undo only restores the
-// fields the AI changed, and skips any a person has changed since, so it never discards later work.
-// Undoing an addition removes the record, so it is refused once anyone has saved it since the AI's
-// last write, or while anything on the site still uses it.
+// Changes by AI (Overview, and Admin → Changes by AI): what the live AI connection changed, why
+// (its rationale), in batches (one task's writes), with readable before and after values and Undo.
+// Undo only restores the fields the AI changed, and skips any a person has changed since, so it
+// never discards later work. Undoing an addition removes the record, so it needs the person's
+// confirmation, and is refused once anyone has saved it since the AI's last write, or while
+// anything on the site still uses it.
 
 const db = (payload: Payload) => (payload.db as unknown as PostgresAdapter).drizzle
 export type AIChange = {
@@ -29,6 +32,8 @@ export type AIChange = {
   after: Record<string, unknown> | null
   undone_at: string | null
   undone_by: string | null
+  rationale: string | null
+  batch_id: string | null
 }
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 const time = (value: unknown) => (value ? new Date(String(value)).getTime() : NaN)
@@ -52,16 +57,40 @@ export async function savedSinceAI(
 }
 const id = (value: string) => (/^\d+$/.test(value) ? Number(value) : value)
 
-export async function listAIChanges(payload: Payload, since: string | null, limit = 50) {
+export type ListedAIChange = Omit<AIChange, 'before' | 'after'> & { diff: ActivityChange[] }
+
+// The changes, newest first: since a time (the last Preview), or a page of all of them.
+export async function listAIChanges(
+  payload: Payload,
+  since: string | null,
+  limit = 50,
+  before?: number,
+): Promise<ListedAIChange[]> {
+  const conditions = [sql`true`]
+  if (since) conditions.push(sql`at > ${since}`)
+  if (before) conditions.push(sql`id < ${before}`)
   const { rows } = await db(payload).execute(
-    since
-      ? sql`SELECT id, at, actor, action, collection, global, doc_id, title, locale, fields, undone_at, undone_by FROM designos_ai_changes WHERE at > ${since} ORDER BY at DESC LIMIT ${limit}`
-      : sql`SELECT id, at, actor, action, collection, global, doc_id, title, locale, fields, undone_at, undone_by FROM designos_ai_changes ORDER BY at DESC LIMIT ${limit}`,
+    sql`SELECT id, at, actor, action, collection, global, doc_id, title, locale, fields, before,
+      after, undone_at, undone_by, rationale, batch_id FROM designos_ai_changes
+      WHERE ${sql.join(conditions, sql` AND `)} ORDER BY at DESC, id DESC LIMIT ${limit}`,
   )
-  return rows as Omit<AIChange, 'before' | 'after'>[]
+  return (rows as AIChange[]).map(({ before: was, after: now, ...change }) => {
+    const fields = change.global
+      ? payload.config.globals.find((g) => g.slug === change.global)?.fields
+      : payload.collections[change.collection as CollectionSlug]?.config.fields
+    // Values as the activity log shows them; the save time is record-keeping, not a change.
+    const { updatedAt: _a, ...after } = now || {}
+    void _a
+    return { ...change, diff: fields ? describeChanges(fields, was || {}, after) : [] }
+  })
 }
 
-export async function undoAIChange(payload: Payload, person: TypedUser, changeID: number) {
+export async function undoAIChange(
+  payload: Payload,
+  person: TypedUser,
+  changeID: number,
+  confirmed: { confirmDelete?: boolean } = {},
+) {
   if (person.role === 'ai') throw new APIError('Only a person can undo AI changes.', 403)
   const { rows } = await db(payload).execute(
     sql`SELECT * FROM designos_ai_changes WHERE id = ${changeID}`,
@@ -89,6 +118,8 @@ export async function undoAIChange(payload: Payload, person: TypedUser, changeID
       disableErrors: true,
     } as never)) as unknown as Record<string, unknown> | null
     const name = `“${change.title || 'This record'}”`
+    if (current && !confirmed.confirmDelete)
+      throw new APIError(`Undoing this removes ${name}. Confirm to remove it.`, 428)
     if (current) {
       if (await savedSinceAI(payload, change, current))
         throw new APIError(
@@ -140,4 +171,76 @@ export async function undoAIChange(payload: Payload, person: TypedUser, changeID
     .execute(sql`UPDATE designos_ai_changes SET undone_at = now(), undone_by = ${person.email}
     WHERE id = ${changeID}`)
   return { restored, skipped }
+}
+
+export type UndoResult = {
+  id: number
+  title: string | null
+  ok: boolean
+  removed?: boolean
+  restored?: string[]
+  skipped?: string[]
+  error?: string
+}
+// Undo all: newest first, each change on its own, so one that can't be undone (a person changed
+// the record since, or it is still used) doesn't stop the rest. A record the AI added is removed
+// once, which also takes back the AI's later edits to it (they are marked undone with it), and only
+// when the person confirmed removing it.
+export async function undoAIChanges(
+  payload: Payload,
+  person: TypedUser,
+  ids: number[],
+  options: { confirmDelete?: boolean } = {},
+): Promise<UndoResult[]> {
+  if (person.role === 'ai') throw new APIError('Only a person can undo AI changes.', 403)
+  if (!Array.isArray(ids) || !ids.length) throw new APIError('Choose the changes to undo.', 400)
+  if (ids.length > 200) throw new APIError('Undo at most 200 changes at a time.', 400)
+  const wanted = [...new Set(ids.map(Number).filter(Number.isSafeInteger))]
+  if (!wanted.length) throw new APIError('Choose the changes to undo.', 400)
+  type Row = Pick<AIChange, 'id' | 'title' | 'action' | 'undone_at' | 'collection' | 'doc_id'>
+  const { rows } = await db(payload).execute(
+    sql`SELECT id, title, action, undone_at, collection, doc_id FROM designos_ai_changes
+      WHERE id IN (${sql.join(
+        wanted.map((id) => sql`${id}`),
+        sql`, `,
+      )}) ORDER BY at DESC, id DESC`,
+  )
+  const pending = (rows as Row[]).filter((row) => !row.undone_at)
+  const record = (row: Row) => `${row.collection}:${row.doc_id}`
+  const added = new Set(pending.filter((row) => row.action !== 'update').map(record))
+  const results: UndoResult[] = []
+  for (const row of pending) {
+    // Edits to a record this selection added go with its removal.
+    if (row.action === 'update' && added.has(record(row))) continue
+    const id = Number(row.id)
+    const later = pending.filter(
+      (other) =>
+        other.action === 'update' && row.action !== 'update' && record(other) === record(row),
+    )
+    try {
+      const done = await undoAIChange(payload, person, id, options)
+      results.push({ id, title: row.title, ok: true, removed: row.action !== 'update', ...done })
+      if (later.length) {
+        await db(payload).execute(sql`UPDATE designos_ai_changes
+          SET undone_at = now(), undone_by = ${person.email}
+          WHERE id IN (${sql.join(
+            later.map((other) => sql`${Number(other.id)}`),
+            sql`, `,
+          )})`)
+        for (const other of later)
+          results.push({ id: Number(other.id), title: other.title, ok: true, removed: true })
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not be undone.'
+      results.push({ id, title: row.title, ok: false, error: message })
+      for (const other of later)
+        results.push({
+          id: Number(other.id),
+          title: other.title,
+          ok: false,
+          error: `Kept: it changes “${row.title || 'a record'}”, which was not removed.`,
+        })
+    }
+  }
+  return results
 }

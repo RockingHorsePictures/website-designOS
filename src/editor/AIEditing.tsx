@@ -42,6 +42,8 @@ export function AIEditing() {
   const [state, setState] = useState<State | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  // Undos that would remove what the AI added, waiting for the person to confirm.
+  const [confirming, setConfirming] = useState<{ ids: number[]; names: string[] } | null>(null)
   const load = useCallback(async () => {
     const res = await fetch('/api/ai/admin', { cache: 'no-store' })
     if (res.ok) setState(await res.json())
@@ -69,6 +71,28 @@ export function AIEditing() {
     setMessage(res.ok ? (done ? done(result) : '') : result.error || 'That did not work.')
     await load()
     setBusy(false)
+  }
+  // Undo straight away, unless it would remove something the AI added: then ask first.
+  const undo = (changes: Change[], confirmDelete = false) => {
+    const open = changes.filter((c) => !c.undone_at)
+    const adds = open.filter((c) => c.action !== 'update')
+    if (adds.length && !confirmDelete)
+      return setConfirming({
+        ids: open.map((c) => c.id),
+        names: adds.map((c) => `“${c.title || c.doc_id}”`),
+      })
+    setConfirming(null)
+    return act({ action: 'undo-many', ids: open.map((c) => c.id), confirmDelete }, (r) => {
+      const results = (r.results as { ok: boolean; title: string | null; error?: string }[]) || []
+      const failed = results.filter((x) => !x.ok)
+      const done = results.length - failed.length
+      return [
+        done ? `Undid ${done} ${done === 1 ? 'change' : 'changes'}.` : '',
+        ...failed.map((x) => `“${x.title || 'A change'}”: ${x.error}`),
+      ]
+        .filter(Boolean)
+        .join(' ')
+    })
   }
   if (!state) return null
   const origin = typeof window === 'undefined' ? '' : window.location.origin
@@ -185,6 +209,44 @@ export function AIEditing() {
             Changes by AI {state.since ? 'since your last Preview' : 'so far'}
             {state.changes.length > 0 && ` (${state.changes.filter((c) => !c.undone_at).length})`}
           </h3>
+          <p className="dos-muted">
+            <a href="/admin/ai-changes">Review all changes by AI</a>, with their reasons and what
+            each field said before and after.
+          </p>
+          {confirming && (
+            <div className="dos-find__confirm" role="group" aria-label="Confirm removal">
+              <p>
+                Undoing this removes what the AI added: {confirming.names.join(', ')}. Remove{' '}
+                {confirming.names.length === 1 ? 'it' : 'them'}?
+              </p>
+              <button
+                type="button"
+                className="dos-button dos-button--primary"
+                disabled={busy}
+                onClick={() =>
+                  undo(
+                    state.changes.filter((c) => confirming.ids.includes(c.id)),
+                    true,
+                  )
+                }
+              >
+                Undo and remove
+              </button>{' '}
+              <button type="button" className="dos-button" onClick={() => setConfirming(null)}>
+                Cancel
+              </button>
+            </div>
+          )}
+          {state.changes.some((c) => !c.undone_at) && !confirming && (
+            <button
+              type="button"
+              className="dos-button dos-ai-undo-all"
+              disabled={busy}
+              onClick={() => undo(state.changes)}
+            >
+              Undo all {state.changes.filter((c) => !c.undone_at).length}
+            </button>
+          )}
           {state.changes.length === 0 ? (
             <p className="dos-muted">No AI changes since your last Preview.</p>
           ) : (
@@ -214,12 +276,12 @@ export function AIEditing() {
                         className="dos-link-button"
                         disabled={busy}
                         onClick={() =>
-                          act({ action: 'undo', id: c.id }, (r) => {
-                            const skipped = (r.skipped as string[]) || []
-                            return c.action === 'update'
-                              ? `Undone${skipped.length ? `, except ${skipped.join(', ')} (changed by a person since)` : ''}.`
-                              : 'Removed.'
-                          })
+                          c.action === 'update'
+                            ? act({ action: 'undo', id: c.id }, (r) => {
+                                const skipped = (r.skipped as string[]) || []
+                                return `Undone${skipped.length ? `, except ${skipped.join(', ')} (changed by a person since)` : ''}.`
+                              })
+                            : undo([c])
                         }
                       >
                         Undo

@@ -1761,6 +1761,59 @@ html[data-theme='dark'] .dos-serp__title {
   color: #067647;
   text-decoration: none;
 }
+/* Changes by AI (src/editor/AIChanges.tsx). */
+.dos-ai-batch__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.dos-ai-batch__head p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dos-ai-batch__changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-ai-batch__changes > li {
+  padding: 8px 0;
+}
+.dos-ai-batch__changes > li + li {
+  border-top: 1px dashed var(--dos-border);
+}
+.dos-ai-batch__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dos-ai-batch__why {
+  margin: 4px 0 0;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.dos-ai-batch__id {
+  margin: 2px 0 0;
+  color: var(--theme-elevation-500);
+  font-size: 12px;
+}
+.dos-ai-batch .is-undone .dos-activity__summary {
+  text-decoration: line-through;
+  color: var(--theme-elevation-500);
+}
+.dos-ai-undo-all {
+  justify-self: start;
+  width: auto;
+  margin-bottom: 8px;
+}
+.dos-ai-batch .dos-find__confirm {
+  margin-block: 8px;
+}
+
 /* Phones: the save controls have no room for the record's Activity link; Activity is in the menu. */
 @media (max-width: 768px) {
   .dos-record-activity {

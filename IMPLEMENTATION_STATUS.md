@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: Changes by AI view
+
+Branch `feature/1.0-phase4-ai-changes`, stacked on the activity-log branch (#80).
+
+- **Rationale and batch:** every live AI write (create, update, upload) must carry a `rationale` (3–500 characters; refused without one) and may carry a `batchId` (1–100 letters, digits, `-` or `_`). A write without a batch is a batch of its own (`single-<uuid>`).
+  - Both are stored on `designos_ai_changes` (migration `20261216_210000_ai_change_batches`, new nullable columns and an index, expand-only).
+  - The MCP tools `cms_write` and `cms_upload_image` require `rationale` and use one batch per MCP session unless the AI passes its own. `npm run ai:request` takes `DESIGNOS_BATCH_ID`.
+  - Additions now record their written values too, so they show what was added.
+- **Readable before and after:** listed changes carry a `diff` built with the activity log's `describeChanges` (labels, section names, select labels), so AI and people's changes read the same way.
+- **Confirmation before deletions:** undoing an addition removes the record, so `undoAIChange` refuses with 428 ("Undoing this removes …. Confirm to remove it.") unless `confirmDelete` is set. The screens ask first: "Undo and remove" or Cancel.
+- **Undo all:** `undoAIChanges` undoes a set of changes newest first, each on its own, reporting what couldn't be undone and why.
+  - A record the set added is removed once, and the AI's later edits to it are marked undone with it, rather than undoing those edits first, which would make the removal look like a person's later save and refuse it.
+  - If the removal is refused or not confirmed, those edits are kept and say so.
+  - API: `POST /api/ai/admin` `{ action: 'undo-many', ids, confirmDelete }`; a paged list via `GET /api/ai/admin?all=1&before=<id>`.
+- **Screen:** Admin → Changes by AI (`/admin/ai-changes`; menu and command palette, editors and administrators).
+  - Changes newest first, grouped by task. A task shows its batch ID and an **Undo all** button.
+  - Each change shows the AI's reason, its before/after values and an Undo button. One-off changes show their batch as "on its own".
+  - The Overview card links to it, asks before removals, and has **Undo all** for everything since the last Preview.
+- **Tests:**
+  - `test:ai-live`:
+    - rationale required and batch IDs validated;
+    - rationale, batch and readable diff listed;
+    - undoing an addition refused without confirmation (and nothing removed);
+    - batch Undo all with an addition plus its later edit plus an edit elsewhere, unconfirmed then confirmed;
+    - AI accounts can't undo.
+  - Security AI-bridge requests now send a rationale.
+  - e2e `ai-live.spec.ts`: the CLI sends reasons and batches; Changes by AI shows a task's reasons and before/after; Undo all asks before removing and undoes both; the Overview card asks before removing an addition.
+
 ## Unreleased — 1.0 Phase 4: activity log
 
 Branch `feature/1.0-phase4-activity-log`, stacked on the find-and-replace branch (#79).

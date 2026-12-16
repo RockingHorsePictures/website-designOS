@@ -36,6 +36,7 @@ import * as migration_20261216_171826_roles_contributor_reviewer from './2026121
 import * as migration_20261216_173610_notifications_seen from './20261216_173610_notifications_seen';
 import * as migration_20261216_182356_audit_find_replace from './20261216_182356_audit_find_replace';
 import * as migration_20261216_200000_activity_log from './20261216_200000_activity_log';
+import * as migration_20261216_210000_ai_change_batches from './20261216_210000_ai_change_batches';
 
 export const migrations = [
   {
@@ -227,5 +228,10 @@ export const migrations = [
     up: migration_20261216_200000_activity_log.up,
     down: migration_20261216_200000_activity_log.down,
     name: '20261216_200000_activity_log',
+  },
+  {
+    up: migration_20261216_210000_ai_change_batches.up,
+    down: migration_20261216_210000_ai_change_batches.down,
+    name: '20261216_210000_ai_change_batches',
   },
 ];

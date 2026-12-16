@@ -47,14 +47,18 @@ To change a record, **read it first** and send its `updatedAt` as `expectedUpdat
   "collection": "services",
   "id": 12,
   "expectedUpdatedAt": "2026-10-01T15:04:05.123Z",
-  "data": { "summary": "New summary" }
+  "data": { "summary": "New summary" },
+  "rationale": "Shortened the summary to one sentence, as the owner asked.",
+  "batchId": "summaries-2026-10-01"
 }
 ```
+
+Every write needs a **`rationale`**: one sentence saying why, which the owner reads in **Changes by AI** (writes without one are refused). Give every write of one task the same **`batchId`** (1–100 letters, digits, `-` or `_`), so the owner sees the task together and can **Undo all** of it. The MCP tools use one batch per session unless you pass your own; with `npm run ai:request`, set `DESIGNOS_BATCH_ID` for a task's requests. A write without a batch is a batch of its own.
 
 If someone saved the record after you read it, the write is refused. Read it again and reapply only your change, so a person's edit is never overwritten. Globals (`"global": "site-settings"`) work the same way.
 
 - **New records:** `"action": "create"` with `data`.
-- **Images:** `{ "action": "upload", "collection": "media", "file": "brand/team.jpg", "data": { "alt": "Our team outside the studio" } }`. The file must be inside the website folder and under 4 MB.
+- **Images:** `{ "action": "upload", "collection": "media", "file": "brand/team.jpg", "data": { "alt": "Our team outside the studio" }, "rationale": "Adds the team photo for the About page." }`. The file must be inside the website folder and under 4 MB.
 - **Media folders:** create one with `{ "action": "create", "collection": "payload-folders", "data": { "name": "Team photos", "folderType": ["media"] } }` (add `"folder": <id>` to nest it), rename it with an update, and move an image by updating the media record's `folder`. Only people delete folders.
 - **Translations:** add `"locale": "fr"`.
 - **Reads:** support `where` and `page` (100 records per page).

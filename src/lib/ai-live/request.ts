@@ -8,6 +8,7 @@ import {
   type PayloadRequest,
   type TypedUser,
 } from 'payload'
+import { randomUUID } from 'node:crypto'
 import { aiBridge } from '../../cms/ai-bridge'
 import { defaultLocale, isLocale } from '../locales'
 import { advisoryLock } from '../transaction'
@@ -36,6 +37,10 @@ export type AIRequest = {
   expectedUpdatedAt?: string
   file?: string
   requestId?: string
+  // Live writes: why this change is being made, in a sentence the owner will read, and the batch
+  // (one task's writes share it) so a person can review and undo the task together.
+  rationale?: string
+  batchId?: string
 }
 type Mode = {
   readOnly: boolean
@@ -63,7 +68,7 @@ const written = (doc: Record<string, unknown>, keys: string[]) => ({
 async function record(
   req: PayloadRequest,
   user: TypedUser,
-  requestId: string | undefined,
+  request: { requestId?: string; rationale?: string; batchId?: string },
   change: {
     action: string
     collection?: string
@@ -79,13 +84,14 @@ async function record(
   await (
     await dbOf(req)
   ).execute(sql`INSERT INTO designos_ai_changes
-    (actor, action, collection, global, doc_id, title, locale, fields, before, after, request_id)
+    (actor, action, collection, global, doc_id, title, locale, fields, before, after, request_id,
+      rationale, batch_id)
     VALUES (${user.email}, ${change.action}, ${change.collection ?? null}, ${change.global ?? null},
       ${change.id === undefined ? null : String(change.id)}, ${change.title.slice(0, 200)},
       ${change.locale ?? null}, ${JSON.stringify(change.fields)}::jsonb,
       ${change.before === undefined ? null : JSON.stringify(change.before)}::jsonb,
       ${change.after === undefined ? null : JSON.stringify(change.after)}::jsonb,
-      ${requestId ?? null})`)
+      ${request.requestId ?? null}, ${request.rationale ?? null}, ${request.batchId ?? null})`)
 }
 
 // A write this connection already made with the same requestId, if any.
@@ -165,6 +171,21 @@ export async function runAIRequest(
   if (input.requestId !== undefined && !/^[A-Za-z0-9_-]{8,100}$/.test(String(input.requestId)))
     throw new APIError('requestId must be 8–100 letters, digits, - or _.', 400)
   const requestId = input.action === 'read' ? undefined : input.requestId
+  if (input.batchId !== undefined && !/^[A-Za-z0-9_-]{1,100}$/.test(String(input.batchId)))
+    throw new APIError('batchId must be 1–100 letters, digits, - or _.', 400)
+  const rationale = typeof input.rationale === 'string' ? input.rationale.trim() : ''
+  if (mode.live && input.action !== 'read' && rationale.length < 3)
+    throw new APIError(
+      'Live-site writes need a rationale: one sentence saying why, for the owner reviewing Changes by AI.',
+      400,
+    )
+  if (rationale.length > 500) throw new APIError('Keep the rationale under 500 characters.', 400)
+  // A write without a batch is a batch of its own.
+  const logged = {
+    requestId,
+    rationale: rationale || undefined,
+    batchId: input.batchId || `single-${randomUUID()}`,
+  }
   return bridged(payload, user, input.action !== 'read', async (req) => {
     const options: Record<string, unknown> = {
       req,
@@ -205,13 +226,13 @@ export async function runAIRequest(
         ...options,
       } as never)) as unknown as Record<string, unknown>
       if (mode.live)
-        await record(req, user, requestId, {
+        await record(req, user, logged, {
           action: 'upload',
           collection: 'media',
           id: created.id,
           title: titleOf(created),
           fields,
-          after: { updatedAt: created.updatedAt ?? null },
+          after: written(created, fields),
         })
       return created
     }
@@ -234,7 +255,7 @@ export async function runAIRequest(
         ...options,
       } as never)) as unknown as Record<string, unknown>
       if (mode.live)
-        await record(req, user, requestId, {
+        await record(req, user, logged, {
           action: 'update',
           global: slug,
           title: String(target && 'label' in target && target.label ? target.label : slug),
@@ -266,14 +287,14 @@ export async function runAIRequest(
         ...options,
       } as never)) as unknown as Record<string, unknown>
       if (mode.live)
-        await record(req, user, requestId, {
+        await record(req, user, logged, {
           action: 'create',
           collection,
           id: created.id,
           title: titleOf(created),
           locale: input.locale,
           fields,
-          after: { updatedAt: created.updatedAt ?? null },
+          after: written(created, fields),
         })
       return created
     }
@@ -297,7 +318,7 @@ export async function runAIRequest(
       ...options,
     } as never)) as unknown as Record<string, unknown>
     if (mode.live)
-      await record(req, user, requestId, {
+      await record(req, user, logged, {
         action: 'update',
         collection,
         id: input.id,

@@ -245,6 +245,7 @@ try {
     data: { summary: `${stamp} bridged` },
     expectedUpdatedAt: fresh.updatedAt,
     requestId: `${stamp}-update`,
+    rationale: 'Security test update.',
   }
   const mode = { readOnly: false, live: true }
   const first = (await runAIRequest(payload, writer as never, update, mode)) as { summary: string }
@@ -258,6 +259,7 @@ try {
     collection: 'pages',
     data: { title: `${stamp} created`, slug: `${stamp}-created`, summary: 'Created once.' },
     requestId: `${stamp}-create`,
+    rationale: 'Security test addition.',
   }
   const made = (await runAIRequest(payload, writer as never, create, mode)) as { id: number }
   const remade = (await runAIRequest(payload, writer as never, create, mode)) as { id: number }
@@ -316,7 +318,14 @@ try {
     return (await runAIRequest(
       payload,
       writer as never,
-      { action: 'update', collection, id, data, expectedUpdatedAt: current.updatedAt },
+      {
+        action: 'update',
+        collection,
+        id,
+        data,
+        expectedUpdatedAt: current.updatedAt,
+        rationale: 'Security test edit.',
+      },
       mode,
     )) as Record<string, unknown>
   }

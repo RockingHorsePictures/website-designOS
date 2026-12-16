@@ -9,7 +9,7 @@ const { readOnlyAI } = await import('../src/cms/access')
 const { policyApproval } = await import('../src/cms/protection')
 const live = await import('../src/lib/ai-live/connect')
 const { runAIRequest } = await import('../src/lib/ai-live/request')
-const { listAIChanges, undoAIChange } = await import('../src/lib/ai-live/changes')
+const { listAIChanges, undoAIChange, undoAIChanges } = await import('../src/lib/ai-live/changes')
 const { changePublication, releaseID } = await import('../src/lib/releases')
 const { default: sharp } = await import('sharp')
 const payload = await getPayload({ config })
@@ -26,8 +26,14 @@ const asAI = async (key: string) => {
   })
   return user ? ({ ...user, collection: 'users' } as never) : null
 }
+// Live writes say why (Changes by AI shows it); tests give a default.
 const write = (user: never, input: Parameters<typeof runAIRequest>[2]) =>
-  runAIRequest(payload, user, input, { readOnly: readOnlyAI(user), live: true })
+  runAIRequest(
+    payload,
+    user,
+    { rationale: 'Test change.', ...input },
+    { readOnly: readOnlyAI(user), live: true },
+  )
 const existingLive = await live.liveAIUser(payload)
 try {
   // 1. Connecting: the owner approves a code; the key is handed over exactly once.
@@ -160,6 +166,7 @@ try {
   const read = async () =>
     (await write(ai!, { action: 'read', collection: 'services', id: service.id })) as {
       updatedAt: string
+      summary?: string
     }
 
   // 2. Off by default: reading works, writing does not.
@@ -239,6 +246,39 @@ try {
   const mine = changes.find((c) => c.collection === 'services' && c.doc_id === String(service.id))
   assert(mine, 'the AI change is listed')
   assert.deepEqual(mine!.fields.sort(), ['summary', 'title'])
+  // Each change says why, belongs to a batch, and shows readable before and after values.
+  assert.equal(mine!.rationale, 'Test change.')
+  assert.match(String(mine!.batch_id), /^single-/)
+  assert.deepEqual(
+    mine!.diff.find((c) => c.field === 'Title'),
+    { field: 'Title', before: `Service ${stamp}`, after: `AI title ${stamp}` },
+  )
+  await assert.rejects(
+    runAIRequest(
+      payload,
+      ai!,
+      {
+        action: 'update',
+        collection: 'services',
+        id: service.id,
+        data: { summary: 'No reason given.' },
+        expectedUpdatedAt: (await read()).updatedAt,
+      },
+      { readOnly: false, live: true },
+    ),
+    /need a rationale/,
+  )
+  await assert.rejects(
+    write(ai!, {
+      action: 'update',
+      collection: 'services',
+      id: service.id,
+      data: { summary: 'Bad batch.' },
+      expectedUpdatedAt: (await read()).updatedAt,
+      batchId: 'not a batch!',
+    }),
+    /batchId must be/,
+  )
   const undo = await undoAIChange(payload, admin as never, mine!.id)
   assert.deepEqual(undo, { restored: ['title'], skipped: ['summary'] })
   const after = await payload.findByID({ collection: 'services', id: service.id, draft: true })
@@ -272,7 +312,18 @@ try {
   })) as { id: number }
   const addition = (await listAIChanges(payload, null, 5)).find((c) => c.action === 'create')!
   assert.equal(addition.doc_id, String(added.id))
-  await undoAIChange(payload, admin as never, addition.id)
+  // Undoing an addition removes it, so it needs the person's confirmation.
+  await assert.rejects(
+    undoAIChange(payload, admin as never, addition.id),
+    (error: { status?: number; message: string }) =>
+      error.status === 428 && /Undoing this removes/.test(error.message),
+  )
+  assert.equal(
+    (await payload.find({ collection: 'clients', where: { id: { equals: added.id } } })).totalDocs,
+    1,
+    'nothing is removed without confirmation',
+  )
+  await undoAIChange(payload, admin as never, addition.id, { confirmDelete: true })
   assert.equal(
     (await payload.find({ collection: 'clients', where: { id: { equals: added.id } } })).totalDocs,
     0,
@@ -295,7 +346,9 @@ try {
     data: { name: `AI renamed ${stamp}` },
     expectedUpdatedAt: edited.updatedAt,
   })
-  await undoAIChange(payload, admin as never, (await additionOf(edited.id)).id)
+  await undoAIChange(payload, admin as never, (await additionOf(edited.id)).id, {
+    confirmDelete: true,
+  })
   assert.equal(
     (await payload.find({ collection: 'clients', where: { id: { equals: edited.id } } })).totalDocs,
     0,
@@ -315,7 +368,9 @@ try {
     req: human,
   })
   await assert.rejects(
-    undoAIChange(payload, admin as never, (await additionOf(personal.id)).id),
+    undoAIChange(payload, admin as never, (await additionOf(personal.id)).id, {
+      confirmDelete: true,
+    }),
     /has been changed since the AI added it/,
   )
   assert.equal(
@@ -332,7 +387,12 @@ try {
   const image = (await runAIRequest(
     payload,
     ai!,
-    { action: 'upload', collection: 'media', data: { alt: `AI image ${stamp}` } },
+    {
+      action: 'upload',
+      collection: 'media',
+      data: { alt: `AI image ${stamp}` },
+      rationale: 'Adds the image for the team page.',
+    },
     {
       readOnly: readOnlyAI(ai!),
       live: true,
@@ -382,7 +442,7 @@ try {
   })
   const upload = await additionOf(image.id)
   await assert.rejects(
-    undoAIChange(payload, admin as never, upload.id),
+    undoAIChange(payload, admin as never, upload.id, { confirmDelete: true }),
     new RegExp(`is still used \\(Uses image ${stamp} → Composition\\)`),
   )
   assert(await payload.findByID({ collection: 'media', id: image.id }), 'the image is kept')
@@ -394,7 +454,7 @@ try {
     draft: true,
     req: human,
   })
-  await undoAIChange(payload, admin as never, upload.id)
+  await undoAIChange(payload, admin as never, upload.id, { confirmDelete: true })
   assert.equal(
     (await payload.find({ collection: 'media', where: { id: { equals: image.id } } })).totalDocs,
     0,
@@ -411,7 +471,12 @@ try {
   const described = (await runAIRequest(
     payload,
     ai!,
-    { action: 'upload', collection: 'media', data: { alt: `AI described ${stamp}` } },
+    {
+      action: 'upload',
+      collection: 'media',
+      data: { alt: `AI described ${stamp}` },
+      rationale: 'Adds a described image.',
+    },
     {
       readOnly: readOnlyAI(ai!),
       live: true,
@@ -464,6 +529,68 @@ try {
     changePublication(payload, ai!, 'preview', releaseID(state.previewRelease)),
     /Only a person/,
   )
+
+  // Undo all: a task's writes share a batch and are undone together. A record the batch added is
+  // removed once (taking its later edits with it), and only after the person confirms.
+  {
+    const batch = `task-${stamp}`
+    const extra = (await write(ai!, {
+      action: 'create',
+      collection: 'clients',
+      data: { name: `Batch client ${stamp}` },
+      batchId: batch,
+      rationale: 'Adds the client for the task.',
+    })) as { id: number; updatedAt: string }
+    await write(ai!, {
+      action: 'update',
+      collection: 'clients',
+      id: extra.id,
+      data: { name: `Batch renamed ${stamp}` },
+      expectedUpdatedAt: extra.updatedAt,
+      batchId: batch,
+    })
+    const svc = await read()
+    await write(ai!, {
+      action: 'update',
+      collection: 'services',
+      id: service.id,
+      data: { summary: `Batch summary ${stamp}` },
+      expectedUpdatedAt: svc.updatedAt,
+      batchId: batch,
+    })
+    const inBatch = (await listAIChanges(payload, null, 50)).filter((c) => c.batch_id === batch)
+    assert.equal(inBatch.length, 3)
+    assert.equal(inBatch.at(-1)!.rationale, 'Adds the client for the task.')
+    const ids = inBatch.map((c) => c.id)
+    const unconfirmed = await undoAIChanges(payload, admin as never, ids)
+    assert.deepEqual(
+      unconfirmed.map((r) => r.ok),
+      [true, false, false],
+      'the edit to an existing record is undone; the addition and its edit wait',
+    )
+    assert.match(String(unconfirmed[1].error), /Undoing this removes/)
+    assert.equal((await read()).summary, svc.summary, 'the service summary is restored')
+    const confirmed = await undoAIChanges(payload, admin as never, ids, { confirmDelete: true })
+    assert.deepEqual(
+      confirmed.map((r) => [r.ok, r.removed]),
+      [
+        [true, true],
+        [true, true],
+      ],
+    )
+    assert.equal(
+      (await payload.find({ collection: 'clients', where: { id: { equals: extra.id } } }))
+        .totalDocs,
+      0,
+    )
+    assert.equal(
+      (await listAIChanges(payload, null, 50)).filter((c) => c.batch_id === batch && !c.undone_at)
+        .length,
+      0,
+      'the whole batch is undone',
+    )
+    await assert.rejects(undoAIChanges(payload, ai!, ids), /Only a person/)
+  }
 
   // 6. Code previews stay read-only; the time limit and Disconnect end write access.
   const saved = process.env.VERCEL_ENV

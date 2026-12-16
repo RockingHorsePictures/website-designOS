@@ -110,6 +110,9 @@ export async function liveCall(command, requestFile) {
   if (!requestFile) throw new Error('Provide a JSON request file. See docs/AI_CONNECTION.md.')
   const input = JSON.parse(readFileSync(requestFile, 'utf8'))
   if (input.action !== 'read') input.requestId ||= randomUUID()
+  // One task's writes can share a batch (shown and undone together in Changes by AI).
+  if (input.action !== 'read' && process.env.DESIGNOS_BATCH_ID)
+    input.batchId ||= process.env.DESIGNOS_BATCH_ID
   if (input.action === 'upload') {
     const root = process.cwd()
     const file = path.resolve(root, String(input.file || ''))
