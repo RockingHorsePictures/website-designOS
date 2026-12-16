@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: a "Preview page" button in the composer
+
+Branch `feature/1.0-phase4-preview-button`, stacked on the one header branch (#56).
+
+- **Verified problem:** the composer linked only to the released Preview and Live copies ("Not in Preview yet" for a new page). To see a draft as visitors would, an editor had to save, go back to the page settings and use the admin's preview. No path in the composer saved first.
+- **Now:**
+  - **Preview page** (pages only, in the header beside Save) opens a named tab at once, so pop-up blockers allow it. It saves unsaved changes, then points the tab at `/api/preview`, the existing signed-in draft preview at `/workspace-preview/…`.
+  - Later clicks reuse the tab. If the save is refused, the tab closes and the status says why. A blocked tab is reported.
+  - `/api/preview` takes an optional `locale`, so a translation previews at `/workspace-preview/<locale>/…`.
+  - `save()` now reports whether it saved.
+  - The idle hint is shorter, so the bar stays on one line at 1280px.
+- **Tests:** e2e `preview-page.spec.ts`:
+  - an unsaved heading change is saved and shown in the new tab;
+  - a French request redirects to `/workspace-preview/fr/<slug>`;
+  - reusable blocks have no Preview page button.
+- **Verified in the running app:** desktop and mobile screenshots of the bar and the opened preview tab.
+
 ## Unreleased — 1.0 Phase 4: one composer header bar, and undo for the first edit
 
 Branch `feature/1.0-phase4-one-header`, stacked on the dark composer branch (#55).
