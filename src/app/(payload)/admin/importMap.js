@@ -39,8 +39,10 @@ import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@pa
 import { MediaFilters as MediaFilters_2e8dea781179d5c6c3be415fcb010e7f } from '../../../../src/editor/MediaFilters'
 import { TwoFactorPanel as TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f } from '../../../../src/editor/TwoFactorPanel'
 import { SessionsPanel as SessionsPanel_78a91a5e211e6357002db3ccedf60278 } from '../../../../src/editor/SessionsPanel'
+import { EnquiryReply as EnquiryReply_8ecc4e5f9b4c3f7970d3c8b187e85686 } from '../../../../src/editor/EnquiryReply'
 import { EnquiryAnswers as EnquiryAnswers_8fbc39502451e39fc10f4d41aa7647aa } from '../../../../src/editor/EnquiryAnswers'
 import { EnquiryErasure as EnquiryErasure_d169a5e56dc4c8d5a5ff0fcf0a00e49b } from '../../../../src/editor/EnquiryErasure'
+import { EnquiryFilters as EnquiryFilters_e7d27ba758345fe2b353654f6f6a539d } from '../../../../src/editor/EnquiryFilters'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { ColorField as ColorField_25a97ef5de04efea1e828c9fe3a483ab } from '../../../../src/editor/ColorField'
 import { TypographyPreview as TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808 } from '../../../../src/editor/TypographyPreview'
@@ -122,8 +124,10 @@ export const importMap = {
   '/src/editor/MediaFilters#MediaFilters': MediaFilters_2e8dea781179d5c6c3be415fcb010e7f,
   '/src/editor/TwoFactorPanel#TwoFactorPanel': TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f,
   '/src/editor/SessionsPanel#SessionsPanel': SessionsPanel_78a91a5e211e6357002db3ccedf60278,
+  '/src/editor/EnquiryReply#EnquiryReply': EnquiryReply_8ecc4e5f9b4c3f7970d3c8b187e85686,
   '/src/editor/EnquiryAnswers#EnquiryAnswers': EnquiryAnswers_8fbc39502451e39fc10f4d41aa7647aa,
   '/src/editor/EnquiryErasure#EnquiryErasure': EnquiryErasure_d169a5e56dc4c8d5a5ff0fcf0a00e49b,
+  '/src/editor/EnquiryFilters#EnquiryFilters': EnquiryFilters_e7d27ba758345fe2b353654f6f6a539d,
   '@payloadcms/next/client#FolderTypeField': FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   '/src/editor/ColorField#ColorField': ColorField_25a97ef5de04efea1e828c9fe3a483ab,
   '/src/editor/TypographyPreview#TypographyPreview':

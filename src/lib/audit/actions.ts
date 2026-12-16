@@ -20,6 +20,7 @@ export const auditActions = [
   { value: 'import', label: 'Content import started' },
   { value: 'demo-removed', label: 'Demo content removed' },
   { value: 'deleted', label: 'Deleted' },
+  { value: 'exported', label: 'Downloaded' },
   { value: 'session-ended', label: 'Session signed out' },
   { value: 'ai-connected', label: 'AI connected' },
   { value: 'ai-connection-refused', label: 'AI connection refused' },

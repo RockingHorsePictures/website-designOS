@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { login } from './auth'
 import AxeBuilder from '@axe-core/playwright'
-import { publishWorkspace } from './helpers'
+import { publishWorkspace, resetFormLimits } from './helpers'
 
 test('every base section renders accessibly with structured data from visible content @mobile', async ({
   page,
@@ -25,6 +25,7 @@ test('every base section renders accessibly with structured data from visible co
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations,
   ).toEqual([])
+  await resetFormLimits()
   // No-JavaScript contact form posts store an enquiry and return to the page.
   const post = await page.request.post('/api/forms/contact', {
     form: {

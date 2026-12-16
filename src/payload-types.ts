@@ -1224,6 +1224,7 @@ export interface AuditLog {
     | 'import'
     | 'demo-removed'
     | 'deleted'
+    | 'exported'
     | 'session-ended'
     | 'ai-connected'
     | 'ai-connection-refused'

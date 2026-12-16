@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { login } from './auth'
+import { resetFormLimits } from './helpers'
 
 // A visitor asks for their data to be deleted: staff find and delete their enquiries from the
 // enquiries list.
 test("staff delete a person's enquiries on request", async ({ page }) => {
   await login(page)
+  await resetFormLimits()
   const email = `erase-${Date.now()}@example.test`
   const sent = await page.request.post('/api/forms/contact', {
     headers: { Accept: 'application/json' },
