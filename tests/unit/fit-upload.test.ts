@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { fitBytes, fitUpload, megabytes, uploadLimitNote } from '../../src/lib/fit-upload'
+import {
+  fitBytes,
+  fitUpload,
+  megabytes,
+  tooLargeMessage,
+  uploadLimitNote,
+} from '../../src/lib/fit-upload'
 
 // Shrinking itself runs in the browser (tests/e2e/large-uploads.spec.ts); these are the rules
 // for files that are sent unchanged.
@@ -12,7 +18,9 @@ describe('fitting uploads under the limit', () => {
   })
   it('states the limit in megabytes', () => {
     expect(megabytes(14_812_345)).toBe('14.8 MB')
-    expect(uploadLimitNote).toContain('4.5 MB')
+    // Untouched up to 4 MB: the rest of the request must fit under the host's 4.5 MB.
+    expect(uploadLimitNote).toContain('Images up to 4 MB upload as they are')
+    expect(tooLargeMessage).toContain('4.5 MB')
     expect(uploadLimitNote).toContain('4096px')
   })
 })

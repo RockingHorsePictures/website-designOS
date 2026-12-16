@@ -205,12 +205,42 @@ try {
     })
     made.push({ collection: 'categories', id: category.id as number })
     assert.equal(category.slug, `news-and-views-${suffix}`)
+    // Changing a saved record's address leaves a redirect from the old one (EDITOR_GUIDE).
+    const moved = await payload.create({
+      collection: 'services',
+      data: {
+        title: `Moving ${suffix}`,
+        summary: 'Redirect check.',
+        _status: 'published',
+      } as never,
+      user: editor,
+      overrideAccess: false,
+    })
+    made.push({ collection: 'services', id: moved.id as number })
+    await payload.update({
+      collection: 'services',
+      id: moved.id,
+      data: { slug: `moved-${suffix}`, _status: 'published' } as never,
+      user: editor,
+      overrideAccess: false,
+    })
+    const redirect = await payload.find({
+      collection: 'redirects',
+      where: { from: { equals: `/services/moving-${suffix}` } },
+      limit: 1,
+    })
+    assert.equal(
+      redirect.docs[0]?.to,
+      `/services/moved-${suffix}`,
+      'a redirect from the old address',
+    )
+    await payload.delete({ collection: 'redirects', id: redirect.docs[0].id })
   } finally {
     for (const { collection, id } of made.reverse())
       await payload.delete({ collection, id }).catch(() => undefined)
   }
   console.log(
-    'PASS: public/draft isolation, role protection, unpublish, scheduled publish and scheduled unpublish, slugs from titles and Duplicate.',
+    'PASS: public/draft isolation, role protection, unpublish, scheduled publish and scheduled unpublish, slugs from titles and Duplicate, a redirect when an address changes.',
   )
 } finally {
   await payload.delete({ collection: 'pages', id: page.id })

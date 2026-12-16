@@ -219,7 +219,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] an onboarding tour and contextual help on each screen;
   - [ ] comments on the Preview;
   - [ ] a content calendar for posts.
-- [ ] **Docs:** make EDITOR_GUIDE.md match the code exactly. The audit found 7 mismatches: reusable blocks, rename redirects, enquiry deletion, editor permissions, media deletion rules, the logo link, and upload limits.
+- [x] **Docs:** make EDITOR*GUIDE.md match the code exactly. *(#75)\_ The audit found 7 mismatches: reusable blocks, rename redirects, enquiry deletion, editor permissions, media deletion rules, the logo link, and upload limits.
 
 ## Phase 5: Public rendering, performance and resilience
 
