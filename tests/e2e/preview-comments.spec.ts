@@ -10,6 +10,11 @@ test('signed-in people comment on the Preview and resolve the comments @mobile',
   const stamp = `c${Date.now()}`
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await login(page)
+  // The admin marks this browser as an editor's once its status bar has loaded, which is what
+  // lets the public site show the edit bar (src/editor/StatusBar.tsx).
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('designos-editor')))
+    .toBe('1')
   await publishWorkspace(page)
   const base = testInfo.project.use.baseURL || 'http://localhost:3000'
 
