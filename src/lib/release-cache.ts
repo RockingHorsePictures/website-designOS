@@ -1,0 +1,149 @@
+import type { Payload } from 'payload'
+import { releaseID, type Snapshot, type SnapshotBody } from './releases'
+import { readReleaseSnapshot } from './release-format'
+
+// Published releases are immutable: a release ID always names the same content. So each server
+// process reads, upcasts and prepares a release once and keeps it, instead of fetching and parsing
+// the whole snapshot (up to 8 MB, every language) on every request. Only the small Live/Preview
+// pointer is read per request, so publishing takes effect on the next request everywhere.
+
+export type Channel = 'live' | 'preview'
+
+// Live, Preview and the one before: enough for publishing and Undo without re-reading.
+const keep = 3
+
+export type PreparedRelease = {
+  id: number
+  // The release as stored (upcast to this code's format), with storage folders for file serving.
+  snapshot: Snapshot
+  // The same without storage folders (`_objectKey`), which pages must never receive.
+  public: Snapshot
+}
+
+// Least recently used first. Promises, so concurrent requests share one read.
+const releases = new Map<number, Promise<PreparedRelease | null>>()
+
+export async function preparedRelease(
+  payload: Pick<Payload, 'findByID'>,
+  id: number,
+): Promise<PreparedRelease | null> {
+  const cached = releases.get(id)
+  if (cached) {
+    releases.delete(id)
+    releases.set(id, cached)
+    return cached
+  }
+  const loading = payload
+    .findByID({ collection: 'site-releases', id, depth: 0 })
+    .then((release) => {
+      // Never throws: an unreadable release shows no published content rather than an error page.
+      const snapshot = readReleaseSnapshot(release)
+      return snapshot
+        ? {
+            id,
+            snapshot: deepFreeze(snapshot),
+            public: deepFreeze(withoutStorageFolders(snapshot)),
+          }
+        : null
+    })
+  releases.set(id, loading)
+  // A failed read (database unavailable, release deleted) is not kept, so the next request retries.
+  loading.catch(() => {
+    if (releases.get(id) === loading) releases.delete(id)
+  })
+  while (releases.size > keep) releases.delete(releases.keys().next().value!)
+  return loading
+}
+
+// The last pointer each channel read successfully in this process, so that when the database is
+// unavailable visitors still get the last good release this process holds.
+const lastPointer: Partial<Record<Channel, number | null>> = {}
+let warned = 0
+
+export async function channelRelease(
+  payload: Pick<Payload, 'findGlobal' | 'findByID'>,
+  channel: Channel,
+): Promise<PreparedRelease | null> {
+  let id: number | null
+  try {
+    const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
+    id = releaseID(channel === 'preview' ? state.previewRelease : state.liveRelease)
+    lastPointer[channel] = id
+  } catch (error) {
+    const last = lastPointer[channel]
+    if (!last || !releases.has(last)) throw error
+    // At most one log line a minute while the database is down.
+    if (Date.now() - warned > 60_000) {
+      warned = Date.now()
+      console.error(
+        `[designos] Database unavailable; serving the last good ${channel} release (#${last}).`,
+        error,
+      )
+    }
+    id = last
+  }
+  return id ? preparedRelease(payload, id) : null
+}
+
+// Lookups by ID within one language's content, built once per body and kept with it.
+const indexes = new WeakMap<SnapshotBody, Map<string, Map<unknown, Record<string, unknown>>>>()
+
+export function findInRelease(
+  body: SnapshotBody,
+  collection: string,
+  id: unknown,
+): Record<string, unknown> | undefined {
+  let byCollection = indexes.get(body)
+  if (!byCollection) indexes.set(body, (byCollection = new Map()))
+  let byId = byCollection.get(collection)
+  if (!byId) {
+    byId = new Map()
+    for (const doc of body.collections[collection as keyof SnapshotBody['collections']] || [])
+      if (!byId.has(doc.id)) byId.set(doc.id, doc)
+    byCollection.set(collection, byId)
+  }
+  return byId.get(id)
+}
+
+// Released uploads keep their storage folder (`_objectKey`) so their files can be served, but
+// pages never need it and it must not reach the browser.
+export function withoutStorageFolders(snapshot: Snapshot): Snapshot {
+  const withoutFolder = (doc: Record<string, unknown>) => {
+    const copy = { ...doc }
+    delete copy._objectKey
+    return copy
+  }
+  const strip = <T extends SnapshotBody | undefined>(body: T): T =>
+    body && {
+      ...body,
+      collections: {
+        ...body.collections,
+        media: (body.collections.media || []).map(withoutFolder),
+        fonts: (body.collections.fonts || []).map(withoutFolder),
+      },
+    }
+  return {
+    ...snapshot,
+    ...strip(snapshot),
+    ...(snapshot.translations && {
+      translations: Object.fromEntries(
+        Object.entries(snapshot.translations).map(([locale, body]) => [locale, strip(body)]),
+      ),
+    }),
+  }
+}
+
+// Cached releases are shared by every request, so nothing may change them in place.
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    for (const key of Object.keys(value)) deepFreeze((value as Record<string, unknown>)[key])
+  }
+  return value
+}
+
+// For tests.
+export function clearReleaseCache() {
+  releases.clear()
+  for (const channel of Object.keys(lastPointer)) delete lastPointer[channel as Channel]
+}

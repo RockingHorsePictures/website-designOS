@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: release cache and database resilience
+
+Branch `feature/1.0-phase5-release-cache`, stacked on the `src/site` guide (#85).
+
+- **Releases are read once per server process** (`src/lib/release-cache.ts`).
+  - Before, every public request fetched and parsed the whole release snapshot (up to 8 MB, every language) and stripped storage folders again.
+  - Now each process keeps the three most recently used releases. Each is read, upcast and prepared once, and concurrent requests share the read. A failed read is not kept.
+  - Releases never change once made, so a release ID is a safe key. Only the small Live/Preview pointer is read per request, so publishing takes effect on the next request in every process.
+- **Cached releases are frozen.** Code that tried to change one in place would throw rather than leak into other requests. The full unit, e2e and database suites ran with no such error.
+- **Faster record lookups:** `populate()` looks records up through per-language id→record maps, built once per release body, instead of scanning lists. The API routes that read the Live or Preview release (`currentSnapshot`: forms, page access, Open Graph images) share the same cache. They now also get upcast releases.
+- **When the database is unavailable:**
+  - A server process keeps serving the last Live and Preview releases it read, with one log line a minute.
+  - Checked against a running server with the test database refusing connections: the home page, blog and Open Graph image were served, and an unknown address was still not found. The private Preview, which needs the database to check access, returned an error.
+  - A newly started instance has nothing to serve until the CDN-cached Live pages are in place (the next Phase 5 caching step).
+- **Database pool:**
+  - Pool size: 5 connections per instance on Vercel, 10 elsewhere; `DATABASE_POOL_MAX` overrides it.
+  - Idle connections are released after 5 s on Vercel and 30 s elsewhere.
+  - Connecting gives up after 8 s, so an outage fails fast instead of hanging.
+  - Payload left no listener for errors from idle connections, so a dropped connection surfaced as an uncaught exception. It is now logged as a warning, and the next query reconnects.
+- **Tests:** unit `release-cache.test.ts`, 6 tests:
+  - one read per release, shared between concurrent requests;
+  - publishing followed on the next request;
+  - storage folders kept away from pages, and frozen releases;
+  - last good release while the database is down, and the error when nothing was read before;
+  - failed reads not kept, and the eviction limit;
+  - per-language ID lookups.
+- **Not in this change:** I tried `use cache` / `cacheTag` (Cache Components). It needs the 11 `dynamic = 'force-dynamic'` exports removed, and every route that reads the request moved inside `<Suspense>`, starting with the composer. That and CDN-cached Live pages are the next PR.
+
 ## Unreleased — 1.0 Phase 4: content calendar
 
 Branch `feature/1.0-phase4-calendar`, stacked on the Preview comments branch (#83). This completes Phase 4's site-wide tools.
