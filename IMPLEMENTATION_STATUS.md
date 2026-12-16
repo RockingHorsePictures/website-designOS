@@ -179,6 +179,39 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: invalid compositions are repaired, never opened empty
+
+Branch `feature/1.0-phase1-composition-repair`, stacked on the composer-links branch.
+
+- **Verified bug:** `src/app/(composer)/editor/[id]/page.tsx` opened any composition that failed validation as `emptyComposition`, so pressing Save replaced the page's sections with nothing. That includes a page where only one section broke after an update, import or restored version.
+- **Now:**
+  - **Opening.** The composer opens only a valid composition, or an empty one when nothing is stored. An invalid one shows a repair screen instead.
+  - **The repair screen** names each failing section ("Section 2 of 3: Introduction “Our approach”") with its problems ("style: Invalid option…", "Unknown setting: colour", "Unknown section type “Carousel”").
+    - **Repair** resets only the invalid settings to the type's starting values, including inside Columns, when that makes the section valid.
+    - **Remove this section** takes out just that one.
+    - **Repair the structure** handles whole-page problems without touching sections.
+    - **In a reusable block,** a nested block can only be removed.
+  - **Saving.** Changes apply to a working copy, listed with **Undo my changes**, and are saved as a draft, through the stale-checked endpoint, only once everything is valid. The composer then opens.
+  - **The record screen** says "N sections need repair" instead of "No valid sections yet".
+- **Tests:**
+  - **Unit (`composition-diagnosis.test.ts`):**
+    - empty versus invalid;
+    - failing sections are named, with repairable or not;
+    - repair changes only the invalid setting and never the stored value;
+    - unknown settings and sections inside Columns are repaired;
+    - structure repair keeps every section;
+    - a nested reusable block can only be removed.
+  - **E2E (`composition-repair.spec.ts`):** a page is broken in the database as an old version would be. Then:
+    - the record screen and the composer show the repair screen, not an empty composer;
+    - the unknown section offers only removal;
+    - after Repair and Remove, Save opens the composer, and the stored sections are the untouched one plus the repaired one.
+- **Verified locally:**
+  - typecheck and lint;
+  - 120 unit tests;
+  - production build;
+  - the full Playwright suite on a fresh database;
+  - a screenshot of the repair screen.
+
 ## Unreleased — 1.0 Phase 1: composer links open the right record
 
 Branch `feature/1.0-phase1-composer-links`, stacked on the enquiry-retention branch.

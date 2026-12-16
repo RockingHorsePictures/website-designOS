@@ -117,3 +117,79 @@
     transition: none;
   }
 }
+/* Repairing a composition that does not open (src/editor/CompositionRepair.tsx). */
+.dos-repair {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+  color: #0f172a;
+  line-height: 1.5;
+}
+.dos-repair h1 {
+  margin: 20px 0 8px;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+.dos-repair h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.dos-repair-item {
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid #e3e8f0;
+  border-radius: 14px;
+  background: #fff;
+}
+.dos-repair-item ul,
+.dos-repair-item ol {
+  margin: 6px 0 12px;
+  padding-left: 20px;
+  color: #344054;
+}
+.dos-repair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.repair-button {
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 14px;
+  border: 1px solid #c7d2e4;
+  border-radius: 10px;
+  color: #0f172a;
+  background: #fff;
+  cursor: pointer;
+}
+.repair-button:hover {
+  background: #eef4ff;
+}
+.repair-link {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  color: #2563eb;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.repair-note {
+  margin: 8px 0 0;
+  color: #5b6475;
+  font-size: 0.9rem;
+}
+.dos-repair-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.dos-repair-save p {
+  margin: 0;
+  font-weight: 600;
+}
+.repair-error {
+  color: #b42318;
+}

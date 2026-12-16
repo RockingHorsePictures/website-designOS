@@ -104,6 +104,12 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **Removal.** Older ones are removed when a new enquiry arrives and when staff open Overview, at most hourly per server. Each removal is one audit-log entry, without contents or addresses.
   - **Existing sites.** Sites that existed before the update remove nothing for 30 days (`enquiryRetentionFrom`, set only by the migration). Administrators' Overview says how many will go and when.
   - **Deletion on request.** Staff (administrators and editors) delete everything one person sent from the enquiries list (`/api/form-submissions/from-person`). It matches the address in the email field, any case, or as a whole answer, never a longer address containing it. They find first, then confirm. The audit log records the count, not the address. Staff can also delete single enquiries.
+- **Composition repair** (`src/editor/registry/diagnose.ts`, `src/editor/CompositionRepair.tsx`):
+  - **Never opened empty.** The composer opens a stored composition only when it is valid, or when nothing is stored yet. An invalid one never opens as empty, which would let Save overwrite the page.
+  - **The repair screen** names each failing section, with readable problems. It offers **Repair**, which resets only the invalid settings, including inside Columns, to the type's starting values and drops unknown settings, when that makes the section valid. It also offers **Remove this section**, and **Repair the structure** for whole-page problems: things stored beside the sections, and repeated section IDs.
+  - **In a reusable block,** a nested reusable block can only be removed.
+  - **Saving.** Choices apply to a working copy, which is saved through the usual composer endpoint, with its stale check, only once everything is valid.
+  - **The record screen** says how many sections need repair, and the Page-settings form cannot save an invalid composition (the field validator).
 - **AI connection key expiry** (`src/lib/ai-live/expiry.ts`): the live AI connection's key lasts 90 days from approval or renewal.
   - **Expired keys** sign in nobody (`src/cms/auth/api-key-guard.ts`). A key without a date counts as expired; the update that introduced expiry gave working keys 90 days.
   - **Reminders** start 14 days before. Overview → AI editing asks administrators to renew, and editors to ask one. Every administrator is emailed once, the next time the AI uses the key. The AI tool's status carries a `warning` for the person.
