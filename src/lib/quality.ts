@@ -78,8 +78,12 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
       } else if (Array.isArray(value)) value.forEach((v) => visit(v, key))
       else if (value && typeof value === 'object') {
         const v = value as Record<string, unknown>
-        if ('image' in v && 'decorative' in v) images.push(v as (typeof images)[number])
-        else if ('label' in v && 'href' in v && typeof v.href === 'string' && v.href)
+        if ('image' in v && 'decorative' in v) {
+          images.push(v as (typeof images)[number])
+          // A phone image shows the same thing, so it needs a description too.
+          if (typeof v.phoneImage === 'number')
+            images.push({ ...(v as (typeof images)[number]), image: v.phoneImage })
+        } else if ('label' in v && 'href' in v && typeof v.href === 'string' && v.href)
           links.push(v as { label: string; href: string })
         for (const [k, item] of Object.entries(v)) visit(item, k)
       }

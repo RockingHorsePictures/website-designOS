@@ -42,8 +42,9 @@ function jsonRefs(value: unknown, collections: string[], out: Set<Ref>) {
     const id = idOf(v.value)
     if (id !== null) out.add(key(v.relationTo, id))
   }
-  if ('image' in v && 'decorative' in v && idOf(v.image) !== null)
-    out.add(key('media', idOf(v.image)))
+  if ('image' in v && 'decorative' in v)
+    for (const image of [v.image, v.phoneImage])
+      if (idOf(image) !== null) out.add(key('media', idOf(image)))
   for (const [prop, item] of Object.entries(v)) {
     const collection = /Ids?$/.test(prop) ? referencedCollection(prop, collections) : null
     if (collection && prop.endsWith('Ids') && Array.isArray(item))

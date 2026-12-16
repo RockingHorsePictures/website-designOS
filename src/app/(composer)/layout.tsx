@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import '@/styles/proof.css'
+import '@/styles/media.css'
 import '@/styles/typography.css'
 import '@/styles/composer.css'
 import '@/styles/code-preview.css'

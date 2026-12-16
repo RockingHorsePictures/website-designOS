@@ -1,6 +1,7 @@
 import type { Field } from '@puckeditor/core'
 import type { MediaSummary } from '../../components/sections'
 import { MediaPickerField } from '../MediaPicker'
+import { FocalField } from '../FocalField'
 import { DateField } from '../DateField'
 import { LinkPickerField } from '../LinkPicker'
 import { MarkdownField } from '../MarkdownField'
@@ -141,6 +142,31 @@ export function mediaField(label: string, _media?: MediaSummary[]): Field {
           { label: 'No', value: false },
           { label: 'Yes (empty alt)', value: true },
         ],
+      },
+      focal: {
+        type: 'custom',
+        label: 'Focal point here',
+        render: ({ name, value, onChange, readOnly }) => (
+          <FocalField
+            label="Focal point here"
+            name={name}
+            value={value as { x: number; y: number } | null | undefined}
+            onChange={onChange}
+            readOnly={readOnly}
+          />
+        ),
+      },
+      phoneImage: {
+        type: 'custom',
+        label: 'Image on phones (optional)',
+        render: ({ value, onChange, readOnly }) => (
+          <MediaPickerField
+            label="Image on phones (optional)"
+            value={(value as number | null | undefined) ?? null}
+            onChange={onChange}
+            readOnly={readOnly}
+          />
+        ),
       },
     },
   }

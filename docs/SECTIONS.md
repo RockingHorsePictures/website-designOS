@@ -58,7 +58,7 @@ Rules:
 
 - Props carry content and meaningful options only. No raw CSS, colours, pixel sizes or HTML.
 - Copy and images are props. Records (case studies, services, people, clients) are referenced by ID, never copied. Name reference props after their collection, `<singular>Id` or `<singular>Ids` (`projectIds`, `serviceIds`, `memberIds`, `clientIds`, `postIds`, `categoryId`, `formId`, or `awardIds` for a bespoke `awards` collection). Content transfer (`npm run content:export` → Import content) then reconnects them to the right records on another site. Other names are reported for checking by hand.
-- Links use `linkRef` (validated). Images use `mediaRef` (media ID, per-use alt, decorative). Long text uses the Markdown subset: blank line for a paragraph, `## ` subheading, `- ` list, `**bold**`, `[label](/path)`. It renders to React only, never raw HTML.
+- Links use `linkRef` (validated). Images use `mediaRef` (media ID, per-use alt, decorative, and optionally a per-use `focal` point and a `phoneImage`). Long text uses the Markdown subset: blank line for a paragraph, `## ` subheading, `- ` list, `**bold**`, `[label](/path)`. It renders to React only, never raw HTML.
 - Figures and testimonials link to Approved Facts. Structured data comes only from visible content.
 - Defaults are empty. Validation rejects unknown sections and unknown props, so stored data stays trustworthy.
 
@@ -130,7 +130,7 @@ How the pieces fit:
   - It runs only when the section is on the page.
   - A loader that fails is logged, and the section renders without data.
 - **Rendering.** `render({ props, data, ctx })` runs in the composer (browser) and on the public site. Keep it free of server-only code; anything it needs comes through `load`.
-- **Images.** Render a `mediaRef` with `MediaImage` from `@/components/sections` (`<MediaImage value={props.image} data={ctx.data} sizes="…" />`): it applies the description rules (per-use alt, decorative) and the focal point set in Media. Add `cover` to fill a box you give a size or `aspect-ratio`; the crop then keeps the focal point in view. For an image you render yourself, use `focalPosition(media)` from `@/lib/focal` as its `object-position`.
+- **Images.** Render a `mediaRef` with `MediaImage` from `@/components/sections` (`<MediaImage value={props.image} data={ctx.data} sizes="…" />`): it applies the description rules (per-use alt, decorative) and the focal point: the one chosen for this use, or else the one set in Media. Add `cover` to fill a box you give a size or `aspect-ratio`; the crop then keeps the focal point in view. When the editor chose an image for phones, `MediaImage` renders a `<picture>` that shows it up to 767px wide (`phoneQuery`), with that image's own focal point. Your design decides the shapes, for example a tall `aspect-ratio` on phones. For an image you render yourself, use `focalPosition(media)` from `@/lib/focal` as its `object-position`.
 
 Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17). Interactive client islands for site sections come later (Phase 6); until then, a renderer can use a `'use client'` component of its own.
 

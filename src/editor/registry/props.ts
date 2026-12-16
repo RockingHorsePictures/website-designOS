@@ -12,8 +12,21 @@ export const embedURL = z
   .string()
   .refine((v) => v === '' || embedAllowed(v), 'Use a supported embed link.')
 // An image chosen from Media, with its alt text for this use.
+// A focal point, 0–100 across and down.
+export const focalPoint = z
+  .object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) })
+  .strict()
+// An image chosen for one place: the image, a description and decorative flag for this use, and
+// optionally a focal point for this use (instead of the one set in Media) and a different image
+// for phones (art direction). The section's design decides the shape.
 export const mediaRef = z
-  .object({ image: id.nullable(), alt: short, decorative: z.boolean() })
+  .object({
+    image: id.nullable(),
+    alt: short,
+    decorative: z.boolean(),
+    focal: focalPoint.nullable().optional(),
+    phoneImage: id.nullable().optional(),
+  })
   .strict()
 export const linkRef = z.object({ label: short, href: optionalHref }).strict()
 // Records referenced by ID (never copied). Name the prop after the collection: `awardIds`.
