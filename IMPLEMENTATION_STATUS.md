@@ -179,6 +179,26 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: unreleased images show in the composer and workspace preview
+
+Branch `feature/1.0-phase4-private-images`, stacked on the per-use images branch (#63). This is a pre-existing bug found while verifying #63.
+
+- **Verified problem:**
+  - An image not yet in any release is private: `/api/media/file/…` returns 403 to anyone not signed in.
+  - Section and content images went through `next/image`'s optimizer, which fetches the file server-side without the editor's session.
+  - So a newly uploaded image appeared broken in the composer canvas and in the signed-in workspace preview, locally and on hosted sites (Blob files are served through the same access-checked route).
+- **Now:**
+  - **The flag.** `SectionData.privateMedia` is set by the composer (`editorSectionData`) and by the site loader when a signed-in person views the workspace (`previewUser()`).
+  - **Images skip the optimizer under it.** `MediaImage` (including `<picture>` phone sources, which fall back to `src` because unoptimized images have no `srcSet`) and client logos load unoptimized. The browser then fetches them directly with the person's session.
+  - **Content pages.** `ContentImage` (case studies, services, posts, blog, team) is now an async server component that checks `previewUser()` itself.
+  - **Public pages are unchanged:** Preview and Live releases still use the optimizer.
+- **Tests:**
+  - e2e `private-images.spec.ts`: a fresh image (403 to visitors) actually loads (`naturalWidth > 0`) in the composer canvas and the workspace preview.
+  - Unit `per-use-images.test.ts` adds the unoptimized phone source.
+  - The per-use images spec passes three times in a row.
+  - The full Playwright suite passes on a fresh database (78 tests), as do all database suites.
+- **Verified in the running app:** screenshots of the composer and the mobile workspace preview showing the image.
+
 ## Unreleased — 1.0 Phase 4: per-use focal points and phone images
 
 Branch `feature/1.0-phase4-per-use-images`, stacked on the large uploads branch (#62).
@@ -208,7 +228,7 @@ Branch `feature/1.0-phase4-per-use-images`, stacked on the large uploads branch 
     - stored props;
     - the draft page shows the wide image at `25% 80%` on desktop and the tall image on a 390px screen.
 - **Verified in the running app:** desktop and mobile screenshots of the fields.
-- **Found while verifying (pre-existing, fixed next):** images not yet released appear broken in the composer canvas and the workspace preview. The image optimizer fetches them without the editor's session, and gets 403.
+- **Found while verifying (pre-existing, fixed in the next branch):** images not yet released appear broken in the composer canvas and the workspace preview. The image optimizer fetches them without the editor's session, and gets 403.
 
 ## Unreleased — 1.0 Phase 4: large images are shrunk to fit the upload limit
 

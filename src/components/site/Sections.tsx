@@ -157,6 +157,8 @@ export async function sectionData(
   }
   return {
     media,
+    // A signed-in workspace view may show images that are not released yet.
+    privateMedia: Boolean(user),
     projects: projects?.docs || [],
     services: services?.docs || [],
     team: (team?.docs || []).map((p) => ({ ...p, portrait: idOf(p.portrait?.image) })),

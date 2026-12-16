@@ -10,8 +10,11 @@ import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
 import { contentPath, imageSrc, type ContentCollection } from '@/lib/urls'
 import { focalPosition } from '@/lib/focal'
+import { previewUser } from '@/lib/cms'
 
-export function ContentImage({
+// A server component: in a signed-in workspace view the image may not be released yet, so it
+// skips the image optimizer (see SectionData.privateMedia).
+export async function ContentImage({
   asset,
 }: {
   asset?: {
@@ -22,6 +25,7 @@ export function ContentImage({
 }) {
   const media = asset?.image
   if (!media || typeof media !== 'object' || !media.url) return null
+  const privateMedia = Boolean(await previewUser())
   return (
     <figure>
       <Image
@@ -30,6 +34,7 @@ export function ContentImage({
         width={media.width || 800}
         height={media.height || 600}
         sizes="(max-width: 768px) 100vw, 800px"
+        unoptimized={privateMedia}
         style={{ maxWidth: '100%', height: 'auto', objectPosition: focalPosition(media) }}
       />
       {media.caption && <figcaption>{media.caption}</figcaption>}
