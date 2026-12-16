@@ -179,6 +179,22 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: validation errors that name the section and field
+
+Branch `feature/1.0-phase4-validation-errors`, stacked on the add panel branch (#53).
+
+- **Verified problems:**
+  - A refused composer save showed only the first raw schema message ("Use YYYY-MM-DD.", "Enter the video ID only.") with no section or field.
+  - The REST API and AI bridge returned "Invalid section configuration." with no detail at all.
+- **Now** (`src/editor/registry/issues.ts`):
+  - `describeIssue` follows the issue's path through the composition: into Columns slots, with list items numbered from 1.
+  - It names the section ("Video section “Our showreel”") and the field. In the composer the field is named by its label (`labelsFrom(config)`), elsewhere by sentence-cased words from the key.
+  - `describeIssues` adds "(and N more)".
+  - Used by the composer, the composition save route, and the Pages and Blocks field validation (`describeValidity`), so API and AI writes get the same detail.
+- **Tests:**
+  - Unit `issues.test.ts`: labels and fallbacks, nested Columns, list numbering, counts.
+  - e2e `validation-errors.spec.ts`: the REST API refusal and the composer message name the section and field.
+
 ## Unreleased — 1.0 Phase 4: section outlines and descriptions in the add panel
 
 Branch `feature/1.0-phase4-add-panel`, stacked on the video links branch (#52).

@@ -20,6 +20,7 @@ import type { Theme } from '../payload-types'
 import type { MediaSummary } from '../components/sections'
 import { MediaLibraryProvider } from './MediaPicker'
 import { SectionDrawerItem } from './SectionThumbnail'
+import { describeIssues, labelsFrom } from './registry/issues'
 import {
   LockFields,
   LockOverlay,
@@ -146,7 +147,11 @@ export function PageComposer({
       if (!valid.success) {
         setStatus({
           tone: 'error',
-          text: valid.error.issues[0]?.message || 'A section has an invalid setting.',
+          text: `Not saved. ${describeIssues(
+            valid.error.issues,
+            currentData.current,
+            labelsFrom(config.components as never),
+          )}`,
         })
         return
       }
@@ -183,7 +188,7 @@ export function PageComposer({
         setBusy(false)
       }
     },
-    [busy, collection, id, key, locale, version],
+    [busy, collection, config.components, id, key, locale, version],
   )
   const protection = `/api/protection?${new URLSearchParams({ collection, id: String(id), locale })}`
   const changeLock = useCallback(
