@@ -179,6 +179,33 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: undoing AI additions never deletes later work or used records
+
+Branch `feature/1.0-phase1-ai-undo`, stacked on the stale-composer branch.
+
+- **Verified bug:** `undoAIChange` deleted any AI-added record or image outright. That included records a person had edited since, and images still shown by pages, which would then point at nothing.
+- **Now:**
+  - **Save times.** Each logged AI write records the `updatedAt` it produced.
+  - **Edited since.** Undoing an addition is refused ("…has been changed since the AI added it…") when the record was saved after the AI's last write to it. The AI's own later edits don't count. Older log entries compare `updatedAt` with `createdAt`.
+  - **Still used.** Undo is also refused while anything uses the record ("…is still used (Page → Composition)…"). `allUses` scans content records and settings in each enabled language, using the default-language title for names; saved releases are excluded because they keep their own copies.
+  - **Already gone.** A record that was already deleted is just marked undone.
+- **Tests:**
+  - **`test:ai-live`** adds:
+    - an AI addition the AI edited again can still be undone;
+    - one a person renamed is refused and kept;
+    - an AI-uploaded image used only in a page's French sections is refused and kept, then removed once unused.
+
+    Mutations disabling either guard fail it.
+
+  - **E2E (`ai-live.spec.ts`):** after a person renames an AI-added client, Undo on Overview shows the refusal and the client remains.
+
+- **Verified locally:**
+  - typecheck and lint;
+  - unit tests;
+  - all database suites;
+  - production build;
+  - the full Playwright suite on a fresh database.
+
 ## Unreleased — 1.0 Phase 1: stale composer saves keep everyone's work
 
 Branch `feature/1.0-phase1-stale-composer`, stacked on the composition-repair branch.

@@ -128,6 +128,20 @@ test('an approved AI connection saves drafts only while allowed, and its changes
   await expect(panel.getByText(/^Undone/)).toBeVisible()
   expect(read().title).toBe(`Service ${stamp}`)
 
+  // Undoing an addition a person has since edited is refused, so their work is never deleted.
+  const client = send({ action: 'create', collection: 'clients', data: { name: `AI ${stamp}` } })
+  const renamed = await page.request.patch(`/api/clients/${client.id}`, {
+    headers: origin,
+    data: { name: `Person ${stamp}` },
+  })
+  expect(renamed.ok(), await renamed.text()).toBe(true)
+  await page.reload()
+  const addition = panel.getByRole('listitem').filter({ hasText: `AI ${stamp}` })
+  await addition.getByRole('button', { name: 'Undo' }).click()
+  await expect(panel.getByText(/has been changed since the AI added it/)).toBeVisible()
+  expect((await page.request.get(`/api/clients/${client.id}`)).ok()).toBe(true)
+  await page.request.delete(`/api/clients/${client.id}`, { headers: origin })
+
   // Off again: read-only.
   await panel.getByRole('button', { name: 'Turn off' }).click()
   await expect(panel.getByText('Read-only', { exact: true })).toBeVisible()

@@ -11,6 +11,7 @@ const live = await import('../src/lib/ai-live/connect')
 const { runAIRequest } = await import('../src/lib/ai-live/request')
 const { listAIChanges, undoAIChange } = await import('../src/lib/ai-live/changes')
 const { changePublication, releaseID } = await import('../src/lib/releases')
+const { default: sharp } = await import('sharp')
 const payload = await getPayload({ config })
 const admin = {
   ...(await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 }))
@@ -277,6 +278,133 @@ try {
     0,
     'undoing an addition removes it',
   )
+  const additionOf = async (docID: number) =>
+    (await listAIChanges(payload, null, 20)).find(
+      (c) => c.action !== 'update' && c.doc_id === String(docID),
+    )!
+  // The AI's own later edits don't stop the undo of an addition…
+  const edited = (await write(ai!, {
+    action: 'create',
+    collection: 'clients',
+    data: { name: `AI edited ${stamp}` },
+  })) as { id: number; updatedAt: string }
+  await write(ai!, {
+    action: 'update',
+    collection: 'clients',
+    id: edited.id,
+    data: { name: `AI renamed ${stamp}` },
+    expectedUpdatedAt: edited.updatedAt,
+  })
+  await undoAIChange(payload, admin as never, (await additionOf(edited.id)).id)
+  assert.equal(
+    (await payload.find({ collection: 'clients', where: { id: { equals: edited.id } } })).totalDocs,
+    0,
+    'the AI’s own later edit does not stop the undo',
+  )
+  // …but once a person has saved it, undo refuses rather than discard their work.
+  const personal = (await write(ai!, {
+    action: 'create',
+    collection: 'clients',
+    data: { name: `AI client two ${stamp}` },
+  })) as { id: number }
+  created.push(['clients', personal.id])
+  await payload.update({
+    collection: 'clients',
+    id: personal.id,
+    data: { name: `Person named ${stamp}` },
+    req: human,
+  })
+  await assert.rejects(
+    undoAIChange(payload, admin as never, (await additionOf(personal.id)).id),
+    /has been changed since the AI added it/,
+  )
+  assert.equal(
+    (await payload.findByID({ collection: 'clients', id: personal.id })).name,
+    `Person named ${stamp}`,
+    'the person’s record is kept',
+  )
+  // An image the AI uploaded is not deleted while a page uses it, in any of the site's languages.
+  const png = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: '#336699' },
+  })
+    .png()
+    .toBuffer()
+  const image = (await runAIRequest(
+    payload,
+    ai!,
+    { action: 'upload', collection: 'media', data: { alt: `AI image ${stamp}` } },
+    {
+      readOnly: readOnlyAI(ai!),
+      live: true,
+      upload: { data: png, name: `${stamp}.png`, mimetype: 'image/png', size: png.byteLength },
+    },
+  )) as { id: number }
+  const languages = (await payload.findGlobal({ slug: 'site-settings', depth: 0 })).languages
+  await payload.updateGlobal({
+    slug: 'site-settings',
+    data: { languages: ['fr'] } as never,
+    req: human,
+  })
+  const uses = (await payload.create({
+    collection: 'pages',
+    data: {
+      title: `Uses image ${stamp}`,
+      slug: `uses-image-${stamp}`,
+      summary: 'Uses an image.',
+    },
+    draft: true,
+    req: human,
+  })) as { id: number }
+  created.push(['pages', uses.id])
+  const withImage = (media: number | null) => ({
+    root: { props: {} },
+    content: media
+      ? [
+          {
+            type: 'Media',
+            props: {
+              id: 'pic',
+              media: { image: media, alt: '', decorative: true },
+              caption: '',
+              size: 'content',
+            },
+          },
+        ]
+      : [],
+  })
+  await payload.update({
+    collection: 'pages',
+    id: uses.id,
+    locale: 'fr',
+    data: { composition: withImage(image.id) },
+    draft: true,
+    req: human,
+  })
+  const upload = await additionOf(image.id)
+  await assert.rejects(
+    undoAIChange(payload, admin as never, upload.id),
+    new RegExp(`is still used \\(Uses image ${stamp} → Composition\\)`),
+  )
+  assert(await payload.findByID({ collection: 'media', id: image.id }), 'the image is kept')
+  await payload.update({
+    collection: 'pages',
+    id: uses.id,
+    locale: 'fr',
+    data: { composition: withImage(null) },
+    draft: true,
+    req: human,
+  })
+  await undoAIChange(payload, admin as never, upload.id)
+  assert.equal(
+    (await payload.find({ collection: 'media', where: { id: { equals: image.id } } })).totalDocs,
+    0,
+    'once unused, undo removes the image',
+  )
+  await payload.updateGlobal({
+    slug: 'site-settings',
+    data: { languages: languages ?? [] } as never,
+    req: human,
+  })
   const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
   await assert.rejects(
     changePublication(payload, ai!, 'preview', releaseID(state.previewRelease)),
@@ -307,7 +435,7 @@ try {
   await live.disconnectAI(payload)
   assert.equal(await asAI(key), null, 'Disconnect revokes the key')
   console.log(
-    'PASS: approved connection (one-time key, decline), read-only by default, time-limited drafts, stale-write refusal, locks, change log, undo that keeps later human edits, undo of additions, no publishing, read-only code previews, expiry and disconnect.',
+    'PASS: approved connection (one-time key, decline), read-only by default, time-limited drafts, stale-write refusal, locks, change log, undo that keeps later human edits, undo of additions (refused once a person has saved them, or while still used in any language), no publishing, read-only code previews, expiry and disconnect.',
   )
 } finally {
   const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)

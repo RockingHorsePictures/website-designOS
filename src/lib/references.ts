@@ -1,5 +1,6 @@
 import type { Field, Payload, PayloadRequest } from 'payload'
 import { referencedCollection } from './content-transfer/remap'
+import { enabledLocales } from './locales'
 
 // Locked content and the records it shows. A locked field keeps its own value, but a page also
 // shows records it only refers to: its images, a reusable block, a form, the team members or
@@ -197,3 +198,80 @@ export const describeUses = (uses: LockedUse[]) =>
     .slice(0, 3)
     .map((u) => `${u.title} → ${u.field}`)
     .join('; ') + (uses.length > 3 ? ` and ${uses.length - 3} more` : '')
+
+// Records that never show content: logs, accounts, counters and Payload's own. Saved releases are
+// left out too: they keep their own copies of what they show (see keepReleasedFiles).
+const notContent = (slug: string) =>
+  slug.startsWith('payload-') ||
+  ['audit-log', 'session-details', 'users', 'ai-usage', 'site-releases'].includes(slug)
+
+// Every saved record and setting, in each of the site's languages, that refers to this record: an
+// image in a section, a reusable block on a page, a form an enquiry came from. Deleting it would
+// leave those pointing at nothing. Reads the latest drafts; saved releases keep their own copies of
+// files.
+export async function allUses(
+  payload: Payload,
+  target: { collection: string; id: number | string },
+  req?: PayloadRequest,
+): Promise<LockedUse[]> {
+  const wanted = key(target.collection, target.id)
+  const collections = payload.config.collections.map((c) => c.slug)
+  const settings = await payload.findGlobal({
+    slug: 'site-settings',
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const locales = payload.config.localization
+    ? enabledLocales(settings as { languages?: unknown })
+    : [undefined]
+  const found = new Map<string, LockedUse>()
+  // Named as in the default language (read first): a translation may not have a title yet.
+  const titles = new Map<string, string>()
+  const check = (
+    fields: Field[],
+    doc: Record<string, unknown>,
+    where: Omit<LockedUse, 'field'>,
+  ) => {
+    for (const field of topFields(fields))
+      if ('name' in field && fieldRefs(field, doc[field.name], collections).has(wanted)) {
+        const use = { ...where, field: labelOf(field) }
+        found.set(`${where.collection ?? where.global}:${where.id ?? ''}:${use.field}`, use)
+      }
+  }
+  for (const locale of locales) {
+    for (const config of payload.config.collections) {
+      if (notContent(config.slug)) continue
+      const { docs } = await payload.find({
+        collection: config.slug as 'pages',
+        draft: true,
+        depth: 0,
+        pagination: false,
+        overrideAccess: true,
+        ...(locale ? { locale: locale as 'en', fallbackLocale: false } : {}),
+        req,
+      } as never)
+      for (const doc of docs as unknown as Record<string, unknown>[]) {
+        if (config.slug === target.collection && String(doc.id) === String(target.id)) continue
+        const named = doc.title || doc.name || doc.statement || doc.filename
+        const at = key(config.slug, doc.id)
+        if (named && !titles.has(at)) titles.set(at, String(named))
+        const title = titles.get(at) || `#${doc.id}`
+        check(config.fields, doc, { collection: config.slug, id: doc.id as number, title })
+      }
+    }
+    for (const config of payload.config.globals) {
+      const doc = (await payload.findGlobal({
+        slug: config.slug as 'theme',
+        depth: 0,
+        draft: true,
+        overrideAccess: true,
+        ...(locale ? { locale: locale as 'en', fallbackLocale: false } : {}),
+        req,
+      } as never)) as unknown as Record<string, unknown>
+      const title = typeof config.label === 'string' ? config.label : config.slug
+      check(config.fields, doc, { global: config.slug, title })
+    }
+  }
+  return [...found.values()]
+}

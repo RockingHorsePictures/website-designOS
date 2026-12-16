@@ -95,7 +95,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 - [x] `src/editor/CompositionField.tsx` links blocks to `/editor/${id}` without `?collection=blocks`, which opens the page with the same ID. Pass the collection and locale.
 - [x] The composer opens an invalid composition as empty, and Save then wipes the page. Refuse to open it, name the failing section, and offer repair or removal of just that section.
 - [x] A stale composer save forces a reload that loses the owner's work. Offer "keep mine / load theirs", keep a local backup, and stop the Page-settings form from overwriting sections.
-- [ ] Undoing an AI-created record must refuse if a human has edited it since, and must check references before deleting media.
+- [x] Undoing an AI-created record must refuse if a human has edited it since, and must check references before deleting media.
 - [ ] AI alt text is marked `manual`. Mark AI-written values `ai-draft` / needs review.
 
 ## Phase 2: Updates and migrations that can't break a site
