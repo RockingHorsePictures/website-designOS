@@ -84,11 +84,13 @@ test('the composer formats text and edits headings in place', async ({ page }) =
     // A locked section's heading can't be edited in place, and its text has no toolbar.
     await page.getByRole('button', { name: 'Lock this section' }).click()
     await expect(page.getByTestId('composer-status')).toHaveText('Section locked.')
-    await inline.click()
-    await expect(inline).toHaveAttribute('contenteditable', 'false')
+    // A locked section's heading is plain text on the page.
+    await expect(preview.locator('h2 [contenteditable]')).toHaveCount(0)
+    await expect(preview.locator('h2', { hasText: 'New heading' })).toBeVisible()
     await expect(page.getByRole('toolbar', { name: 'Format Text' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Unlock this section' }).click()
     await expect(page.getByTestId('composer-status')).toHaveText('Section unlocked.')
+    await expect(preview.locator('h2 [contenteditable]')).toHaveCount(1)
   } finally {
     await page.request.delete(`/api/pages/${id}`, { headers })
   }

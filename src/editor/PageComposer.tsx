@@ -99,8 +99,9 @@ export function PageComposer({
       withSectionLocks(
         createPuckConfig({ ...data, media: Object.values(library.known) }, theme),
         lockStore,
+        Boolean(allLocked),
       ),
-    [data, library, theme, lockStore],
+    [data, library, theme, lockStore, allLocked],
   )
   const [version, setVersion] = useState(updatedAt)
   // Where this page is in Preview and on Live; reusable blocks have no address of their own.

@@ -193,11 +193,12 @@ Branch `feature/1.0-phase4-rich-text`, stacked on the link picker branch (#49).
   - The edits (`src/editor/markdown-edit.ts`) toggle, and keep blocks separated by blank lines so the site's parser reads them.
   - **Link** opens the link picker around the selected words.
   - Read-only (locked) sections have no toolbar.
-  - Shared `heading` fields use Puck's `contentEditable`, so headings can be edited on the canvas. Puck turns this off for sections that can't be edited.
+  - Shared `heading` fields use Puck's `contentEditable`, so headings can be edited on the canvas.
+  - Puck's inline fields take read-only from section data, not permissions, so typing into a locked heading worked in the composer (the server still refused the save). `withSectionLocks` now draws locked sections, and anything inside locked Columns, with plain text.
   - Renderers already used headings only as element children. Video's iframe title now guards against the element.
 - **Tests:**
   - Unit `markdown-edit.test.ts`: wrap and unwrap; lists, numbering and subheadings parse as the site's blocks.
-  - e2e `rich-text.spec.ts`: bold, list and link from the toolbar, with the canvas updating; an inline heading edit updates the panel; the saved Markdown; a locked section has no inline editing or toolbar.
+  - e2e `rich-text.spec.ts`: bold, list and link from the toolbar, with the canvas updating; an inline heading edit updates the panel; the saved Markdown; a locked section's heading is plain text with no toolbar, and is editable again once unlocked.
 - **Verified in the running app:** screenshots at desktop and phone sizes.
 
 ## Unreleased — 1.0 Phase 4: link picker and section anchors

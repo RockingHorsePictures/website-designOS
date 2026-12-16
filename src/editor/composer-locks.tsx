@@ -1,5 +1,5 @@
 'use client'
-import { createContext, useContext, useEffect, type ReactNode } from 'react'
+import { createContext, isValidElement, useContext, useEffect, type ReactNode } from 'react'
 import {
   createUsePuck,
   useGetPuck,
@@ -62,15 +62,54 @@ const holdsLocked = (item: ComponentData, locks: SectionLocks) =>
 
 // Each section's permissions follow the current locks (read from the ref, so a change only needs
 // refreshPermissions, not a new config).
+// Puck's inline text editing reads read-only from the section's data, not its permissions, so a
+// locked section (and anything inside locked Columns, through this context) is drawn with plain
+// text instead of Puck's editable element. The element carries the text as its `value`.
+const InsideLocked = createContext(false)
+type RenderFn = (props: Record<string, unknown>) => ReactNode
+const plainText = (props: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(props).map(([key, value]) => [
+      key,
+      isValidElement<{ value?: unknown; propPath?: unknown }>(value) &&
+      typeof value.props.propPath === 'string'
+        ? typeof value.props.value === 'string'
+          ? value.props.value
+          : ''
+        : value,
+    ]),
+  )
+function LockedRender({
+  render,
+  props,
+  locked,
+}: {
+  render: RenderFn
+  props: Record<string, unknown>
+  locked: boolean
+}) {
+  const inherited = useContext(InsideLocked)
+  if (!locked && !inherited) return <>{render(props)}</>
+  return <InsideLocked.Provider value>{render(plainText(props))}</InsideLocked.Provider>
+}
+
 export function withSectionLocks<C extends Config>(
   config: C,
   locks: { readonly current: SectionLocks },
+  allLocked = false,
 ): C {
   const components = Object.fromEntries(
     Object.entries(config.components).map(([type, component]) => [
       type,
       {
         ...component,
+        render: (props: Record<string, unknown>) => (
+          <LockedRender
+            render={component.render as RenderFn}
+            props={props}
+            locked={allLocked || String(props.id) in locks.current}
+          />
+        ),
         resolvePermissions: (
           item: ComponentData,
           {
