@@ -71,6 +71,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
       heading,
       body: { type: 'textarea', label: 'Text' },
       style: {
+        label: 'Style',
         type: 'select',
         options: options([
           ['plain', 'Plain'],
@@ -87,6 +88,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     SelectedProjects: {
       heading,
       mode: {
+        label: 'Which projects',
         type: 'select',
         options: options([
           ['latest', 'Latest'],
@@ -99,7 +101,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
         'Case studies',
         data.projects.map((p) => ({ id: p.id, label: p.title })),
       ),
-      limit: { type: 'number', min: 1, max: 24 },
+      limit: { type: 'number', label: 'How many projects', min: 1, max: 24 },
     },
     Hero: {
       eyebrow: { type: 'text', label: 'Small line above the heading' },
@@ -109,6 +111,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
       primary: link('Main action'),
       secondary: link('Second action'),
       layout: {
+        label: 'Layout',
         type: 'select',
         options: options([
           ['stacked', 'Stacked'],
@@ -121,6 +124,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
       heading,
       body: body(),
       width: {
+        label: 'Width',
         type: 'select',
         options: options([
           ['narrow', 'Reading width'],
@@ -134,6 +138,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
       media: media(),
       link: link('Link'),
       mediaPosition: {
+        label: 'Image position',
         type: 'select',
         options: options([
           ['end', 'Image after text'],
@@ -145,6 +150,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
       media: media(),
       caption: { type: 'text', label: 'Caption' },
       size: {
+        label: 'Size',
         type: 'select',
         options: options([
           ['content', 'Text width'],
@@ -168,6 +174,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     Video: {
       heading,
       provider: {
+        label: 'Video service',
         type: 'select',
         options: options([
           ['vimeo', 'Vimeo'],
@@ -185,6 +192,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
       heading,
       intro: body('Introduction'),
       columns: {
+        label: 'Columns',
         type: 'select',
         options: options([
           ['2', 'Two'],
@@ -249,6 +257,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     Logos: {
       heading,
       mode: {
+        label: 'Which clients',
         type: 'select',
         options: options([
           ['all', 'All clients'],
@@ -287,6 +296,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     Services: {
       heading,
       mode: {
+        label: 'Which services',
         type: 'select',
         options: options([
           ['all', 'All services'],
@@ -298,11 +308,12 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
         'Services',
         data.services.map((s) => ({ id: s.id, label: s.title })),
       ),
-      limit: { type: 'number', min: 1, max: 48 },
+      limit: { type: 'number', label: 'How many services', min: 1, max: 48 },
     },
     Team: {
       heading,
       mode: {
+        label: 'Who to show',
         type: 'select',
         options: options([
           ['all', 'Everyone active'],
@@ -314,7 +325,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
         'People',
         data.team.map((p) => ({ id: p.id, label: `${p.name} (${p.role})` })),
       ),
-      limit: { type: 'number', min: 1, max: 100 },
+      limit: { type: 'number', label: 'How many people', min: 1, max: 100 },
     },
     Contact: {
       heading,
@@ -391,6 +402,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     Posts: {
       heading,
       mode: {
+        label: 'Which posts',
         type: 'select',
         options: options([
           ['latest', 'Latest'],
@@ -409,7 +421,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
         'Posts',
         data.posts.map((p) => ({ id: p.id, label: p.title })),
       ),
-      limit: { type: 'number', min: 1, max: 24 },
+      limit: { type: 'number', label: 'How many posts', min: 1, max: 24 },
     },
     Form: {
       heading,
@@ -428,6 +440,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
           'Embed link (Google Maps, Calendly, Cal.com, Spotify, SoundCloud, Typeform, Google Forms, Airtable, Loom, Figma, CodePen)',
       },
       aspect: {
+        label: 'Shape',
         type: 'select',
         options: options([
           ['16:9', 'Wide (16:9)'],
@@ -447,6 +460,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     },
     Columns: {
       layout: {
+        label: 'Column layout',
         type: 'select',
         options: options([
           ['1-1', 'Two equal columns'],
@@ -456,6 +470,7 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
         ]),
       },
       align: {
+        label: 'Vertical alignment',
         type: 'select',
         options: options([
           ['start', 'Align to top'],
@@ -525,6 +540,20 @@ export function allSectionFields(data: EditorData): Record<string, Record<string
   }
 }
 
+// Fields that only matter for some settings are hidden for the others (their values are kept):
+// chosen records only when choosing by hand, ordering only when not, a category only for
+// category lists. Mirrors pick() in src/components/sections.
+type Props_ = Record<string, unknown>
+const manual = (p: Props_) => p.mode === 'manual'
+const chosenBy = (ids: string) => ({ [ids]: (p: Props_) => !manual(p), order: manual })
+export const hiddenFields: Partial<Record<SectionType, Record<string, (p: Props_) => boolean>>> = {
+  SelectedProjects: chosenBy('projectIds'),
+  Logos: chosenBy('clientIds'),
+  Services: chosenBy('serviceIds'),
+  Team: chosenBy('memberIds'),
+  Posts: { ...chosenBy('postIds'), categoryId: (p) => p.mode !== 'category' },
+}
+
 export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> {
   const fields = allSectionFields(data)
   const ctx: SectionContext = { data: editorSectionData(data), headingLevel: 2, editing: true }
@@ -537,6 +566,17 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
           Props[typeof type]
         >,
         defaultProps: sectionMeta[type].defaults as Props[typeof type],
+        resolveFields: hiddenFields[type]
+          ? (data, { fields }) =>
+              Object.fromEntries(
+                Object.entries(fields).map(([name, field]) => [
+                  name,
+                  hiddenFields[type]![name]?.(data.props as Props_)
+                    ? { ...field, visible: false }
+                    : field,
+                ]),
+              ) as typeof fields
+          : undefined,
         render: (props: Record<string, unknown>) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { id, puck, editMode, motion, anchor, ...rest } = props

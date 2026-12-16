@@ -179,6 +179,24 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: field labels and conditional fields
+
+Branch `feature/1.0-phase4-field-labels`, stacked on the formatting toolbar branch (#50).
+
+- **Verified problems:**
+  - 19 composer fields showed their stored key as the label: `style`, `width`, `mediaPosition`, `mode`, `limit` and more.
+  - Every field showed whatever the other settings were. For example, the list of posts to tick showed while the section was set to latest posts, and Order showed while posts were chosen by hand.
+- **Now:**
+  - Every field has a human label: "Image position", "Which posts", "How many people", "Vertical alignment" and so on.
+  - `tests/unit/field-labels.test.ts` walks every field, nested ones and site sections included, and fails on a missing, lower-case or key-named label.
+  - `hiddenFields` (mirroring `pick()`) hides fields through Puck's `resolveFields` (`visible: false`), keeping their values:
+    - the chosen records only when choosing by hand;
+    - Order only when the section picks;
+    - Posts' category only for category lists.
+- **Tests:**
+  - Unit: labels and the conditional rules.
+  - e2e `field-labels.spec.ts`: a Posts section shows and hides its fields as Which posts changes.
+
 ## Unreleased — 1.0 Phase 4: formatting toolbar and inline headings
 
 Branch `feature/1.0-phase4-rich-text`, stacked on the link picker branch (#49).

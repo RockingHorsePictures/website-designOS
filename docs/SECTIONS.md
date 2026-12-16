@@ -120,7 +120,7 @@ export const Awards = defineSection({
 
 How the pieces fit:
 
-- **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion`, `anchor` and `_v` are added for you. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
+- **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion`, `anchor` and `_v` are added for you. Every composer field, nested ones included, needs a human `label` ("Image position", not `mediaPosition`); `tests/unit/field-labels.test.ts` checks this for site sections too. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
 - **Changing a site section's props.** Raise `version` and give `migrate(props, from)`, as for Design OS's sections (above).
 - **Props.** `define.ts` re-exports `z` and the prop helpers Design OS uses: `text`, `short`, `href`, `mediaRef`, `linkRef`, `idList`. Name ID props after their collection (`awardIds` for `awards`) and store numbers, so content transfer remaps them.
 - **Fields.** `fields(data)` gets the composer's data, including what each site section's loader returned (`data.site.<Type>`). `src/editor/registry/fields.tsx` has Design OS's field helpers (`idPicker`, `selectRecord`, `mediaField`, `link`, `linkDestination`, `body`).
