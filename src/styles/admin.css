@@ -1102,3 +1102,24 @@ a.dos-record-nav__link:focus-visible {
   margin-top: 8px;
   font-size: 13px;
 }
+.dos-media-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 var(--base, 1rem);
+}
+.dos-media-filters a {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 999px;
+  color: var(--theme-text);
+  text-decoration: none;
+}
+.dos-media-filters a[aria-current='page'] {
+  border-color: var(--theme-text);
+  background: var(--theme-elevation-100);
+  font-weight: 600;
+}
+.dos-media-count {
+  color: var(--theme-elevation-600);
+}
