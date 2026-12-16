@@ -22,6 +22,7 @@ import * as migration_20261215_225745_audit_log from './20261215_225745_audit_lo
 import * as migration_20261215_231423_sessions from './20261215_231423_sessions';
 import * as migration_20261215_232520_security_alerts from './20261215_232520_security_alerts';
 import * as migration_20261215_233359_ai_key_expiry from './20261215_233359_ai_key_expiry';
+import * as migration_20261215_234811_enquiry_retention from './20261215_234811_enquiry_retention';
 
 export const migrations = [
   {
@@ -142,6 +143,11 @@ export const migrations = [
   {
     up: migration_20261215_233359_ai_key_expiry.up,
     down: migration_20261215_233359_ai_key_expiry.down,
-    name: '20261215_233359_ai_key_expiry'
+    name: '20261215_233359_ai_key_expiry',
+  },
+  {
+    up: migration_20261215_234811_enquiry_retention.up,
+    down: migration_20261215_234811_enquiry_retention.down,
+    name: '20261215_234811_enquiry_retention'
   },
 ];

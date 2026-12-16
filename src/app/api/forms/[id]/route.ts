@@ -9,6 +9,7 @@ import {
   type PublicForm,
 } from '@/lib/forms'
 import { clientIP, senderKey, withinLimit } from '@/lib/rate-limit'
+import { pruneEnquiriesSometimes } from '@/lib/enquiry-retention'
 import { isLocale, prefixed } from '@/lib/locales'
 import { currentUser } from '@/lib/cms'
 
@@ -118,6 +119,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         },
       })
     : null
+  // Enquiries past the site's retention period are removed (at most hourly).
+  if (store) await pruneEnquiriesSometimes(payload)
 
   const summary = Object.entries(data)
     .map(([k, v]) => `${form!.fields.find((f) => f.name === k)?.label || k}: ${v}`)

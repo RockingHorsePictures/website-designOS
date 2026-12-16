@@ -1,6 +1,7 @@
 import type { Payload, TypedUser } from 'payload'
 import { releaseID } from './releases'
 import { recentAlerts } from './security-alerts'
+import { pruneEnquiriesSometimes, retentionNotice } from './enquiry-retention'
 import { googleEnabled } from './auth/google'
 import { passwordPolicy } from '../cms/collections/Users'
 import { enabledLocales } from './locales'
@@ -105,6 +106,8 @@ export async function dashboard(payload: Payload, user: TypedUser) {
     .sort()
     .pop()
   const previewAt = (preview as { createdAt?: string } | null)?.createdAt || null
+  // Enquiries past the site's retention period are removed (at most hourly), before counting.
+  if (staff) await pruneEnquiriesSometimes(payload)
   const newEnquiries = staff
     ? (
         await payload.count({
@@ -230,6 +233,8 @@ export async function dashboard(payload: Payload, user: TypedUser) {
     aiConnected,
     // New administrators and AI connections in the last 14 days (src/lib/security-alerts.ts).
     securityAlerts: user.role === 'admin' ? await recentAlerts(payload) : [],
+    // Enquiries the retention period will remove when its notice ends (existing sites).
+    retentionNotice: user.role === 'admin' ? await retentionNotice(payload) : null,
     version: pkg.version,
     // Code previews are read-only test copies: no creating or publishing there.
     readOnly: codePreview(),

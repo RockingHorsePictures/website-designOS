@@ -59,6 +59,8 @@ Secrets remain in ignored local environment files and encrypted hosting variable
 - signs in with one of their recovery codes (choose "Lost your phone?" on the code screen), then sets up the new phone: an administrator resets them, or they make new codes from their account screen;
 - or asks an administrator, who opens their account and chooses **Reset two-step sign-in**. This signs them out everywhere; they set it up again at their next sign-in.
 
+**Enquiry retention.** Enquiries are removed automatically after the period in **Site Settings → Enquiries** (12 months unless an administrator changes it). Removal happens when an enquiry arrives or staff open Overview, at most hourly. A site that existed before this feature removes nothing for 30 days after the update, and Overview tells administrators how many will go. For a request to delete someone's data, use **Delete a person's enquiries** above the enquiries list. Notification emails and webhooks already sent elsewhere are outside the site: delete those copies there too.
+
 **AI connection keys** last 90 days. From 14 days before, administrators see a reminder on Overview and are emailed once, when the AI next uses the key. **Renew for 90 days** keeps the same key working. An expired key returns "not valid any more" to the AI tool until someone renews it.
 
 **Security alerts.** A new administrator (except the first) or a new AI connection emails every administrator and shows on administrators' Overview for 14 days. Without email (`SMTP_HOST`), Overview and the server log still show it. An unexpected alert means: remove the access, sign the account out everywhere, and read the audit log around that time.

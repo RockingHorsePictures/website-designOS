@@ -291,6 +291,27 @@ export function Dashboard() {
           </a>
         </aside>
       )}
+      {data.retentionNotice && (
+        <aside className="dos-update" role="status" aria-label="Enquiry retention">
+          <span className="dos-update-dot" aria-hidden="true" />
+          <p>
+            <strong>
+              {data.retentionNotice.count}{' '}
+              {data.retentionNotice.count === 1 ? 'enquiry' : 'enquiries'} older than{' '}
+              {data.retentionNotice.months} months will be removed on{' '}
+              {new Date(data.retentionNotice.on).toLocaleDateString(undefined, {
+                dateStyle: 'long',
+              })}
+              .
+            </strong>{' '}
+            Enquiries are personal data, so they are now kept for a set period. Copy any you still
+            need, or choose a longer period.
+          </p>
+          <a className="dos-button" href="/admin/globals/site-settings">
+            Choose a period
+          </a>
+        </aside>
+      )}
       <header className="dos-hero">
         <div>
           <p className="dos-eyebrow">{data.company}</p>
