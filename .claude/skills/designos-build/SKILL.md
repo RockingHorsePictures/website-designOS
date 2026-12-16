@@ -39,7 +39,7 @@ Agree one direction on the homepage, one service and one case study (mobile and 
 2. Global layout: header, navigation, footer in `src/app/(frontend)/layout.tsx` and a site stylesheet. Replace the neutral `src/styles/proof.css` look; keep its accessibility and reduced-motion rules.
 3. Sections: implement each distinctive block as a registered section (`designos-new-section`). Restyle any base sections you keep.
 4. Templates: case study, service and index templates in `src/components/site/` keep their data contracts.
-5. Content: compose pages with `list_sections`, `validate_composition` and `cms_write` (drafts in `preview` or `local`). Upload approved images with `cms_upload_image` and real alt text.
+5. Content: compose pages with `list_sections`, `validate_composition` and `cms_write` (drafts in `live` while the owner allows AI edits, otherwise `local`). Upload approved images with `cms_upload_image` and real alt text.
 
 ## 5. Verify
 

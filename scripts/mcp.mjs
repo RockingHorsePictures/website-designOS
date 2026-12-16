@@ -72,10 +72,12 @@ const target = {
 }
 const env = (writable) => ({
   type: 'string',
-  enum: writable ? ['live', 'preview', 'local'] : ['live', 'production', 'preview', 'local'],
+  enum: writable
+    ? ['live', 'local', 'installer-preview-db']
+    : ['live', 'production', 'local', 'installer-preview-db'],
   description: writable
-    ? 'Where to write: live (the live site’s workspace, as drafts; only while the owner allows AI edits), local (development database) or preview (installer sites’ code-preview CMS). Nothing you write is visible until the owner saves a Preview.'
-    : 'Which CMS: live (the live site’s workspace, authoritative approvals), production (installer sites, read-only), preview or local.',
+    ? 'Where to write. Use live (the live site’s workspace, as drafts; only while the owner allows AI edits); otherwise local (development database). installer-preview-db is the separate database older installer sites use for Vercel preview deployments: write there only when the owner asks. Nothing you write is visible until the owner saves a Preview.'
+    : 'Which CMS: live (the live site’s workspace, authoritative approvals), production (older installer sites, read-only), local, or installer-preview-db (older installer sites’ preview-deployment database).',
 })
 
 const tools = [

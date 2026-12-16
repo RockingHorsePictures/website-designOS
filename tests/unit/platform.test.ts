@@ -419,7 +419,7 @@ describe('AI write access', () => {
     expect(readOnlyAI({ role: 'ai', aiReadOnly: true })).toBe(true)
     expect(readOnlyAI({ role: 'ai', aiReadOnly: false, aiWriteUntil: soon })).toBe(false)
     expect(readOnlyAI({ role: 'ai', aiReadOnly: false, aiWriteUntil: past })).toBe(true)
-    // Installer code-preview contributors have no time limit.
+    // Installer preview-database contributors have no time limit.
     expect(readOnlyAI({ role: 'ai', aiReadOnly: false })).toBe(false)
     expect(readOnlyAI({ role: 'admin', aiWriteUntil: past })).toBe(false)
   })

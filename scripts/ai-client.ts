@@ -57,7 +57,7 @@ try {
       await payload.create({
         collection: 'users',
         data: {
-          name: readOnly ? 'AI — Production reader' : 'AI — code-preview contributor',
+          name: readOnly ? 'AI — Production reader' : 'AI — preview-database contributor',
           email: credentials.email,
           password: credentials.password,
           role: 'ai',
@@ -113,7 +113,7 @@ try {
       ready: true,
       scope: readOnly
         ? 'Read Production content and approvals'
-        : `Edit unlocked ${profile === 'local' ? 'local development' : 'code-preview'} content; cannot approve, delete or publish`,
+        : `Edit unlocked ${profile === 'local' ? 'local development' : 'installer preview database'} content; cannot approve, delete or publish`,
     })
 } catch (error) {
   // Database/adapter exceptions may contain SQL parameters. Never print them or login tokens.

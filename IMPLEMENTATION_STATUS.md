@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 3: renames, wording and "Code is separate"
+
+Branch `feature/1.0-phase3-renames`, stacked on the release history branch.
+
+- **Verified problem:**
+  - The AI tools called older installer sites' preview-deployment database `preview`, the same word as the site Preview.
+  - Two skills and AI_TOOLKIT.md told AI to write there (`preview` or `local`), against the contract's live-first rule.
+  - Several texts still sent people to Overview to publish.
+- **Now:**
+  - The AI environment is `installer-preview-db` in `scripts/ai.mjs`, the MCP server and the docs. The old name still works on the command line, with a note. Existing connections keep their files (`.env.preview.local`, `.designos/ai-preview.json`).
+  - The MCP write tools list `live`, then `local`. `installer-preview-db` is last and described as "only when the owner asks".
+  - The designos-audit, designos-build and designos-content skills, AI_TOOLKIT.md, AI_CONNECTION.md, START_HERE.md, AI_SITE_CONTRACT.md, the import message and the code-preview note now say the same thing: write to `live`, then `local`; publish from the status bar. The contract also mentions release history.
+  - **Code is separate:** one paragraph with a two-line diagram, the same in EDITOR_GUIDE.md and START_HERE.md. Content goes admin ▸ Save to Preview ▸ Publish to Live; code goes pull request ▸ read-only code preview ▸ merge. The two never move together.
+- **Tests:**
+  - The unit test `ai-wording.test.ts` checks every skill, subagent and doc for the old environment name and for publishing from Overview, and checks the MCP write list and the CLI alias. It was shown to fail on the old wording.
+  - The renamed profile was run end to end against a disposable database (`ai:health -- installer-preview-db`, and `-- preview` with the notice). The temporary connection files were removed.
+
 ## Unreleased — 1.0 Phase 3: release history and rollback
 
 Branch `feature/1.0-phase3-release-history`, stacked on the per-page awareness branch.

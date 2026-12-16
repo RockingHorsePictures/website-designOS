@@ -15,4 +15,4 @@ All writes are **workspace drafts** made by a restricted AI account. The owner r
 6. **Images**: `cms_upload_image` with a real description; mark purely decorative images decorative.
 7. **Navigation**: update the `navigation` global only if asked; keep labels short.
 8. **Search fields**: write `seo.title` (about 60 characters), `seo.description` (about 150), `seo.topic`, `seo.intent` and questions the page answers.
-9. Finish with `site_health` for the environment and fix what you introduced. Tell the owner exactly what changed, where to review it (`/admin`, or `/workspace-preview/<slug>` for a draft), and that they publish via **Overview → Save to Preview → Publish to Live**.
+9. Finish with `site_health` for the environment and fix what you introduced. Tell the owner exactly what changed, where to review it (`/admin`, or `/workspace-preview/<slug>` for a draft), and that they publish with **Save to Preview**, then **Publish to Live**, in the bar at the top of the admin.

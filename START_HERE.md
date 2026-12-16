@@ -22,6 +22,15 @@ A new conversation for the same site needs no duplication: the contract lives in
 2. Run `/designos-build` to design and build, `/designos-content` to add pages or copy, `/designos-audit` for SEO, AI-search, schema, content and accessibility reviews, and `/designos-launch-check` before going live. See docs/AI_TOOLKIT.md for every tool.
 3. Connect to the live site with `npm run ai:connect -- live https://<site>`. The owner approves it in the admin, and no password or key is ever pasted into chat. Content edits are drafts, allowed only while the owner switches on Overview → AI editing. See docs/AI_CONNECTION.md.
 
+## Content and code
+
+**Code is separate.** Content and code take different paths and never move together. Content (text, images, pages, order, settings) is edited in the live site's admin, saved to Preview, then published to Live. Code (designs, new sections, Design OS updates) goes through a pull request. Vercel builds it as a read-only **code preview** on a throwaway copy of the content, and merging the pull request makes it live. Merging never changes content, and publishing never changes code.
+
+```
+Content:  live site's admin  ──▶  Save to Preview  ──▶  Publish to Live
+Code:     pull request  ──▶  code preview (read-only)  ──▶  merge
+```
+
 ## Read in order
 
 `AI_SITE_CONTRACT.md` (rules), `docs/DESIGN_HANDOFF.md` (design workflow), `docs/SECTIONS.md` (the editable page structure), `docs/AI_TOOLKIT.md` (skills, subagents, MCP, audits), `docs/ARCHITECTURE.md`, `EDITOR_GUIDE.md` (what owners do), `docs/DEPLOY.md` (hosting and updates) and `IMPLEMENTATION_STATUS.md` (verified state). `docs/history/COMPANY_WEBSITE_BUILD_SPEC_V5.md` records original intent; later explicit instructions take precedence. These documents alone do not authorise visual design work: the owner must ask for it.
@@ -38,4 +47,4 @@ Keep `site-workspace.json` updated when the site's repository or working branch 
 
 ## AI connection
 
-Before CMS work, read docs/AI_CONNECTION.md. In the installed website folder, use the MCP tools `designos_check` and `designos_context`, or run `npm run ai:check` and `npm run ai:context`, and read fresh approvals from `.designos/ai-context.json`. Production access is read-only and its approvals are authoritative. Code-preview and local access can edit unlocked content as drafts; AI accounts cannot approve, delete or publish.
+Before CMS work, read docs/AI_CONNECTION.md. In the installed website folder, use the MCP tools `designos_check` and `designos_context`, or run `npm run ai:check` and `npm run ai:context`, and read fresh approvals from `.designos/ai-context.json`. The `live` connection is the default: it saves unlocked content as drafts while the owner allows AI edits, and its approvals are authoritative. `local` is next, for development. Code previews are read-only. AI accounts cannot approve, delete or publish.

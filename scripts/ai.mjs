@@ -8,11 +8,20 @@ import { connectLive, hasLive, liveCall } from './ai-live.mjs'
 //   live       → the live website over HTTPS, with a key the owner approved
 //                (npm run ai:connect -- live https://your-site.com). Reads the workspace; saves
 //                drafts only while the owner allows AI edits. Recommended for hosted sites.
-// Database profiles (sites made with the guided installer), from this site's private env files:
-//   production → .env.production.local (read-only AI account)
-//   preview    → .env.preview.local    (AI contributor: unlocked edits, no approval/publishing)
-//   local      → .env                  (local development database, labelled SITE_ENV=local)
-const [command = 'check', target, ...args] = process.argv.slice(2)
+//   local      → .env (local development database, labelled SITE_ENV=local)
+// Older database profiles (sites made with the guided installer), from private env files:
+//   production           → .env.production.local (read-only AI account)
+//   installer-preview-db → .env.preview.local    (the database Vercel preview deployments use;
+//                          AI contributor: unlocked edits, no approval/publishing). Not the site
+//                          Preview: that is a saved release of the live site's workspace. Write
+//                          here only when the owner asks.
+const [command = 'check', given, ...args] = process.argv.slice(2)
+// `preview` was this profile's name before 1.0; it still works.
+const target = given === 'preview' ? 'installer-preview-db' : given
+if (given === 'preview')
+  console.error(
+    'Note: the "preview" environment is now called "installer-preview-db" (it is not the site Preview).',
+  )
 const commands = ['connect', 'check', 'context', 'request', 'health']
 if (!commands.includes(command)) {
   console.error(
@@ -29,7 +38,13 @@ if (command === 'connect' && target === 'live') {
     process.exit(1)
   }
 }
-const files = { production: '.env.production.local', preview: '.env.preview.local', local: '.env' }
+const files = {
+  production: '.env.production.local',
+  'installer-preview-db': '.env.preview.local',
+  local: '.env',
+}
+// The SITE_ENV and DATABASE_ENV label each file carries (Vercel's own environment names).
+const labels = { production: 'production', 'installer-preview-db': 'preview', local: 'local' }
 const all = {}
 for (const [environment, file] of Object.entries(files)) {
   if (!existsSync(file)) continue
@@ -38,7 +53,7 @@ for (const [environment, file] of Object.entries(files)) {
   const values = applyHostedDefaults({ ...parseEnv(readFileSync(file, 'utf8')) })
   // A plain .env belongs to the local profile only when it is explicitly labelled local.
   if (environment === 'local' && values.SITE_ENV !== 'local') continue
-  if (values.SITE_ENV !== environment || values.DATABASE_ENV !== environment) {
+  if (values.SITE_ENV !== labels[environment] || values.DATABASE_ENV !== labels[environment]) {
     console.error(
       `The ${environment} environment is incorrectly labelled. Repair its site configuration before connecting.`,
     )
@@ -84,7 +99,7 @@ for (const environment of environments) {
         ...process.env,
         ...all[environment],
         DB_PUSH: 'false',
-        DESIGNOS_AI_PROFILE: environment,
+        DESIGNOS_AI_PROFILE: labels[environment],
       },
       encoding: 'utf8',
       windowsHide: true,
