@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 3: the status bar
+
+Branch `feature/1.0-phase3-status-bar`, stacked on the one-Save branch.
+
+- **Verified problem:** the only signal was one "Live · unpublished changes" label on Overview, worked out by comparing dates. It couldn't say what had changed, whether a change was waiting for Preview or for Live, or show deletions. Save to Preview and Publish to Live were only on Overview.
+- **Now:**
+  - **A status bar on every admin screen** (`src/editor/StatusBar.tsx`), for example _2 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)_.
+    - It has **Save to Preview**, **View Preview**, **Publish to Live** (with a confirmation) and **View Live**.
+    - Hovering over Preview or Live shows who saved or published it.
+    - It refreshes on every screen change, when the window regains focus, and every 30 seconds.
+    - On a phone it keeps to two rows that scroll sideways.
+  - **What changed** lists each record and setting, with a link, and its changed fields with before and after values. It covers the workspace against Preview, and Preview against Live, with who saved and published each.
+    - It covers every released collection and global, the site's own included: navigation, media, fonts, redirects, reorders and deletions.
+    - It covers every language: one entry per record, naming the languages that changed.
+    - Only short text, numbers and yes/no values are shown. Page password hashes and private fields (evidence, approvals, webhooks) never are.
+  - **Three states, not one** (`src/lib/site-state.ts`): edits not in Preview; Preview not on Live; Live up to date. They come from comparing the records themselves (`src/lib/site-changes.ts`), not dates. Overview's label uses them.
+    - Publish to Live is available whenever Preview differs from Live, even with edits still waiting.
+  - **The workspace is captured** the way Save to Preview captures it, without that step's checks (`captureWorkspace`). It is cached until a record or setting is saved, deleted or reordered, and for at most a minute, since changes made outside Payload (a restore, a data migration) leave no mark. The bar polls only while its tab is visible.
+  - **Overview's publishing panel** now explains the path and keeps **Unpublish site**. Its duplicate Save to Preview and Publish buttons are gone. Overview, the panel and the bar update one another.
+  - Text in the admin that said "Overview → Save to Preview" now points to the bar. EDITOR_GUIDE.md is updated.
+  - **No schema change.**
+- **Tests:**
+  - Unit `site-changes.test.ts` (7 tests):
+    - identical sites; added, changed and removed records; a first Preview;
+    - settings, with password hashes never shown;
+    - a reorder reported as Position;
+    - languages merged into one entry;
+    - long and structured values.
+  - e2e `status-bar.spec.ts` (desktop and phone) follows a new page through all three states: What changed links, field values, who saved Preview, a deletion, and publishing with an edit still waiting. On a phone the bar doesn't widen the page.
+  - `publishing.spec.ts` now publishes from the bar and checks What changed for a theme setting.
+- **Verified in the running app** (production build): the bar, What changed, and Overview at desktop and phone sizes.
+
 ## Unreleased — 1.0 Phase 3: one Save
 
 Branch `feature/1.0-phase3-one-save`, stacked on the update-workflow fixes branch.

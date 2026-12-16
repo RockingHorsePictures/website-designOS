@@ -74,7 +74,7 @@ export function PageComposer({
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState<{ tone: 'info' | 'ok' | 'error'; text: string }>({
     tone: 'info',
-    text: 'Saved edits go to Preview, then Live, from Overview.',
+    text: 'Edits you save here go to Preview, then Live, from the bar at the top of the admin.',
   })
   const back = `/admin/collections/${collection}/${id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`
   const load = useCallback((next: unknown, base: string, changed: boolean) => {

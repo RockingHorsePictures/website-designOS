@@ -133,13 +133,13 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 
 Owners found this confusing. There are about ten meanings of "preview" and three of "live". Implement this model everywhere: UI, labels, docs, skills and the MCP server.
 
-- [ ] **Three places, one path: Edits → Preview → Live.**
+- [x] **Three places, one path: Edits → Preview → Live.** _(#40, #41)_
   - [x] **Edits:** everything saved in /admin by people or AI. Use one **Save** button. Hide Payload's draft/publish split, the "Published" status labels and per-record "Schedule publish" (it never runs on hosted sites). _(#40)_
-  - [ ] **Preview (vN, date, by):** a frozen copy at /preview to check and share.
-  - [ ] **Live (vM, date, by):** what visitors see.
-- [ ] **A persistent status bar on every admin screen,** for example: "12 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)". It has [Save to Preview], [View Preview], [Publish to Live] and [View Live], plus "What changed": a page list and field-level diff from Workspace to Preview and from Preview to Live.
-  - [ ] Compute this over every released collection and global, including navigation, media, fonts, redirects and deletions.
-  - [ ] Split today's single "unpublished changes" state into three states.
+  - [x] **Preview (vN, date, by):** a frozen copy at /preview to check and share. _(#41)_
+  - [x] **Live (vM, date, by):** what visitors see. _(#41)_
+- [x] **A persistent status bar on every admin screen,** for example: "12 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)". It has [Save to Preview], [View Preview], [Publish to Live] and [View Live], plus "What changed": a page list and field-level diff from Workspace to Preview and from Preview to Live. _(#41)_
+  - [x] Compute this over every released collection and global, including navigation, media, fonts, redirects and deletions. _(#41)_
+  - [x] Split today's single "unpublished changes" state into three states. _(#41)_
 - [ ] **Per-page awareness.**
   - [ ] A "Changed since Live" badge in lists.
   - [ ] "Open in Preview", "Open on Live" and "Edit this page" on edit screens and in the composer.

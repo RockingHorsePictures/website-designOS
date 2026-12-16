@@ -744,3 +744,146 @@ a.dos-record-nav__link:focus-visible {
 .dos-media-confirm .btn {
   margin: 0;
 }
+
+/* The status bar on every admin screen: Edits → Preview → Live (src/editor/StatusBar.tsx). */
+.dos-statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--dos-border);
+  background: var(--dos-surface);
+  font-size: 13px;
+}
+.dos-statusbar-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-statusbar-path li {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--dos-soft);
+  white-space: nowrap;
+}
+.dos-statusbar-path li + li::before {
+  content: '▸';
+  margin-right: 8px;
+  color: var(--dos-muted);
+}
+.dos-statusbar-path .is-pending {
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px var(--dos-accent);
+}
+.dos-statusbar-path .is-empty {
+  color: var(--dos-muted);
+  background: transparent;
+}
+.dos-statusbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dos-statusbar .dos-button {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.dos-statusbar .dos-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.dos-statusbar-link {
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 0;
+  background: none;
+  color: var(--dos-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 36px;
+}
+.dos-statusbar-confirm,
+.dos-statusbar-message {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.dos-statusbar-confirm p {
+  margin: 0;
+  flex: 1 1 280px;
+}
+.dos-changes {
+  padding: 4px 24px 12px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.dos-changes + .dos-changes {
+  border-top: 1px solid var(--dos-border);
+}
+.dos-changes h3 {
+  margin: 12px 0 8px;
+  font-size: 15px;
+}
+.dos-changes ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.dos-changes > ul > li {
+  margin-bottom: 8px;
+}
+.dos-change-fields {
+  margin-top: 4px;
+  color: var(--dos-muted);
+}
+.dos-change-fields del,
+.dos-change-fields ins {
+  overflow-wrap: anywhere;
+}
+.dos-change-kind {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 650;
+  background: var(--dos-soft);
+}
+.dos-change-kind--removed {
+  background: #fde8e8;
+  color: #8a1c1c;
+}
+/* On a phone the bar keeps to two short rows that scroll sideways. */
+@media (max-width: 700px) {
+  .dos-statusbar {
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .dos-statusbar-path,
+  .dos-statusbar-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .dos-statusbar-path li {
+    padding: 3px 8px;
+  }
+  .dos-statusbar .dos-button {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}

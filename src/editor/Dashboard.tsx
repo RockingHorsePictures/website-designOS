@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Dashboard as Data } from '../lib/dashboard'
+import { publicationEvent } from './publication-event'
 import { Modal } from './Modal'
 import { ContentImport } from './ContentImport'
 
@@ -222,11 +223,18 @@ export function Dashboard() {
   const [dialog, setDialog] = useState<'page' | 'invite' | 'import' | null>(null)
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/dashboard', { signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((value) => value && setData(value))
-      .catch(() => {})
-    return () => controller.abort()
+    const load = () =>
+      fetch('/api/dashboard', { signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((value) => value && setData(value))
+        .catch(() => {})
+    void load()
+    // Saving Preview or publishing (in the status bar) changes Overview's status.
+    window.addEventListener(publicationEvent, load)
+    return () => {
+      controller.abort()
+      window.removeEventListener(publicationEvent, load)
+    }
   }, [])
   if (!data)
     return (
@@ -242,9 +250,11 @@ export function Dashboard() {
   const p = data.publishing
   const status = !p.live
     ? { tone: 'draft', label: 'Not published yet' }
-    : p.unsavedChanges || p.previewDiffersFromLive
-      ? { tone: 'pending', label: 'Live · unpublished changes' }
-      : { tone: 'live', label: 'Live and up to date' }
+    : p.state === 'edits'
+      ? { tone: 'pending', label: 'Live · edits not in Preview' }
+      : p.state === 'preview'
+        ? { tone: 'pending', label: 'Live · Preview not published' }
+        : { tone: 'live', label: 'Live and up to date' }
   const done = data.checklist.filter((c) => c.done).length
   const progress = done / data.checklist.length
   return (

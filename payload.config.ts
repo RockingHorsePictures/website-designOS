@@ -131,7 +131,11 @@ export default buildConfig({
     importMap: { baseDir: dirname },
     meta: { titleSuffix: ' | Design OS' },
     components: {
-      header: ['/src/components/site/CodePreviewBanner#CodePreviewBanner'],
+      // The status bar (Edits → Preview → Live) is on every admin screen.
+      header: [
+        '/src/components/site/CodePreviewBanner#CodePreviewBanner',
+        '/src/editor/StatusBar#StatusBar',
+      ],
       beforeDashboard: ['/src/editor/Workspace#WorkspaceHome'],
       beforeLogin: [
         '/src/components/site/CodePreviewBanner#CodePreviewBanner',
