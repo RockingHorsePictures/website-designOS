@@ -1,11 +1,13 @@
 'use client'
 import { useRef, useState } from 'react'
-import { useDocumentInfo, useForm } from '@payloadcms/ui'
+import { useDocumentInfo, useField, useForm } from '@payloadcms/ui'
 
 // Image tools on the media edit screen: replace the file everywhere it's used, and suggest alt text.
 export function MediaActions() {
   const { id } = useDocumentInfo()
-  const { dispatchFields } = useForm()
+  const { dispatchFields, setModified } = useForm()
+  const { value: source } = useField<string>({ path: 'altSource' })
+  const { value: alt } = useField<string>({ path: 'alt' })
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [replacing, setReplacing] = useState('')
@@ -65,6 +67,25 @@ export function MediaActions() {
             Choose a new image…
           </button>
           {replacing && <p role="status">{replacing}</p>}
+        </div>
+      )}
+      {source === 'ai-draft' && alt && (
+        <div className="dos-media-confirm" role="note" aria-label="AI-written description">
+          <p>
+            AI wrote this description. Check it describes the image accurately (and makes no
+            claims), then confirm it or edit it.
+          </p>
+          <button
+            type="button"
+            className="btn btn--style-secondary btn--size-small"
+            onClick={() => {
+              dispatchFields({ type: 'UPDATE', path: 'altSource', value: 'manual' })
+              setModified(true)
+              setMessage('Confirmed. Save to apply.')
+            }}
+          >
+            Confirm description
+          </button>
         </div>
       )}
       <p>Manual image descriptions always work. AI suggestions need human review.</p>
