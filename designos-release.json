@@ -3,6 +3,7 @@
   "releaseFormat": 1,
   "upstream": "https://github.com/RockingHorsePictures/website-designOS.git",
   "customisationRoots": [
+    "src/site",
     "src/components/sections",
     "src/components/site",
     "src/styles/proof.css",

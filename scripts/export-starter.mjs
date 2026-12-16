@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hash } from './upgrade.mjs'
+import { isProductOnly } from './update-boundary.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 if (!process.argv[2])
@@ -75,7 +76,9 @@ for (const name of files) {
       ) ||
     /\.(pem|key|log)$/i.test(name) ||
     // Design OS's own repository settings; sites take dependency upgrades through updates.
-    name === '.github/dependabot.yml'
+    name === '.github/dependabot.yml' ||
+    // Design OS's own status, roadmap and history (scripts/update-boundary.mjs).
+    isProductOnly(name)
   )
     continue
   const target = path.resolve(destination, name)

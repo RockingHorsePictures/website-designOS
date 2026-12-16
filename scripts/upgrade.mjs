@@ -16,6 +16,7 @@ import { pathToFileURL } from 'node:url'
 import { declaresDestructive } from '../src/lib/migration-safety.mjs'
 import { readPending, settlePending, upstreamSuffix, writePending } from './update-conflicts.mjs'
 import { compareVersions, githubCLI, publishPrepared, updateBranch } from './publish-update.mjs'
+import { applyBoundary, readOverrides, undeclaredCustomisations } from './update-boundary.mjs'
 
 export const hash = (bytes, name = '') =>
   createHash('sha256')
@@ -365,6 +366,16 @@ function pullRequestBody(from, to, plan, manual = [], destructive = [], checks =
           `- GitHub does not let automated updates change workflow files. Copy these from the release by hand:\n${manual.map((c) => `  - \`${c.path}\``).join('\n')}`,
         ]
       : []),
+    ...(plan.review?.length
+      ? [
+          `- ${plan.review.length} file(s) this site owns or removed (\`designos-overrides.json\`) changed in this release. They were left as they are; compare them with the release by hand:\n${plan.review.map((r) => `  - \`${r.path}\` (${r.kind}: ${r.reason})`).join('\n')}`,
+        ]
+      : []),
+    ...(plan.undeclared?.length
+      ? [
+          `- This site changed ${plan.undeclared.length} Design OS file(s) outside the places sites customise (\`customisationRoots\` in \`designos-release.json\`, and \`src/site/\`). Future updates may conflict with them. Move each change into \`src/site/\`, or declare the file in \`designos-overrides.json\` with a reason (docs/SECTIONS.md, "Where site code lives"):\n${plan.undeclared.map((name) => `  - \`${name}\``).join('\n')}`,
+        ]
+      : []),
     ...checksSection(
       checks,
       process.env.GITHUB_RUN_ID &&
@@ -476,7 +487,16 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
   // Changes from earlier updates that still need a person keep their old baseline, so they are
   // offered again rather than lost (scripts/update-conflicts.mjs).
   const { baseline, unresolved } = settlePending(pending, installation.files, root, current)
-  const plan = planUpgrade(baseline, current, nextInstallation.files)
+  const planned = planUpgrade(baseline, current, nextInstallation.files)
+  // The core/site boundary (scripts/update-boundary.mjs): src/site, product-only files and the
+  // site's declared overrides are left alone; customisations outside the roots are reported.
+  const overrides = readOverrides(root)
+  const { review, ...plan } = applyBoundary(planned, current, overrides)
+  const roots =
+    JSON.parse(readFileSync(path.join(nextRoot, 'designos-release.json'), 'utf8'))
+      .customisationRoots || []
+  plan.review = review
+  plan.undeclared = undeclaredCustomisations(baseline, current, roots, overrides)
   const destructive = destructiveMigrations(migrationNames(root), nextRoot)
   // Update pull requests cannot change workflow files. Sites made with the Deploy Button only
   // have the updates workflow (added from the Overview); workflows a site doesn't have are not
