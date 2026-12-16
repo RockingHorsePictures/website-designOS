@@ -1,7 +1,8 @@
-import type { Field, CollectionConfig } from 'payload'
+import type { CollectionConfig, CollectionSlug, Field } from 'payload'
 import { authenticated, humanField, publishedOrAuthenticated } from '../access'
 import { contentPath, safeLink, validSlug, type ContentCollection } from '../../lib/urls'
 import { previewWidths } from '../../design-system/tokens'
+import { slugify, uniqueSlug } from '../../lib/slugs'
 import { beforePublish, afterContentChange, afterContentDelete } from '../hooks/publishing'
 
 export const linkURLHelp =
@@ -133,6 +134,51 @@ export const siteStatusField: Field = {
     },
   },
 }
+// The web address. Left empty, it is made from the title (and follows the title as it is typed
+// on a new record, src/editor/SlugField.tsx); Duplicate gives the copy the next free address.
+export const slugField: Field = {
+  name: 'slug',
+  label: 'Web address',
+  type: 'text',
+  required: true,
+  unique: true,
+  index: true,
+  admin: {
+    description:
+      'Made from the title unless you change it. Lowercase letters, numbers and hyphens.',
+    components: { Field: '/src/editor/SlugField#SlugField' },
+  },
+  // Empty is allowed here because the hook below fills it in before saving.
+  validate: (v: unknown) =>
+    v === undefined || v === null || v === '' || validSlug(v)
+      ? true
+      : 'Use lowercase letters, numbers and single hyphens.',
+  hooks: {
+    beforeValidate: [
+      async ({ value, data, req, collection, originalDoc }) => {
+        if (typeof value === 'string' && value.trim()) return value.trim()
+        if (!collection) return value
+        const title = data?.title ?? originalDoc?.title
+        return uniqueSlug(
+          req,
+          collection.slug as CollectionSlug,
+          slugify(typeof title === 'string' ? title : ''),
+          originalDoc?.id,
+        )
+      },
+    ],
+    beforeDuplicate: [
+      ({ value, req, collection }) =>
+        collection && typeof value === 'string'
+          ? uniqueSlug(
+              req,
+              collection.slug as CollectionSlug,
+              `${value.replace(/-copy(-\d+)?$/, '')}-copy`,
+            )
+          : undefined,
+    ],
+  },
+}
 export const baseFields: Field[] = [
   siteStatusField,
   {
@@ -147,14 +193,7 @@ export const baseFields: Field[] = [
     },
   },
   { name: 'title', type: 'text', required: true, localized: true },
-  {
-    name: 'slug',
-    type: 'text',
-    required: true,
-    unique: true,
-    index: true,
-    validate: (v: unknown) => validSlug(v) || 'Use lowercase letters, numbers and single hyphens.',
-  },
+  slugField,
   { name: 'summary', type: 'textarea', required: true, localized: true },
   {
     name: 'demo',

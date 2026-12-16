@@ -199,9 +199,9 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] in-app notifications;
   - [x] a branded invitation email with a 7-day link, instead of the default 1-hour reset email. _(#70)_
 - [ ] **Records:**
-  - [ ] automatic slugs from titles;
-  - [ ] Duplicate produces a valid slug;
-  - [ ] no "Title." default summary;
+  - [x] automatic slugs from titles; _(#71)_
+  - [x] Duplicate produces a valid slug; _(#71)_
+  - [x] no "Title." default summary; _(#71)_
   - [ ] SEO character counters and a search-result preview;
   - [ ] colour tokens with descriptions and a live contrast check;
   - [ ] labelled Search Strategy fields;

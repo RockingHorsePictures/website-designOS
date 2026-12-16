@@ -22,6 +22,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     title?: string
     slug?: string
+    summary?: string
     template?: number | 'starter' | null
     menu?: 'primary' | 'footer' | null
   }
@@ -39,7 +40,11 @@ export async function POST(request: Request) {
   if ((await payload.count({ collection: 'pages', where: { slug: { equals: slug } } })).totalDocs)
     return Response.json({ error: 'A page already uses that address.' }, { status: 409 })
   let composition: unknown = emptyComposition
-  let summary = `${title}.`
+  // No made-up summary ("Title." used to be filled in): the quality check asks for a real one
+  // before the page goes to Preview.
+  let summary = String(body.summary || '')
+    .trim()
+    .slice(0, 300)
   if (body.template === 'starter') composition = starterComposition(title)
   else if (typeof body.template === 'number') {
     const template = await payload
@@ -53,7 +58,7 @@ export async function POST(request: Request) {
       .catch(() => null)
     if (template?.isTemplate) {
       composition = fresh(template.composition)
-      summary = template.summary || summary
+      summary = summary || template.summary || ''
     }
   }
   if (!compositionSchema.safeParse(composition).success) composition = emptyComposition
