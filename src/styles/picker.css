@@ -1,0 +1,129 @@
+/* Picker dialogs and link fields, shared by the composer and the admin (src/editor/LinkPicker.tsx,
+   MediaPicker.tsx). Colours come from --dos-c-*: composer.css sets them in the composer, admin.css
+   maps them to the admin theme. */
+.dos-picker-dialog {
+  width: min(960px, 94vw);
+  max-height: 88vh;
+  padding: 20px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgb(15 23 42 / 0.25);
+}
+.dos-picker-dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+}
+.dos-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dos-picker-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.dos-picker-head button {
+  border: 0;
+  background: none;
+  font-size: 24px;
+  cursor: pointer;
+}
+.dos-picker-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px 6px;
+}
+.dos-picker-filters input[type='search'] {
+  flex: 1 1 240px;
+  padding: 8px 10px;
+  border: 1px solid var(--dos-c-border);
+  border-radius: 6px;
+  font: inherit;
+}
+.dos-picker-filters select {
+  padding: 8px;
+  border: 1px solid var(--dos-c-border);
+  border-radius: 6px;
+  font: inherit;
+}
+.dos-picker-status {
+  min-height: 1.4em;
+  margin: 0 0 8px;
+  color: var(--dos-c-text-muted);
+  font-size: 13px;
+}
+/* Link destinations and anchor names (src/editor/LinkPicker.tsx). */
+.dos-link-field {
+  display: grid;
+  gap: 6px;
+}
+.dos-link-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dos-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.dos-link-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--dos-c-border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+.dos-link-row button {
+  padding: 6px 12px;
+  border: 1px solid var(--dos-c-border);
+  border-radius: 6px;
+  background: var(--dos-c-surface);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-link-hint,
+.dos-link-error {
+  margin: 0;
+  color: var(--dos-c-text-muted);
+  font-size: 12px;
+}
+.dos-link-error {
+  color: var(--dos-c-danger);
+}
+.dos-picker-dialog h3 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+.dos-link-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-link-list button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--dos-c-border);
+  border-radius: 8px;
+  background: var(--dos-c-surface);
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-link-list button:hover,
+.dos-link-list button:focus-visible {
+  border-color: var(--dos-c-accent);
+}
+.dos-link-list span {
+  color: var(--dos-c-text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

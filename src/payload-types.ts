@@ -725,6 +725,10 @@ export interface TeamMember {
     | {
         label: string;
         url: string;
+        /**
+         * For links to other websites or documents. Most links should not.
+         */
+        newTab?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -1810,6 +1814,7 @@ export interface TeamMembersSelect<T extends boolean = true> {
     | {
         label?: T;
         url?: T;
+        newTab?: T;
         id?: T;
       };
   active?: T;
@@ -2177,10 +2182,65 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface Navigation {
   id: number;
+  /**
+   * A link can open a dropdown of links, or a mega menu of titled columns. The site design decides how they look.
+   */
   primary?:
     | {
         label: string;
-        url: string;
+        menu?: ('none' | 'dropdown' | 'mega') | null;
+        /**
+         * Required for a plain link. For a menu it is optional: leave it empty and the label only opens the menu.
+         */
+        url?: string | null;
+        /**
+         * For links to other websites or documents. Most links should not.
+         */
+        newTab?: boolean | null;
+        /**
+         * Optional one line, shown by menus whose design has room for it.
+         */
+        description?: string | null;
+        links?:
+          | {
+              label: string;
+              url: string;
+              /**
+               * For links to other websites or documents. Most links should not.
+               */
+              newTab?: boolean | null;
+              /**
+               * Optional one line, shown by menus whose design has room for it.
+               */
+              description?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        columns?:
+          | {
+              title: string;
+              /**
+               * Optional: makes the column title a link.
+               */
+              url?: string | null;
+              links?:
+                | {
+                    label: string;
+                    url: string;
+                    /**
+                     * For links to other websites or documents. Most links should not.
+                     */
+                    newTab?: boolean | null;
+                    /**
+                     * Optional one line, shown by menus whose design has room for it.
+                     */
+                    description?: string | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
         id?: string | null;
       }[]
     | null;
@@ -2188,6 +2248,10 @@ export interface Navigation {
     | {
         label: string;
         url: string;
+        /**
+         * For links to other websites or documents. Most links should not.
+         */
+        newTab?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -2195,6 +2259,10 @@ export interface Navigation {
     | {
         label: string;
         url: string;
+        /**
+         * For links to other websites or documents. Most links should not.
+         */
+        newTab?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -2258,6 +2326,10 @@ export interface SiteSetting {
     | {
         label: string;
         url: string;
+        /**
+         * For links to other websites or documents. Most links should not.
+         */
+        newTab?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -2265,6 +2337,10 @@ export interface SiteSetting {
     | {
         label: string;
         url: string;
+        /**
+         * For links to other websites or documents. Most links should not.
+         */
+        newTab?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -2470,7 +2546,35 @@ export interface NavigationSelect<T extends boolean = true> {
     | T
     | {
         label?: T;
+        menu?: T;
         url?: T;
+        newTab?: T;
+        description?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              newTab?: T;
+              description?: T;
+              id?: T;
+            };
+        columns?:
+          | T
+          | {
+              title?: T;
+              url?: T;
+              links?:
+                | T
+                | {
+                    label?: T;
+                    url?: T;
+                    newTab?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
         id?: T;
       };
   secondary?:
@@ -2478,6 +2582,7 @@ export interface NavigationSelect<T extends boolean = true> {
     | {
         label?: T;
         url?: T;
+        newTab?: T;
         id?: T;
       };
   footer?:
@@ -2485,6 +2590,7 @@ export interface NavigationSelect<T extends boolean = true> {
     | {
         label?: T;
         url?: T;
+        newTab?: T;
         id?: T;
       };
   protection?: T;
@@ -2513,6 +2619,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         label?: T;
         url?: T;
+        newTab?: T;
         id?: T;
       };
   legalLinks?:
@@ -2520,6 +2627,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         label?: T;
         url?: T;
+        newTab?: T;
         id?: T;
       };
   defaultShareImage?: T;

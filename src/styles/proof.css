@@ -23,6 +23,39 @@ main {
   gap: 1rem;
   flex-wrap: wrap;
 }
+.site-menu,
+.site-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.site-menu summary {
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.site-menu__panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  padding-block: 0.5rem;
+}
+.site-menu__menu--dropdown .site-menu__panel {
+  flex-direction: column;
+}
+.site-menu__overview,
+.site-menu__title {
+  margin: 0;
+  font-weight: 600;
+}
+.site-menu__description {
+  display: block;
+  color: var(--color-text);
+}
 main > article,
 main > section {
   max-width: 56rem;

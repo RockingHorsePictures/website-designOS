@@ -68,6 +68,8 @@ function NewPage({ templates, onClose }: { templates: Data['templates']; onClose
   const [slug, setSlug] = useState('')
   const [edited, setEdited] = useState(false)
   const [template, setTemplate] = useState<string>('starter')
+  const [menu, setMenu] = useState<'' | 'primary' | 'footer'>('')
+  const [created, setCreated] = useState<{ id: number; warning: string } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(e: FormEvent) {
@@ -82,6 +84,7 @@ function NewPage({ templates, onClose }: { templates: Data['templates']; onClose
         slug: edited ? slug : slugify(title),
         template:
           template === 'blank' ? null : template === 'starter' ? 'starter' : Number(template),
+        menu: menu || null,
       }),
     })
     const body = await res.json().catch(() => ({}))
@@ -90,8 +93,28 @@ function NewPage({ templates, onClose }: { templates: Data['templates']; onClose
       setBusy(false)
       return
     }
+    if (body.warning) return setCreated({ id: body.id, warning: body.warning })
     router.push(`/editor/${body.id}`)
   }
+  if (created)
+    return (
+      <Modal title="New page" onClose={onClose}>
+        <div className="dos-form">
+          <p role="alert" className="dos-error">
+            {created.warning}
+          </p>
+          <div className="dos-button-row">
+            <button
+              type="button"
+              className="dos-button dos-button--primary"
+              onClick={() => router.push(`/editor/${created.id}`)}
+            >
+              Open composer
+            </button>
+          </div>
+        </div>
+      </Modal>
+    )
   return (
     <Modal title="New page" onClose={onClose}>
       <form onSubmit={submit} className="dos-form">
@@ -133,6 +156,14 @@ function NewPage({ templates, onClose }: { templates: Data['templates']; onClose
             </label>
           ))}
         </fieldset>
+        <label>
+          Add to navigation
+          <select value={menu} onChange={(e) => setMenu(e.target.value as typeof menu)}>
+            <option value="">Don’t add</option>
+            <option value="primary">Main menu (at the end)</option>
+            <option value="footer">Footer (at the end)</option>
+          </select>
+        </label>
         {error && (
           <p role="alert" className="dos-error">
             {error}

@@ -1,7 +1,7 @@
 import type { GlobalConfig, Field } from 'payload'
 import { adminField, authenticated, humanField } from '../access'
 import { defaultRetention, retentionOptions } from '../../lib/enquiry-retention'
-import { linkFields } from '../fields/shared'
+import { linkFields, linkURL, linkURLHelp, newTab } from '../fields/shared'
 import { safeLink } from '../../lib/urls'
 import { defaultLocale, localeLabel, supportedLocales } from '../../lib/locales'
 import { tokenDefaults, validColor } from '../../design-system/tokens'
@@ -9,17 +9,104 @@ import { listingOrderOptions, orderedCollections } from '../../lib/ordering'
 import { fontOptions, weightOptions, typographyDefaults } from '../../design-system/typography'
 
 const publicAccess = { read: () => true, update: authenticated }
+// A link in a menu: a one-line description is optional, for menus whose design shows one.
+const menuDescription: Field = {
+  name: 'description',
+  type: 'text',
+  localized: true,
+  admin: { description: 'Optional one line, shown by menus whose design has room for it.' },
+}
+const menuLinkFields: Field[] = [...linkFields, menuDescription]
+const opensMenu = (menu?: string) => menu === 'dropdown' || menu === 'mega'
 export const Navigation: GlobalConfig = {
   slug: 'navigation',
   admin: { group: 'Website' },
   access: publicAccess,
   versions: { max: 20 },
-  fields: ['primary', 'secondary', 'footer'].map((name) => ({
-    name,
-    type: 'array',
-    labels: { singular: 'Link', plural: 'Links' },
-    fields: linkFields,
-  })),
+  fields: [
+    {
+      name: 'primary',
+      label: 'Main menu',
+      type: 'array',
+      labels: { singular: 'Link', plural: 'Links' },
+      admin: {
+        description:
+          'A link can open a dropdown of links, or a mega menu of titled columns. The site design decides how they look.',
+      },
+      fields: [
+        { name: 'label', type: 'text', required: true, localized: true },
+        {
+          name: 'menu',
+          label: 'Opens',
+          type: 'select',
+          defaultValue: 'none',
+          options: [
+            { label: 'Nothing: it is a link', value: 'none' },
+            { label: 'A dropdown of links', value: 'dropdown' },
+            { label: 'A mega menu of titled columns', value: 'mega' },
+          ],
+        },
+        {
+          ...linkURL(false),
+          admin: {
+            ...(linkURL().admin as object),
+            description:
+              'Required for a plain link. For a menu it is optional: leave it empty and the label only opens the menu.',
+          },
+          validate: (value: unknown, { siblingData }: { siblingData: { menu?: string } }) => {
+            if (value === '' || value == null)
+              return opensMenu(siblingData.menu) || 'Choose where this link goes.'
+            return (typeof value === 'string' && safeLink(value)) || linkURLHelp
+          },
+        } as Field,
+        newTab,
+        menuDescription,
+        {
+          name: 'links',
+          type: 'array',
+          labels: { singular: 'Link', plural: 'Links' },
+          admin: { condition: (_, sibling) => sibling?.menu === 'dropdown' },
+          fields: menuLinkFields,
+        },
+        {
+          name: 'columns',
+          type: 'array',
+          labels: { singular: 'Column', plural: 'Columns' },
+          admin: { condition: (_, sibling) => sibling?.menu === 'mega' },
+          fields: [
+            { name: 'title', type: 'text', required: true, localized: true },
+            {
+              ...linkURL(false),
+              admin: {
+                ...(linkURL().admin as object),
+                description: 'Optional: makes the column title a link.',
+              },
+            } as Field,
+            {
+              name: 'links',
+              type: 'array',
+              labels: { singular: 'Link', plural: 'Links' },
+              fields: menuLinkFields,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'secondary',
+      label: 'Secondary links',
+      type: 'array',
+      labels: { singular: 'Link', plural: 'Links' },
+      fields: linkFields,
+    },
+    {
+      name: 'footer',
+      label: 'Footer links',
+      type: 'array',
+      labels: { singular: 'Link', plural: 'Links' },
+      fields: linkFields,
+    },
+  ],
 }
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',

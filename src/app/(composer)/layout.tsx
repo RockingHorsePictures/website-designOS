@@ -3,6 +3,7 @@ import '@/styles/proof.css'
 import '@/styles/media.css'
 import '@/styles/typography.css'
 import '@/styles/composer.css'
+import '@/styles/picker.css'
 import '@/styles/code-preview.css'
 import { CodePreviewBanner } from '@/components/site/CodePreviewBanner'
 

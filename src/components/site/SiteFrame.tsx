@@ -3,6 +3,67 @@ import { SiteLink } from '@/components/site/SiteLink'
 import { CookieSettingsLink } from '@/components/site/SiteChrome'
 import { imageSrc } from '@/lib/urls'
 import type { SiteChromeProps } from '@/lib/site-registry'
+import { linkTarget, menuOf, type MenuItem, type MenuLink } from '@/lib/navigation'
+
+// The default menu: a dropdown or mega menu opens as a disclosure (<details>), which works with a
+// keyboard and without JavaScript. A site's own header (src/site/layout.tsx) can use menuOf() to
+// design its own.
+function ItemLink({ link, description }: { link: MenuLink; description?: string | null }) {
+  if (!link.url) return <span>{link.label}</span>
+  return (
+    <SiteLink href={link.url} {...linkTarget(link)}>
+      {link.label}
+      {description && <small className="site-menu__description">{description}</small>}
+    </SiteLink>
+  )
+}
+function MenuEntry({ item }: { item: MenuItem }) {
+  const menu = menuOf(item)
+  if (menu.kind === 'link')
+    return item.url ? (
+      <li>
+        <ItemLink link={item} />
+      </li>
+    ) : null
+  return (
+    <li>
+      <details className={`site-menu__menu site-menu__menu--${menu.kind}`}>
+        <summary>{item.label}</summary>
+        <div className="site-menu__panel">
+          {item.url && (
+            <p className="site-menu__overview">
+              <ItemLink link={item} description={item.description} />
+            </p>
+          )}
+          {menu.kind === 'dropdown' ? (
+            <ul>
+              {menu.links.map((link) => (
+                <li key={link.id}>
+                  <ItemLink link={link} description={link.description} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            menu.columns.map((column) => (
+              <div key={column.id} className="site-menu__column">
+                <p className="site-menu__title">
+                  <ItemLink link={{ label: column.title, url: column.url }} />
+                </p>
+                <ul>
+                  {column.links?.map((link) => (
+                    <li key={link.id}>
+                      <ItemLink link={link} description={link.description} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          )}
+        </div>
+      </details>
+    </li>
+  )
+}
 
 // Design OS's default header and footer. A site replaces either in src/site/layout.tsx.
 export function DefaultHeader({ settings, navigation, languages }: SiteChromeProps) {
@@ -24,11 +85,11 @@ export function DefaultHeader({ settings, navigation, languages }: SiteChromePro
         )}
       </SiteLink>
       <nav aria-label="Main navigation">
-        {navigation.primary?.map((l) => (
-          <SiteLink key={l.id} href={l.url}>
-            {l.label}
-          </SiteLink>
-        ))}
+        <ul className="site-menu">
+          {navigation.primary?.map((item) => (
+            <MenuEntry key={item.id} item={item} />
+          ))}
+        </ul>
       </nav>
       {languages.length > 1 && (
         <nav aria-label="Language" className="language-switcher">
@@ -55,7 +116,7 @@ export function DefaultFooter({ settings, navigation }: SiteChromeProps) {
       <p>{settings.footerText}</p>
       <nav aria-label="Footer navigation">
         {navigation.footer?.map((l) => (
-          <SiteLink href={l.url} key={l.id}>
+          <SiteLink href={l.url} key={l.id} {...linkTarget(l)}>
             {l.label}
           </SiteLink>
         ))}

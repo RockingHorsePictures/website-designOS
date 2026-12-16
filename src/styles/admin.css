@@ -1127,3 +1127,47 @@ a.dos-record-nav__link:focus-visible {
   color: var(--theme-elevation-600);
   font-size: 0.85rem;
 }
+
+/* Picker dialogs and link fields in the admin (picker.css), in the admin's colours. */
+:root {
+  --dos-c-surface: var(--theme-input-bg);
+  --dos-c-surface-muted: var(--theme-elevation-50);
+  --dos-c-border: var(--dos-border);
+  --dos-c-text-muted: var(--dos-muted);
+  --dos-c-accent: var(--dos-accent);
+  --dos-c-danger: var(--theme-error-500, #b42318);
+}
+.dos-picker-dialog {
+  background: var(--theme-bg);
+  color: var(--theme-text);
+}
+.dos-picker-dialog button,
+.dos-picker-dialog input {
+  color: inherit;
+}
+.dos-picker-more {
+  display: block;
+  margin: 14px auto 0;
+  padding: 6px 12px;
+  border: 1px solid var(--dos-c-border);
+  border-radius: 6px;
+  background: var(--dos-c-surface);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+/* A link's "Choose a page…" button (src/editor/LinkURLField.tsx). */
+.dos-link-url__choose {
+  margin: 6px 0 calc(var(--base) * 0.75);
+  padding: 5px 12px;
+  border: 1px solid var(--dos-border);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-link-url__choose:hover {
+  border-color: var(--dos-accent);
+}

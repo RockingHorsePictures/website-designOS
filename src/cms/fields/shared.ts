@@ -4,16 +4,30 @@ import { contentPath, safeLink, validSlug, type ContentCollection } from '../../
 import { previewWidths } from '../../design-system/tokens'
 import { beforePublish, afterContentChange, afterContentDelete } from '../hooks/publishing'
 
+export const linkURLHelp =
+  'Choose a page, or enter a path (/about), a section (#team), an https link, mailto: or tel:.'
+// A link's address: typed, or chosen from the site's pages (src/editor/LinkURLField.tsx).
+export const linkURL = (required = true): Field => ({
+  name: 'url',
+  label: 'Link to',
+  type: 'text',
+  required,
+  validate: (value: unknown) =>
+    (!required && (value === '' || value == null)) ||
+    (typeof value === 'string' && safeLink(value)) ||
+    linkURLHelp,
+  admin: { components: { Field: '/src/editor/LinkURLField#LinkURLField' } },
+})
+export const newTab: Field = {
+  name: 'newTab',
+  label: 'Open in a new tab',
+  type: 'checkbox',
+  admin: { description: 'For links to other websites or documents. Most links should not.' },
+}
 export const linkFields: Field[] = [
   { name: 'label', type: 'text', required: true, localized: true },
-  {
-    name: 'url',
-    type: 'text',
-    required: true,
-    validate: (value: unknown) =>
-      (typeof value === 'string' && safeLink(value)) ||
-      'Enter a valid internal, web, email or phone link.',
-  },
+  linkURL(),
+  newTab,
 ]
 export const searchFields: Field = {
   name: 'seo',
