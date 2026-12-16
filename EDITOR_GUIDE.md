@@ -119,7 +119,7 @@ Imported content goes into your workspace, not the live site. Links between reco
 
 ## Forms and enquiries
 
-Build forms under **Enquiries → Forms**: add fields (text, email, phone, message, choice, checkbox, number, date, web address), mark required ones, and set the button label and thank-you message. Place a form on a page with the **Form** section. Contact sections include a simple built-in form.
+Build forms under **Enquiries → Forms**: add fields (text, email, phone, message, choice, checkbox, number, date, web address), mark required ones, and set the button label and thank-you message. Each field only needs a label. Its **Key**, the name its answers are stored under, is made from the label when you save. Changing the label later keeps the key, so earlier enquiries still line up. Place a form on a page with the **Form** section. Contact sections include a simple built-in form.
 
 Submissions arrive under **Enquiries** (visible to editors and administrators, never to AI accounts). Mark them replied or archived, add internal notes, and delete ones you no longer need, because they contain personal data. What the visitor sent can't be changed.
 

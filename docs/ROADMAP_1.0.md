@@ -193,7 +193,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] row labels on all arrays; _(#65)_
   - [x] "add to navigation" when creating a page. _(#66)_
 - [ ] **Forms and enquiries:**
-  - [ ] derive field keys from labels;
+  - [x] derive field keys from labels; _(#67)_
   - [ ] a readable answers view;
   - [ ] statuses, CSV export and reply;
   - [ ] in-app notifications;

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { CollectionConfig } from 'payload'
 import { adminField, authenticated, humanField } from '../access'
 import { safeLink } from '../../lib/urls'
+import { duplicateKey, fillFormKeys, keyPattern } from '../../lib/form-keys'
 
 export const formFieldTypes = [
   'text',
@@ -33,6 +34,14 @@ export const Forms: CollectionConfig = {
     update: authenticated,
     delete: authenticated,
   },
+  hooks: {
+    beforeValidate: [
+      ({ data, originalDoc }) => {
+        if (data?.fields) fillFormKeys(data.fields, originalDoc?.fields)
+        return data
+      },
+    ],
+  },
   fields: [
     { name: 'title', type: 'text', required: true, admin: { description: 'For editors only.' } },
     {
@@ -41,6 +50,10 @@ export const Forms: CollectionConfig = {
       minRows: 1,
       maxRows: 30,
       admin: { initCollapsed: false },
+      validate: (rows: unknown) => {
+        const key = duplicateKey(rows as { name?: unknown }[])
+        return key ? `Two fields use the key “${key}”. Give each field its own.` : true
+      },
       fields: [
         {
           type: 'row',
@@ -48,12 +61,17 @@ export const Forms: CollectionConfig = {
             { name: 'label', type: 'text', required: true, localized: true },
             {
               name: 'name',
+              label: 'Key',
               type: 'text',
-              required: true,
-              admin: { description: 'Stored key, e.g. company_size' },
+              admin: {
+                description:
+                  'Made from the label when left empty. Answers are stored under it, so keep it once enquiries arrive.',
+              },
               validate: (v: unknown) =>
-                (typeof v === 'string' && /^[a-z][a-z0-9_]{0,39}$/.test(v)) ||
-                'Use lowercase letters, numbers and underscores.',
+                v === '' ||
+                v == null ||
+                (typeof v === 'string' && keyPattern.test(v)) ||
+                'Use lowercase letters, numbers and underscores, starting with a letter.',
             },
           ],
         },
@@ -84,7 +102,11 @@ export const Forms: CollectionConfig = {
           admin: { condition: (_, row) => row?.type === 'select' },
           fields: [
             { name: 'label', type: 'text', required: true, localized: true },
-            { name: 'value', type: 'text', required: true },
+            {
+              name: 'value',
+              type: 'text',
+              admin: { description: 'Stored answer. Made from the label when left empty.' },
+            },
           ],
         },
       ],
