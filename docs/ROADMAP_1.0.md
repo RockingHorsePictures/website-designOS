@@ -194,7 +194,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] "add to navigation" when creating a page. _(#66)_
 - [ ] **Forms and enquiries:**
   - [x] derive field keys from labels; _(#67)_
-  - [ ] a readable answers view;
+  - [x] a readable answers view; _(#68)_
   - [ ] statuses, CSV export and reply;
   - [ ] in-app notifications;
   - [ ] a branded invitation email with a 7-day link, instead of the default 1-hour reset email.

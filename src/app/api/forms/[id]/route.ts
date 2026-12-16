@@ -13,6 +13,7 @@ import {
 import { clientIP, senderKey, withinLimit } from '@/lib/rate-limit'
 import { pruneEnquiriesSometimes } from '@/lib/enquiry-retention'
 import { isLocale, prefixed } from '@/lib/locales'
+import { questionsOf } from '@/lib/enquiry-answers'
 import { currentUser } from '@/lib/cms'
 
 // This route takes /api/forms/:id away from Payload's REST API (src/app/(payload)/api), so the
@@ -132,6 +133,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           email: email || undefined,
           message: typeof data.message === 'string' ? data.message : undefined,
           data,
+          questions: questionsOf(form),
           page,
           channel,
           senderKey: key,

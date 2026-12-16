@@ -1134,7 +1134,7 @@ export interface Form {
   createdAt: string;
 }
 /**
- * Messages sent through Contact sections. They are personal data: they are removed automatically after the period in Site Settings → Enquiries (12 months unless changed), and you can delete any sooner.
+ * Messages sent through Contact and Form sections. They are personal data: they are removed automatically after the period in Site Settings → Enquiries (12 months unless changed), and you can delete any sooner.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "form-submissions".
@@ -1142,6 +1142,7 @@ export interface Form {
 export interface FormSubmission {
   id: number;
   status: 'new' | 'replied' | 'archived' | 'spam';
+  notes?: string | null;
   form?: (number | null) | Form;
   name?: string | null;
   email?: string | null;
@@ -1155,10 +1156,18 @@ export interface FormSubmission {
     | number
     | boolean
     | null;
+  questions?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   delivery?: string | null;
   page?: string | null;
   channel?: ('live' | 'preview') | null;
-  notes?: string | null;
   senderKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -2039,15 +2048,16 @@ export interface FormsSelect<T extends boolean = true> {
  */
 export interface FormSubmissionsSelect<T extends boolean = true> {
   status?: T;
+  notes?: T;
   form?: T;
   name?: T;
   email?: T;
   message?: T;
   data?: T;
+  questions?: T;
   delivery?: T;
   page?: T;
   channel?: T;
-  notes?: T;
   senderKey?: T;
   updatedAt?: T;
   createdAt?: T;

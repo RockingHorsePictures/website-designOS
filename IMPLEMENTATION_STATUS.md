@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: readable enquiry answers
+
+Branch `feature/1.0-phase4-enquiry-answers`, stacked on the form keys branch (#67).
+
+- **Before:** an enquiry showed its answers as raw JSON keyed by field key.
+- **Now:**
+  - An **Answers** panel (`src/editor/EnquiryAnswers.tsx`, a server component) lists each answer under its question, in the form's order.
+    - Choices show their labels and ticks show Yes or No.
+    - Long text keeps its line breaks, and empty answers say so.
+    - Well-formed email addresses, phone numbers and https addresses are links; anything else stays text.
+  - Name, email, message, the form and the raw JSON move into a folded **As received** group. This is presentational only, so list columns are unchanged.
+- **Questions kept with each enquiry:**
+  - New enquiries keep the questions the visitor saw (`questions`, hidden, fixed after creation), so later form changes don't relabel old answers.
+  - Older enquiries fall back to the form as it is now, then to the key.
+  - The logic is in `src/lib/enquiry-answers.ts`.
+- **Migration `enquiry_questions`:** adds one column (expand-only).
+- **Also:** the collection description now says enquiries come from Contact _and Form_ sections.
+- **Tests:**
+  - Unit `enquiry-answers.test.ts`: order, labels, kept-versus-current questions, link safety and odd data.
+  - e2e `enquiry-answers.spec.ts` (desktop and mobile): a visitor submission to the demo form shows "Under £5k", "Yes", a mailto link and both lines of the message.
+- **Verified in the running app:** screenshots of an enquiry at desktop and mobile.
+
 ## Unreleased — 1.0 Phase 4: form keys from labels, and saving forms in the admin
 
 Branch `feature/1.0-phase4-form-keys`, stacked on the navigation branch (#66).
