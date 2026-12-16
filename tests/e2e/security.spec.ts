@@ -242,16 +242,26 @@ test('public pages have no inline scripts, and Next.js scripts carry integrity h
   // Next.js's page data arrive as <template> elements, not inline scripts.
   for (const path of ['/', '/blog', '/about']) {
     const html = await (await page.request.get(path)).text()
-    const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(
-      ([, attributes]) => !/\bsrc=/.test(attributes),
-    )
-    // Structured data is data, not code: browsers never run it.
-    expect(
-      inline.filter(([, attributes]) => !/type="application\/ld\+json"/.test(attributes)),
-      path,
-    ).toEqual([])
+    // Parsed as a browser would (DOMParser never runs scripts). Structured data is data, not
+    // code: browsers never run it.
+    const { inline, hashed } = await page.evaluate((source) => {
+      const scripts = [
+        ...new DOMParser().parseFromString(source, 'text/html').querySelectorAll('script'),
+      ]
+      return {
+        inline: scripts
+          .filter((script) => !script.getAttribute('src') && script.type !== 'application/ld+json')
+          .map((script) => script.outerHTML.slice(0, 200)),
+        hashed: scripts.filter(
+          (script) =>
+            script.getAttribute('src')?.startsWith('/_next/static/') &&
+            script.integrity.startsWith('sha256-'),
+        ).length,
+      }
+    }, html)
+    expect(inline, path).toEqual([])
+    expect(hashed, path).toBeGreaterThan(0)
     expect(html).toContain('<template data-')
-    expect(html).toMatch(/<script[^>]+src="\/_next\/static\/[^"]+"[^>]+integrity="sha256-/)
   }
 })
 
