@@ -179,6 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: focal points reach every image
+
+Branch `feature/1.0-phase4-focal-points`, stacked on the translation branch (#58).
+
+- **Verified problem:** Media has Payload's focal point (`focalX`, `focalY`), but nothing rendered it. Section images, content images, the composer canvas and the picker thumbnails all cropped from the centre. The composer didn't even load the values.
+- **Now:**
+  - `focalPosition` (`src/lib/focal.ts`) turns a focal point into a CSS `object-position`, clamped to 0–100%, with a centre default.
+  - Applied to `MediaImage` (every Design OS section) and `ContentImage` (case studies, services, posts).
+  - Also applied to the media picker's grid and chosen-image thumbnails, which crop.
+  - The composer now selects `focalX` and `focalY`, and the picker passes them on when you choose an image.
+  - `MediaImage` is exported for bespoke site sections. Its new `cover` option fills a sized box, cropping around the focal point (docs/SECTIONS.md).
+  - Design OS's own placeholder styles don't crop images. Crops belong to each site's bespoke design, which now honours the focal point.
+- **Tests:**
+  - Unit `focal.test.ts`:
+    - clamping and defaults;
+    - `MediaImage` natural and `cover` output.
+  - e2e `focal-points.spec.ts`: a focal point set on a library image reaches the draft page and the composer canvas as `object-position: 20% 80%`. The original focal point is restored afterwards.
+- **Verified in the running app:** a desktop screenshot of the picker.
+
 ## Unreleased — 1.0 Phase 4: the composer marks translations behind the main language
 
 Branch `feature/1.0-phase4-translation-behind`, stacked on the Preview page branch (#57). This completes the roadmap's **Composer** list.

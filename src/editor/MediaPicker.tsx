@@ -1,6 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { MediaSummary } from '../components/sections'
+import { focalPosition } from '../lib/focal'
 
 // The composer's image picker. It shows the chosen image and opens the whole media library:
 // thumbnails, search by description or file name, folders, paging with no cap, and upload in
@@ -26,6 +27,8 @@ const summary = (doc: Doc): MediaSummary => ({
   decorative: doc.decorative,
   width: doc.width,
   height: doc.height,
+  focalX: doc.focalX,
+  focalY: doc.focalY,
 })
 
 export function MediaPickerField({
@@ -49,7 +52,7 @@ export function MediaPickerField({
         <div className="dos-media-chosen">
           {chosen?.url ? (
             // eslint-disable-next-line @next/next/no-img-element -- a small thumbnail of a library image.
-            <img src={chosen.url} alt="" />
+            <img src={chosen.url} alt="" style={{ objectPosition: focalPosition(chosen) }} />
           ) : (
             <span className="dos-media-missing">Image {value}</span>
           )}
@@ -224,7 +227,12 @@ function MediaDialog({ onClose, onChoose }: { onClose: () => void; onChoose: (do
           <li key={doc.id}>
             <button type="button" onClick={() => onChoose(doc)} aria-label={describe(doc)}>
               {/* eslint-disable-next-line @next/next/no-img-element -- library thumbnails. */}
-              <img src={thumb(doc)} alt="" loading="lazy" />
+              <img
+                src={thumb(doc)}
+                alt=""
+                loading="lazy"
+                style={{ objectPosition: focalPosition(doc) }}
+              />
               <span>{describe(doc)}</span>
             </button>
           </li>

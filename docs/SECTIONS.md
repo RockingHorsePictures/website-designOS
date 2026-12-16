@@ -130,6 +130,7 @@ How the pieces fit:
   - It runs only when the section is on the page.
   - A loader that fails is logged, and the section renders without data.
 - **Rendering.** `render({ props, data, ctx })` runs in the composer (browser) and on the public site. Keep it free of server-only code; anything it needs comes through `load`.
+- **Images.** Render a `mediaRef` with `MediaImage` from `@/components/sections` (`<MediaImage value={props.image} data={ctx.data} sizes="…" />`): it applies the description rules (per-use alt, decorative) and the focal point set in Media. Add `cover` to fill a box you give a size or `aspect-ratio`; the crop then keeps the focal point in view. For an image you render yourself, use `focalPosition(media)` from `@/lib/focal` as its `object-position`.
 
 Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17). Interactive client islands for site sections come later (Phase 6); until then, a renderer can use a `'use client'` component of its own.
 

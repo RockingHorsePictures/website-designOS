@@ -123,6 +123,8 @@ export default async function Editor({
           decorative: true,
           width: true,
           height: true,
+          focalX: true,
+          focalY: true,
         },
         ...read,
       })
