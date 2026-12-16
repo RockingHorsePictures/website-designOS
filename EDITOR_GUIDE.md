@@ -17,6 +17,8 @@ Nothing you edit reaches visitors until you publish the whole site:
 5. Choose **Publish to Live** and confirm. Exactly the version you reviewed goes live. **View Live** opens the public site.
 6. **Unpublish site** on Overview shows **Coming soon** instead, keeping all content. Publish again whenever you're ready.
 
+**Each page knows where it stands.** Lists of pages, posts, case studies and services have a **Live** column: _Changed since Live_ or _Not on Live yet_. Each one's edit screen has an **On the site** box with **Open in Preview**, **Open on Live** and, for pages, **Edit this page in the composer**. The composer has the same Preview and Live links. On the site itself, Preview included, people signed in to the admin see a small bar with **Edit this page**. Visitors never see it.
+
 New sites show Coming soon until first published. Unsaved changes (including in the composer) are not part of a Preview, so save first. Design OS updates never overwrite your content; they can change how the site looks, which is why each update is reviewed on its own preview before it goes live (see [docs/DEPLOY.md](docs/DEPLOY.md#updates)).
 
 Two kinds of preview, both on your normal address:

@@ -173,7 +173,7 @@ if (
             props: {
               id: 'intro-demo',
               heading: 'Editing proof',
-              body: 'This introduction is stored in Payload. Use the page composer to edit it and save a draft.',
+              body: 'This introduction is stored in Payload. Use the page composer to edit it and save.',
               style: 'plain',
             },
           },

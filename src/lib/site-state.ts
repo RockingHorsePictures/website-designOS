@@ -8,6 +8,8 @@ import {
   type Snapshot,
 } from './releases'
 import { compareSnapshots, type RecordChange } from './site-changes'
+import { contentCollections, contentPath, type ContentCollection } from './urls'
+import { defaultLocale, localePath, splitLocale } from './locales'
 
 // Where the site stands on its one path, Edits → Preview → Live: what was saved since the Preview,
 // and what the Preview has that Live doesn't. Shown by the admin's status bar and Overview.
@@ -20,6 +22,8 @@ export type SiteState = {
   unreleased: RecordChange[]
   preview: ReleaseInfo | null
   live: ReleaseInfo | null
+  // Records whose workspace version differs from Live ("collection:id"): new or changed.
+  sinceLive: { key: string; kind: 'added' | 'changed' }[]
 }
 
 const drafts = new Set(['pages', 'posts', 'case-studies', 'services'])
@@ -95,9 +99,18 @@ function labelled(payload: Payload, changes: RecordChange[]) {
   return changes
 }
 
+type Loaded = {
+  value: SiteState
+  workspace: Snapshot
+  preview: Snapshot | null
+  live: Snapshot | null
+}
 // Releases never change, so the comparison is reused until the workspace, Preview or Live does.
-let lastState: { key: string; at: number; value: SiteState } | null = null
+let lastState: { key: string; at: number; loaded: Loaded } | null = null
 export async function siteState(payload: Payload): Promise<SiteState> {
+  return (await load(payload)).value
+}
+async function load(payload: Payload): Promise<Loaded> {
   const publication = await payload.findGlobal({ slug: 'publication', depth: 0 })
   const workspaceKey = await fingerprint(payload)
   const key = [
@@ -107,7 +120,7 @@ export async function siteState(payload: Payload): Promise<SiteState> {
     publication.liveChangedAt ?? '',
     publication.changedBy ?? '',
   ].join('#')
-  if (lastState?.key === key && Date.now() - lastState.at < maxAge) return lastState.value
+  if (lastState?.key === key && Date.now() - lastState.at < maxAge) return lastState.loaded
   const [workspace, preview, live] = await Promise.all([
     workspaceSnapshot(payload, workspaceKey),
     release(payload, publication.previewRelease),
@@ -141,7 +154,77 @@ export async function siteState(payload: Payload): Promise<SiteState> {
     unreleased,
     preview: info(preview),
     live: info(live, publication.liveChangedAt ?? null, publication.changedBy ?? null),
+    sinceLive: compareSnapshots(live?.snapshot ?? null, workspace)
+      .filter((change) => change.area === 'collection' && change.kind !== 'removed')
+      .map((change) => ({
+        key: `${change.slug}:${change.id}`,
+        kind: change.kind as 'added' | 'changed',
+      })),
   }
-  lastState = { key, at: Date.now(), value }
-  return value
+  const loaded = {
+    value,
+    workspace,
+    preview: preview?.snapshot ?? null,
+    live: live?.snapshot ?? null,
+  }
+  lastState = { key, at: Date.now(), loaded }
+  return loaded
+}
+
+// One language's records in a snapshot: the main language is the top level.
+function body(snapshot: Snapshot | null, locale: string) {
+  if (!snapshot) return null
+  return locale === (snapshot.locale || defaultLocale)
+    ? snapshot
+    : (snapshot.translations?.[locale] ?? snapshot)
+}
+type Doc = Record<string, unknown>
+const docIn = (snapshot: Snapshot | null, locale: string, collection: string, id: string) =>
+  (body(snapshot, locale)?.collections as Record<string, Doc[]> | undefined)?.[collection]?.find(
+    (doc) => String(doc.id) === id,
+  )
+
+// Where one page, post, case study or service is in Preview and on Live (null when it isn't), and
+// whether it changed since. Addresses come from each version, so a renamed page opens correctly.
+export async function recordState(
+  payload: Payload,
+  collection: ContentCollection,
+  id: string,
+  locale: string,
+) {
+  const { value, preview, live } = await load(payload)
+  const path = (doc: Doc | undefined) =>
+    doc ? localePath(contentPath(collection, String(doc.slug)), locale) : null
+  const key = `${collection}:${id}`
+  return {
+    preview: path(docIn(preview, locale, collection, id)),
+    live: path(docIn(live, locale, collection, id)),
+    sinceLive: value.sinceLive.find((entry) => entry.key === key)?.kind ?? null,
+    sincePreview: value.edits.some((c) => c.area === 'collection' && `${c.slug}:${c.id}` === key),
+  }
+}
+
+// The record a public address shows (/about, /fr/services/x, /preview/blog/y), looked up in the
+// version that address serves: Live, Preview or the workspace.
+export async function recordForPath(payload: Payload, address: string) {
+  return findByAddress(await load(payload), address)
+}
+export function findByAddress(
+  versions: { workspace: Snapshot | null; preview: Snapshot | null; live: Snapshot | null },
+  address: string,
+) {
+  const channel = /^\/workspace-preview(\/|$)/.test(address)
+    ? 'workspace'
+    : /^\/preview(\/|$)/.test(address)
+      ? 'preview'
+      : 'live'
+  const rest =
+    channel === 'live' ? address : address.replace(/^\/(workspace-preview|preview)/, '') || '/'
+  const [locale, path] = splitLocale(rest)
+  const docs = body(versions[channel], locale)?.collections as Record<string, Doc[]> | undefined
+  for (const collection of contentCollections)
+    for (const doc of docs?.[collection] ?? [])
+      if (contentPath(collection, String(doc.slug)) === path)
+        return { collection, id: String(doc.id), locale, title: String(doc.title ?? '') }
+  return null
 }

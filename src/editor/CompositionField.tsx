@@ -39,11 +39,11 @@ export const CompositionField: JSONFieldClientComponent = ({ path }) => {
       {id ? (
         <a href={composer}>Open {collectionSlug === 'blocks' ? 'block' : 'page'} composer</a>
       ) : (
-        <p>Save this page as a draft to open the composer.</p>
+        <p>Save this page to open the composer.</p>
       )}
       <p>
-        Save changes in this form before opening the composer. The composer saves drafts; publish
-        from this page after review.
+        Save changes in this form before opening the composer. Saved sections go to Preview, then
+        Live, from the bar at the top.
       </p>
     </div>
   )

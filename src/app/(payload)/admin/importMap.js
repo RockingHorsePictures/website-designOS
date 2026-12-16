@@ -1,3 +1,5 @@
+import { PageLinks as PageLinks_bc3bb0760a2ece75e321ba1a0e7f8332 } from '../../../../src/editor/PageStatus'
+import { ChangedCell as ChangedCell_bc3bb0760a2ece75e321ba1a0e7f8332 } from '../../../../src/editor/PageStatus'
 import { CompositionField as CompositionField_64112cfcd012c4b9bc97ea3818e4159a } from '../../../../src/editor/CompositionField'
 import { QualityPanel as QualityPanel_3b8342939f5192e87d588a687f346775 } from '../../../../src/editor/QualityPanel'
 import { ProtectionPanel as ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2 } from '../../../../src/editor/ProtectionPanel'
@@ -49,6 +51,8 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  '/src/editor/PageStatus#PageLinks': PageLinks_bc3bb0760a2ece75e321ba1a0e7f8332,
+  '/src/editor/PageStatus#ChangedCell': ChangedCell_bc3bb0760a2ece75e321ba1a0e7f8332,
   '/src/editor/CompositionField#CompositionField':
     CompositionField_64112cfcd012c4b9bc97ea3818e4159a,
   '/src/editor/QualityPanel#QualityPanel': QualityPanel_3b8342939f5192e87d588a687f346775,

@@ -1,4 +1,5 @@
 import { CodePreviewBanner } from '@/components/site/CodePreviewBanner'
+import { EditBar } from '@/components/site/EditBar'
 import '@/styles/code-preview.css'
 import { siteCMS, siteView, siteSnapshot, siteLocale, siteLocales } from '@/lib/site'
 import '@/styles/proof.css'
@@ -136,6 +137,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         {AfterMain && <AfterMain {...chrome} />}
         <Footer {...chrome} />
         <MotionObserver />
+        <EditBar />
         {view === 'live' && analytics?.provider && analytics.provider !== 'none' && (
           <Analytics
             nonce={(await headers()).get('x-nonce') || undefined}

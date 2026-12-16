@@ -887,3 +887,37 @@ a.dos-record-nav__link:focus-visible {
     white-space: nowrap;
   }
 }
+
+/* An edit screen's "On the site" box (src/editor/PageStatus.tsx). */
+.dos-page-links {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--dos-border);
+  border-radius: 10px;
+  background: var(--dos-surface);
+}
+.dos-page-links h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.dos-page-links-state {
+  margin: 0 0 8px;
+  color: var(--dos-muted);
+  font-size: 13px;
+}
+.dos-page-links ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.dos-page-links a {
+  color: var(--dos-accent);
+  font-weight: 600;
+}
+.dos-change-kind--changed {
+  background: #fff4d6;
+  color: #7a4b00;
+}

@@ -105,7 +105,22 @@ export const videoFields: Field = {
     },
   ],
 }
+// On edit screens: where this page is in Preview and on Live, and a link to the composer. In
+// lists: a "Changed since Live" badge (src/editor/PageStatus.tsx). Stores nothing.
+export const siteStatusField: Field = {
+  name: 'siteStatus',
+  type: 'ui',
+  label: 'Live',
+  admin: {
+    position: 'sidebar',
+    components: {
+      Field: '/src/editor/PageStatus#PageLinks',
+      Cell: '/src/editor/PageStatus#ChangedCell',
+    },
+  },
+}
 export const baseFields: Field[] = [
+  siteStatusField,
   {
     name: 'includeInSite',
     label: 'Include in site releases',
@@ -179,7 +194,7 @@ export function editorialConfig(
       description:
         'Save edits here. Save to Preview, then Publish to Live, in the bar at the top release the whole site.',
       group: 'Website',
-      defaultColumns: ['title', 'updatedAt'],
+      defaultColumns: ['title', 'siteStatus', 'updatedAt'],
       // One Save (src/editor/SaveButton.tsx): no draft/publish split, status label or scheduling.
       components: {
         edit: {

@@ -179,6 +179,29 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 3: per-page awareness
+
+Branch `feature/1.0-phase3-page-awareness`, stacked on the status bar branch.
+
+- **Verified problem:** nothing on a page's edit screen, in lists or in the composer said whether that page was in Preview or on Live, or where to see it there. The public site had no way back to editing a page.
+- **Now:**
+  - **Lists** of pages, posts, case studies and services have a **Live** column showing _Changed since Live_ or _Not on Live yet_. The rows share one request (`src/editor/PageStatus.tsx`).
+  - **Edit screens** have an **On the site** box. It shows where the page stands and links to **Open in Preview**, **Open on Live** and, for pages, the composer. Addresses come from the Preview and Live versions themselves, so a renamed page opens at the address each version uses. The box updates after a save and after Save to Preview or Publish.
+  - The **composer** links to the page in Preview and on Live.
+  - On the **public site**, Preview included, a small **edit bar** gives people signed in to the admin **Edit this page**, **Open in composer** and **Admin** (`src/components/site/EditBar.tsx`).
+    - The admin leaves a mark in the browser, so visitors who never sign in make no extra request.
+    - Anyone not signed in is refused (401), which clears the mark. Pages carry nothing personal, and nothing about the site's records reaches visitors.
+  - **APIs:**
+    - `GET /api/publication/record` answers for one record.
+    - `GET /api/publication/edit-link` turns a public address into the record it shows, using that address's own version (`findByAddress` in `src/lib/site-state.ts`).
+    - Both require sign-in.
+  - The field is a Payload UI field (`siteStatusField`) and stores nothing. **No schema change.**
+  - Leftover "save a draft" wording in the composer field and the demo content now says save. EDITOR_GUIDE.md is updated.
+- **Tests:**
+  - Unit `site-state.test.ts` (3 tests): Live, Preview and workspace addresses; renames; collection prefixes; languages; unknown addresses.
+  - e2e `page-awareness.spec.ts` (desktop and phone) follows a new page: a list badge, then the box, then publishing, with links to the right addresses; then an edit after Live, the composer's links, and the public edit bar on Live and Preview. It also checks that a visitor with a leftover mark gets 401, no bar, and the mark cleared.
+- **Verified in the running app** (production build): the list column, the edit screen box, the composer links and the public bar at desktop and phone sizes.
+
 ## Unreleased — 1.0 Phase 3: the status bar
 
 Branch `feature/1.0-phase3-status-bar`, stacked on the one-Save branch.
