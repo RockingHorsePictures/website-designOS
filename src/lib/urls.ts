@@ -113,6 +113,34 @@ export function embedAllowed(value: string) {
 export function validSlug(value: unknown) {
   return typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 }
+// A YouTube or Vimeo address pasted where a video ID goes: which service, and the ID.
+export function parseVideo(value: string): { provider: 'youtube' | 'vimeo'; id: string } | null {
+  let url: URL
+  try {
+    url = new URL(value.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+  const host = url.hostname.replace(/^(www|m)\./, '')
+  const youtube = /^[A-Za-z0-9_-]{6,32}$/
+  if (host === 'youtu.be') {
+    const id = url.pathname.slice(1).split('/')[0]
+    return youtube.test(id) ? { provider: 'youtube', id } : null
+  }
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const id =
+      url.searchParams.get('v') ||
+      url.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/]+)/)?.[1] ||
+      ''
+    return youtube.test(id) ? { provider: 'youtube', id } : null
+  }
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const id = url.pathname.match(/\/(\d{3,})(?:\/|$)/)?.[1]
+    return id ? { provider: 'vimeo', id } : null
+  }
+  return null
+}
 export function vimeoID(value: string) {
   return /^\d+$/.test(value)
     ? value

@@ -179,6 +179,22 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: video links and date pickers
+
+Branch `feature/1.0-phase4-video-dates`, stacked on the field labels branch (#51).
+
+- **Verified problems:**
+  - A Video section needed the bare ID copied out of the address. A pasted address failed validation ("Enter the video ID only.").
+  - The service had to be set separately.
+  - Upload date was free text with a YYYY-MM-DD hint.
+- **Now:**
+  - `parseVideo()` (`src/lib/urls.ts`) reads YouTube addresses (watch, youtu.be, embed, nocookie, shorts, live) and Vimeo addresses (vimeo.com, player, channels). Anything else is left alone.
+  - Video's `resolveData` turns a pasted address into the ID and sets the service when the field is left.
+  - `dateField()` and `DateField` give a native date input with **Clear**, still storing `YYYY-MM-DD` or `''`. Video's upload date uses it.
+- **Tests:**
+  - Unit `video-links.test.ts`: address forms; IDs, other hosts and unsafe values are left alone.
+  - e2e `video-dates.spec.ts`: paste, the ID and service change, pick a date, and the saved values are correct.
+
 ## Unreleased — 1.0 Phase 4: field labels and conditional fields
 
 Branch `feature/1.0-phase4-field-labels`, stacked on the formatting toolbar branch (#50).

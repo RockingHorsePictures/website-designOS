@@ -173,7 +173,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] human labels on every field; _(#51)_
   - [x] conditional fields; _(#51)_
   - [ ] section descriptions and thumbnails in the add panel;
-  - [ ] video URL → ID parsing and date pickers;
+  - [x] video URL → ID parsing and date pickers; _(#52)_
   - [ ] validation errors that name the section and field;
   - [ ] a dark-mode composer;
   - [ ] one header bar;
