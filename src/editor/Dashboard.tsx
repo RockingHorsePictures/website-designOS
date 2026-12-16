@@ -298,14 +298,22 @@ function Invite({ onClose }: { onClose: () => void }) {
 
 export function Dashboard() {
   const [data, setData] = useState<Data | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [dialog, setDialog] = useState<'page' | 'invite' | 'import' | null>(null)
   useEffect(() => {
     const controller = new AbortController()
+    // A failed load says so (with Try again) instead of showing the loading state forever.
     const load = () =>
       fetch('/api/dashboard', { signal: controller.signal })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((value) => value && setData(value))
-        .catch(() => {})
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((value) => {
+          setData(value)
+          setFailed(false)
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setFailed(true)
+        })
     void load()
     // Saving Preview or publishing (in the status bar) changes Overview's status.
     window.addEventListener(publicationEvent, load)
@@ -313,7 +321,28 @@ export function Dashboard() {
       controller.abort()
       window.removeEventListener(publicationEvent, load)
     }
-  }, [])
+  }, [attempt])
+  if (!data && failed)
+    return (
+      <div className="dos-dashboard">
+        <div className="dos-load-error" role="alert">
+          <p>
+            <strong>Overview could not load.</strong> Your content is safe. Check your connection,
+            then try again. If it keeps happening, the site may be restarting: wait a minute.
+          </p>
+          <button
+            type="button"
+            className="dos-button dos-button--primary"
+            onClick={() => {
+              setFailed(false)
+              setAttempt((n) => n + 1)
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    )
   if (!data)
     return (
       <div className="dos-dashboard is-loading" aria-busy="true">

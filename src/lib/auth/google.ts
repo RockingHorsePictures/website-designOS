@@ -17,13 +17,19 @@ const b64 = (buf: Buffer) => buf.toString('base64url')
 const sign = (value: string) =>
   createHmac('sha256', purposeKey('google-sign-in')).update(value).digest('base64url')
 
+// Where to go after signing in: any path on this site (the page that asked for sign-in, such as
+// the composer or Connect AI), never another site ("//host" or "/\\host").
+export const safeNext = (next: unknown) =>
+  typeof next === 'string' && /^\/(?![/\\])[^\s\\]*$/.test(next) && next.length <= 500
+    ? next
+    : '/admin'
 type Pending = { state: string; nonce: string; verifier: string; next: string; exp: number }
 export function beginGoogleSignIn(next: string, origin?: string) {
   const pending: Pending = {
     state: b64(randomBytes(24)),
     nonce: b64(randomBytes(24)),
     verifier: b64(randomBytes(48)),
-    next: /^\/admin(\/|$)/.test(next) ? next : '/admin',
+    next: safeNext(next),
     exp: Date.now() + 10 * 60 * 1000,
   }
   const params = new URLSearchParams({

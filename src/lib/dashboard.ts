@@ -174,7 +174,7 @@ export async function dashboard(payload: Payload, user: TypedUser) {
             id: 'google',
             label: 'Turn on Sign in with Google',
             done: googleEnabled(),
-            href: '/admin/collections/users',
+            href: 'https://github.com/RockingHorsePictures/website-designOS/blob/stable/docs/DEPLOY.md#4-optional-sign-in-with-google',
           },
           // Once Google works, passwords are best kept as an administrator fallback only.
           ...(googleEnabled()
@@ -205,7 +205,7 @@ export async function dashboard(payload: Payload, user: TypedUser) {
             id: 'email',
             label: 'Connect email for enquiries and password resets',
             done: Boolean(process.env.SMTP_HOST),
-            href: 'https://github.com/RockingHorsePictures/website-designOS/blob/stable/docs/DEPLOY.md#email',
+            href: 'https://github.com/RockingHorsePictures/website-designOS/blob/stable/docs/DEPLOY.md#5-email',
           },
         ]
       : []),

@@ -1006,3 +1006,17 @@ body:has(.template-minimal),
   flex: 1;
   margin: 0;
 }
+
+/* Overview when its data could not load (src/editor/Dashboard.tsx). */
+.dos-load-error {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 20px 24px;
+  border: 1px solid var(--dos-border);
+  border-radius: 14px;
+  background: var(--theme-elevation-0, transparent);
+}
+.dos-load-error p {
+  margin: 0;
+}

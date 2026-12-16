@@ -179,6 +179,29 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: right screens, Overview loading and hidden internal fields
+
+Branch `feature/1.0-phase4-records-fixes`, stacked on the slugs branch (#71).
+
+- **Sign-in returns to where you were:**
+  - Opening the composer signed out now goes to `/admin/login?redirect=/editor/<id>`. It used to land on Overview after sign-in.
+  - **Sign in with Google** passes the sign-in page's `redirect` along (`src/editor/GoogleLink.tsx`). Google sign-in used to accept only `/admin…` destinations, so signing in from Connect AI, Preview access or the composer ended on Overview. It now accepts any path on this site (`safeNext`) and never another site (`//host`, `/\host` and full addresses fall back to `/admin`).
+- **Overview checklist links:**
+  - **Turn on Sign in with Google** goes to the setup guide. It used to go to the Users list.
+  - **Connect email** goes to `DEPLOY.md#5-email`. The `#email` anchor didn't exist.
+  - Every `/admin/collections/…` and `/admin/globals/…` link in the code was checked against the real collection and global names. All exist.
+- **Overview loading:** if `/api/dashboard` fails, Overview says it could not load and offers **Try again**. It used to show the loading skeleton forever.
+- **Hidden fields:**
+  - The `demo` flag is hidden. It is set by the starter content, which owners remove from Overview.
+  - **Read-only AI connection** shows only on AI accounts, like the other AI connection fields.
+- **Tests:**
+  - Unit `safe-next.test.ts`.
+  - e2e `records-fixes.spec.ts`:
+    - signed out, the composer → sign-in → two-step code → back in the composer;
+    - Overview's failure and recovery, and the checklist link targets (desktop and mobile);
+    - no Demo flag or AI field for people.
+- **Screenshots:** Overview's failure state at desktop and mobile.
+
 ## Unreleased — 1.0 Phase 4: web addresses from titles, Duplicate and summaries
 
 Branch `feature/1.0-phase4-slugs`, stacked on the invitations branch (#70).

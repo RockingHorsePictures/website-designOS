@@ -391,6 +391,8 @@ export const Users: CollectionConfig = {
       defaultValue: false,
       label: 'Read-only AI connection',
       admin: {
+        // Only AI accounts have a connection; people never see this.
+        condition: (data) => data?.role === 'ai',
         description:
           'Production AI connections can read content and approvals but cannot change them.',
       },

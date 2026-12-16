@@ -199,10 +199,9 @@ export const baseFields: Field[] = [
     name: 'demo',
     type: 'checkbox',
     defaultValue: false,
-    admin: {
-      position: 'sidebar',
-      description: 'Demo records are excluded from production search indexing.',
-    },
+    // Set by the starter content only; owners remove demo content from Overview, so the flag
+    // itself is not shown.
+    admin: { hidden: true },
   },
   { name: 'publishedAt', type: 'date', admin: { position: 'sidebar', readOnly: true } },
 ]

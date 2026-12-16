@@ -22,10 +22,14 @@ export default async function Editor({
   searchParams: Promise<{ collection?: string; locale?: string }>
 }) {
   const user = await currentUser()
-  if (!user) redirect('/admin/login')
-  const payload = await cms()
   const id = Number((await params).id)
   const query = await searchParams
+  // Signed out: sign in, then come back to this composer (not Overview).
+  if (!user) {
+    const here = `/editor/${Number.isSafeInteger(id) ? id : ''}${query.collection === 'blocks' ? '?collection=blocks' : ''}`
+    redirect(`/admin/login?redirect=${encodeURIComponent(here)}`)
+  }
+  const payload = await cms()
   const collection = query.collection === 'blocks' ? 'blocks' : 'pages'
   if (!Number.isSafeInteger(id)) notFound()
   const settings = await payload.findGlobal({
