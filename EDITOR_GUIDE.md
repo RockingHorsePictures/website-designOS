@@ -137,7 +137,7 @@ Spam is filtered with a hidden trap field and rate limits; stronger protection (
 
 ## Languages
 
-Add languages in **Site Settings → Additional languages**. A language selector then appears at the top of the admin: switch to it, and translate titles, text, sections and search fields. Anything not yet translated shows your main language. In the composer, use the language buttons in the top bar. Translated pages live at `/<code>/…` (for example `/fr/about`), and search engines are told which pages are translations of each other.
+Add languages in **Site Settings → Additional languages**. A language selector then appears at the top of the admin: switch to it, and translate titles, text, sections and search fields. Anything not yet translated shows your main language. In the composer, use the language buttons in the top bar. A dot on a language, and **Behind English** while you edit it, means English changed after that translation was last saved (or it hasn't been translated yet). Saving the translation clears it. Translated pages live at `/<code>/…` (for example `/fr/about`), and search engines are told which pages are translations of each other.
 
 ## Your brand
 
