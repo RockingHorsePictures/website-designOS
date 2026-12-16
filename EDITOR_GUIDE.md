@@ -147,6 +147,8 @@ Imported content goes into your workspace, not the live site. Links between reco
 
 **Blog posts** have a title, address, summary, image, body text, authors (from Team), categories and related posts. They appear at `/blog`, with a page per category, an RSS feed at `/blog/feed.xml`, and a **Blog posts** section you can add to any page. **Publication date shown** overrides the date displayed.
 
+**Calendar** (in the menu) shows a month of blog posts, each on the day it shows as published: its **Publication date shown**, or else when it first went live, or else when it was created (the calendar says which). Each says whether it is **On Live**, **Changed since Live** or **Not on Live yet**, and the day a **Publish later** is due shows when the site will publish. **Move** changes a post's Publication date shown to the day you pick (anyone who edits can do this; a locked date stays put). Like any change, it reaches visitors with your next Preview and Live. On a phone the calendar is a list of the days that have posts.
+
 ## Forms and enquiries
 
 Build forms under **Enquiries → Forms**: add fields (text, email, phone, message, choice, checkbox, number, date, web address), mark required ones, and set the button label and thank-you message. Each field only needs a label. Its **Key**, the name its answers are stored under, is made from the label when you save. Changing the label later keeps the key, so earlier enquiries still line up. Place a form on a page with the **Form** section. Contact sections include a simple built-in form.

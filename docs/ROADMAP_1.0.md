@@ -218,7 +218,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] roles beyond admin and editor (contributor without publish, reviewer, per-collection permissions); _(#76: contributor and reviewer. Per-collection permissions come after 1.0, by owner decision.)_
   - [x] an onboarding tour and contextual help on each screen; _(#82)_
   - [x] comments on the Preview; _(#83)_
-  - [ ] a content calendar for posts.
+  - [x] a content calendar for posts. _(#84)_
 - [x] **Docs:** make `EDITOR_GUIDE.md` match the code exactly. _(#75)_ The audit found 7 mismatches: reusable blocks, rename redirects, enquiry deletion, editor permissions, media deletion rules, the logo link, and upload limits.
 
 ## Phase 5: Public rendering, performance and resilience

@@ -179,6 +179,26 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: content calendar
+
+Branch `feature/1.0-phase4-calendar`, stacked on the Preview comments branch (#83). This completes Phase 4's site-wide tools.
+
+- **Screen:** **Calendar** (`/admin/calendar`, in the menu, Search and Help for everyone signed in).
+  - A month of blog posts, Monday first, each on the day it shows as published: `date`, else `publishedAt`, else `createdAt`, the same order the blog uses. When no date is set, the calendar says where the day came from.
+  - Each post shows **On Live**, **Changed since Live** or **Not on Live yet**, from the site state's comparison with Live.
+  - The day of a pending **Publish later** shows when the site will publish.
+  - Previous and Next go month to month, and the address keeps the month (`?month=YYYY-MM`). **This month** comes back.
+  - On phones it is a list of the days that have something.
+- **Days and timezones:** days are worked out in the person's own timezone. The API returns timestamps for the month with a day either side, and the browser places them.
+- **Move** (for people who edit): sets **Publication date shown** to the chosen day. It is saved as midday local time, so it stays that day, through the normal REST update, so locks and roles still apply.
+- **Code:** `src/lib/content-calendar.ts` (server) and `src/lib/calendar-dates.ts` (pure helpers shared with the browser). `GET /api/calendar?month=`: signed-in people only, never AI, posts read as the person.
+- **Tests:**
+  - Unit `content-calendar.test.ts`: month parsing and shifting, Monday-first grids (including a four-week February), where a post is placed, and that midday keeps the day.
+  - e2e `calendar.spec.ts`, desktop and phone:
+    - a new post appears on its day as Not on Live yet, linked to its record;
+    - Move puts it on another day and saves the date;
+    - months change and come back.
+
 ## Unreleased — 1.0 Phase 4: Preview comments
 
 Branch `feature/1.0-phase4-preview-comments`, stacked on the tour branch (#82).

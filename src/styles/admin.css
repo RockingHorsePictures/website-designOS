@@ -2008,3 +2008,131 @@ html[data-theme='dark'] .dos-serp__title {
   border-color: var(--dos-accent);
   font-weight: 600;
 }
+
+/* Content calendar (src/editor/ContentCalendar.tsx). */
+.dos-calendar__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.dos-calendar__bar h2 {
+  min-width: 11ch;
+  margin: 0;
+  font-size: 1.25rem;
+  text-align: center;
+}
+.dos-calendar__new {
+  margin-inline-start: auto;
+}
+.dos-calendar__grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.dos-calendar__grid th {
+  padding: 6px;
+  color: var(--theme-elevation-600);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: start;
+}
+.dos-calendar__grid td {
+  height: 110px;
+  padding: 6px;
+  border: 1px solid var(--dos-border);
+  vertical-align: top;
+}
+.dos-calendar__grid td[data-outside] {
+  background: var(--theme-elevation-50);
+  color: var(--theme-elevation-400);
+}
+.dos-calendar__grid td[data-today] .dos-calendar__date {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6em;
+  border-radius: 999px;
+  background: var(--dos-accent);
+  color: var(--dos-on-accent);
+}
+.dos-calendar__date {
+  font-size: 12px;
+  font-weight: 600;
+}
+.dos-calendar ul {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-calendar__post {
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px;
+  border-inline-start: 3px solid #16a34a;
+  border-radius: 4px;
+  background: var(--theme-elevation-50);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dos-calendar__post[data-status='changed'] {
+  border-inline-start-color: #d97706;
+}
+.dos-calendar__post[data-status='not-live'] {
+  border-inline-start-color: #2563eb;
+}
+.dos-calendar__post small {
+  color: var(--theme-elevation-600);
+  font-size: 11px;
+}
+.dos-calendar__post .dos-link-button {
+  justify-self: start;
+  font-size: 12px;
+}
+.dos-calendar__move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.dos-calendar__move input {
+  max-width: 100%;
+  font: inherit;
+}
+.dos-calendar__scheduled {
+  margin: 4px 0 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--dos-accent) 14%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dos-calendar__agenda {
+  display: none;
+}
+.dos-calendar__agenda ol {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-calendar__agenda h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+/* Phones: a list of the days that have something, instead of the grid. */
+@media (max-width: 768px) {
+  .dos-calendar__grid,
+  .dos-calendar__empty {
+    display: none;
+  }
+  .dos-calendar__agenda {
+    display: block;
+  }
+  .dos-calendar__new {
+    margin-inline-start: 0;
+  }
+}

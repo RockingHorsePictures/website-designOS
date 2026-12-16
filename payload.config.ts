@@ -176,6 +176,11 @@ export default buildConfig({
           Component: '/src/editor/AIChangesView#AIChangesView',
           path: '/ai-changes',
         },
+        // Blog posts by the day they show as published (src/lib/content-calendar.ts).
+        calendar: {
+          Component: '/src/editor/CalendarView#CalendarView',
+          path: '/calendar',
+        },
         // What people said while checking the Preview (src/lib/preview-comments.ts).
         previewComments: {
           Component: '/src/editor/PreviewCommentsView#PreviewCommentsView',
