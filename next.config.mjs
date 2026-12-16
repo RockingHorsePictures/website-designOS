@@ -4,6 +4,16 @@ import { withPayload } from '@payloadcms/next/withPayload'
 
 export default withPayload({
   reactStrictMode: true,
+  // Pages without inline scripts, so Live pages can be cached at the CDN under a strict policy
+  // that needs no per-request nonce (docs/ARCHITECTURE.md, "Content Security Policy"):
+  //   sri: every Next.js script carries an integrity hash computed at build time.
+  //   externalBrowserRuntime: React's and Next.js's page data arrive as <template> elements read
+  //     by a script file, instead of inline scripts. This selects React's experimental channel for
+  //     the app directory; the whole end-to-end suite runs against it.
+  experimental: { sri: { algorithm: 'sha256' }, externalBrowserRuntime: true },
+  // One copy of Payload for every server bundle. Bundled, the experimental channel splits it
+  // between layers, and an error or request marker made by one copy is not recognised by the other.
+  serverExternalPackages: ['payload'],
   poweredByHeader: false,
   // Whether this deployment's repository has the updates workflow (Overview checklist).
   env: {

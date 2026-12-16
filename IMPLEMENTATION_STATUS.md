@@ -179,6 +179,24 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: pages without inline scripts
+
+Branch `feature/1.0-phase5-no-inline-scripts`, stacked on the release cache (#86). This is the groundwork for CDN-cached Live pages under a hash-based policy, an owner decision (2026-12-16).
+
+- **Why:** nonce-based CSP needs every page rendered per request, so a cached page cannot carry a fresh nonce. Without inline scripts, the browser can allow scripts by source and hash alone.
+- **What changed in the page:** `next.config.mjs` enables:
+  - `experimental.externalBrowserRuntime`: React's instructions and the Flight page data come as `<template>` elements, read by a static script.
+  - `experimental.sri`: every Next.js script has an integrity hash.
+- **The resulting page:**
+  - Public pages contain no executable inline script; structured data stays as a non-executable data block.
+  - Nonces still apply, so nothing changes for visitors until Live pages move to the CDN.
+- **What the experimental channel broke, and the fixes:** the runtime flag puts the app directory on React's experimental channel. In a trial build, 11 e2e tests failed, all from modules loaded twice:
+  - **AI bridge and lock approvals:** they mark their own Payload calls with a module-level symbol in `req.context`, and a second copy of the module made a different symbol. They now use `Symbol.for(...)`, which every copy shares. Request context is still set only by server code; HTTP clients cannot supply symbols.
+  - **Validation messages:** Payload was bundled into two layers, so its error handler no longer recognised errors thrown by the other copy (`instanceof`), and detailed messages were lost. Payload is now a server-external package, loaded once from `node_modules`.
+- **Tests:**
+  - New e2e check: home, blog and a page have no executable inline script, have the `<template>` data, and carry integrity hashes on Next.js scripts.
+  - The full e2e suite passes against this build (116 passed, 1 phone-only skip).
+
 ## Unreleased — 1.0 Phase 5: release cache and database resilience
 
 Branch `feature/1.0-phase5-release-cache`, stacked on the `src/site` guide (#85).

@@ -119,7 +119,8 @@ const restoreKeptFiles = async ({
   return doc
 }
 
-export const policyApproval = Symbol('explicit human policy change')
+// Symbol.for, so every copy of this module the bundler makes agrees on it (see ai-bridge.ts).
+export const policyApproval = Symbol.for('designos.policy-approval')
 export type Policy = { state: 'default' | 'approved' | 'locked'; by?: string; at?: string }
 export type Policies = Record<string, Policy>
 // A field's label as the admin shows it when the config names none, as Payload makes it

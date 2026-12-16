@@ -225,6 +225,26 @@ test('pages run only nonce-approved scripts, with no policy violations', async (
   expect(violations.join(' ')).toMatch(/Content.Security.Policy|Refused/i)
 })
 
+test('public pages have no inline scripts, and Next.js scripts carry integrity hashes', async ({
+  page,
+}) => {
+  // What lets Live pages be cached without a per-request nonce (next.config.mjs): React's and
+  // Next.js's page data arrive as <template> elements, not inline scripts.
+  for (const path of ['/', '/blog', '/about']) {
+    const html = await (await page.request.get(path)).text()
+    const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(
+      ([, attributes]) => !/\bsrc=/.test(attributes),
+    )
+    // Structured data is data, not code: browsers never run it.
+    expect(
+      inline.filter(([, attributes]) => !/type="application\/ld\+json"/.test(attributes)),
+      path,
+    ).toEqual([])
+    expect(html).toContain('<template data-')
+    expect(html).toMatch(/<script[^>]+src="\/_next\/static\/[^"]+"[^>]+integrity="sha256-/)
+  }
+})
+
 test('a password found in data breaches is refused when changing it', async ({ page, browser }) => {
   // Uses the real Have I Been Pwned range API, as the site does; skipped if it cannot be reached.
   const reachable = await fetch('https://api.pwnedpasswords.com/range/5BAA6', {
