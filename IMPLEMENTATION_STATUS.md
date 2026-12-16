@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: search counters, a result preview and a labelled Search Strategy
+
+Branch `feature/1.0-phase4-seo-preview`, stacked on the records fixes branch (#72).
+
+- **One source for result text:** `searchTitle` and `searchDescription` in `src/lib/search/snippet.ts` now build the page's `<title>` and description in `metadataFor` and in the admin preview, so the preview cannot drift from what search engines get.
+- **Counters:** **Search title** and **Search description** show a live count with advice (`src/editor/SearchLengthField.tsx`): 30–60 characters for a title and 120–160 for a description. The counts are coloured by tone.
+- **Search result preview** under them (`src/editor/SearchPreview.tsx` with `SearchPreviewCard.tsx`):
+  - the site name and address as results show them (`host › services › slug`);
+  - the title and description shortened at a word as results do, and updated as you type;
+  - a note when the page is hidden from search engines;
+  - it uses the company name and site description from Site Settings.
+- **Labels:**
+  - The sharing and question fields are labelled ("Title when shared", "Questions this page answers"), with what each defaults to.
+  - **Search Strategy:** all 14 fields have a plain label and a one-line description. They are grouped in collapsibles (Your business, Your clients, What the site should do, Voice and claims), and the global has a description.
+  - The field names are unchanged, so the AI context and stored data are untouched. The drift check is clean.
+- **Tests:**
+  - Unit `search-snippet.test.ts`: the title and description fallbacks, length advice, shortening and the address.
+  - e2e `search-preview.spec.ts`:
+    - the counters and the preview update as you type, and the hidden-from-search note (desktop and mobile);
+    - Search Strategy labels and groups.
+- **Screenshots:** the search tab at desktop and mobile, and Search Strategy.
+
 ## Unreleased — 1.0 Phase 4: right screens, Overview loading and hidden internal fields
 
 Branch `feature/1.0-phase4-records-fixes`, stacked on the slugs branch (#71).

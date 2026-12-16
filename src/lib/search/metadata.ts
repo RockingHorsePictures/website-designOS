@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { Page, CaseStudy, Service, Post, SiteSetting, Media } from '@/payload-types'
 import { defaultLocale, localePath } from '../locales'
 import { absoluteURL, contentPath, type ContentCollection } from '../urls'
+import { searchDescription, searchTitle } from './snippet'
 import { plainText } from '../markdown'
 import { allSections, type Composition } from '../../editor/registry/schema'
 
@@ -57,14 +58,19 @@ export function metadataFor(
   const path = contentPath(collection, doc.slug)
   const url = absoluteURL(localePath(path, locales?.current))
   const locked = 'visibility' in doc && doc.visibility === 'password'
-  const title =
-    doc.seo?.title ||
-    (collection === 'pages' && doc.slug === 'home'
-      ? settings.companyName
-      : `${doc.title} | ${settings.companyName}`)
-  const description = locked
-    ? 'This page is password protected.'
-    : doc.seo?.description || doc.summary || settings.description || ''
+  const title = searchTitle({
+    seoTitle: doc.seo?.title,
+    title: doc.title,
+    slug: doc.slug,
+    collection,
+    company: settings.companyName,
+  })
+  const description = searchDescription({
+    seoDescription: doc.seo?.description,
+    summary: doc.summary,
+    siteDescription: settings.description,
+    locked,
+  })
   const socialImage = locked
     ? absoluteURL(`/og?path=${encodeURIComponent(localePath(path, locales?.current))}`)
     : mediaURL(doc.seo?.socialImage) ||

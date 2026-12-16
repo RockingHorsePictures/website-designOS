@@ -202,9 +202,9 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] automatic slugs from titles; _(#71)_
   - [x] Duplicate produces a valid slug; _(#71)_
   - [x] no "Title." default summary; _(#71)_
-  - [ ] SEO character counters and a search-result preview;
+  - [x] SEO character counters and a search-result preview; _(#73)_
   - [ ] colour tokens with descriptions and a live contrast check;
-  - [ ] labelled Search Strategy fields;
+  - [x] labelled Search Strategy fields; _(#73)_
   - [x] the `demo` flag hidden from owners; _(#72)_
   - [x] AI-only account fields ("Read-only AI connection") hidden on people's accounts; _(#72)_
   - [x] the dashboard's endless loading state on API failure fixed; _(#72)_

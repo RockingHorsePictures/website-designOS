@@ -210,8 +210,8 @@ For example, lock **Background** to keep it white while leaving Accent editable.
 ## Search and visibility
 
 - **Overview → Site health** checks the whole site: missing search details, broken internal links, pages nothing links to, duplicate titles, images without descriptions, figures without evidence and missing company details. Each finding links to the fix.
-- Each page's **Search & quality** tab has **Check this page** and shows its structured data.
-- **Search Strategy** holds your audiences, questions and tone, and three crawler choices: search engines (Google, Bing), AI answer engines that read and cite your pages (ChatGPT search, Perplexity, Claude and others), and AI model-training crawlers (off by default). These choices take effect with your next published release.
+- Each page's **Search & quality** tab has **Check this page** and shows its structured data. As you type a **Search title** or **Search description**, it counts the characters and says whether the length is good: aim for 30–60 for a title and 120–160 for a description. **Search result preview** shows roughly how the page will look in results, using the page title, company name and summary wherever you leave a field empty.
+- **Search Strategy** describes your business, your clients, what the site should do, and your voice and the claims never to make. Each field says what to write. People and your AI use it to plan pages; none of it appears on the site. It also has three crawler choices: search engines (Google, Bing), AI answer engines that read and cite your pages (ChatGPT search, Perplexity, Claude and others), and AI model-training crawlers (off by default). These choices take effect with your next published release.
 - The site publishes a sitemap, `/llms.txt` (a plain summary for AI assistants), structured data from your visible content, and a generated sharing image for pages without their own. Site search is at `/search`. Previews are never indexed.
 
 Verified facts belong in **Approved Facts & Evidence**. Warnings are advisory; publication blockers must be fixed.

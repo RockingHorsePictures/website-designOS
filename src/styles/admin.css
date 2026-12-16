@@ -1239,3 +1239,74 @@ a.dos-record-nav__link:focus-visible {
   gap: 0.5rem;
   margin-bottom: calc(var(--base) * 1.25);
 }
+
+/* Search fields: length counts and the result preview (src/editor/SearchLengthField.tsx,
+   SearchPreviewCard.tsx). */
+.dos-search-length {
+  margin-bottom: var(--base, 1rem);
+}
+.dos-search-length .field-type {
+  margin-bottom: 0.25rem;
+}
+.dos-search-count {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--theme-elevation-600);
+}
+.dos-search-count[data-tone='good'] {
+  color: var(--theme-success-600, #15803d);
+}
+.dos-search-count[data-tone='long'],
+.dos-search-count[data-tone='short'] {
+  color: var(--theme-warning-700, #a15c07);
+}
+.dos-serp {
+  margin: 0 0 calc(var(--base, 1rem) * 1.5);
+}
+.dos-serp h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.dos-serp__card {
+  max-width: 600px;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+  background: var(--theme-elevation-0, #fff);
+  font-family: Arial, sans-serif;
+}
+.dos-serp__card p {
+  margin: 0;
+}
+.dos-serp__site {
+  display: grid;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+.dos-serp__name {
+  color: var(--theme-text);
+}
+.dos-serp__url {
+  color: var(--theme-elevation-600);
+  overflow-wrap: anywhere;
+}
+.dos-serp__title {
+  margin-top: 0.35rem !important;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: #1a0dab;
+}
+html[data-theme='dark'] .dos-serp__title {
+  color: #8ab4f8;
+}
+.dos-serp__description {
+  margin-top: 0.25rem !important;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--theme-elevation-700);
+}
+.dos-serp__note {
+  margin: 0.5rem 0 !important;
+  font-size: 0.85rem;
+  color: var(--theme-elevation-600);
+}

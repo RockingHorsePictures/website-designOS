@@ -326,11 +326,23 @@ export interface Page {
      * Defaults to the page title and company name.
      */
     title?: string | null;
+    /**
+     * Defaults to the summary.
+     */
     description?: string | null;
     canonical?: string | null;
     noindex?: boolean | null;
+    /**
+     * On social media and in messages. Defaults to the search title.
+     */
     socialTitle?: string | null;
+    /**
+     * Defaults to the search description.
+     */
     socialDescription?: string | null;
+    /**
+     * Defaults to the hero image, then the site’s sharing image.
+     */
     socialImage?: (number | null) | Media;
     topic?: string | null;
     intent?: string | null;
@@ -507,11 +519,23 @@ export interface Service {
      * Defaults to the page title and company name.
      */
     title?: string | null;
+    /**
+     * Defaults to the summary.
+     */
     description?: string | null;
     canonical?: string | null;
     noindex?: boolean | null;
+    /**
+     * On social media and in messages. Defaults to the search title.
+     */
     socialTitle?: string | null;
+    /**
+     * Defaults to the search description.
+     */
     socialDescription?: string | null;
+    /**
+     * Defaults to the hero image, then the site’s sharing image.
+     */
     socialImage?: (number | null) | Media;
     topic?: string | null;
     intent?: string | null;
@@ -627,11 +651,23 @@ export interface CaseStudy {
      * Defaults to the page title and company name.
      */
     title?: string | null;
+    /**
+     * Defaults to the summary.
+     */
     description?: string | null;
     canonical?: string | null;
     noindex?: boolean | null;
+    /**
+     * On social media and in messages. Defaults to the search title.
+     */
     socialTitle?: string | null;
+    /**
+     * Defaults to the search description.
+     */
     socialDescription?: string | null;
+    /**
+     * Defaults to the hero image, then the site’s sharing image.
+     */
     socialImage?: (number | null) | Media;
     topic?: string | null;
     intent?: string | null;
@@ -839,11 +875,23 @@ export interface Post {
      * Defaults to the page title and company name.
      */
     title?: string | null;
+    /**
+     * Defaults to the summary.
+     */
     description?: string | null;
     canonical?: string | null;
     noindex?: boolean | null;
+    /**
+     * On social media and in messages. Defaults to the search title.
+     */
     socialTitle?: string | null;
+    /**
+     * Defaults to the search description.
+     */
     socialDescription?: string | null;
+    /**
+     * Defaults to the hero image, then the site’s sharing image.
+     */
     socialImage?: (number | null) | Media;
     topic?: string | null;
     intent?: string | null;
@@ -2493,27 +2541,74 @@ export interface Theme {
   createdAt?: string | null;
 }
 /**
+ * What the site is for and who it serves. People and AI use this to plan pages and write copy; none of it is shown on the website.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "search-profile".
  */
 export interface SearchProfile {
   id: number;
+  /**
+   * Two or three plain sentences, as you would tell a new client.
+   */
   companyDescription?: string | null;
+  /**
+   * The main promise or benefit, in one or two sentences.
+   */
   proposition?: string | null;
-  audiences?: string | null;
-  sectors?: string | null;
-  markets?: string | null;
+  /**
+   * One per line. Only things you can back up.
+   */
   differentiators?: string | null;
-  customerQuestions?: string | null;
-  objectives?: string | null;
-  topics?: string | null;
-  searchIntents?: string | null;
-  tone?: string | null;
-  approvedTerminology?: string | null;
-  prohibitedClaims?: string | null;
-  researchNotes?: string | null;
   services?: (number | Service)[] | null;
+  /**
+   * The kinds of people or roles you want to reach, one per line.
+   */
+  audiences?: string | null;
+  /**
+   * One per line, for example “Retail” or “Healthcare”.
+   */
+  sectors?: string | null;
+  /**
+   * Cities, regions or countries, one per line.
+   */
+  markets?: string | null;
+  /**
+   * One per line: they become FAQs and page topics.
+   */
+  customerQuestions?: string | null;
+  /**
+   * For example “more enquiries from mid-size firms”, one per line.
+   */
+  objectives?: string | null;
+  /**
+   * Subjects you want search engines and AI to link to you, one per line.
+   */
+  topics?: string | null;
+  /**
+   * Phrases or needs that should lead to the site, one per line.
+   */
+  searchIntents?: string | null;
+  /**
+   * How the copy should sound, for example “plain, warm, no jargon”.
+   */
+  tone?: string | null;
+  /**
+   * Preferred names and terms, one per line (for example “clients”, not “customers”).
+   */
+  approvedTerminology?: string | null;
+  /**
+   * One per line, for example “cheapest” or “guaranteed results”.
+   */
+  prohibitedClaims?: string | null;
   approvedFacts?: (number | ApprovedFact)[] | null;
+  /**
+   * Anything else worth knowing: competitors, sources, ideas.
+   */
+  researchNotes?: string | null;
+  /**
+   * Pages that may be used as sources. Only approved ones are used.
+   */
   referenceURLs?:
     | {
         url: string;
@@ -2733,10 +2828,11 @@ export interface ThemeSelect<T extends boolean = true> {
 export interface SearchProfileSelect<T extends boolean = true> {
   companyDescription?: T;
   proposition?: T;
+  differentiators?: T;
+  services?: T;
   audiences?: T;
   sectors?: T;
   markets?: T;
-  differentiators?: T;
   customerQuestions?: T;
   objectives?: T;
   topics?: T;
@@ -2744,9 +2840,8 @@ export interface SearchProfileSelect<T extends boolean = true> {
   tone?: T;
   approvedTerminology?: T;
   prohibitedClaims?: T;
-  researchNotes?: T;
-  services?: T;
   approvedFacts?: T;
+  researchNotes?: T;
   referenceURLs?:
     | T
     | {
