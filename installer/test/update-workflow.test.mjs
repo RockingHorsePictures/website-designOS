@@ -217,6 +217,29 @@ writeFileSync('delegated.json', JSON.stringify({ argv: process.argv.slice(2), de
   }
 })
 
+test('a release whose updater predates hand-over is applied by this updater', async () => {
+  const { temp, upstream, site, release } = setup()
+  try {
+    // A pre-1.0 updater: it knows nothing of --prepare, so running it would do nothing and exit 0.
+    mkdirSync(path.join(upstream, 'scripts'), { recursive: true })
+    writeFileSync(
+      path.join(upstream, 'scripts', 'upgrade.mjs'),
+      `import { writeFileSync } from 'node:fs'\nwriteFileSync('old-updater-ran.json', '{}')\n`,
+    )
+    release('3.0.0', { 'notes.md': 'three\n' })
+    const out = path.join(temp, 'prepared')
+    const result = await quietly(() =>
+      upgrade(['v3.0.0', '--prepare', out], site, testOptions(upstream)),
+    )
+    assert.notEqual(result.delegated, true)
+    assert(!existsSync(path.join(site, 'old-updater-ran.json')))
+    assert(existsSync(path.join(out, 'pr.json')), 'the prepared update is ready to publish')
+    assert(result.changes.some((change) => change.path === 'notes.md'))
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
 test('failed checks mark the pull request for review and show their output', async () => {
   const { temp, upstream, site } = setup()
   try {
@@ -234,7 +257,8 @@ test('failed checks mark the pull request for review and show their output', asy
             name: 'Types check',
             command: 'npm run typecheck',
             ok: false,
-            detail: "src/x.ts(1,1): error TS2322: Type 'string' is not assignable",
+            detail:
+              "\u001b[31msrc/x.ts(1,1): error TS2322: Type 'string' is not assignable\u001b[39m",
           },
           { name: 'Unit tests', command: 'npm test', ok: null },
         ]
@@ -246,6 +270,7 @@ test('failed checks mark the pull request for review and show their output', asy
     assert.equal(pr.title, 'Update Design OS to v2.0.0 (needs review)')
     assert.match(pr.body, /❌ Types check \(`npm run typecheck`\)/)
     assert.match(pr.body, /error TS2322/)
+    assert.doesNotMatch(pr.body, /\u001b/, 'no terminal colour codes')
     assert.match(pr.body, /⏭️ not run Unit tests/)
     // Files the checks leave behind are not part of the update.
     assert.equal(
