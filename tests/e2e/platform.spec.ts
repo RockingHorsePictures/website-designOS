@@ -30,7 +30,7 @@ test('dashboard, new page dialog and composer', async ({ page }) => {
   await dialog.getByLabel('Page title').fill(title)
   await dialog.getByRole('button', { name: 'Create and open composer' }).click()
   await expect(page).toHaveURL(/\/editor\/\d+/)
-  await expect(page.getByTestId('composer-status')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Page composer/ })).toBeVisible()
   const id = page.url().match(/editor\/(\d+)/)![1]
   await page.request.delete(`/api/pages/${id}`, { headers: origin(page) })
   expect(errors).toEqual([])

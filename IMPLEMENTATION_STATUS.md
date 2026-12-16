@@ -179,6 +179,32 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: one composer header bar, and undo for the first edit
+
+Branch `feature/1.0-phase4-one-header`, stacked on the dark composer branch (#55).
+
+- **Verified problems:**
+  - The composer had two bars: its own (Page settings, title, Preview/Live state, status) and Puck's (panel toggles, "Page composer" and title again, undo/redo, Save).
+  - Found while testing: **the first edit after opening the composer could not be undone**, by button or Ctrl/⌘ + Z.
+    - The composer passed Puck a new `viewports` array on every render.
+    - Puck re-runs its canvas sizing when that prop changes, and while there is one history entry it replaces it with the current state.
+    - So the first edit's re-render overwrote the "before" state.
+- **Now:**
+  - `src/editor/ComposerHeader.tsx` replaces Puck's header through `overrides.header`. One bar holds the back link, the heading (an `h1` that reads "Page composer: title" to assistive technology), languages, the Preview/Live state and status. Then come the panel toggles (`aria-pressed`, hidden on phones, where Puck's bottom bar switches panels, as in Puck's own header), Undo, Redo and Save.
+  - "Unsaved changes found" and "someone else saved" notices sit directly beneath the bar.
+  - The idle hint is shorter and hidden on phones; real messages still show.
+  - `viewports` is a module constant, so undo works from the first edit.
+- **Tests:** e2e `composer-header.spec.ts` (desktop and mobile):
+  - one header and no Puck header;
+  - the heading;
+  - the panel toggle hides and shows the sections panel;
+  - undo restores the original text after the first edit, and redo reapplies it;
+  - on phones, the toggles and idle hint are hidden.
+
+  `platform.spec.ts` now checks the composer heading rather than the status line.
+
+- **Verified in the running app:** desktop and mobile screenshots.
+
 ## Unreleased — 1.0 Phase 4: the composer follows the admin's light or dark theme
 
 Branch `feature/1.0-phase4-dark-composer`, stacked on the validation errors branch (#54).

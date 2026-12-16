@@ -130,8 +130,78 @@ html[data-theme='dark']:not(:has(#frame-root)) {
 .composer-back:hover {
   transform: translateX(-2px);
 }
+.composer-bar-main {
+  display: flex;
+  flex: 1 1 480px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  min-width: 0;
+}
+.composer-bar-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.composer-bar-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--dos-c-border);
+}
+/* Phones switch panels from Puck's bottom bar, as in Puck's own header. */
+@media (max-width: 637px) {
+  .composer-panel-toggle,
+  .composer-status.is-idle {
+    display: none !important;
+  }
+}
+.composer-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--dos-c-text-muted);
+  background: none;
+  cursor: pointer;
+}
+.composer-icon:hover:not(:disabled) {
+  color: var(--dos-c-text);
+  background: var(--dos-c-surface-muted);
+}
+.composer-icon[aria-pressed='true'] {
+  color: var(--dos-c-accent);
+  background: var(--dos-c-accent-soft);
+}
+.composer-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.composer-icon:focus-visible {
+  outline: 2px solid var(--dos-c-accent);
+  outline-offset: 1px;
+}
+.composer-heading {
+  margin: 0;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
 .composer-title {
   font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .composer-languages {
   display: flex;

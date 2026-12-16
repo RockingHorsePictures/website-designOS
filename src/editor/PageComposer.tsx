@@ -20,6 +20,7 @@ import type { Theme } from '../payload-types'
 import type { MediaSummary } from '../components/sections'
 import { MediaLibraryProvider } from './MediaPicker'
 import { SectionDrawerItem } from './SectionThumbnail'
+import { ComposerHeader } from './ComposerHeader'
 import { describeIssues, labelsFrom } from './registry/issues'
 import {
   LockFields,
@@ -51,6 +52,16 @@ function DeviceIcon({ name }: { name: string }) {
     </svg>
   )
 }
+// Built once: Puck re-runs its canvas sizing whenever this prop changes, and that resets the first
+// undo step, so a new array on every render made the first edit impossible to undo.
+// The status line before anything has happened (hidden on phones, where space is short).
+const idleHint = 'Saved edits reach Preview, then Live, from the admin’s top bar.'
+const viewports = previewWidths.map((v) => ({
+  width: v.width,
+  height: 'auto' as const,
+  label: v.label,
+  icon: <DeviceIcon name={v.name} />,
+}))
 
 export function PageComposer({
   id,
@@ -122,7 +133,7 @@ export function PageComposer({
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState<{ tone: 'info' | 'ok' | 'error'; text: string }>({
     tone: 'info',
-    text: 'Edits you save here go to Preview, then Live, from the bar at the top of the admin.',
+    text: idleHint,
   })
   const back = `/admin/collections/${collection}/${id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`
   const load = useCallback((next: unknown, base: string, changed: boolean) => {
@@ -260,6 +271,140 @@ export function PageComposer({
       window.removeEventListener('beforeunload', leave)
     }
   }, [dirty, save])
+  const barItems = (
+    <>
+      <a className="composer-back" href={back}>
+        <span aria-hidden="true">←</span>{' '}
+        {collection === 'blocks' ? 'Block settings' : 'Page settings'}
+      </a>
+      <h1 className="composer-heading">
+        <span className="visually-hidden">
+          {collection === 'blocks' ? 'Reusable block composer: ' : 'Page composer: '}
+        </span>
+        <span className="composer-title">{title}</span>
+      </h1>
+      {languages.length > 1 && (
+        <nav className="composer-languages" aria-label="Edit language">
+          {languages.map((code) => (
+            <a
+              key={code}
+              href={`/editor/${id}?${new URLSearchParams({ ...(collection === 'blocks' ? { collection } : {}), locale: code })}`}
+              aria-current={code === locale ? 'true' : undefined}
+              title={localeLabel(code)}
+            >
+              {code.toUpperCase()}
+            </a>
+          ))}
+        </nav>
+      )}
+      {site && (
+        <nav className="composer-site" aria-label="This page on the site">
+          {site.preview ? (
+            <a href={previewHref(site.preview)} target="_blank" rel="noreferrer">
+              Open in Preview ↗
+            </a>
+          ) : (
+            <span>Not in Preview yet</span>
+          )}
+          {site.live ? (
+            <a href={site.live} target="_blank" rel="noreferrer">
+              Open on Live ↗
+            </a>
+          ) : (
+            <span>Not on Live yet</span>
+          )}
+        </nav>
+      )}
+      <span
+        role="status"
+        data-testid="composer-status"
+        className={`composer-status tone-${dirty && status.tone !== 'error' ? 'dirty' : status.tone}${!dirty && status.text === idleHint ? ' is-idle' : ''}`}
+      >
+        {dirty && status.tone !== 'error' ? 'Unsaved changes' : status.text}
+      </span>
+    </>
+  )
+  const notices = (
+    <>
+      {found && (
+        <div className="composer-notice" role="alert" aria-label="Unsaved changes found">
+          <p>
+            This browser kept changes you didn&rsquo;t save, from{' '}
+            {new Date(found.at).toLocaleString()}.
+          </p>
+          <button
+            type="button"
+            className="composer-save"
+            onClick={() => {
+              // Saved against the version they were made on, so newer work is never replaced
+              // without asking.
+              load(found.composition, found.base, true)
+              setFound(null)
+              setStatus({
+                tone: 'info',
+                text: 'Restored your unsaved changes. Save to keep them.',
+              })
+            }}
+          >
+            Restore my changes
+          </button>
+          <button
+            type="button"
+            className="composer-plain"
+            onClick={() => {
+              clearBackup(key)
+              setFound(null)
+            }}
+          >
+            Discard them
+          </button>
+        </div>
+      )}
+      {conflict && (
+        <div className="composer-notice" role="alert" aria-label="Someone else saved this">
+          <p>
+            Someone saved this {collection === 'blocks' ? 'block' : 'page'} in another window or
+            browser after you opened it. Your changes are kept here and in this browser&rsquo;s
+            backup until you choose.
+          </p>
+          <button
+            type="button"
+            className="composer-save"
+            disabled={busy}
+            onClick={() => void save(conflict.updatedAt)}
+          >
+            Keep mine (replace theirs)
+          </button>
+          <button
+            type="button"
+            className="composer-plain"
+            disabled={busy}
+            onClick={() => {
+              const theirs = diagnoseComposition(conflict.composition, collection)
+              // A newer version that needs repair opens the repair screen instead.
+              if (theirs.state === 'invalid') {
+                clearBackup(key)
+                window.location.reload()
+                return
+              }
+              const next =
+                theirs.state === 'valid' ? theirs.composition : { root: { props: {} }, content: [] }
+              load(next, conflict.updatedAt, false)
+              saved.current = next
+              clearBackup(key)
+              setConflict(null)
+              setStatus({
+                tone: 'info',
+                text: 'Loaded their version. Your changes were discarded.',
+              })
+            }}
+          >
+            Load theirs (discard mine)
+          </button>
+        </div>
+      )}
+    </>
+  )
   return (
     <MediaLibraryProvider value={library}>
       <LockProvider
@@ -275,131 +420,6 @@ export function PageComposer({
         }}
       >
         <div className="dos-composer">
-          <div className="composer-bar">
-            <a className="composer-back" href={back}>
-              <span aria-hidden="true">←</span>{' '}
-              {collection === 'blocks' ? 'Block settings' : 'Page settings'}
-            </a>
-            <strong className="composer-title">{title}</strong>
-            {languages.length > 1 && (
-              <nav className="composer-languages" aria-label="Edit language">
-                {languages.map((code) => (
-                  <a
-                    key={code}
-                    href={`/editor/${id}?${new URLSearchParams({ ...(collection === 'blocks' ? { collection } : {}), locale: code })}`}
-                    aria-current={code === locale ? 'true' : undefined}
-                    title={localeLabel(code)}
-                  >
-                    {code.toUpperCase()}
-                  </a>
-                ))}
-              </nav>
-            )}
-            {site && (
-              <nav className="composer-site" aria-label="This page on the site">
-                {site.preview ? (
-                  <a href={previewHref(site.preview)} target="_blank" rel="noreferrer">
-                    Open in Preview ↗
-                  </a>
-                ) : (
-                  <span>Not in Preview yet</span>
-                )}
-                {site.live ? (
-                  <a href={site.live} target="_blank" rel="noreferrer">
-                    Open on Live ↗
-                  </a>
-                ) : (
-                  <span>Not on Live yet</span>
-                )}
-              </nav>
-            )}
-            <span
-              role="status"
-              data-testid="composer-status"
-              className={`composer-status tone-${dirty && status.tone !== 'error' ? 'dirty' : status.tone}`}
-            >
-              {dirty && status.tone !== 'error' ? 'Unsaved changes' : status.text}
-            </span>
-          </div>
-          {found && (
-            <div className="composer-notice" role="alert" aria-label="Unsaved changes found">
-              <p>
-                This browser kept changes you didn&rsquo;t save, from{' '}
-                {new Date(found.at).toLocaleString()}.
-              </p>
-              <button
-                type="button"
-                className="composer-save"
-                onClick={() => {
-                  // Saved against the version they were made on, so newer work is never replaced
-                  // without asking.
-                  load(found.composition, found.base, true)
-                  setFound(null)
-                  setStatus({
-                    tone: 'info',
-                    text: 'Restored your unsaved changes. Save to keep them.',
-                  })
-                }}
-              >
-                Restore my changes
-              </button>
-              <button
-                type="button"
-                className="composer-plain"
-                onClick={() => {
-                  clearBackup(key)
-                  setFound(null)
-                }}
-              >
-                Discard them
-              </button>
-            </div>
-          )}
-          {conflict && (
-            <div className="composer-notice" role="alert" aria-label="Someone else saved this">
-              <p>
-                Someone saved this {collection === 'blocks' ? 'block' : 'page'} in another window or
-                browser after you opened it. Your changes are kept here and in this browser&rsquo;s
-                backup until you choose.
-              </p>
-              <button
-                type="button"
-                className="composer-save"
-                disabled={busy}
-                onClick={() => void save(conflict.updatedAt)}
-              >
-                Keep mine (replace theirs)
-              </button>
-              <button
-                type="button"
-                className="composer-plain"
-                disabled={busy}
-                onClick={() => {
-                  const theirs = diagnoseComposition(conflict.composition, collection)
-                  // A newer version that needs repair opens the repair screen instead.
-                  if (theirs.state === 'invalid') {
-                    clearBackup(key)
-                    window.location.reload()
-                    return
-                  }
-                  const next =
-                    theirs.state === 'valid'
-                      ? theirs.composition
-                      : { root: { props: {} }, content: [] }
-                  load(next, conflict.updatedAt, false)
-                  saved.current = next
-                  clearBackup(key)
-                  setConflict(null)
-                  setStatus({
-                    tone: 'info',
-                    text: 'Loaded their version. Your changes were discarded.',
-                  })
-                }}
-              >
-                Load theirs (discard mine)
-              </button>
-            </div>
-          )}
           <Puck
             key={start.generation}
             config={config}
@@ -410,19 +430,17 @@ export function PageComposer({
               writeBackup(key, next, version)
               setDirty(true)
             }}
-            viewports={previewWidths.map((v) => ({
-              width: v.width,
-              height: 'auto',
-              label: v.label,
-              icon: <DeviceIcon name={v.name} />,
-            }))}
-            headerTitle={collection === 'blocks' ? 'Reusable block' : 'Page composer'}
-            headerPath={locale !== defaultLocale ? `${title} · ${localeLabel(locale)}` : title}
+            viewports={viewports}
             overrides={{
               puck: LockSync,
               fields: LockFields,
               componentOverlay: LockOverlay,
               drawerItem: ({ name }) => <SectionDrawerItem name={name} />,
+              header: ({ actions }) => (
+                <ComposerHeader actions={actions} notices={notices}>
+                  {barItems}
+                </ComposerHeader>
+              ),
               headerActions: () => (
                 <button
                   type="button"

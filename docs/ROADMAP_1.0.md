@@ -176,7 +176,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] video URL → ID parsing and date pickers; _(#52)_
   - [x] validation errors that name the section and field; _(#54)_
   - [x] a dark-mode composer; _(#55)_
-  - [ ] one header bar;
+  - [x] one header bar; _(#56)_
   - [ ] a "Preview page" button;
   - [ ] a language indicator showing when a translation is behind the main language.
 - [ ] **Media:**
