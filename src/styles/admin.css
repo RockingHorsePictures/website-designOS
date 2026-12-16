@@ -1991,3 +1991,20 @@ html[data-theme='dark'] .dos-serp__title {
     display: none;
   }
 }
+
+/* Preview comments (src/editor/PreviewCommentList.tsx). */
+.dos-preview-comments__body {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dos-preview-comments .dos-activity__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dos-preview-comments .dos-activity__filters [aria-pressed='true'] {
+  border-color: var(--dos-accent);
+  font-weight: 600;
+}

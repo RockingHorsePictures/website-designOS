@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: Preview comments
+
+Branch `feature/1.0-phase4-preview-comments`, stacked on the tour branch (#82).
+
+- **Who** (owner decision: signed-in people only):
+  - Anyone signed in to the admin, reviewers included, can comment on a Preview page.
+  - The author or anyone who edits (admin, editor, contributor) resolves and reopens.
+  - Only the author or an administrator deletes.
+  - AI accounts, visitors and share-link holders can neither read nor write comments.
+- **What:** each comment has its page address (without `/preview`; a trailing slash and the prefix name the same page), optional quoted words (up to 300 characters, whitespace collapsed), the text (up to 2,000) and the Preview version it was made on. Stored in the raw table `designos_preview_comments` (migration `20261216_230000_preview_comments`, additive).
+- **API:** `src/lib/preview-comments.ts` and `/api/preview-comments`.
+  - GET by page or status, 100 a page.
+  - POST `add`, `resolve`, `reopen`, `delete`; same origin only.
+  - Private, no-store.
+- **On the Preview:** the signed-in bar has **Comments (n)**. Selected words are quoted, and the panel lists open comments with resolved ones folded away. It is self-styled so it reads the same on any site's design, and opens from the top on phones, where the bar wraps.
+- **In the admin:** **Preview comments** (menu, Search and Help for everyone signed in) lists every comment, Open / Resolved / All, each linked to its Preview page, with Resolve and Reopen.
+- **Fix:** custom admin screens (Locked content, Find and replace, Activity, Changes by AI, Preview comments) now pass Payload's header actions. Search, Help and the bell were missing from their header on wider screens.
+- **Tests:**
+  - Security section 27:
+    - signed-out people and AI refused;
+    - page addresses only, and the length limit;
+    - path normalised;
+    - contributors resolve but don't delete;
+    - reviewers resolve only their own;
+    - author and administrator delete.
+  - e2e `preview-comments.spec.ts`, desktop and phone:
+    - signed-out and cross-origin requests refused;
+    - quoting selected words, adding, resolving and showing resolved ones;
+    - the admin list's Resolved/Open filters, link and Reopen;
+    - Help on a custom screen;
+    - the author deleting a comment.
+
 ## Unreleased — 1.0 Phase 4: onboarding tour and contextual help
 
 Branch `feature/1.0-phase4-tour`, stacked on the Changes by AI branch (#81).

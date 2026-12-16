@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { PreviewComments } from './PreviewComments'
 
 // For people signed in to the admin: a small bar on the public site, Preview included, linking
 // to where this page is edited (src/app/api/publication/edit-link). The admin leaves a mark in
@@ -12,6 +13,7 @@ export function EditBar() {
     edit: string | null
     composer: string | null
     title: string | null
+    preview: boolean
   } | null>(null)
   useEffect(() => {
     let mark: string | null = null
@@ -33,7 +35,9 @@ export function EditBar() {
         }
         if (response.ok) {
           const value = await response.json()
-          if (!value.codePreview) setLink(value)
+          // Comments are for the Preview (src/lib/preview-comments.ts).
+          if (!value.codePreview)
+            setLink({ ...value, preview: /^\/preview(\/|$)/.test(location.pathname) })
         }
       })
       .catch(() => {})
@@ -49,6 +53,7 @@ export function EditBar() {
           {link.composer && <a href={link.composer}>Open in composer</a>}
         </>
       ) : null}
+      {link.preview && <PreviewComments />}
       <a href="/admin">Admin</a>
     </nav>
   )

@@ -70,6 +70,7 @@ import { CommandPaletteProvider as CommandPaletteProvider_ee99f8a07cd87f838c0e25
 import { HelpProvider as HelpProvider_9df29c00e61296f7dbac340bb7828bb9 } from '../../../../src/editor/Help'
 import { LockedContentView as LockedContentView_19b1a2f753c9e2a128bf85d7b039e588 } from '../../../../src/editor/LockedContent'
 import { AIChangesView as AIChangesView_9525068138137a53a2a2d9bc31de3158 } from '../../../../src/editor/AIChangesView'
+import { PreviewCommentsView as PreviewCommentsView_ec80f47af966d62aca0837acb416e334 } from '../../../../src/editor/PreviewCommentsView'
 import { ActivityView as ActivityView_870033f7afa6c99e606a29510f29b16f } from '../../../../src/editor/ActivityView'
 import { FindReplaceView as FindReplaceView_e1861919304a0f6369d7683f456a161b } from '../../../../src/editor/FindReplaceView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -180,6 +181,8 @@ export const importMap = {
   '/src/editor/Help#HelpProvider': HelpProvider_9df29c00e61296f7dbac340bb7828bb9,
   '/src/editor/LockedContent#LockedContentView': LockedContentView_19b1a2f753c9e2a128bf85d7b039e588,
   '/src/editor/AIChangesView#AIChangesView': AIChangesView_9525068138137a53a2a2d9bc31de3158,
+  '/src/editor/PreviewCommentsView#PreviewCommentsView':
+    PreviewCommentsView_ec80f47af966d62aca0837acb416e334,
   '/src/editor/ActivityView#ActivityView': ActivityView_870033f7afa6c99e606a29510f29b16f,
   '/src/editor/FindReplaceView#FindReplaceView': FindReplaceView_e1861919304a0f6369d7683f456a161b,
   '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,

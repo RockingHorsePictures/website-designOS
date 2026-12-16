@@ -154,6 +154,14 @@ const screens: Record<string, Help> = {
       'To put a record back as it was, open it and use Versions.',
     ],
   },
+  'preview-comments': {
+    title: 'Preview comments',
+    points: [
+      'What people said while checking the Preview, with the words they quoted and the Preview version.',
+      'To comment, open a page in Preview and choose Comments in the bar at the bottom; select words first to quote them.',
+      'Resolve a comment once it’s dealt with. Only people signed in to the admin see comments.',
+    ],
+  },
   'ai-changes': {
     title: 'Changes by AI',
     points: [

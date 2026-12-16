@@ -2464,8 +2464,103 @@ try {
     )
   }
 
+  // 27. Preview comments (src/lib/preview-comments.ts): signed-in people only, never AI; editors,
+  //     contributors and the author resolve; only the author or an administrator deletes.
+  {
+    const comments = await import('../src/lib/preview-comments')
+    const reviewer27 = await person('reviewer')
+    const contributor27 = await person('contributor')
+    const editor27 = await person('editor')
+    const ai27 = await person('ai')
+    const path = `/${stamp}-comments`
+    const refused = async (work: () => Promise<unknown>, status: number, why: string) =>
+      assert.equal(
+        await work().then(
+          () => 'allowed',
+          (error: { status?: number }) => error.status,
+        ),
+        status,
+        why,
+      )
+    await refused(
+      () => comments.addPreviewComment(payload, null, { path, body: 'x' }),
+      401,
+      'signed-out people cannot comment',
+    )
+    await refused(
+      () => comments.listPreviewComments(payload, ai27 as never, { path }),
+      401,
+      'AI accounts cannot read comments',
+    )
+    await refused(
+      () => comments.addPreviewComment(payload, ai27 as never, { path, body: 'x' }),
+      401,
+      'AI accounts cannot comment',
+    )
+    await refused(
+      () =>
+        comments.addPreviewComment(payload, reviewer27 as never, { path: 'https://x', body: 'x' }),
+      400,
+      'only page addresses',
+    )
+    await refused(
+      () =>
+        comments.addPreviewComment(payload, reviewer27 as never, { path, body: 'x'.repeat(2001) }),
+      400,
+      'comments have a length limit',
+    )
+    // Reviewers comment; the /preview prefix and a trailing slash name the same page.
+    const mine = await comments.addPreviewComment(payload, reviewer27 as never, {
+      path: `/preview${path}/`,
+      body: '  The second paragraph repeats the first.  ',
+      quote: 'We   build websites',
+    })
+    assert.equal(mine.path, path)
+    assert.equal(mine.body, 'The second paragraph repeats the first.')
+    assert.equal(mine.quote, 'We build websites')
+    assert.ok(mine.canResolve && mine.canDelete && mine.mine)
+    const seen = (await comments.listPreviewComments(payload, contributor27 as never, { path }))
+      .comments[0]
+    assert.equal(seen.id, mine.id)
+    assert.ok(seen.canResolve && !seen.canDelete && !seen.mine, 'contributors resolve, not delete')
+    const other = await comments.addPreviewComment(payload, editor27 as never, {
+      path,
+      body: 'Fix.',
+    })
+    await refused(
+      () => comments.resolvePreviewComment(payload, reviewer27 as never, other.id, true),
+      403,
+      'reviewers resolve only their own',
+    )
+    await refused(
+      () => comments.deletePreviewComment(payload, contributor27 as never, mine.id),
+      403,
+      'only the author or an administrator deletes',
+    )
+    const resolved = await comments.resolvePreviewComment(
+      payload,
+      contributor27 as never,
+      mine.id,
+      true,
+    )
+    assert.ok(resolved.resolvedAt && resolved.resolvedBy)
+    assert.deepEqual(
+      (
+        await comments.listPreviewComments(payload, editor27 as never, { path, status: 'open' })
+      ).comments.map((c) => c.id),
+      [other.id],
+    )
+    await comments.resolvePreviewComment(payload, reviewer27 as never, mine.id, false)
+    await comments.deletePreviewComment(payload, reviewer27 as never, mine.id)
+    await comments.deletePreviewComment(payload, editor27 as never, other.id)
+    assert.equal(
+      (await comments.listPreviewComments(payload, editor27 as never, { path })).comments.length,
+      0,
+    )
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run. The activity log records people only, with readable before and after.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run. The activity log records people only, with readable before and after. Preview comments are for signed-in people only, never AI, and only authors or administrators delete them.',
   )
 } catch (error) {
   console.error(error)

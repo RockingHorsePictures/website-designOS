@@ -65,3 +65,151 @@
     display: none;
   }
 }
+
+/* Comments on the Preview (src/components/site/PreviewComments.tsx). Self-contained, so it reads
+   the same on every site's design. */
+.dos-edit-bar__button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fde68a;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.dos-comments {
+  position: fixed;
+  inset-block-end: 64px;
+  inset-inline-start: 12px;
+  z-index: 1001;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 88px);
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff;
+  color: #1c1917;
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 45%);
+  font:
+    400 14px/1.45 system-ui,
+    -apple-system,
+    sans-serif;
+  text-align: start;
+}
+.dos-comments h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.dos-comments button {
+  padding: 4px 10px;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c1917;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-comments button:focus-visible,
+.dos-edit-bar__button:focus-visible,
+.dos-comments textarea:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.dos-comments__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dos-comments__note,
+.dos-comments__meta {
+  margin: 0;
+  color: #57534e;
+  font-size: 12px;
+}
+.dos-comments form {
+  display: grid;
+  gap: 6px;
+}
+.dos-comments label {
+  font-weight: 600;
+}
+.dos-comments textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #a8a29e;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.dos-comments__send {
+  justify-self: start;
+  background: #1c1917 !important;
+  color: #fff !important;
+}
+.dos-comments__send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.dos-comments__quote {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 8px;
+  border-inline-start: 3px solid #f59e0b;
+  background: #fffbeb;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dos-comments__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-comments__list li {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #e7e5e4;
+}
+.dos-comments__list li.is-resolved {
+  opacity: 0.75;
+}
+.dos-comments blockquote {
+  margin: 0;
+  padding-inline-start: 8px;
+  border-inline-start: 3px solid #f59e0b;
+  color: #44403c;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.dos-comments__body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dos-comments__actions {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+.dos-comments__toggle {
+  justify-self: start;
+}
+/* Phones: the bar wraps to two lines, so the panel opens from the top. */
+@media (max-width: 600px) {
+  .dos-comments {
+    inset-block-start: 12px;
+    inset-block-end: auto;
+    max-height: calc(100vh - 140px);
+  }
+}
