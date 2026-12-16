@@ -95,6 +95,51 @@ export function mergeSnapshot(base, site, next) {
   }
   return { ...merge(base, site, next), id: next.id, prevId: next.prevId }
 }
+// A release's new snapshots, merged in order onto the site's newest one. Payload diffs the next
+// migration a site generates against the newest snapshot by name, so the site's own snapshots that
+// sort after the release's also get the release's change (base → its last snapshot); they keep
+// their own ids. Returns { [path]: snapshot } for every file to write.
+export function mergeSnapshots(base, siteSnapshots, releaseSnapshots) {
+  const byName = (a, b) => a.name.localeCompare(b.name)
+  const site = [...siteSnapshots].sort(byName)
+  const release = [...releaseSnapshots].sort(byName)
+  const out = {}
+  let from = base
+  let onto = site.at(-1)?.json
+  for (const snapshot of release) {
+    const result = mergeSnapshot(from, onto, snapshot.json)
+    out[snapshot.name] = result
+    from = snapshot.json
+    onto = result
+  }
+  for (const own of site.filter((s) => release.length && s.name > release[0].name))
+    out[own.name] = {
+      ...mergeSnapshot(base, own.json, from),
+      id: own.json.id,
+      prevId: own.json.prevId,
+    }
+  return out
+}
+// Generated from the site's own code, so they are regenerated rather than merged as text.
+export const generatedFiles = ['src/payload-types.ts', 'src/app/(payload)/admin/importMap.js']
+// Installs the updated dependencies, then regenerates the generated files without any database:
+// the placeholder address is never reachable.
+export function regenerateGeneratedFiles(root) {
+  const env = {
+    ...process.env,
+    DATABASE_URL: 'postgres://designos-update:unused@127.0.0.1:1/none',
+    DATABASE_URL_UNPOOLED: '',
+    PAYLOAD_SECRET: 'designos-update-placeholder-secret-never-stored-anywhere',
+    DATABASE_ENV: 'local',
+    SITE_ENV: 'local',
+    VERCEL_ENV: '',
+  }
+  // Fixed command strings: npm is a .cmd script on Windows, which needs a shell.
+  const run = (command) => execSync(command, { cwd: root, env, stdio: 'pipe', input: '' })
+  run('npm ci --ignore-scripts --no-audit --no-fund')
+  run('npm run generate:types')
+  run('npm run generate:importmap')
+}
 // src/migrations/index.ts lists every migration in order; it is rebuilt from the files present, so
 // a site's own migrations and a release's new ones never conflict.
 export function migrationIndex(names) {
@@ -417,27 +462,31 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     .sort()
   if (ownMigrations.length && newSnapshots.length) {
     const baseRoot = baseRootOf()
-    const latest = (dir, names) => {
-      const name = names
+    const snapshotsIn = (dir) =>
+      migrationNames(dir)
         .filter((n) => existsSync(path.join(dir, migrationDir, `${n}.json`)))
-        .sort()
-        .pop()
-      return name
-        ? JSON.parse(readFileSync(path.join(dir, migrationDir, `${name}.json`), 'utf8'))
-        : null
-    }
-    let base = baseRoot ? latest(baseRoot, migrationNames(baseRoot)) : null
-    let site = latest(root, migrationNames(root))
-    if (base && site)
-      for (const snapshot of newSnapshots) {
-        const next = JSON.parse(readFileSync(safePath(nextRoot, snapshot), 'utf8'))
-        const result = mergeSnapshot(base, site, next)
-        merged[snapshot] = JSON.stringify(result, null, 2) + '\n'
-        plan.changes = plan.changes.filter((c) => c.path !== snapshot)
-        base = next
-        site = result
+        .map((n) => ({
+          name: `${migrationDir}/${n}.json`,
+          json: JSON.parse(readFileSync(path.join(dir, migrationDir, `${n}.json`), 'utf8')),
+        }))
+    const base = baseRoot
+      ? snapshotsIn(baseRoot)
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .at(-1)
+      : null
+    const site = snapshotsIn(root)
+    if (base && site.length) {
+      const release = newSnapshots.map((name) => ({
+        name,
+        json: JSON.parse(readFileSync(safePath(nextRoot, name), 'utf8')),
+      }))
+      for (const [name, snapshot] of Object.entries(mergeSnapshots(base.json, site, release))) {
+        merged[name] = JSON.stringify(snapshot, null, 2) + '\n'
+        plan.changes = plan.changes.filter((c) => c.path !== name)
       }
+    }
   }
+  const regenerate = []
   if (plan.conflicts.length) {
     const baseRoot = baseRootOf()
     const read = (dir, name) => {
@@ -452,7 +501,11 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
       const theirs = read(nextRoot, name)
       if (base === null || mine === null || theirs === null) continue
       let resolved = null
-      if (name === 'package.json') {
+      if (generatedFiles.includes(name)) {
+        // The release's version for now; regenerated from the site's code once applied.
+        resolved = theirs
+        regenerate.push(name)
+      } else if (name === 'package.json') {
         const result = mergePackageJson(JSON.parse(base), JSON.parse(mine), JSON.parse(theirs))
         if (!result.conflicts.length) resolved = JSON.stringify(result.merged, null, 2) + '\n'
       } else if (name === 'package-lock.json') {
@@ -493,11 +546,12 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     return plan
   }
   const manual = workflowPlan.changes
-  const request = {
+  const describe = () => ({
     tag,
     title: `Update Design OS to ${tag}${plan.conflicts.length ? ' (needs review)' : ''}`,
     body: pullRequestBody(installation.version, tag, plan, manual, destructive),
-  }
+  })
+  let request = describe()
   const github = options.github || githubCLI
   const outDir = prepare ? path.resolve(root, prepareDir) : null
   const branch = pr ? updateBranch(tag) : `upgrade/design-os-${tag}`
@@ -518,6 +572,9 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
       writeFileSync(destination, readFileSync(safePath(nextRoot, change.path)))
     }
   }
+  const siteVersions = Object.fromEntries(
+    regenerate.map((name) => [name, readFileSync(safePath(root, name))]),
+  )
   for (const [name, text] of Object.entries(merged))
     if (name !== indexPath) writeFileSync(safePath(root, name), text)
   if (rebuildIndex) writeFileSync(safePath(root, indexPath), migrationIndex(migrationNames(root)))
@@ -527,6 +584,23 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
       cwd: root,
       stdio: 'pipe',
     })
+  if (regenerate.length) {
+    try {
+      ;(options.regenerate || regenerateGeneratedFiles)(root)
+      console.log(`Regenerated ${regenerate.join(' and ')} from this site's code.`)
+    } catch (error) {
+      // Left for a person: the site's version stays, the release's goes beside it.
+      console.log(
+        `Could not regenerate ${regenerate.join(', ')} (${String(error.message).split('\n')[0]}).`,
+      )
+      for (const name of regenerate) {
+        writeFileSync(safePath(root, name), siteVersions[name])
+        plan.conflicts.push(name)
+        plan.merged = plan.merged.filter((m) => m !== name)
+      }
+      request = describe()
+    }
+  }
   for (const conflict of plan.conflicts) {
     const upstream = safePath(nextRoot, conflict)
     const copy = `${safePath(root, conflict)}${upstreamSuffix}`

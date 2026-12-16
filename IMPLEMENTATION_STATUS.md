@@ -179,6 +179,26 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: schema snapshots and generated files merge correctly (H4)
+
+Branch `feature/1.0-phase2-snapshot-merge`, stacked on the right-updater branch.
+
+- **Verified problems:**
+  - The updater merged a release's new snapshot onto the site's newest one, but left the site's own snapshots that sort after the release's unchanged. `migrate:create` diffs against the newest snapshot by name, so the site's next generated migration would recreate the release's tables and columns.
+  - `src/payload-types.ts` and `src/app/(payload)/admin/importMap.js` went through the three-way text merge when both sides changed, which can produce wrong or broken code.
+- **Now:**
+  - **Snapshots.** `mergeSnapshots(base, site, release)` merges release snapshots in order onto the site's newest. It also applies the release's change (base → last release snapshot) to every site snapshot that sorts after the first release snapshot; those keep their own `id` and `prevId`.
+  - **Generated files.** These two files take the release's version, then are regenerated from the site's code once the update is in place: `npm ci --ignore-scripts`, `generate:types` and `generate:importmap`. This uses a placeholder, unreachable database address and a throwaway secret, so no database is ever touched. If that fails, the site's version is kept and the release's is saved as a `.designos-upstream` copy, which blocks deploys (see above).
+- **Tests:**
+  - **Unit:** the late site snapshot gets the release's columns and enums and keeps its ids.
+  - **End to end:** a real `upgrade()` keeps a site's later snapshot current. A generated-file conflict is regenerated over the release's version. A failed regeneration becomes a pending conflict, with the site's file kept.
+
+    Mutation check: disabling the late-snapshot step fails both the unit and the end-to-end test.
+
+  - **Real regeneration** on a site exported from v0.8.1 (48 s):
+    - unchanged output for an unchanged site;
+    - after adding an `awards` collection, the regenerated types include it. The import map only changed order.
+
 ## Unreleased — 1.0 Phase 2: sites run the release's own updater, checked, without write access
 
 Branch `feature/1.0-phase2-right-updater`, stacked on the pending-conflicts branch.
