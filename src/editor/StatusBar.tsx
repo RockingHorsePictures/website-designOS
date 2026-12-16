@@ -20,6 +20,12 @@ type Change = {
   href: string | null
 }
 type Release = { id: number; at: string | null; by: string | null }
+// A record Save to Preview couldn't release (src/lib/releases.ts).
+type Problem = { collection: string; id: string; title: string; messages: string[]; href: string }
+const problemSummary = (problems: Problem[]) =>
+  problems.length === 1
+    ? 'Fix this before Save to Preview:'
+    : `Fix these ${problems.length} before Save to Preview:`
 type State = {
   codePreview?: boolean
   state: 'edits' | 'preview' | 'live' | 'empty'
@@ -54,6 +60,7 @@ export function StatusBar() {
   const [message, setMessage] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [details, setDetails] = useState(false)
+  const [problems, setProblems] = useState<Problem[]>([])
   const refresh = useCallback(async () => {
     const response = await fetch('/api/publication/changes').catch(() => null)
     if (response?.ok) setState(await response.json())
@@ -99,7 +106,9 @@ export function StatusBar() {
         body: JSON.stringify({ action, expected: state?.preview?.id ?? null }),
       })
       const body = await response.json()
-      if (!response.ok) throw new Error(body.error)
+      setProblems(Array.isArray(body.problems) ? body.problems : [])
+      if (!response.ok)
+        throw new Error(body.problems?.length ? problemSummary(body.problems) : body.error)
       setConfirm(false)
       setMessage(action === 'preview' ? 'Saved to Preview.' : 'Published to Live.')
       window.dispatchEvent(new Event(publicationEvent))
@@ -191,6 +200,15 @@ export function StatusBar() {
         <p className="dos-statusbar-message" role="status">
           {message}
         </p>
+      )}
+      {problems.length > 0 && (
+        <ul className="dos-statusbar-problems" aria-label="Fix before Save to Preview">
+          {problems.map((problem) => (
+            <li key={`${problem.collection}:${problem.id}`}>
+              <a href={problem.href}>{problem.title}</a>: {problem.messages.join(' ')}
+            </li>
+          ))}
+        </ul>
       )}
       {details && (
         <Modal title="What changed" wide onClose={() => setDetails(false)}>

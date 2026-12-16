@@ -82,11 +82,20 @@ function clean(value: unknown): unknown {
       .map(([key, item]) => [key, clean(item)]),
   )
 }
+// A record Save to Preview can't release yet, named and linked so it can be fixed.
+export type PreviewProblem = {
+  collection: string
+  id: string
+  title: string
+  messages: string[]
+  href: string
+}
 async function captureBody(
   payload: Payload,
   req: PayloadRequest,
   locale: string,
   audit: boolean,
+  problems: PreviewProblem[] = [],
 ): Promise<SnapshotBody> {
   const body = { collections: {}, globals: {} } as SnapshotBody
   for (const collection of releaseCollections) {
@@ -110,7 +119,13 @@ async function captureBody(
           (f) => f.level === 'blocker',
         )
         if (errors.length)
-          throw new APIError(`${collection}: ${errors.map((e) => e.message).join(' ')}`, 400)
+          problems.push({
+            collection,
+            id: String(doc.id),
+            title: String(doc.title || doc.slug || `#${doc.id}`),
+            messages: errors.map((e) => e.message),
+            href: `/admin/collections/${collection}/${doc.id}`,
+          })
       }
     body.collections[collection] = docs.map(
       (doc) =>
@@ -154,7 +169,18 @@ async function buildSnapshot(
 ): Promise<Snapshot> {
   // Page passwords are kept as hashes inside releases so protected pages can be checked.
   req.context.designosCapture = true
-  const main = await captureBody(payload, req, defaultLocale, checks)
+  const problems: PreviewProblem[] = []
+  const main = await captureBody(payload, req, defaultLocale, checks, problems)
+  // Every record that needs fixing, not only the first.
+  if (problems.length)
+    throw new APIError(
+      `${problems.length === 1 ? '1 record needs' : `${problems.length} records need`} fixing before Save to Preview: ${problems
+        .map((p) => `${p.title} (${p.messages.join(' ')})`)
+        .join('; ')}`,
+      400,
+      { problems },
+      true,
+    )
   const snapshot: Snapshot = { version: 1, locale: defaultLocale, ...main }
   const languages = enabledLocales(main.globals['site-settings']).filter((l) => l !== defaultLocale)
   if (languages.length) {
@@ -229,6 +255,8 @@ export async function changePublication(
   user: NonNullable<PayloadRequest['user']>,
   action: string,
   expected: number | null,
+  // For use-as-preview and restore: the saved release to use (release history on Overview).
+  chosen: number | null = null,
 ) {
   if (codePreview()) throw new APIError(codePreviewMessage(), 403)
   if (!['admin', 'editor'].includes(user.role))
@@ -291,6 +319,60 @@ export async function changePublication(
         },
         req,
       )
+    } else if (action === 'use-as-preview' || action === 'restore') {
+      // A saved release from history becomes the Preview, or goes back on Live (a rollback).
+      const current = releaseID(action === 'restore' ? state.liveRelease : state.previewRelease)
+      if (current !== expected)
+        throw new APIError(
+          `${action === 'restore' ? 'Live' : 'Preview'} changed in another session. Refresh first.`,
+          409,
+        )
+      if (!chosen) throw new APIError('Choose a saved version.', 400)
+      const release = await payload
+        .findByID({
+          collection: 'site-releases',
+          id: chosen,
+          depth: 0,
+          req,
+          select: { label: true },
+        })
+        .catch(() => null)
+      if (!release) throw new APIError('That saved version no longer exists.', 404)
+      if (action === 'use-as-preview') {
+        await payload.updateGlobal({ slug: 'publication', data: { previewRelease: chosen }, req })
+        await audit(
+          payload,
+          {
+            action: 'preview',
+            summary: `Made release #${chosen} the site Preview${current ? ` (was #${current})` : ''}`,
+            target: { collection: 'site-releases', id: chosen },
+          },
+          req,
+        )
+      } else {
+        notify = changedPaths(
+          await releaseSnapshot(payload, req, state.liveRelease),
+          await releaseSnapshot(payload, req, chosen),
+        )
+        await payload.updateGlobal({
+          slug: 'publication',
+          data: {
+            liveRelease: chosen,
+            liveChangedAt: new Date().toISOString(),
+            changedBy: user.email,
+          },
+          req,
+        })
+        await audit(
+          payload,
+          {
+            action: 'publish',
+            summary: `Restored Live to release #${chosen}${current ? ` (was #${current})` : ''}`,
+            target: { collection: 'site-releases', id: chosen },
+          },
+          req,
+        )
+      }
     } else if (action === 'unpublish') {
       if (releaseID(state.liveRelease) !== expected)
         throw new APIError('Live changed in another session. Refresh first.', 409)

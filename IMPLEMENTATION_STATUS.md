@@ -179,6 +179,24 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 3: release history and rollback
+
+Branch `feature/1.0-phase3-release-history`, stacked on the per-page awareness branch.
+
+- **Verified problem:** saved releases were kept but couldn't be listed or used again. A bad publish couldn't be undone except by editing and publishing again. Save to Preview stopped at the first blocked record and named only its collection (`pages: Add a visible summary.`).
+- **Now:**
+  - **Release history on Overview** (`src/editor/ReleaseHistory.tsx`, `GET /api/publication/history`). It lists each saved version, newest first, 8 at a time, with its date and author, the Design OS version that made it, and Preview and Live markers. Snapshots are never sent.
+    - **Make this the Preview** (`use-as-preview`) brings any version back to Preview.
+    - **Restore Live to vN** (`restore`, confirmed) puts it back on Live: a rollback. It notifies search engines of the changed addresses, like a publish.
+    - Both run in the publishing transaction and lock. They refuse when Preview or Live changed in another session (409), are audited, and are for editors and administrators only.
+    - Nothing is deleted. Files stay available for every saved release (`fileInAnyRelease`), so an old version shows its images.
+  - **Every blocker, named and linked:** Save to Preview checks every record and lists each one that needs fixing, with its title, a link and what to fix (`PreviewProblem` in `src/lib/releases.ts`). The status bar shows the list.
+  - EDITOR_GUIDE.md is updated. **No schema change.**
+- **Tests:** e2e `release-history.spec.ts`:
+  - Desktop and phone: roll Live back so a new page leaves the live site, make the older and then the newer version the Preview, restore Live forward again, with the audit log entries.
+  - Two pages with broken sections are both named and linked when Save to Preview refuses.
+- **Verified in the running app** (production build): the history panel and its confirmation at desktop and phone sizes.
+
 ## Unreleased — 1.0 Phase 3: per-page awareness
 
 Branch `feature/1.0-phase3-page-awareness`, stacked on the status bar branch.

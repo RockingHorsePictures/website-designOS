@@ -921,3 +921,74 @@ a.dos-record-nav__link:focus-visible {
   background: #fff4d6;
   color: #7a4b00;
 }
+
+/* Save to Preview's list of records to fix (src/editor/StatusBar.tsx). */
+.dos-statusbar-problems {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--theme-error-500, #b42318);
+}
+.dos-statusbar-problems a {
+  font-weight: 650;
+  color: inherit;
+}
+
+/* Release history on Overview (src/editor/ReleaseHistory.tsx). */
+.dos-history {
+  background: var(--dos-surface);
+  border: 1px solid var(--dos-border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-block: 24px;
+}
+.dos-history h2 {
+  margin-top: 0;
+  font-size: 22px;
+}
+.dos-history ol {
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--dos-border);
+}
+.dos-history-version {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 140px;
+}
+.dos-history-meta {
+  flex: 1 1 260px;
+  font-size: 13px;
+}
+.dos-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dos-history .dos-button {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.dos-history-mark {
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 650;
+  background: var(--dos-soft);
+}
+.dos-history-mark.is-live {
+  background: #dcfae6;
+  color: #085d3a;
+}
+.dos-history .dos-publish-confirm {
+  flex-basis: 100%;
+}

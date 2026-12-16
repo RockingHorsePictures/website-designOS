@@ -20,10 +20,10 @@ export async function POST(request: Request) {
   const user = await currentUser()
   if (!user) return new Response('Sign in', { status: 401 })
   try {
-    const { action, expected } = await request.json()
-    if (expected !== null && (!Number.isSafeInteger(expected) || expected < 1))
-      return new Response('Invalid release', { status: 400 })
-    await changePublication(await cms(), user, action, expected)
+    const { action, expected, release = null } = await request.json()
+    const valid = (id: unknown) => id === null || (Number.isSafeInteger(id) && (id as number) > 0)
+    if (!valid(expected) || !valid(release)) return new Response('Invalid release', { status: 400 })
+    await changePublication(await cms(), user, action, expected, release)
     return Response.json({ ok: true })
   } catch (error) {
     // Expected publishing problems carry a status and a readable message; anything else (for
@@ -31,12 +31,18 @@ export async function POST(request: Request) {
     const status =
       typeof error === 'object' && error && 'status' in error ? Number(error.status) : 500
     if (status >= 500) console.error(error)
+    // Save to Preview names every record that needs fixing, with a link (src/lib/releases.ts).
+    const problems =
+      status < 500 && typeof error === 'object' && error && 'data' in error
+        ? (error.data as { problems?: unknown } | undefined)?.problems
+        : undefined
     return Response.json(
       {
         error:
           status < 500 && error instanceof Error
             ? error.message
             : 'Publication failed. Nothing was changed; try again.',
+        ...(Array.isArray(problems) && { problems }),
       },
       { status: status < 500 ? status : 500 },
     )
