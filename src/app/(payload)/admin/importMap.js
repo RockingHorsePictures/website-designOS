@@ -3,6 +3,8 @@ import { QualityPanel as QualityPanel_3b8342939f5192e87d588a687f346775 } from '.
 import { ProtectionPanel as ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2 } from '../../../../src/editor/ProtectionPanel'
 import { ListMemory as ListMemory_af6402ed020a44a63f51a9dcd9c03025 } from '../../../../src/editor/RecordNav'
 import { RecordNav as RecordNav_af6402ed020a44a63f51a9dcd9c03025 } from '../../../../src/editor/RecordNav'
+import { SaveButton as SaveButton_b07e92b66aeb44c17f4387270f1bcb45 } from '../../../../src/editor/SaveButton'
+import { Hidden as Hidden_b07e92b66aeb44c17f4387270f1bcb45 } from '../../../../src/editor/SaveButton'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -46,49 +48,77 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
-  "/src/editor/CompositionField#CompositionField": CompositionField_64112cfcd012c4b9bc97ea3818e4159a,
-  "/src/editor/QualityPanel#QualityPanel": QualityPanel_3b8342939f5192e87d588a687f346775,
-  "/src/editor/ProtectionPanel#ProtectionPanel": ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2,
-  "/src/editor/RecordNav#ListMemory": ListMemory_af6402ed020a44a63f51a9dcd9c03025,
-  "/src/editor/RecordNav#RecordNav": RecordNav_af6402ed020a44a63f51a9dcd9c03025,
-  "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
-  "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
-  "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
-  "@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient": InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient": HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#UploadFeatureClient": UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#BlockquoteFeatureClient": BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#RelationshipFeatureClient": RelationshipFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#LinkFeatureClient": LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#ChecklistFeatureClient": ChecklistFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#OrderedListFeatureClient": OrderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#UnorderedListFeatureClient": UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#IndentFeatureClient": IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#AlignFeatureClient": AlignFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#InlineCodeFeatureClient": InlineCodeFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#SuperscriptFeatureClient": SuperscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#SubscriptFeatureClient": SubscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#StrikethroughFeatureClient": StrikethroughFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "/src/editor/MediaActions#MediaActions": MediaActions_5625d81197fd14ec925f801ba4c65ea2,
-  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "/src/editor/TwoFactorPanel#TwoFactorPanel": TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f,
-  "/src/editor/SessionsPanel#SessionsPanel": SessionsPanel_78a91a5e211e6357002db3ccedf60278,
-  "/src/editor/EnquiryErasure#EnquiryErasure": EnquiryErasure_d169a5e56dc4c8d5a5ff0fcf0a00e49b,
-  "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
-  "/src/editor/ColorField#ColorField": ColorField_25a97ef5de04efea1e828c9fe3a483ab,
-  "/src/editor/TypographyPreview#TypographyPreview": TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808,
-  "/src/components/site/CodePreviewBanner#CodePreviewBanner": CodePreviewBanner_0d8f1bcfd5a5af9e0d131c2044aad87b,
-  "/src/editor/Workspace#WorkspaceIcon": WorkspaceIcon_e3dfc9e9e1ac49569523ec8001d064e2,
-  "/src/editor/Workspace#WorkspaceLogo": WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2,
-  "/src/editor/Workspace#EnvironmentBadge": EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2,
-  "/src/editor/Workspace#WorkspaceHome": WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2,
-  "/src/editor/SignIn#GoogleSignIn": GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3,
-  "/src/editor/Workspace#WorkspaceNav": WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  '/src/editor/CompositionField#CompositionField':
+    CompositionField_64112cfcd012c4b9bc97ea3818e4159a,
+  '/src/editor/QualityPanel#QualityPanel': QualityPanel_3b8342939f5192e87d588a687f346775,
+  '/src/editor/ProtectionPanel#ProtectionPanel': ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2,
+  '/src/editor/RecordNav#ListMemory': ListMemory_af6402ed020a44a63f51a9dcd9c03025,
+  '/src/editor/RecordNav#RecordNav': RecordNav_af6402ed020a44a63f51a9dcd9c03025,
+  '/src/editor/SaveButton#SaveButton': SaveButton_b07e92b66aeb44c17f4387270f1bcb45,
+  '/src/editor/SaveButton#Hidden': Hidden_b07e92b66aeb44c17f4387270f1bcb45,
+  '@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell':
+    RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
+  '@payloadcms/richtext-lexical/rsc#RscEntryLexicalField':
+    RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
+  '@payloadcms/richtext-lexical/rsc#LexicalDiffComponent':
+    LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
+  '@payloadcms/richtext-lexical/client#InlineToolbarFeatureClient':
+    InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient':
+    HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#UploadFeatureClient':
+    UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#BlockquoteFeatureClient':
+    BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#RelationshipFeatureClient':
+    RelationshipFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#LinkFeatureClient':
+    LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#ChecklistFeatureClient':
+    ChecklistFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#OrderedListFeatureClient':
+    OrderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#UnorderedListFeatureClient':
+    UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#IndentFeatureClient':
+    IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#AlignFeatureClient':
+    AlignFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#HeadingFeatureClient':
+    HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#ParagraphFeatureClient':
+    ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#InlineCodeFeatureClient':
+    InlineCodeFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#SuperscriptFeatureClient':
+    SuperscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#SubscriptFeatureClient':
+    SubscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#StrikethroughFeatureClient':
+    StrikethroughFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#UnderlineFeatureClient':
+    UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#BoldFeatureClient':
+    BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '@payloadcms/richtext-lexical/client#ItalicFeatureClient':
+    ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  '/src/editor/MediaActions#MediaActions': MediaActions_5625d81197fd14ec925f801ba4c65ea2,
+  '@payloadcms/next/rsc#FolderTableCell': FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
+  '@payloadcms/next/rsc#FolderField': FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
+  '/src/editor/TwoFactorPanel#TwoFactorPanel': TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f,
+  '/src/editor/SessionsPanel#SessionsPanel': SessionsPanel_78a91a5e211e6357002db3ccedf60278,
+  '/src/editor/EnquiryErasure#EnquiryErasure': EnquiryErasure_d169a5e56dc4c8d5a5ff0fcf0a00e49b,
+  '@payloadcms/next/client#FolderTypeField': FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  '/src/editor/ColorField#ColorField': ColorField_25a97ef5de04efea1e828c9fe3a483ab,
+  '/src/editor/TypographyPreview#TypographyPreview':
+    TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808,
+  '/src/components/site/CodePreviewBanner#CodePreviewBanner':
+    CodePreviewBanner_0d8f1bcfd5a5af9e0d131c2044aad87b,
+  '/src/editor/Workspace#WorkspaceIcon': WorkspaceIcon_e3dfc9e9e1ac49569523ec8001d064e2,
+  '/src/editor/Workspace#WorkspaceLogo': WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2,
+  '/src/editor/Workspace#EnvironmentBadge': EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2,
+  '/src/editor/Workspace#WorkspaceHome': WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2,
+  '/src/editor/SignIn#GoogleSignIn': GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3,
+  '/src/editor/Workspace#WorkspaceNav': WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2,
+  '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
 }

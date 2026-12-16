@@ -69,9 +69,10 @@ export default buildConfig({
   i18n: {
     translations: {
       en: {
+        general: { livePreview: 'Side-by-side view', exitLivePreview: 'Close side-by-side view' },
         version: {
-          publish: 'Save to workspace',
-          publishChanges: 'Save to workspace',
+          publish: 'Save',
+          publishChanges: 'Save',
           unpublish: 'Move to draft',
           aboutToUnpublish:
             'Move this document to draft? This does not change the Live site. Use Include in site releases to exclude it from the next Preview.',

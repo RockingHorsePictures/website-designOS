@@ -35,10 +35,7 @@ test('lists can be reordered by dragging or by typing a Position, and sites choo
   const position = page.getByLabel('Position')
   await expect(position).toHaveValue('1')
   await position.fill(String(before.length))
-  await page
-    .getByRole('button', { name: /^(Save|Save to workspace)$/ })
-    .first()
-    .click()
+  await page.getByRole('button', { name: 'Save', exact: true }).first().click()
   await expect.poll(async () => (await teamOrder(page)).at(-1)!.id).toBe(last.id)
   expect((await teamOrder(page)).map((p) => p.id)).toEqual(before.map((p) => p.id))
 

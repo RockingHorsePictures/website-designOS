@@ -54,7 +54,11 @@ export function EnvironmentBadge() {
       }
     >
       <span aria-hidden="true" />
-      {label === 'Code preview' ? 'Code preview · read-only' : `${label} workspace`}
+      {label === 'Code preview'
+        ? 'Code preview · read-only'
+        : label === 'Production'
+          ? 'Live site'
+          : `${label} workspace`}
     </span>
   )
 }

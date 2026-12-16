@@ -74,7 +74,7 @@ export function PageComposer({
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState<{ tone: 'info' | 'ok' | 'error'; text: string }>({
     tone: 'info',
-    text: 'Changes save as drafts. Publish from Overview when the site is ready.',
+    text: 'Saved edits go to Preview, then Live, from Overview.',
   })
   const back = `/admin/collections/${collection}/${id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`
   const load = useCallback((next: unknown, base: string, changed: boolean) => {
@@ -129,7 +129,7 @@ export function PageComposer({
         setFound(null)
         clearBackup(key)
         setDirty(false)
-        setStatus({ tone: 'ok', text: 'Draft saved.' })
+        setStatus({ tone: 'ok', text: 'Saved.' })
       } catch (e) {
         setStatus({ tone: 'error', text: e instanceof Error ? e.message : 'Could not save.' })
       } finally {
@@ -284,13 +284,13 @@ export function PageComposer({
               className="composer-save"
               disabled={busy}
               onClick={() => void save()}
-              title="Save draft (Ctrl/⌘ + S)"
+              title="Save (Ctrl/⌘ + S)"
             >
-              {busy ? 'Saving…' : 'Save draft'}
+              {busy ? 'Saving…' : 'Save'}
             </button>
           ),
         }}
-        dictionary={{ 'header-publish': 'Save draft' }}
+        dictionary={{ 'header-publish': 'Save' }}
       />
     </div>
   )
