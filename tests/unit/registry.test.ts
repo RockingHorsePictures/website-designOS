@@ -44,8 +44,8 @@ describe('section registry', () => {
       expect(rendererFor(type), `${type} renderer`).toBeTypeOf('function')
       expect(fields[type], `${type} fields`).toBeTruthy()
       const props = Object.keys(sectionSchemas[type].shape.props.shape).filter(
-        // id, motion and the stored version (_v) are not edited as section settings.
-        (k) => k !== 'id' && k !== 'motion' && k !== '_v',
+        // id, motion, anchor and the stored version (_v) are shared, not per-section settings.
+        (k) => !['id', 'motion', 'anchor', '_v'].includes(k),
       )
       expect(Object.keys(fields[type]).sort(), `${type} fields cover every prop`).toEqual(
         props.sort(),

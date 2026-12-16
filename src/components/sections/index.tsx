@@ -647,7 +647,7 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
   const render = rendererFor(section.type)
   if (!render) return null
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, motion, ...props } = section.props
+  const { id, motion, anchor, ...props } = section.props
   const slots = section.type === 'Columns' ? (section.props as Record<string, unknown>) : null
   const inner = render({
     props,
@@ -662,13 +662,31 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
         }
       : ctx,
   })
-  return <MotionWrap motion={motion}>{inner}</MotionWrap>
-}
-// Entrance animations are code-defined presets; see src/styles/proof.css and Motion.tsx.
-export function MotionWrap({ motion, children }: { motion?: string; children: ReactNode }) {
-  if (!motion || motion === 'none') return <>{children}</>
   return (
-    <div className="motion" data-motion={motion}>
+    <MotionWrap motion={motion} anchor={anchor}>
+      {inner}
+    </MotionWrap>
+  )
+}
+// Entrance animations are code-defined presets; see src/styles/proof.css and Motion.tsx. A
+// section's anchor name becomes the wrapper's id, so `#name` links scroll to it.
+export function MotionWrap({
+  motion,
+  anchor,
+  children,
+}: {
+  motion?: string
+  anchor?: string
+  children: ReactNode
+}) {
+  const animated = Boolean(motion && motion !== 'none')
+  if (!animated && !anchor) return <>{children}</>
+  return (
+    <div
+      className={animated ? 'motion section-anchor' : 'section-anchor'}
+      data-motion={animated ? motion : undefined}
+      id={anchor || undefined}
+    >
       {children}
     </div>
   )

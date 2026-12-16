@@ -369,3 +369,8 @@ iframe {
     transform: none;
   }
 }
+
+/* A section with an anchor name: leave room above it when a link scrolls to it. */
+.section-anchor {
+  scroll-margin-top: 24px;
+}

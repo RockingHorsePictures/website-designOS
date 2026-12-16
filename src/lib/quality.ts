@@ -51,6 +51,20 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
       'composition',
       'The page header is hidden, so the first section must be a Hero with a heading to give the page its main (h1) heading.',
     )
+  // Anchor names link straight to a section (`#name`), so each must be unique on the page, and
+  // a link to `#name` needs a section with that name.
+  const anchors = new Map<string, number>()
+  for (const section of allSections(composition.content)) {
+    const name = section.props.anchor
+    if (name) anchors.set(name, (anchors.get(name) || 0) + 1)
+  }
+  for (const [name, count] of anchors)
+    if (count > 1)
+      add(
+        'blocker',
+        'composition',
+        `${count} sections use the anchor name “${name}”. Give each a different name.`,
+      )
   allSections(composition.content).forEach((section, index) => {
     const where = `Section ${index + 1} (${section.type})`
     const p = section.props as Record<string, unknown>
@@ -75,6 +89,12 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
       links.push({ label: section.props.label, href: section.props.href })
     for (const link of links) {
       if (!safeLink(link.href)) add('blocker', 'composition', `${where}: a link has an unsafe URL.`)
+      else if (link.href.startsWith('#') && !anchors.has(link.href.slice(1)))
+        add(
+          'warning',
+          'composition',
+          `${where}: a link goes to ${link.href}, but no section on this page has that anchor name.`,
+        )
       if (!link.label.trim())
         add('warning', 'composition', `${where}: a link has a destination but no label.`)
       else if (vagueLabel.test(link.label.trim()))

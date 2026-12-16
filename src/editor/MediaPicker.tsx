@@ -164,18 +164,18 @@ function MediaDialog({ onClose, onChoose }: { onClose: () => void; onChoose: (do
   return (
     <dialog
       ref={ref}
-      className="dos-media-dialog"
+      className="dos-picker-dialog"
       aria-labelledby={titleId}
       onClose={onClose}
       onCancel={(event) => state === 'uploading' && event.preventDefault()}
     >
-      <div className="dos-media-head">
+      <div className="dos-picker-head">
         <h2 id={titleId}>Choose an image</h2>
         <button type="button" onClick={onClose} aria-label="Close" disabled={state === 'uploading'}>
           ×
         </button>
       </div>
-      <div className="dos-media-filters">
+      <div className="dos-picker-filters">
         <input
           type="search"
           aria-label="Search images"
@@ -211,7 +211,7 @@ function MediaDialog({ onClose, onChoose }: { onClose: () => void; onChoose: (do
           />
         </label>
       </div>
-      <p role="status" className="dos-media-status">
+      <p role="status" className="dos-picker-status">
         {state === 'error'
           ? 'The media library could not be loaded. Close this and try again.'
           : message}
@@ -233,7 +233,7 @@ function MediaDialog({ onClose, onChoose }: { onClose: () => void; onChoose: (do
       {more && (
         <button
           type="button"
-          className="dos-media-more"
+          className="dos-picker-more"
           onClick={() => setPage((current) => current + 1)}
         >
           Show more images
