@@ -1015,3 +1015,35 @@ a.dos-record-nav__link:focus-visible {
   border-radius: 8px;
   font: inherit;
 }
+
+/* A field's approval or lock beside its label (src/editor/LockBadge.tsx). */
+.dos-lock-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.dos-lock-badge {
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 18px;
+  text-decoration: none;
+  background: #dcfae6;
+  color: #085d3a;
+}
+.dos-lock-badge.is-locked {
+  background: #fef0c7;
+  color: #93370d;
+}
+.dos-lock-badge.is-locked::before {
+  content: '🔒 ';
+}
+/* Approvals & locks: the whole-record buttons (src/editor/ProtectionPanel.tsx). */
+.dos-policy-all {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px 12px;
+}

@@ -161,13 +161,19 @@ A release keeps the image and font details it was saved with; later changes appl
 
 Open **Approvals & locks** at the bottom of a saved record or settings form (save the form first).
 
-| State            | Meaning                                            |
-| ---------------- | -------------------------------------------------- |
-| Editable default | A starting point AI may adapt within your brief.   |
-| Approved         | A person approved the choice; it remains editable. |
-| Locked           | Changes are rejected until a person unlocks it.    |
+| State            | Meaning                                                           |
+| ---------------- | ----------------------------------------------------------------- |
+| Editable default | A starting point AI may adapt within your brief.                  |
+| Approved         | A person approved the choice; it remains editable.                |
+| Locked           | Read-only for everyone, people and AI, until a person unlocks it. |
 
-For example, lock **Background** to keep it white while leaving Accent editable. Your edits are recorded as approved, with who approved them and when; a value that happens to match a default is not treated as approved. Reload the form after changing approvals.
+For example, lock **Background** to keep it white while leaving Accent editable. Your edits are recorded as approved, with who approved them and when; a value that happens to match a default is not treated as approved.
+
+- **Beside each field** a badge shows **Approved** or **Locked**. Point at it to see who and when; select it to open Approvals & locks. A locked field is read-only, and the form updates as soon as you change a lock, with no reload.
+- **Lock all**, **Approve all** and **Unlock all** change every field of the record at once.
+- **Who can unlock:** anyone who can publish can approve and lock. By default they can also unlock. An administrator can choose **Site Settings → Locks → Administrators only**. Then others see **Ask to unlock**, which records the request for administrators in the audit log.
+- **When a change is refused** because of a lock, the message names the field and who locked it.
+- **Images and fonts:** only their descriptive fields (such as alt text) can be approved or locked, not the file's own details (name, size, dimensions).
 
 **AI contributor** accounts can read approvals and edit unlocked content. They can't unlock, approve, verify facts, delete, publish, read enquiries, or change where visitors' data goes (form delivery, analytics, verification codes). If AI needs a locked value changed, it will ask you to unlock it; lock it again after review.
 

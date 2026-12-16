@@ -1186,6 +1186,7 @@ export interface AuditLog {
     | 'approved'
     | 'locked'
     | 'unlocked'
+    | 'unlock-requested'
     | 'import'
     | 'demo-removed'
     | 'deleted'
@@ -2312,6 +2313,10 @@ export interface SiteSetting {
    */
   enquiryRetention?: ('3' | '6' | '12' | '24' | '36' | 'keep') | null;
   enquiryRetentionFrom?: string | null;
+  /**
+   * Anyone who can publish can approve and lock. Choose who can remove a lock. Only administrators can change this.
+   */
+  unlocking?: ('editors' | 'admins') | null;
   verification?: {
     google?: string | null;
     bing?: string | null;
@@ -2533,6 +2538,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
       };
   enquiryRetention?: T;
   enquiryRetentionFrom?: T;
+  unlocking?: T;
   verification?:
     | T
     | {

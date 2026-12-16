@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: locks on every field
+
+Branch `feature/1.0-phase4-locks`, stacked on the scheduled publishing branch.
+
+- **Verified problems:**
+  - A lock showed only inside Approvals & locks. A locked field still looked editable, and its save was refused with "Title is locked. Ask its owner…" (with the raw field name when the config gave no label).
+  - Changing a lock asked people to reload the record.
+  - Locks could only be changed one field at a time.
+  - Anyone who could publish could also unlock.
+  - Images and fonts offered their file details (name, size, dimensions, image sizes) as lockable.
+  - Deleting a record with locks said "Unlock approved fields".
+- **Now** (`src/cms/protection.ts`, `src/app/api/protection/route.ts`, `src/editor/LockBadge.tsx`, `src/editor/ProtectionPanel.tsx`):
+  - **Badges and read-only fields:** each lockable field's label carries an **Approved** or **Locked** badge, saying who and when. A locked field is read-only in the form.
+  - **How read-only works:** field update access is false for Payload's permission check, which passes no `siblingData`. A save passes `siblingData`, so it still reaches the lock check and gets a 423 that names the field, instead of Payload silently dropping the value.
+  - **No reload:** a lock change refreshes the form at once (`router.refresh()`). Changes wait until the form is saved, so no edits are lost.
+  - **Whole record:** **Lock all**, **Approve all** and **Unlock all**.
+  - **Who can unlock:** Site Settings → Locks → **Who can unlock**: editors and administrators (the default, the owner's decision), or administrators only. Only administrators change it.
+  - **Asking:** people who can't unlock see **Ask to unlock**, recorded as an "Unlock requested" audit entry.
+  - **Refusals** read "“Summary” is locked by ana@…. Ask them or an administrator to unlock it…". Field names fall back to labels the way Payload makes them. Deletion lists the locked fields.
+  - **Uploads:** an upload's own file fields are never offered for locking.
+- **Migration** `20261216_103503_lock_controls`, expand-only: `site_settings.unlocking` (default `editors`) and the `unlock-requested` audit kind.
+- **Tests:**
+  - e2e `locks.spec.ts`:
+    - the badge shows, and the field turns read-only without a reload;
+    - API change and delete are refused by name;
+    - Lock all and Unlock all;
+    - with administrators-only unlocking, an editor locks, can't unlock, asks, and can't change the setting;
+    - an upload's file details aren't lockable.
+  - Unit `locks.test.ts`: the permission/save distinction, the field's own access rules kept, the badge, labels, upload fields, messages.
+  - `publishing.spec` updated for the new confirmation.
+- **Verified in the running app:** badges and the read-only locked field at desktop and phone sizes.
+
 ## Unreleased — 1.0 Phase 3: whole-site scheduled publishing
 
 Branch `feature/1.0-phase3-scheduled-publish`, stacked on the renames branch.
