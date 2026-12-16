@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { login } from './auth'
 
@@ -30,7 +31,7 @@ test('an administrator invites a teammate who sets their password from the link 
     const context = await browser.newContext()
     const guest = await context.newPage()
     await guest.goto(link)
-    const password = `Invited-${Date.now()}-${Math.random().toString(36).slice(2)}-ok`
+    const password = `Invited-${randomBytes(12).toString('base64url')}-ok`
     await guest.getByLabel('New Password').fill(password)
     await guest.getByLabel('Confirm Password').fill(password)
     await guest.getByRole('button', { name: /Reset Password/i }).click()
