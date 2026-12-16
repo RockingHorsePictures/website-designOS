@@ -179,6 +179,17 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: Replace image keeps unsaved edits
+
+Branch `feature/1.0-phase4-replace-image`, stacked on the media list branch (#60).
+
+- **Verified problem:** **Choose a new image…** (`src/editor/MediaActions.tsx`) uploaded the file, then reloaded the page. Edits on the media screen that weren't saved yet (description, caption, context, decorative, focal point) were silently lost.
+- **Now:**
+  - When the form has unsaved changes, they are saved first through the form's own `submit()`, with its validation, toasts and hooks, as **Save** would.
+  - If that save fails, nothing is replaced, and the message says to fix what is highlighted.
+  - The panel text says unsaved changes are saved first.
+- **Tests:** e2e `replace-image.spec.ts`: edit the caption without saving, replace the file, then check that the reloaded page and the stored record keep the caption and show the new 64×48 file.
+
 ## Unreleased — 1.0 Phase 4: the media list searches descriptions and filters missing ones
 
 Branch `feature/1.0-phase4-media-alt-search`, stacked on the focal points branch (#59).
