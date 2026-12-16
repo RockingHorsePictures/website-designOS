@@ -172,7 +172,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Puck rich text and inline canvas editing instead of typed Markdown (a formatting toolbar and inline headings, Markdown kept underneath by owner decision); _(#50)_
   - [x] human labels on every field; _(#51)_
   - [x] conditional fields; _(#51)_
-  - [ ] section descriptions and thumbnails in the add panel;
+  - [x] section descriptions and thumbnails in the add panel; _(#53)_
   - [x] video URL → ID parsing and date pickers; _(#52)_
   - [ ] validation errors that name the section and field;
   - [ ] a dark-mode composer;
