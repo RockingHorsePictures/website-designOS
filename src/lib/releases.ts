@@ -11,6 +11,7 @@ import { contentCollections, contentPath } from './urls'
 import { defaultLocale, enabledLocales } from './locales'
 import { designosVersion, releaseFormat } from './release-format'
 import { channelRelease } from './release-cache'
+import { revalidatePath } from 'next/cache'
 import { siteCollections } from '../site/collections'
 import { siteGlobals } from '../site/globals'
 
@@ -407,8 +408,20 @@ export async function changePublication(
     await payload.db.rollbackTransaction(await req.transactionID)
     throw error
   }
+  if (['publish', 'restore', 'unpublish', scheduledAction].includes(action))
+    refreshLivePages(payload.logger)
   // Best-effort and after commit: discovery pings never block or undo a publication.
   if (notify.length) await notifyIndexNow(notify.slice(0, 10000), payload.logger)
+}
+// Cached Live pages (src/app/(site)) are rendered again from the new Live release: everywhere
+// on the next request, including at Vercel's CDN. Outside a Next.js request (command-line
+// scripts) there is no cache to refresh.
+export function refreshLivePages(logger?: { warn: (message: string) => void }) {
+  try {
+    revalidatePath('/', 'layout')
+  } catch (error) {
+    if (process.env.NEXT_RUNTIME) logger?.warn(`Could not refresh Live pages: ${String(error)}`)
+  }
 }
 // An image or font chosen in a locked brand field (logo, icon, share image, font files) can't be
 // changed or deleted until its owner unlocks that field.

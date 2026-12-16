@@ -179,6 +179,30 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: Live pages cached at the CDN
+
+Branch `feature/1.0-phase5-cdn-live`, stacked on pages without inline scripts (#87). Owner decision (2026-12-16): Live pages are cached at the CDN under a nonce-free policy and refresh on publish; Preview, admin and forms keep nonces.
+
+- **Two route trees, one set of pages:** the public site's layout and pages moved from `src/app/(frontend)` to `src/public-site/`.
+  - `src/app/(site)/site/[locale]` renders Live pages once and caches them (ISR, `dynamic = 'error'` so nothing there can read the request).
+  - `src/app/(draft)/draft/[view]/[locale]` renders per request with a nonce.
+  - `siteRoute()` in `src/proxy.ts` rewrites each address to one of them. Per request: Preview and workspace previews, search, `?page=` listings, the blog feed, and visitors holding a page-password cookie.
+- **Request-free rendering:**
+  - Pages take the view and language from their route (`enterSite` in `src/lib/site.ts`), not from headers.
+  - The header and footer render inside each page (`PageFrame`), so language links still point at the same page.
+  - Password-protected pages show the form on cached pages. Visitors who entered the password get their pages rendered per request.
+- **Policy:**
+  - Cached pages get `script-src 'self' https:` in the header. A per-page `<meta>` policy narrows that to the site plus Turnstile and the chosen analytics host (`liveScriptSources`).
+  - The Google Analytics snippet is no longer an inline script; a client component sets it up.
+- **Refresh on publish:** publish, restore, unpublish and scheduled publishes call `revalidatePath('/', 'layout')` after the commit (`refreshLivePages`).
+- **Updates:** `designos-release.json` names `src/public-site/layout.tsx` as the customisation root in place of the old layout. A site that changed `src/app/(frontend)/layout.tsx` gets an update conflict and a migration note (docs/MOVING_TO_SRC_SITE.md).
+- **Verified:**
+  - Unit tests (296) cover the routing decision for every case and the narrowed policy.
+  - New e2e test: a page is cached (`x-nextjs-cache: HIT`), publishing refreshes it, and visitor-dependent pages are never cached. The CSP e2e test checks the nonce-free Live policy, its `<meta>` narrowing and fresh nonces per request. Full e2e suite: 118 passed, 1 phone-only skip.
+  - All database suites pass.
+  - **Database outage on a cold start:** the server was restarted with the database refusing connections. Home, blog and team were served from the cache (HIT). Pages never cached return 500 until the branded error pages (next roadmap item).
+  - Screenshots at desktop and mobile: home, blog and the not-found page render as before.
+
 ## Unreleased — 1.0 Phase 5: pages without inline scripts
 
 Branch `feature/1.0-phase5-no-inline-scripts`, stacked on the release cache (#86). This is the groundwork for CDN-cached Live pages under a hash-based policy, an owner decision (2026-12-16).

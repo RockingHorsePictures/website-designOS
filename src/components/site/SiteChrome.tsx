@@ -58,6 +58,23 @@ export function Announcement({
   )
 }
 
+// Google's tag setup, from this bundle rather than an inline script, so cached Live pages need no
+// nonce or hash for it (src/lib/csp.ts).
+function GoogleTag({ id }: { id: string }) {
+  useEffect(() => {
+    const w = window as unknown as { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
+    w.dataLayer = w.dataLayer || []
+    w.gtag = function gtag() {
+      // gtag.js reads the arguments object itself, as Google's snippet pushes it.
+      // eslint-disable-next-line prefer-rest-params
+      w.dataLayer!.push(arguments)
+    }
+    w.gtag('js', new Date())
+    w.gtag('config', id, { anonymize_ip: true })
+  }, [id])
+  return null
+}
+
 type AnalyticsConfig = {
   provider: 'vercel' | 'plausible' | 'fathom' | 'umami' | 'ga4'
   siteId?: string | null
@@ -106,10 +123,7 @@ export function Analytics(config: AnalyticsConfig) {
             src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
             async
           />
-          <Script
-            nonce={config.nonce}
-            id="ga4"
-          >{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${id}',{anonymize_ip:true});`}</Script>
+          <GoogleTag id={id} />
         </>
       )}
       {needsConsent && choice !== 'granted' && choice !== 'denied' && (

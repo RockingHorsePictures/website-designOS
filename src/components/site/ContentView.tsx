@@ -5,7 +5,7 @@ import { readComposition } from '@/editor/registry/diagnose'
 import { cookies } from 'next/headers'
 import type { Media, Page, CaseStudy, Service, Post, SiteSetting } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
-import { siteLocale, siteView } from '@/lib/site'
+import { isCachedRender, siteLocale, siteView } from '@/lib/site'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
 import { contentPath, imageSrc, type ContentCollection } from '@/lib/urls'
@@ -53,8 +53,12 @@ export async function ContentView({
   const path = contentPath(collection, doc.slug)
   // Password-protected pages show only a sign-in form until the visitor enters the password.
   if ('visibility' in doc && doc.visibility === 'password' && (await siteView()) !== 'workspace') {
-    const jar = await cookies()
-    if (!hasPageAccess(doc as never, jar.get(accessCookie(doc.id))?.value))
+    // A cached page always shows the form: visitors who have entered a password carry a cookie,
+    // and the proxy renders their pages per request instead (src/proxy.ts).
+    const granted =
+      !isCachedRender() &&
+      hasPageAccess(doc as never, (await cookies()).get(accessCookie(doc.id))?.value)
+    if (!granted)
       return (
         <article className="page-locked">
           <h1>{doc.title}</h1>

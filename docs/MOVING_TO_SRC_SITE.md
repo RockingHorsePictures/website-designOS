@@ -7,9 +7,11 @@ Design OS updates never touch `src/site/`. Some older sites also changed Design 
 - `src/components/site`
 - `src/styles/proof.css`
 - `src/editor/registry`
-- `src/app/(frontend)/layout.tsx`
+- `src/public-site/layout.tsx` (until 0.9, `src/app/(frontend)/layout.tsx`)
 
 Updates merge changes there, and a conflict keeps both versions for someone to review. That still works in 1.0. A later release will narrow the roots to `src/site` and `.claude`. After that, edits left in the old places show up in update pull requests as undeclared core changes. Move them before then. This guide says where each kind of change goes.
+
+**Changed `src/app/(frontend)/layout.tsx`?** Release 0.9 removes it: the public site's layout and pages now live in `src/public-site/`, shared by cached Live pages (`src/app/(site)`) and pages rendered per request (`src/app/(draft)`). The update pull request marks your old layout as a conflict. Move what it added into `src/site/layout.tsx` (step 2), then delete the old file and its `.designos-upstream` marker.
 
 ## 1. Find what the site changed
 
@@ -19,7 +21,7 @@ Do this on a branch, never on `main`.
 git remote add designos https://github.com/RockingHorsePictures/website-designOS.git  # once
 git fetch designos --tags
 git diff v0.8.1 -- src/components/sections src/components/site src/styles/proof.css \
-  src/editor/registry "src/app/(frontend)/layout.tsx"
+  src/editor/registry "src/app/(frontend)/layout.tsx" src/public-site/layout.tsx
 ```
 
 - **Choosing the tag:** use the version in your `designos-release.json` in place of `v0.8.1`. Your last update pull request also lists these changes.
@@ -34,7 +36,7 @@ git diff v0.8.1 -- src/components/sections src/components/site src/styles/proof.
 | A section you **added** to `src/editor/registry` / `src/components/sections`                         | `src/site/sections/` with the **same `type`**                        |
 | How a Design OS section **looks** (CSS only)                                                         | `src/site/styles.css`                                                |
 | How a Design OS section **works** (markup, fields, props)                                            | A new site section with its **own `type`**                           |
-| Extra regions or markup in `src/app/(frontend)/layout.tsx`                                           | `beforeMain` / `afterMain` in `src/site/layout.tsx`                  |
+| Extra regions or markup in the site layout (`src/public-site/layout.tsx`, formerly `(frontend)`)     | `beforeMain` / `afterMain` in `src/site/layout.tsx`                  |
 | Anything that can't move yet (for example tags in `<head>`)                                          | Keep it, and declare the file in `designos-overrides.json`           |
 
 ### The header, footer and frame
@@ -77,7 +79,7 @@ Declare the file in `designos-overrides.json` with a reason. Updates then leave 
 
 ```json
 {
-  "owned": [{ "path": "src/app/(frontend)/layout.tsx", "reason": "Analytics tag in <head>" }]
+  "owned": [{ "path": "src/public-site/layout.tsx", "reason": "Analytics tag in <head>" }]
 }
 ```
 
