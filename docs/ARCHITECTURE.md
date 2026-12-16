@@ -162,3 +162,7 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
 ## Package decisions
 
 Core versions are pinned in package.json and package-lock.json. Payload packages all use 3.96.0 (which requires Next.js 16.4.5 or later and Node 22.23.5+/24.22.3+/26.13.1+); Next.js 16.5.1 and Puck 0.24.3 were checked against official compatibility documentation and package peer requirements. React 19.3.1 and sharp 0.35.6 include current fixes. `qrcode` 1.5.4 (MIT) draws the two-step sign-in QR code on the server; the one-time codes themselves use Node's crypto, with no package. ESLint 9 is retained because the current Next.js lint plugins do not yet accept ESLint 10; revisit when their peers support it. Embedded Postgres is local development tooling only. Remaining transitive audit findings are documented in docs/OPERATIONS.md.
+
+## Decision records
+
+Longer architectural decisions live in `docs/adr/`. [ADR 0001](adr/0001-core-as-an-npm-package.md) evaluates publishing core as an npm package. It is not for 1.0: each site stays a full repository, with its own code in `src/site`.

@@ -126,7 +126,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Core never ships files under `src/site`, and the updater never touches them. Make `customisationRoots` actually enforced. _(#36: updates never change or delete `src/site` files, and only create a registry file a site lacks so the code that imports it works. Update PRs name core files changed outside the roots without a declaration.)_
   - [x] Add a `designos-overrides.json` for intentionally deleted or owned core files. _(#36)_
   - [x] Exclude product-only files (IMPLEMENTATION*STATUS, site-workspace.json, demo docs) from site updates. *(#36: also the roadmap and history docs, from exports too.)\_
-  - [ ] Write an ADR evaluating core as a versioned npm package (`@designos/core`) for later.
+  - [x] Write an ADR evaluating core as a versioned npm package (`@designos/core`) for later. _(#38: [ADR 0001](adr/0001-core-as-an-npm-package.md). Not for 1.0, because of the migration model and a second update mechanism. Revisit after 1.0, against the criteria it lists.)_
 - [x] **One version source.** _(#34)_ Use a single source for the version (package.json, designos-release.json, installer/release.json, installer/package.json), checked by a test. Automate release notes that flag migrations.
 
 ## Phase 3: A clear Preview and Live path
