@@ -27,22 +27,22 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 
 ## Phase 0: Baseline, dependencies and green checks (do first)
 
-- [ ] `npm audit` reports 3 critical and 10 high advisories. The worst are in the pinned core:
-  - [ ] **Next 16.3.5:** RCE in Image Optimization with SVG, RCE in `next/og`, SSRF, cache poisoning, and a draft-mode leak.
-  - [ ] **Payload 3.89.0:** RCE through first-register, API-key disclosure, field-access and relationship-query bypasses, weak PBKDF2 iterations, and SVG sanitisation bypass.
-  - [ ] **Also affected:** nodemailer, sharp, undici, ws, zod, and cross-spawn (Windows command injection).
-- [ ] Upgrade to the latest patched versions (Next 16.5.x, Payload 3.96.x and all `@payloadcms/*` together, Puck 0.24.x, sharp, undici, zod, nodemailer, React patch). Read each changelog and migration note, regenerate types and the importmap, and re-run everything.
-- [ ] Add `jose` as a declared dependency. Remove the unused `@payloadcms/storage-vercel-blob`.
-- [ ] Fix the failing tests:
-  - [ ] `tests/unit/platform.test.ts`: the Blob OIDC dynamic import times out at 5 s.
-  - [ ] `installer/test/env.test.mjs`: deepStrictEqual fails on prototype only.
-- [ ] Add dependency scanning to CI (`npm audit --omit=dev` gate plus Dependabot or Renovate), CodeQL, and SHA-pinned actions.
-- [ ] Expand CI:
-  - [ ] a Windows job (unit, installer, integration);
-  - [ ] a Node 22 job;
-  - [ ] a pinned `wait-on`;
-  - [ ] Playwright mobile projects;
-  - [ ] one retry in CI with a flake report.
+- [x] `npm audit` reports 3 critical and 10 high advisories. The worst are in the pinned core: _(#4: production dependencies have no high or critical advisories; 6 moderate remain in development tooling, see OPERATIONS.md → Dependency audit.)_
+  - [x] **Next 16.3.5:** RCE in Image Optimization with SVG, RCE in `next/og`, SSRF, cache poisoning, and a draft-mode leak.
+  - [x] **Payload 3.89.0:** RCE through first-register, API-key disclosure, field-access and relationship-query bypasses, weak PBKDF2 iterations, and SVG sanitisation bypass.
+  - [x] **Also affected:** nodemailer, sharp, undici, ws, zod, and cross-spawn (Windows command injection).
+- [x] Upgrade to the latest patched versions (Next 16.5.x, Payload 3.96.x and all `@payloadcms/*` together, Puck 0.24.x, sharp, undici, zod, nodemailer, React patch). Read each changelog and migration note, regenerate types and the importmap, and re-run everything. _(#4)_
+- [x] Add `jose` as a declared dependency. Remove the unused `@payloadcms/storage-vercel-blob`. _(#4)_
+- [x] Fix the failing tests: _(#4)_
+  - [x] `tests/unit/platform.test.ts`: the Blob OIDC dynamic import times out at 5 s.
+  - [x] `installer/test/env.test.mjs`: deepStrictEqual fails on prototype only.
+- [x] Add dependency scanning to CI (`npm audit --omit=dev` gate plus Dependabot or Renovate), CodeQL, and SHA-pinned actions. _(#4: audit gate, CodeQL, SHA-pinned actions, a weekly Dependency audit; Dependabot in #35.)_
+- [x] Expand CI: _(#4)_
+  - [x] a Windows job (unit, installer, integration);
+  - [x] a Node 22 job;
+  - [x] a pinned `wait-on`;
+  - [x] Playwright mobile projects;
+  - [x] one retry in CI with a flake report.
 
 ## Phase 1: Security and data-loss fixes
 
