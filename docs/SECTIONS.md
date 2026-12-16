@@ -148,7 +148,7 @@ Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17). Interactive client
 A website's own code stays out of Design OS's files, so updates apply without conflicts.
 
 - **`src/site/`** belongs to the site. Updates never change or delete anything there. They only create a registry file a site doesn't have yet, when a newer release adds one.
-- **Customisation roots.** `customisationRoots` in `designos-release.json` lists the core places a site may change. Changes there are merged by updates, and a conflict keeps both versions for review.
+- **Customisation roots.** `customisationRoots` in `designos-release.json` lists the core places a site may change. Changes there are merged by updates, and a conflict keeps both versions for review. A later release narrows them to `src/site` and `.claude`; [MOVING_TO_SRC_SITE.md](MOVING_TO_SRC_SITE.md) says where each kind of change goes.
 - **`designos-overrides.json`** declares any other core file the site has taken over or removed, each with a reason. Updates leave those files as they are, and the update pull request lists upstream changes to them to compare by hand:
 
   ```json

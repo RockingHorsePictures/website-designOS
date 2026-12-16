@@ -121,7 +121,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Apply them on read for the workspace and releases.
   - [x] Render valid sections and skip and log invalid ones; never blank a page.
   - [x] Store `designosVersion` on releases, and upcast old release formats on read instead of throwing (today an unknown `formatVersion` takes the whole site down).
-- [ ] **A real core/site boundary, so customised sites stop conflicting.**
+- [x] **A real core/site boundary, so customised sites stop conflicting.** _(#85: the old roots stay for 1.0 with [a guide to moving into `src/site`](MOVING_TO_SRC_SITE.md), by owner decision; a later release narrows them.)_
   - [x] Add site-owned extension registries: `src/site/sections/*` through a `defineSection({type, version, schema, defaults, fields, render, load?, migrate?, client?})` API, `src/site/collections.ts`, `globals.ts`, `migrations/`, `styles.css`, and layout and slot overrides. _(#37: the shape goes in a pure `defineSectionSchema` (`schemas.ts`) and fields, render and load in `defineSection` (`index.ts`). `client?` islands wait for Phase 6. Site migrations stay in `src/migrations/` (see #36).)_
   - [x] Core never ships files under `src/site`, and the updater never touches them. Make `customisationRoots` actually enforced. _(#36: updates never change or delete `src/site` files, and only create a registry file a site lacks so the code that imports it works. Update PRs name core files changed outside the roots without a declaration.)_
   - [x] Add a `designos-overrides.json` for intentionally deleted or owned core files. _(#36)_
@@ -209,7 +209,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] AI-only account fields ("Read-only AI connection") hidden on people's accounts; _(#72)_
   - [x] the dashboard's endless loading state on API failure fixed; _(#72)_
   - [x] fix links that point to the wrong screen (logos, Google sign-in). _(#72)_
-- [ ] **Site-wide tools:**
+- [x] **Site-wide tools:**
   - [x] a command palette; _(#78)_
   - [x] content search across the site; _(#78)_
   - [x] find-and-replace (respecting locks); _(#79)_
