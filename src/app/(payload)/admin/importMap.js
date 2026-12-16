@@ -49,6 +49,7 @@ import { EnquiryErasure as EnquiryErasure_d169a5e56dc4c8d5a5ff0fcf0a00e49b } fro
 import { EnquiryFilters as EnquiryFilters_e7d27ba758345fe2b353654f6f6a539d } from '../../../../src/editor/EnquiryFilters'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { ColorField as ColorField_25a97ef5de04efea1e828c9fe3a483ab } from '../../../../src/editor/ColorField'
+import { ContrastCheck as ContrastCheck_6fcc89a1921da05bc36d56940f41e00b } from '../../../../src/editor/ContrastCheck'
 import { TypographyPreview as TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808 } from '../../../../src/editor/TypographyPreview'
 import { CodePreviewBanner as CodePreviewBanner_0d8f1bcfd5a5af9e0d131c2044aad87b } from '../../../../src/components/site/CodePreviewBanner'
 import { StatusBar as StatusBar_34604bbecbbad083da1c4b0acc3bab09 } from '../../../../src/editor/StatusBar'
@@ -140,6 +141,7 @@ export const importMap = {
   '/src/editor/EnquiryFilters#EnquiryFilters': EnquiryFilters_e7d27ba758345fe2b353654f6f6a539d,
   '@payloadcms/next/client#FolderTypeField': FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   '/src/editor/ColorField#ColorField': ColorField_25a97ef5de04efea1e828c9fe3a483ab,
+  '/src/editor/ContrastCheck#ContrastCheck': ContrastCheck_6fcc89a1921da05bc36d56940f41e00b,
   '/src/editor/TypographyPreview#TypographyPreview':
     TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808,
   '/src/components/site/CodePreviewBanner#CodePreviewBanner':

@@ -141,7 +141,7 @@ Add languages in **Site Settings → Additional languages**. A language selector
 
 ## Your brand
 
-- **Theme tokens**: colours (use the swatch or a six-digit hex value) and fonts and weights; the sample updates as you edit.
+- **Theme tokens**: colours (use the swatch or a six-digit hex value) and fonts and weights; the sample updates as you edit. Each colour says what it's used for. **Contrast check** under the colours tests every pair the site puts together, such as text on the background and button text, against WCAG 2.2 AA (4.5:1 for text, 3:1 for form field borders), and updates as you change a colour. A pair marked **Too low** is hard for some visitors to read. **Site health** lists any that are too low.
 - **Font files**: upload WOFF2 or WOFF fonts you are licensed to use on this website (up to 2 MB each), then choose **Custom uploaded font** in Theme. Add regular, bold and italic faces separately, or enter the weight range for a variable font. Font sizes and layout stay in the website's design code.
 - **Site Settings**: logos (main, and one for dark backgrounds), browser icon, company details, address, language and organisation type (used by search engines), announcement bar, analytics and cookie notice, search engine verification codes, and the page-not-found message.
 

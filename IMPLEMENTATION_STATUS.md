@@ -179,6 +179,24 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: colour descriptions and a live contrast check
+
+Branch `feature/1.0-phase4-colour-contrast`, stacked on the search preview branch (#73).
+
+- **Theme → Colours:** each colour has a plain label and says what it's used for (`tokenInfo` in `src/design-system/contrast.ts`). The field names are unchanged.
+- **Contrast check** (`src/editor/ContrastCheck.tsx`), under the colours:
+  - It covers the nine pairs the site's sections use: text, secondary text, links, button text and text on highlights against their backgrounds need 4.5:1; form field borders on the background and on panels need 3:1 (WCAG 1.4.11).
+  - Each row shows a sample, the ratio and Pass or Too low, updated as colours change before saving.
+  - The WCAG 2.2 formula is in `contrastRatio`. Ratios are rounded down, so 4.49 never shows as passing.
+- **Site health:** `auditSite` takes the theme and lists each low pair as a warning linking to Theme. `loadSiteAudit` reads the theme with the user's access.
+- **Default line colour:** #b5b5b5 → #888888.
+  - The old default had 2.0:1 against white, below the 3:1 form fields need. The new one has 3.5:1 on the background and 3.2:1 on panels.
+  - Migration `20261216_163638_theme_border_contrast` changes only the column default. Stored colours are untouched, and existing sites with the old grey see it flagged.
+- **Tests:**
+  - Unit `contrast.test.ts`: the formula, the defaults pass, pale text fails, rounding, and the Site health warning.
+  - e2e `contrast.spec.ts`: descriptions, and the check updating as a colour changes and changes back (desktop and mobile).
+- **Screenshots:** desktop and mobile.
+
 ## Unreleased — 1.0 Phase 4: search counters, a result preview and a labelled Search Strategy
 
 Branch `feature/1.0-phase4-seo-preview`, stacked on the records fixes branch (#72).

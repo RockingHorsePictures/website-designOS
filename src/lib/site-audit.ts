@@ -5,6 +5,7 @@ import { parseBlocks } from './markdown'
 import { contentPath, type ContentCollection } from './urls'
 import { navigationLinks } from './navigation'
 import type { Navigation } from '../payload-types'
+import { contrastChecks } from '../design-system/contrast'
 
 // Whole-site checks over the editable workspace: what an owner can fix in the CMS without AI.
 // The same report feeds the admin Overview, the audit CLI and the AI tools.
@@ -14,6 +15,8 @@ export type SiteAuditInput = {
   navigation: Pick<Navigation, 'primary' | 'secondary' | 'footer'>
   settings: Record<string, unknown>
   searchProfile: Record<string, unknown>
+  // Theme colours; left out, the contrast check is skipped.
+  theme?: Record<string, unknown>
   media: {
     id: number
     alt?: string | null
@@ -195,6 +198,14 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       `${missingAlt.length} image(s) have no description and are not marked decorative.`,
       '/admin/collections/media',
     )
+  if (input.theme)
+    for (const check of contrastChecks(input.theme).filter((c) => !c.pass))
+      add(
+        'warning',
+        'Theme',
+        `${check.use}: contrast ${check.ratio.toFixed(1)}:1 is below ${check.min}:1, so some visitors will struggle to read it.`,
+        '/admin/globals/theme',
+      )
   const counts = { blocker: 0, warning: 0, recommendation: 0 }
   for (const f of findings) counts[f.level]++
   const order = { blocker: 0, warning: 1, recommendation: 2 }

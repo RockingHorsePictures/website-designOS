@@ -4,7 +4,8 @@ import { defaultRetention, retentionOptions } from '../../lib/enquiry-retention'
 import { linkFields, linkURL, linkURLHelp, newTab } from '../fields/shared'
 import { safeLink } from '../../lib/urls'
 import { defaultLocale, localeLabel, supportedLocales } from '../../lib/locales'
-import { tokenDefaults, validColor } from '../../design-system/tokens'
+import { tokenDefaults, validColor, type TokenName } from '../../design-system/tokens'
+import { tokenInfo } from '../../design-system/contrast'
 import { listingOrderOptions, orderedCollections } from '../../lib/ordering'
 import { fontOptions, weightOptions, typographyDefaults } from '../../design-system/typography'
 
@@ -451,15 +452,24 @@ export const Theme: GlobalConfig = {
           fields: Object.entries(tokenDefaults).map(
             ([name, value]): Field => ({
               name,
-              ...(name === 'canvas' ? { label: 'Background' } : {}),
+              label: tokenInfo[name as TokenName].label,
               type: 'text',
               required: true,
               defaultValue: value,
-              admin: { width: '50%', components: { Field: '/src/editor/ColorField#ColorField' } },
+              admin: {
+                width: '50%',
+                description: tokenInfo[name as TokenName].description,
+                components: { Field: '/src/editor/ColorField#ColorField' },
+              },
               validate: (v: unknown) =>
                 validColor(v) || 'Use a six-digit hex colour, for example #333333.',
             }),
           ),
+        },
+        {
+          name: 'contrastCheck',
+          type: 'ui',
+          admin: { components: { Field: '/src/editor/ContrastCheck#ContrastCheck' } },
         },
       ],
     },
