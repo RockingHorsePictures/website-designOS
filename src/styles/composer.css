@@ -504,3 +504,46 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* Text with formatting (src/editor/MarkdownField.tsx). */
+.dos-md-field {
+  display: grid;
+  gap: 6px;
+}
+.dos-md-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dos-md-toolbar button {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-md-toolbar button:hover,
+.dos-md-toolbar button:focus-visible {
+  border-color: #2563eb;
+}
+.dos-md-toolbar .dos-md-bold {
+  font-weight: 700;
+}
+.dos-md-toolbar .dos-md-italic {
+  font-style: italic;
+}
+.dos-md-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}

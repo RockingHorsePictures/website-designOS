@@ -151,6 +151,10 @@ The media library accepts PNG, WebP, JPEG and AVIF (not SVG). Transparent PNG or
 
 **Images in the composer:** select a section and choose **Choose image** (or **Change image**). The whole library opens, newest first, with thumbnails. Search by description or file name, pick a folder, or choose **Show more images** to go further back. **Upload new image** adds a file and uses it straight away (into the folder you picked); give it a description in Media when you can.
 
+**Formatting text:** text boxes have a toolbar: **B** (bold), _I_ (italic), **Link** (opens the link picker for the selected words), **H** (subheading), bulleted and numbered lists, and quote. Select words or lines first, then press a button; press it again to undo that formatting. Ctrl+B, Ctrl+I and Ctrl+K (⌘ on a Mac) work too. The text is saved as simple Markdown (`**bold**`, `[words](/page)`, `- item`), so it reads the same everywhere it's used. Leave a blank line between paragraphs.
+
+**Editing headings on the page:** click a section's heading on the page itself and type. The heading in the settings panel changes with it. Locked sections can't be edited this way.
+
 **Links in the composer:** type a destination (/about, https://…, mailto: or tel:), or choose **Choose…** to pick one. Search pages, services, case studies and blog posts by title. Choosing a page with named sections lets you link to the whole page or straight to one of its sections. Sections on the page you're editing are listed first. A destination that isn't safe is flagged as you type.
 
 **Linking to a section:** give a section an **Anchor name** (at the bottom of its settings), such as `our-team`. Links to `#our-team` on the same page, or `/about#our-team` from elsewhere, go straight to it. Each name can be used once per page; the page checks flag repeats and links to names no section has.

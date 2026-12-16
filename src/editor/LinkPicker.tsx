@@ -77,7 +77,7 @@ export function LinkPickerField({
   )
 }
 
-function LinkDialog({
+export function LinkDialog({
   onClose,
   onChoose,
 }: {

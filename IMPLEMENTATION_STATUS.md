@@ -179,6 +179,27 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: formatting toolbar and inline headings
+
+Branch `feature/1.0-phase4-rich-text`, stacked on the link picker branch (#49).
+
+- **Verified problems:**
+  - Formatted text was typed as raw Markdown, with only a label to explain the syntax.
+  - Nothing could be edited on the canvas itself.
+- **Owner decision:** keep Markdown underneath (toolbar and inline editing, no data migration).
+- **Now:**
+  - Every `body()` field is a `MarkdownField`: a toolbar (bold, italic, link, subheading, bulleted and numbered lists, quote) over the textarea.
+  - Shortcuts: Ctrl/⌘+B, I and K.
+  - The edits (`src/editor/markdown-edit.ts`) toggle, and keep blocks separated by blank lines so the site's parser reads them.
+  - **Link** opens the link picker around the selected words.
+  - Read-only (locked) sections have no toolbar.
+  - Shared `heading` fields use Puck's `contentEditable`, so headings can be edited on the canvas. Puck turns this off for sections that can't be edited.
+  - Renderers already used headings only as element children. Video's iframe title now guards against the element.
+- **Tests:**
+  - Unit `markdown-edit.test.ts`: wrap and unwrap; lists, numbering and subheadings parse as the site's blocks.
+  - e2e `rich-text.spec.ts`: bold, list and link from the toolbar, with the canvas updating; an inline heading edit updates the panel; the saved Markdown; a locked section has no inline editing or toolbar.
+- **Verified in the running app:** screenshots at desktop and phone sizes.
+
 ## Unreleased — 1.0 Phase 4: link picker and section anchors
 
 Branch `feature/1.0-phase4-link-picker`, stacked on the image picker branch (#48).

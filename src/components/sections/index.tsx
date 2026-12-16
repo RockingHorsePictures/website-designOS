@@ -293,7 +293,8 @@ export const sectionRenderers: {
       {props.videoId ? (
         <iframe
           loading="lazy"
-          title={props.title || props.heading || 'Video'}
+          // In the composer an inline-editable heading is an element, not text.
+          title={props.title || (typeof props.heading === 'string' && props.heading) || 'Video'}
           src={
             props.provider === 'youtube'
               ? `https://www.youtube-nocookie.com/embed/${props.videoId}`

@@ -2,15 +2,21 @@ import type { Field } from '@puckeditor/core'
 import type { MediaSummary } from '../../components/sections'
 import { MediaPickerField } from '../MediaPicker'
 import { LinkPickerField } from '../LinkPicker'
+import { MarkdownField } from '../MarkdownField'
 export { AnchorField } from '../LinkPicker'
 
 // Composer field helpers, for Design OS's sections and a site's own (src/site/sections).
 export const options = <T extends string>(pairs: [T, string][]) =>
   pairs.map(([value, label]) => ({ value, label }))
-export const heading: Field = { type: 'text', label: 'Heading' }
+// Headings can also be edited in place on the page (Puck's inline editing).
+export const heading: Field = { type: 'text', label: 'Heading', contentEditable: true }
+// Text with formatting: a toolbar over the Markdown the site renders (src/editor/MarkdownField.tsx).
 export const body = (label = 'Text'): Field => ({
-  type: 'textarea',
-  label: `${label} (blank line = new paragraph; **bold**, [link](/path), "- " list)`,
+  type: 'custom',
+  label,
+  render: ({ value, onChange, readOnly }) => (
+    <MarkdownField label={label} value={value as string} onChange={onChange} readOnly={readOnly} />
+  ),
 })
 export const link = (label: string): Field => ({
   type: 'object',
