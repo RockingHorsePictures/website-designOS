@@ -4,14 +4,16 @@ import { compositionMedia } from '@/editor/registry/schema'
 import { readComposition } from '@/editor/registry/diagnose'
 import { contentCollections, type ContentCollection } from '@/lib/urls'
 import { schemaFor, type SearchDoc } from '@/lib/search/metadata'
+import { defaultLocale, isLocale } from '@/lib/locales'
 export async function POST(request: Request) {
   const user = await currentUser()
   if (!user) return Response.json({ error: 'Sign in to run quality checks.' }, { status: 401 })
   if (request.headers.get('origin') !== new URL(request.url).origin)
     return Response.json({ error: 'Invalid origin.' }, { status: 403 })
-  const { collection, data } = (await request.json()) as {
+  const { collection, data, locale } = (await request.json()) as {
     collection: ContentCollection
     data: SearchDoc
+    locale?: string
   }
   if (!contentCollections.includes(collection) || !data)
     return Response.json({ error: 'Invalid document.' }, { status: 400 })
@@ -40,6 +42,13 @@ export async function POST(request: Request) {
     : []
   const findings: Finding[] = auditContent(data, {
     media: Object.fromEntries(media.map((m) => [m.id, m])),
+    strategy: await payload.findGlobal({
+      slug: 'search-profile',
+      depth: 0,
+      user,
+      overrideAccess: false,
+    }),
+    lang: isLocale(locale) ? locale : defaultLocale,
   })
   for (const fact of data.evidence || []) {
     const record =

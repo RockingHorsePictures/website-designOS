@@ -1,11 +1,12 @@
 'use client'
 import { useState } from 'react'
-import { useDocumentInfo, useForm } from '@payloadcms/ui'
+import { useDocumentInfo, useForm, useLocale } from '@payloadcms/ui'
 import type { Finding } from '../lib/quality'
 
 export function QualityPanel() {
   const { id, collectionSlug } = useDocumentInfo()
   const { getData } = useForm()
+  const locale = useLocale()
   const [findings, setFindings] = useState<Finding[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -14,8 +15,10 @@ export function QualityPanel() {
     <div>
       <h3>Pre-publish quality check</h3>
       <p>
-        Checks content, accessibility, search and section configuration. Warnings and
-        recommendations do not prevent publication. Human factual review is still required.
+        Checks content, accessibility, search and section configuration, and the page against Search
+        Strategy: claims never to make, words to use, and the questions and purpose set above.
+        Warnings and recommendations do not prevent publication. Human factual review is still
+        required.
       </p>
       <button
         type="button"
@@ -27,7 +30,12 @@ export function QualityPanel() {
             const res = await fetch('/api/quality', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ collection: collectionSlug, id, data: getData() }),
+              body: JSON.stringify({
+                collection: collectionSlug,
+                id,
+                locale: locale?.code,
+                data: getData(),
+              }),
             })
             const result = await res.json()
             if (!res.ok) throw new Error(result.error || 'Quality check failed.')

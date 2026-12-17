@@ -309,7 +309,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 **Owner UI, AI and automation**
 
-- [ ] **Use the strategy fields.** Make the per-page check use the fields that are currently collected but ignored: `seo.intent`, `seo.questions`, and Search Strategy's customer questions, prohibited claims and approved terminology. Report findings such as "question X is not answered on this page" and "prohibited claim found".
+- [x] **Use the strategy fields.** Make the per-page check use the fields that are currently collected but ignored: `seo.intent`, `seo.questions`, and Search Strategy's customer questions, prohibited claims and approved terminology. Report findings such as "question X is not answered on this page" and "prohibited claim found". _(#118)_
 - [ ] **Per-page SEO/AEO/GEO score** with one-click links to each fix, plus a site-wide view.
 - [ ] **Runtime AI.** Add a first-party Anthropic provider (`@anthropic-ai/sdk`, `AI_PROVIDER=anthropic`, a configurable model with a sensible default from the current Claude 5 family, and prompt caching). Keep the HTTPS contract as an alternative. Budget by tokens and cost with daily and monthly caps, using the existing atomic counter.
 - [ ] **"Suggest" buttons** for titles, descriptions, FAQs, alt text, internal links, schema gaps, translations (using approved terminology) and claim checks against Approved Facts. Rules:

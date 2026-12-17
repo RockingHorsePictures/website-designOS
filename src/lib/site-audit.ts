@@ -7,7 +7,8 @@ import { navigationLinks } from './navigation'
 import type { Navigation } from '../payload-types'
 import { contrastChecks } from '../design-system/contrast'
 import { darkTokenDefaults, offersDark } from '../design-system/tokens'
-import { enabledLocales, localeLabel } from './locales'
+import { defaultLocale, enabledLocales, localeLabel } from './locales'
+import { pageText, unansweredQuestions, type PageText, type Strategy } from './strategy-check'
 import { builtinPhrases, reviewedLanguages, type InterfaceTextOverrides } from './interface-text'
 import { docPath } from './page-paths'
 
@@ -63,6 +64,8 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
   const titles = new Map<string, string[]>()
   const descriptions = new Map<string, string[]>()
   const outgoing: { from: string; admin: string; href: string }[] = []
+  // What each indexable record says and asks, for the questions clients ask.
+  const pages: PageText[] = []
   const labels: Record<ContentCollection, string> = {
     pages: 'Page',
     services: 'Service',
@@ -79,8 +82,13 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       const target = `${labels[collection]}: ${doc.title}`
       const admin = `/admin/collections/${collection}/${doc.id}`
       paths.set(path, target)
-      for (const f of auditContent(doc as Parameters<typeof auditContent>[0], { media }))
+      for (const f of auditContent(doc as Parameters<typeof auditContent>[0], {
+        media,
+        strategy: input.searchProfile as Strategy,
+        lang: defaultLocale,
+      }))
         findings.push({ ...f, target, admin })
+      if (!(doc.seo as { noindex?: boolean } | null)?.noindex) pages.push(pageText(doc))
       const seo = (doc.seo || {}) as { title?: string; description?: string; noindex?: boolean }
       if (!seo.noindex) {
         const title = (seo.title || String(doc.title)).trim().toLowerCase()
@@ -202,6 +210,19 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       'recommendation',
       'Search Strategy',
       'AI answer engines are blocked, so assistants such as ChatGPT search, Perplexity and Claude cannot cite the site.',
+      profileAdmin,
+    )
+  const unanswered = unansweredQuestions(pages, input.searchProfile as Strategy, defaultLocale)
+  if (unanswered.length)
+    add(
+      'recommendation',
+      'Search Strategy',
+      `No page answers ${unanswered.length === 1 ? 'this question clients ask' : `${unanswered.length} questions clients ask`}: ${unanswered
+        .slice(0, 5)
+        .map((q) => `“${q}”`)
+        .join(
+          ', ',
+        )}${unanswered.length > 5 ? ' and more' : ''}. Answer each in a Key answer or Questions and answers section.`,
       profileAdmin,
     )
   const missingAlt = input.media.filter((m) => !m.decorative && !m.alt?.trim())

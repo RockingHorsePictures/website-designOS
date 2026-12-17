@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: the page check uses Search Strategy
+
+Branch `feature/1.0-phase7-strategy`, stacked on #117.
+
+- **Before:** `seo.intent`, `seo.questions` and Search Strategy's customer questions, prohibited claims and approved terminology were collected, and given to AI as context. No check read them.
+- **Now:** `src/lib/strategy-check.ts` (pure) is used by the page check (`auditContent`, through `/api/quality`) and by Site health.
+  - **Prohibited claims (warning):** matched as whole words or phrases, in any case or accents, across the title, summary, every section and rich text.
+  - **Words to use (recommendation):** lines such as "clients, not customers", "team (not staff or employees)" or "use X instead of Y" name a word to avoid.
+  - **This page's questions (recommendation):**
+    - a question is _asked_ when a FAQ item, Key answer or question heading shares at least three quarters of its key words (stemmed, filler words left out);
+    - it is _covered_ when those words are only in the text, and the check suggests asking it;
+    - otherwise it is reported as not answered.
+  - **Purpose (recommendation):** when `seo.intent` is set, the page needs a call to action, form, contact or pricing section, or a Hero button.
+  - **Site health:** lists the customer questions no indexable page answers, with a link to Search Strategy.
+- **Language:** the page check uses the editor's language for stemming. Site health uses the main language.
+- **Verified:** 444 unit tests, including `tests/unit/strategy-check.test.ts`; `tests/e2e/strategy.spec.ts` on a production build; full browser suite on a fresh database (p135): 161 passed, 1 skipped; every database suite plus the content check on a fresh database (p136) passed; the panel checked by eye at desktop and mobile; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: crawler list review
 
 Branch `feature/1.0-phase7-crawlers`, stacked on #116.

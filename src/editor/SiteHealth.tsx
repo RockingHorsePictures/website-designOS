@@ -16,7 +16,8 @@ export function SiteHealth() {
           <h2 id="site-health-title">Site health</h2>
           <p>
             Checks every page for missing search details, broken internal links, unlinked pages,
-            image descriptions and unsupported claims. It reads your saved workspace.
+            image descriptions, unsupported or prohibited claims, and questions clients ask that no
+            page answers. It reads your saved workspace.
           </p>
         </div>
         <button
