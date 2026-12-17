@@ -209,6 +209,7 @@ Branch `feature/1.0-phase5-scripts`, stacked on #98. Owner decision: administrat
     - a Marketing script waits for consent and is gone after withdrawal;
     - Preview gives scripts the request's nonce;
     - the admin shows both validation messages at desktop and phone width (screenshots checked).
+  - Full e2e suite on a fresh database: 135 passed, 1 phone-only skip, and one failure: a hydration race in #97's Interface text admin test, fixed there (10 of 10 repeated runs pass). Typecheck and lint pass.
 
 ## Unreleased — 1.0 Phase 5: cookie consent (Consent Mode v2)
 
