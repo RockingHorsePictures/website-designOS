@@ -4,7 +4,8 @@ import { login } from './auth'
 import { publishWorkspace } from './helpers'
 
 const players = /^https:\/\/(player\.vimeo\.com|www\.youtube-nocookie\.com)\//
-const services = /(vimeo\.com|youtube\.com|youtube-nocookie\.com|ytimg\.com|vimeocdn\.com)/
+// A host of the services or any of their subdomains.
+const services = /(^|\.)(vimeo\.com|youtube\.com|youtube-nocookie\.com|ytimg\.com|vimeocdn\.com)$/
 
 // Stands in for the video services, so the test makes no outside requests and can see them.
 async function watchServices(page: Page) {
