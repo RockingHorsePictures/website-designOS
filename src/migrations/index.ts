@@ -39,6 +39,7 @@ import * as migration_20261216_200000_activity_log from './20261216_200000_activ
 import * as migration_20261216_210000_ai_change_batches from './20261216_210000_ai_change_batches';
 import * as migration_20261216_220000_tour_completed from './20261216_220000_tour_completed';
 import * as migration_20261216_230000_preview_comments from './20261216_230000_preview_comments';
+import * as migration_20261216_234544_media_placeholder_social from './20261216_234544_media_placeholder_social';
 
 export const migrations = [
   {
@@ -245,5 +246,10 @@ export const migrations = [
     up: migration_20261216_230000_preview_comments.up,
     down: migration_20261216_230000_preview_comments.down,
     name: '20261216_230000_preview_comments',
+  },
+  {
+    up: migration_20261216_234544_media_placeholder_social.up,
+    down: migration_20261216_234544_media_placeholder_social.down,
+    name: '20261216_234544_media_placeholder_social'
   },
 ];

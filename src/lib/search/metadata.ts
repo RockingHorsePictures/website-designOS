@@ -28,10 +28,14 @@ export const collectionIndex: Record<ContentCollection, { path: string; name: st
   'case-studies': { path: '/case-studies', name: 'Case studies' },
   posts: { path: '/blog', name: 'Blog' },
 }
-const mediaURL = (value: unknown) =>
-  value && typeof value === 'object' && 'url' in value && typeof value.url === 'string'
-    ? absoluteURL(value.url)
-    : undefined
+// An image's sharing address: its 1200×630 crop around the focal point when it has one (images
+// uploaded before that crop existed, or smaller than it, share their original).
+const mediaURL = (value: unknown) => {
+  if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string')
+    return undefined
+  const social = (value as { sizes?: { social?: { url?: unknown } | null } | null }).sizes?.social
+  return absoluteURL(typeof social?.url === 'string' && social.url ? social.url : value.url)
+}
 export const indexable = (
   doc: {
     _status?: string | null

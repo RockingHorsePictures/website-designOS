@@ -93,7 +93,7 @@ export async function ContentView({
               )}
             </p>
           )}
-          <ContentImage asset={doc.heroMedia} />
+          <ContentImage asset={doc.heroMedia} preload />
         </header>
       )}
       {post?.body && <SiteRichText data={post.body} />}
@@ -165,7 +165,14 @@ export async function ContentView({
           <p>{doc.video.transcript}</p>
         </section>
       )}
-      {composition && <Sections composition={composition} settings={settings} pagePath={path} />}
+      {composition && (
+        <Sections
+          composition={composition}
+          settings={settings}
+          pagePath={path}
+          leadImage={hideHeader || !doc.heroMedia?.image}
+        />
+      )}
       {'services' in doc && doc.services?.length ? (
         <section>
           <h2>Related services</h2>

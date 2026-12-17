@@ -179,6 +179,41 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: image loading, placeholders and sharing crops
+
+Branch `feature/1.0-phase5-images`, stacked on rich text (#90).
+
+- **Formats:** the image optimizer sends AVIF to browsers that accept it, otherwise WebP (`images.formats` in `next.config.mjs`).
+- **Loading order:**
+  - Only the image most likely to be the largest on screen when the page opens is preloaded, with `fetchPriority="high"`. It uses `preload`, not the `priority` prop that Next 16 deprecates.
+  - That image is the page header's image when there is one (`ContentImage preload`). Otherwise it is the first section's image: `ctx.aboveFold` is true only for the first section, and only when the page header shows no image. Hero passes it to `MediaImage`.
+  - Every other image loads lazily. A Hero lower on the page, a later section or an image in Columns is no longer preloaded. Before this change, every Hero image was preloaded.
+  - `MediaImage` still accepts `priority` as the earlier name, so bespoke sections keep working.
+  - With a phone image (`<picture>`), neither file is preloaded, because each screen shows a different one. Both load eagerly with high priority instead.
+- **Blur placeholders:**
+  - Each upload stores a tiny blurred WebP copy (`placeholder`, about 300 bytes) made on the server from the file (`src/cms/hooks/placeholder.ts`). A client cannot set it.
+  - `MediaImage` and `ContentImage` blur up from it (`blurProps`).
+  - Older images get theirs the next time they are saved; the hook reads the stored original once.
+- **`ImageBox`:** a box of a fixed `aspect-ratio` that its image fills, cropped around the focal point (per use, or else from Media), with the phone image when one is chosen. It is for bespoke sections (docs/SECTIONS.md and the new-section skill).
+- **Sharing crop:**
+  - A new image size `social` (1200×630) is cropped around the focal point. Page metadata shares it for Open Graph and X, and falls back to the original for images narrower than 1200 pixels or uploaded earlier.
+  - Moving an image's focal point with **Edit Image** in Media re-crops it. That is also how an older image gets the crop (EDITOR_GUIDE).
+  - Found while checking this: a focal point sent through the API as `focalX`/`focalY` alone does not re-crop. Payload re-crops only for `uploadEdits`, which the Media screen sends.
+- **Migration:** `20261216_234544_media_placeholder_social` adds the `placeholder` and `sizes_social_*` columns. It is expand-only and needs no data migration.
+- **Not in this change:** serving released files directly from Blob. That gets its own change, because it alters who can fetch a file after it leaves every release.
+- **Verified:**
+  - Typecheck and lint pass; 308 unit tests pass. New tests cover the placeholder (small, decodes to at most 16 px, none for a non-image), blur props (data images only), and sharing the crop or the original.
+  - New e2e test file `images.spec.ts`:
+    - an upload has a placeholder and a 1200×630 crop, and a client cannot overwrite the placeholder;
+    - on a published page with a Hero image and the same image lower down, only the Hero is preloaded and high priority, the later one is lazy, and both blur up;
+    - `og:image` is the crop;
+    - the optimizer returns `image/avif` or `image/webp` depending on `Accept`;
+    - an image stored as before this change (placeholder and crop cleared in the database) gets both from **Edit Image** in Media → **Apply Changes** → **Save**, and the crop follows the new focal point (blue half to orange half).
+  - Full e2e suite on a fresh database: 122 passed, 1 phone-only skip.
+  - All database suites pass on a fresh database.
+  - Home page screenshots at desktop and phone sizes look the same as before.
+  - Nothing deployed; no real site's database touched.
+
 ## Unreleased — 1.0 Phase 5: rich text from the release
 
 Branch `feature/1.0-phase5-rich-text`, stacked on the error pages (#89).

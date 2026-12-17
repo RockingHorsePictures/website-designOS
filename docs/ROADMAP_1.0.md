@@ -232,13 +232,13 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [x] **Error pages:** branded `error.tsx` and `global-error.tsx`. Return 503 with `Retry-After` for "Coming soon". _(#89)_
 - [x] **Rich text:** release-aware Lexical converters. Inline images currently render `null`, and internal links render `href="#"`. _(#90)_
 - [ ] **Images:**
-  - [ ] AVIF and WebP;
-  - [ ] preload the LCP image only, using the non-deprecated API;
-  - [ ] eager-load the page-header hero;
-  - [ ] blur placeholders;
-  - [ ] an `ImageBox`/`Picture` primitive using focal points;
+  - [x] AVIF and WebP; _(#91)_
+  - [x] preload the LCP image only, using the non-deprecated API; _(#91)_
+  - [x] eager-load the page-header hero; _(#91)_
+  - [x] blur placeholders; _(#91)_
+  - [x] an `ImageBox`/`Picture` primitive using focal points; _(#91)_
   - [ ] serve released assets directly from Blob with long cache lifetimes;
-  - [ ] a proper 1200×630 crop for Open Graph.
+  - [x] a proper 1200×630 crop for Open Graph. _(#91)_
 - [ ] **Fonts:**
   - [ ] preload the active faces;
   - [ ] metric-matched fallbacks (`size-adjust` and related overrides);

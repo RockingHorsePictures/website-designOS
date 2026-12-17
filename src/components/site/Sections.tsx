@@ -181,10 +181,13 @@ export async function Sections({
   composition,
   settings,
   pagePath,
+  leadImage = true,
 }: {
   composition: Composition
   settings: SiteSetting
   pagePath: string
+  // False when the page header above the sections already has the large image.
+  leadImage?: boolean
 }) {
   const data = await sectionData(composition, settings)
   const hiddenHeader = composition.root.props?.pageHeader === 'hidden'
@@ -200,6 +203,7 @@ export async function Sections({
             pagePath,
             formatDate,
             headingLevel: hiddenHeader && index === 0 && section.type === 'Hero' ? 1 : 2,
+            aboveFold: index === 0 && leadImage,
           }}
         />
       ))}
