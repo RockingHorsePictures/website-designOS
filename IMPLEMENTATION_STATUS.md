@@ -187,6 +187,7 @@ Branch `feature/1.0-phase8-bridge-reads`, stacked on #126.
   - **Before:** always 100 records a page, every field, ids only for related records, in the default order.
   - **Now:**
     - They take `limit` (1–100), `select` (field names, with `id` and `updatedAt` always returned), `sort` and `depth` (0–3), and say `totalDocs` and `hasNextPage`.
+    - Field names in `select` and `sort` are checked, in the list form and Payload's object form. `__proto__`, `constructor` and `prototype` are refused, so a request cannot change an object's prototype (found by CodeQL on this PR, with a regression test).
     - In the MCP server, a result over 40,000 characters is saved to `.designos/tmp/` (removed after a day) and summarised with each record's id, title and `updatedAt`. Before, it was cut off at 150,000.
 - **`describe`** (`describe_collection`):
   - A JSON Schema of a collection's or global's fields, built from the CMS's own config, so the site's bespoke collections are described like the built-in ones.

@@ -193,6 +193,31 @@ function checkComposition(
 
 // Reads: the options, checked, as Payload takes them.
 const fieldName = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/
+// Names that would reach an object's prototype when used as keys.
+const reserved = new Set(['__proto__', 'constructor', 'prototype'])
+const isFieldName = (name: unknown): name is string =>
+  typeof name === 'string' &&
+  fieldName.test(name) &&
+  !name.split('.').some((part) => reserved.has(part))
+// Payload's own select shape: { field: true, group: { field: true } }, with plain field names.
+function validSelect(value: object, level: number): boolean {
+  const entries = Object.entries(value)
+  return (
+    level < 6 &&
+    entries.length > 0 &&
+    entries.length <= 100 &&
+    entries.every(
+      ([key, inner]) =>
+        isFieldName(key) &&
+        !key.includes('.') &&
+        (inner === true ||
+          (Boolean(inner) &&
+            typeof inner === 'object' &&
+            !Array.isArray(inner) &&
+            validSelect(inner, level + 1))),
+    )
+  )
+}
 function readOptions(input: AIRequest) {
   const limit = input.limit ?? 100
   if (!Number.isInteger(limit) || limit < 1 || limit > 100)
@@ -203,35 +228,35 @@ function readOptions(input: AIRequest) {
   const sorts = input.sort === undefined ? [] : [input.sort].flat()
   if (
     sorts.length > 5 ||
-    sorts.some((s) => typeof s !== 'string' || !fieldName.test(s.replace(/^-/, '')))
+    sorts.some((s) => typeof s !== 'string' || !isFieldName(s.replace(/^-/, '')))
   )
     throw new APIError('sort takes up to 5 field names, each with - in front for descending.', 400)
   let select: Record<string, unknown> | undefined
   if (input.select !== undefined) {
     const names = Array.isArray(input.select) ? input.select : null
     if (names) {
-      if (
-        !names.length ||
-        names.length > 100 ||
-        names.some((n) => typeof n !== 'string' || !fieldName.test(n))
-      )
+      if (!names.length || names.length > 100 || names.some((n) => !isFieldName(n)))
         throw new APIError('select takes 1–100 field names, e.g. ["title", "seo.title"].', 400)
       select = {}
-      for (const name of names) {
+      for (const name of names as string[]) {
         const parts = name.split('.')
-        let at = select
-        parts.forEach((part, i) => {
-          if (i === parts.length - 1) at[part] = true
-          else
-            at = (at[part] = typeof at[part] === 'object' ? at[part] : {}) as Record<
-              string,
-              unknown
-            >
-        })
+        let at: Record<string, unknown> = select
+        for (const [i, part] of parts.entries()) {
+          if (reserved.has(part)) break
+          if (i === parts.length - 1) {
+            at[part] = true
+            break
+          }
+          const inner = Object.hasOwn(at, part) ? at[part] : undefined
+          const next: Record<string, unknown> =
+            inner && typeof inner === 'object' ? (inner as Record<string, unknown>) : {}
+          at[part] = next
+          at = next
+        }
       }
-    } else if (input.select && typeof input.select === 'object')
+    } else if (input.select && typeof input.select === 'object' && validSelect(input.select, 0))
       select = input.select as Record<string, unknown>
-    else throw new APIError('select takes a list of field names.', 400)
+    else throw new APIError('select takes a list of field names, e.g. ["title", "seo.title"].', 400)
     // Writes need updatedAt (expectedUpdatedAt), so it always comes back.
     select = { ...select, updatedAt: true }
   }
