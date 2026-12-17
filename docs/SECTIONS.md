@@ -168,6 +168,13 @@ Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17).
 
 Contract tests render the fixture on Live at 390 and 1440px (`tests/e2e/contract.spec.ts`). Every section must appear, nothing may run off the side of a phone, and axe must report no WCAG 2.2 AA violations. The test creates the image, form and reusable block the fixture shows. The record lists need at least one published service, team member, project, client and post.
 
+Visual regression tests (`tests/e2e/visual.spec.ts`) photograph the fixture on Live, and one service, case study, post and team member, at 390, 768 and 1440px. Each photo is compared with the reviewed one in `tests/e2e/visual.spec.ts-snapshots/`.
+
+- **Fixed content:** the test makes its own records with fixed words, and the fixture's lists show only those records. Dates, embedded frames and a post's links to its neighbours are left out of the comparison.
+- **Linux only:** fonts and anti-aliasing differ between systems, so the reviewed photos are made on Linux, where CI runs the browser tests, and the test runs only there.
+- **After an intended visual change:** CI fails. Its test evidence holds the new photo (`*-actual.png`) beside the old one and the difference. Look at them, then copy the new photo over the reviewed one. A section, variant or template with no reviewed photo yet fails the same way; its new photo is in the evidence's `tests/e2e/visual.spec.ts-snapshots/` folder.
+- **On Linux,** `npx playwright test tests/e2e/visual.spec.ts --update-snapshots` rewrites the reviewed photos.
+
 A unit test (`tests/unit/fixture.test.ts`) fails when a registered section is missing, so a section can't ship untested. A site keeps these contract tests even if it deletes the starter's demo tests.
 
 ## Containers
