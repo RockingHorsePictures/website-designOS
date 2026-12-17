@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: answer-first sections
+
+Branch `feature/1.0-phase7-answer-first`, stacked on #114.
+
+- **Before:** pages had Questions and answers (FAQ), but no way to lead with a short direct answer, summarise, or compare options in a table.
+- **Key answer:** a question as the heading, the direct answer and optional key points.
+  - With a question and **Include in the page's FAQ structured data** on, it joins the page's FAQPage with any FAQ sections.
+  - The page check asks for the answer and recommends about 40–60 words when it runs past 80.
+- **Summary:** a short list of the main points.
+- **Comparison table:**
+  - a real `<table>` with a caption, column headers (`scope="col"`) and row headers (`scope="row"`);
+  - a wide table scrolls in a labelled, keyboard-focusable region;
+  - the page check flags rows with fewer values than options, and a table with neither heading nor caption.
+- **FAQPage:** still described as structure for search and answer engines, with no promise of rich results (SECTIONS, EDITOR_GUIDE).
+- **Contract fixture:** includes all three sections, so they are checked for overflow and WCAG 2.2 AA at 390 and 1440px.
+- **Verified:** 423 unit tests; `tests/e2e/answer-first.spec.ts` (Live and the composer) and the contract fixture on a production build; full browser suite on a fresh database (p131): 159 passed, 1 skipped; every database suite plus migrations, storage and content checks on a fresh database (p132) passed; the page at 1440 and 390px, the composer list and the comparison fields screenshotted; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: citations
 
 Branch `feature/1.0-phase7-citations`, stacked on #113.

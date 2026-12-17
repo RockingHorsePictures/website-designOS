@@ -303,10 +303,17 @@ export function sectionSchemas(
 ) {
   const graph: Record<string, unknown>[] = []
   const content = allSections(shownSections(composition?.content || [], renderTime()))
+  // Visible questions and answers: FAQ sections and Key answers that ask a question. FAQPage
+  // describes them for search and answer engines; it doesn't promise a rich result.
   const faqs = content.flatMap((s) =>
     s.type === 'FAQ' && s.props.structuredData
       ? s.props.items.filter((i) => i.question.trim() && i.answer.trim())
-      : [],
+      : s.type === 'KeyAnswer' &&
+          s.props.structuredData &&
+          s.props.question.trim() &&
+          s.props.answer.trim()
+        ? [{ question: s.props.question, answer: s.props.answer }]
+        : [],
   )
   if (faqs.length)
     graph.push({

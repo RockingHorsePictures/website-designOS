@@ -206,6 +206,29 @@ function coreEntries({ image: picture, form, block, fact = null }: FixtureRecord
       },
     },
     {
+      type: 'KeyAnswer',
+      props: {
+        question: 'A sample question?',
+        answer: 'The direct answer in plain text, in a sentence or two.',
+        points: [{ text: 'A first point' }, { text: 'A second point' }],
+        structuredData: true,
+      },
+    },
+    { type: 'Summary', props: { heading: 'In short', points: [{ text: 'A main point' }] } },
+    {
+      type: 'Comparison',
+      props: {
+        heading: 'Comparison',
+        intro: words,
+        caption: 'Two sample options compared',
+        columns: [{ label: 'Option A' }, { label: 'Option B' }],
+        rows: [
+          { label: 'Price', cells: [{ value: 'Lower' }, { value: 'Higher' }] },
+          { label: 'Support', cells: [{ value: 'Email' }, { value: 'Phone and email' }] },
+        ],
+      },
+    },
+    {
       type: 'Pricing',
       props: {
         heading: 'Pricing',

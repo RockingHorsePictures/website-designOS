@@ -392,6 +392,73 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
           item.title || `Step ${(i ?? 0) + 1}`,
       },
     },
+    KeyAnswer: {
+      question: { type: 'text', label: 'Question (the heading)', contentEditable: true },
+      answer: { type: 'textarea', label: 'Answer: say it directly, in about 40–60 words' },
+      points: {
+        type: 'array',
+        label: 'Key points (optional)',
+        max: 8,
+        arrayFields: { text: { type: 'text', label: 'Point' } },
+        defaultItemProps: { text: '' },
+        getItemSummary: (item: Record<string, string>, i?: number) =>
+          item.text || `Point ${(i ?? 0) + 1}`,
+      },
+      structuredData: {
+        type: 'radio',
+        label: 'Include in the page’s FAQ structured data',
+        options: [
+          { label: 'Yes', value: true },
+          { label: 'No', value: false },
+        ],
+      },
+    },
+    Summary: {
+      heading,
+      points: {
+        type: 'array',
+        label: 'Points',
+        max: 12,
+        arrayFields: { text: { type: 'text', label: 'Point' } },
+        defaultItemProps: { text: '' },
+        getItemSummary: (item: Record<string, string>, i?: number) =>
+          item.text || `Point ${(i ?? 0) + 1}`,
+      },
+    },
+    Comparison: {
+      heading,
+      intro: body('Introduction'),
+      caption: { type: 'text', label: 'What the table compares (read out by screen readers)' },
+      columns: {
+        type: 'array',
+        label: 'Columns: the options compared',
+        max: 6,
+        arrayFields: { label: { type: 'text', label: 'Option' } },
+        defaultItemProps: { label: '' },
+        getItemSummary: (item: Record<string, string>, i?: number) =>
+          item.label || `Option ${(i ?? 0) + 1}`,
+      },
+      rows: {
+        type: 'array',
+        label: 'Rows: what is compared',
+        max: 40,
+        arrayFields: {
+          label: { type: 'text', label: 'Row heading' },
+          cells: {
+            type: 'array',
+            label: 'Values, one per option, in column order',
+            max: 6,
+            arrayFields: { value: { type: 'text', label: 'Value' } },
+            defaultItemProps: { value: '' },
+            getItemSummary: (item: Record<string, string>, i?: number) =>
+              item.value || `Value ${(i ?? 0) + 1}`,
+          },
+        },
+        defaultItemProps: { label: '', cells: [] },
+        getItemSummary: (item: Record<string, unknown>, i?: number) =>
+          (item.label as string) || `Row ${(i ?? 0) + 1}`,
+      },
+    },
     Pricing: {
       heading,
       intro: body('Introduction'),

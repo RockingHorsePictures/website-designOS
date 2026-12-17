@@ -114,6 +114,29 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
           `${where}: an image needs a description (alt text) or to be marked decorative.`,
         )
     }
+    // Answer-first: a short, quotable answer, and a table every reader can follow.
+    if (section.type === 'KeyAnswer') {
+      const words = section.props.answer.trim().split(/\s+/).filter(Boolean).length
+      if (!words) add('warning', 'composition', `${where}: write the answer.`)
+      else if (words > 80)
+        add(
+          'recommendation',
+          'composition',
+          `${where}: the answer is ${words} words. Answer directly in about 40–60 words, then give the detail below, so it can be quoted.`,
+        )
+    }
+    if (section.type === 'Comparison') {
+      const options = section.props.columns.length
+      const short = section.props.rows.filter((row) => row.cells.length < options)
+      if (short.length)
+        add(
+          'warning',
+          'composition',
+          `${where}: ${short.length} row(s) have fewer values than the ${options} options compared.`,
+        )
+      if (!section.props.caption.trim() && !section.props.heading.trim())
+        add('warning', 'composition', `${where}: give the table a heading or a caption.`)
+    }
     if (section.type === 'Citation' && !section.props.factId)
       add('warning', 'evidence', `${where}: choose the approved fact to cite.`)
     if (section.type === 'Sources' && !section.props.items.some((item) => item.factId))

@@ -179,6 +179,31 @@ const leafSchemas = {
     intro: text,
     items: z.array(z.object({ title: short, body: text }).strict()).max(12),
   }),
+  // Answer-first patterns: the direct answer before the detail, a short summary, and a
+  // comparison as a real table (headers for each row and column).
+  KeyAnswer: section('KeyAnswer', {
+    question: short,
+    answer: text,
+    points: z.array(z.object({ text: short }).strict()).max(8),
+    structuredData: z.boolean(),
+  }),
+  Summary: section('Summary', {
+    heading: short,
+    points: z.array(z.object({ text: short }).strict()).max(12),
+  }),
+  Comparison: section('Comparison', {
+    heading: text,
+    intro: text,
+    caption: short,
+    columns: z.array(z.object({ label: short }).strict()).max(6),
+    rows: z
+      .array(
+        z
+          .object({ label: short, cells: z.array(z.object({ value: short }).strict()).max(6) })
+          .strict(),
+      )
+      .max(40),
+  }),
   Pricing: section('Pricing', {
     heading: text,
     intro: text,
@@ -432,6 +457,24 @@ export const sectionMeta: {
     category: 'Text',
     description: 'A numbered process or sequence.',
     defaults: { heading: '', intro: '', items: [] },
+  },
+  KeyAnswer: {
+    label: 'Key answer',
+    category: 'Text',
+    description: 'A question answered directly in a few sentences, before the detail.',
+    defaults: { question: '', answer: '', points: [], structuredData: true },
+  },
+  Summary: {
+    label: 'Summary',
+    category: 'Text',
+    description: 'The main points in a short list, such as “In short”.',
+    defaults: { heading: 'In short', points: [] },
+  },
+  Comparison: {
+    label: 'Comparison table',
+    category: 'Text',
+    description: 'Options compared side by side in a table.',
+    defaults: { heading: '', intro: '', caption: '', columns: [], rows: [] },
   },
   Pricing: {
     label: 'Pricing',
