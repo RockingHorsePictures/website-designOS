@@ -1,7 +1,8 @@
 // The live-site AI connection: talks to the website over HTTPS with a key the owner approved.
 // No database credentials are involved. The key is stored in .designos/ai-live.json (ignored by
 // Git, private to this folder); never print or paste it.
-import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readLocalImage } from './fetch-image.mjs'
 import { randomUUID } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
@@ -119,30 +120,15 @@ export async function liveCall(command, requestFile) {
   if (input.action !== 'read' && input.batchId && process.env.DESIGNOS_BATCH_NAME)
     input.batchName ||= process.env.DESIGNOS_BATCH_NAME
   if (input.action === 'upload') {
-    const root = process.cwd()
-    const file = path.resolve(root, String(input.file || ''))
-    if (!file.startsWith(root + path.sep) || !existsSync(file) || !statSync(file).isFile())
-      throw new Error(
-        'Provide a JSON request file whose "file" is an image inside this website folder.',
-      )
-    if (statSync(file).size > 4_000_000)
-      throw new Error('Images uploaded to the live site must be under 4 MB. Resize it first.')
+    const image = readLocalImage(input.file, {
+      maxBytes: 4_000_000,
+      tooLarge: 'Images uploaded to the live site must be under 4 MB. Resize it first.',
+    })
     const form = new FormData()
     const { file: _path, ...rest } = input
     void _path
     form.set('request', JSON.stringify(rest))
-    const type = {
-      '.jpg': 'image/jpeg',
-      '.jpeg': 'image/jpeg',
-      '.png': 'image/png',
-      '.webp': 'image/webp',
-      '.avif': 'image/avif',
-    }[path.extname(file).toLowerCase()]
-    form.set(
-      'file',
-      new Blob([readFileSync(file)], { type: type || 'application/octet-stream' }),
-      path.basename(file),
-    )
+    form.set('file', new Blob([image.data], { type: image.mimetype }), image.name)
     return withRetries(() => call(site, '/api/ai/request', { method: 'POST', headers, body: form }))
   }
   return withRetries(() =>

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, mkdirSync, writeFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { randomBytes, createHash } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -82,25 +82,19 @@ async function setup(command: string): Promise<Session> {
 }
 
 // The file an upload request names, when it is inside this website folder.
-function uploadOf(input: { action?: unknown; file?: unknown }) {
+async function uploadOf(input: { action?: unknown; file?: unknown }) {
   if (input.action !== 'upload') return undefined
-  const root = process.cwd()
-  const file = path.resolve(root, String(input.file || ''))
-  if (!file.startsWith(root + path.sep) || !existsSync(file) || !statSync(file).isFile())
-    return undefined
-  const data = readFileSync(file)
-  const types: Record<string, string> = {
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.png': 'image/png',
-    '.webp': 'image/webp',
-    '.avif': 'image/avif',
-  }
-  return {
-    data,
-    name: path.basename(file),
-    mimetype: types[path.extname(file).toLowerCase()] || 'application/octet-stream',
-    size: data.byteLength,
+  const { readLocalImage } = await import('./fetch-image.mjs')
+  try {
+    return readLocalImage(input.file) as {
+      data: Buffer
+      name: string
+      mimetype: string
+      size: number
+    }
+  } catch (error) {
+    const { APIError } = await import('payload')
+    throw new APIError(error instanceof Error ? error.message : String(error), 400)
   }
 }
 
@@ -121,7 +115,7 @@ async function handle(
     if (!input)
       throw new Error('Provide a JSON request file. See docs/AI_CONNECTION.md for examples.')
     const { runAIRequest } = await import('../src/lib/ai-live/request')
-    return runAIRequest(payload, user, input as never, { readOnly, upload: uploadOf(input) })
+    return runAIRequest(payload, user, input as never, { readOnly, upload: await uploadOf(input) })
   }
   return {
     ready: true,
