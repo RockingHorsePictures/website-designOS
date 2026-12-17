@@ -2,7 +2,8 @@
 //
 // - src/site/ belongs to the site. Updates never change or delete anything there; a registry file a
 //   site doesn't have yet (one a newer release added) is created, so the code that reads it works.
-// - Product-only files (Design OS's own status, roadmap and history) never reach a site.
+// - Product-only files (Design OS's own status, roadmap and history, and its reviewed screenshots)
+//   never reach a site.
 // - designos-overrides.json lists core files a site has taken over ("owned") or removed on purpose
 //   ("deleted"), each with a reason. Updates leave them as they are and list upstream changes to
 //   them for a person to review.
@@ -19,6 +20,8 @@ export const productOnly = [
   'site-workspace.json',
   'docs/ROADMAP_1.0.md',
   'docs/history/',
+  // Design OS's own look: a site with its own design makes its own (docs/SECTIONS.md).
+  'tests/e2e/visual.spec.ts-snapshots/',
 ]
 // Core files sites change as a matter of course, managed by the updater's own merge rules.
 const managed = [

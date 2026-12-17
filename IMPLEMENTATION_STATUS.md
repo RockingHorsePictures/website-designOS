@@ -179,6 +179,22 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: visual regression
+
+- **`tests/e2e/visual.spec.ts`** photographs Live as a visitor sees it, with motion reduced, at 390, 768 and 1440px:
+  - the contract fixture page (every section and variant);
+  - one service, case study, post and team member.
+- **Comparison:** each photo is compared with the reviewed one in `tests/e2e/visual.spec.ts-snapshots/`, allowing at most 100 pixels of difference.
+  - **Fixed content:** the test makes its own records with fixed words, and the fixture's lists show only those.
+  - **Left out:** dates, embedded frames and a post's links to its neighbours.
+- **Linux only:** the reviewed photos come from CI's Linux run. The 15 photos were identical on Node 22 and Node 24, and were reviewed by eye before they were committed.
+- **After an intended change,** CI's failed run uploads the new photos with its test evidence. Look at them, then commit them.
+- **On a site:** the photos show Design OS's own look, so they are product-only (`scripts/update-boundary.mjs`). Updates and starter exports never bring them, and a site's own photos are never reported as customisations. Until a site has its own, the test is skipped.
+- **Verified:**
+  - Locally (a Windows run, since removed), the photos were stable across runs. Changing one word failed at "fixture at 390px".
+  - CI: 184 passed, with only the missing photos failing, before they were committed.
+  - Unit tests: 108 files, 603 tests. Removing the product-only entry fails the new boundary test.
+
 ## Unreleased — 1.0 Phase 10: publishing suite
 
 - **Found and fixed: page edits listed a field nobody changed.** "What changed" listed `languageEdits` for every edited page and block. That hidden field records when each language last changed, so an owner saw a change they hadn't made, beside the real one. It is now left out of comparisons like the other save bookkeeping (`src/lib/site-changes.ts`), with a unit test.

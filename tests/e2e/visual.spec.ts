@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from 'node:fs'
+import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { contractFixture } from '../../src/editor/registry/fixture'
@@ -16,6 +18,13 @@ import { publishWorkspace } from './helpers'
 // change, CI's failed run uploads the new screenshots with its test evidence: look at them, then
 // commit them in place of the old ones (or, on Linux, run this file with --update-snapshots).
 test.skip(process.platform !== 'linux', 'Reviewed screenshots are made on Linux, where CI runs.')
+// Design OS's screenshots show its own look and never reach a site, which makes its own once its
+// design is in place: on Linux, run this file with --update-snapshots, look at them and commit.
+const reviewed = path.resolve('tests/e2e/visual.spec.ts-snapshots')
+test.skip(
+  !existsSync(reviewed) || !readdirSync(reviewed).some((name) => name.endsWith('.png')),
+  'No reviewed screenshots yet: run this file with --update-snapshots on Linux, then review them.',
+)
 
 const widths = [390, 768, 1440]
 

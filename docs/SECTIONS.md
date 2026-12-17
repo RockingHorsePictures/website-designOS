@@ -172,6 +172,7 @@ Visual regression tests (`tests/e2e/visual.spec.ts`) photograph the fixture on L
 
 - **Fixed content:** the test makes its own records with fixed words, and the fixture's lists show only those records. Dates, embedded frames and a post's links to its neighbours are left out of the comparison.
 - **Linux only:** fonts and anti-aliasing differ between systems, so the reviewed photos are made on Linux, where CI runs the browser tests, and the test runs only there.
+- **On a site:** the reviewed photos show Design OS's own look, so they never reach a site. Until a site has its own, the test is skipped. Once its design is in place, run `npx playwright test tests/e2e/visual.spec.ts --update-snapshots` on Linux (or take the photos from a CI run's evidence), look at them and commit them.
 - **After an intended visual change:** CI fails. Its test evidence holds the new photo (`*-actual.png`) beside the old one and the difference. Look at them, then copy the new photo over the reviewed one. A section, variant or template with no reviewed photo yet fails the same way; its new photo is in the evidence's `tests/e2e/visual.spec.ts-snapshots/` folder.
 - **On Linux,** `npx playwright test tests/e2e/visual.spec.ts --update-snapshots` rewrites the reviewed photos.
 
@@ -359,4 +360,4 @@ A website's own code stays out of Design OS's files, so updates apply without co
 
 - **Other core files.** An update pull request names any other core file the site changed without declaring it. Move the change into `src/site/` or a customisation root, or declare the file.
 - **Migrations.** Site migrations stay in `src/migrations/`, beside Design OS's own. Payload diffs each new migration against the newest schema snapshot in that one folder. Updates rebuild the migration index and carry the release's schema change into the site's newer snapshots, so site migrations never conflict.
-- **Product-only files.** Design OS's own status, roadmap and history (`IMPLEMENTATION_STATUS.md`, `site-workspace.json`, `docs/ROADMAP_1.0.md`, `docs/history/`) never reach a site through exports or updates. A site keeps its own `IMPLEMENTATION_STATUS.md`.
+- **Product-only files.** Design OS's own status, roadmap and history (`IMPLEMENTATION_STATUS.md`, `site-workspace.json`, `docs/ROADMAP_1.0.md`, `docs/history/`), and its reviewed screenshots (`tests/e2e/visual.spec.ts-snapshots/`), never reach a site through exports or updates. A site keeps its own `IMPLEMENTATION_STATUS.md`.
