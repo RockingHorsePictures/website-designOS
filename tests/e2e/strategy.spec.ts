@@ -64,7 +64,8 @@ test('page check and Site health report strategy findings', async ({ page }) => 
 
     await page.goto('/admin')
     await page.getByRole('button', { name: 'Check the whole site' }).click()
-    await expect(page.getByText(/\d+\/100/)).toBeVisible()
+    // The full report's score (a daily check's score tile may also be on the page).
+    await expect(page.getByText(/^\d+\/100 · /)).toBeVisible()
     await page.locator('.dos-site-health summary', { hasText: 'Suggestions' }).click()
     await expect(page.getByText('“Do you audit zephyr turbines?”', { exact: false })).toBeVisible()
     await expect(

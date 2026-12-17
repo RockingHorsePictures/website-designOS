@@ -10,6 +10,7 @@ const { sql } = await import('@payloadcms/db-postgres')
 const { default: config } = await import('../payload.config')
 const { reserveAISpend, settleAISpend, aiSpend } = await import('../src/lib/ai/budget')
 const { describeImage } = await import('../src/lib/ai/spend')
+const { mediaDescription } = await import('../src/cms/hooks/media')
 const payload = await getPayload({ config })
 
 // A stand-in for Anthropic's API, answering every request with a short description.
@@ -101,6 +102,31 @@ try {
     'budget',
   )
   assert.equal(requests.length, 1)
+  // An upload too large to describe (over 8 MB) uses no AI call and no spend: the size is checked
+  // before anything is reserved.
+  process.env.AI_DAILY_BUDGET_USD = '0.10'
+  const calls = async () =>
+    Number(
+      (
+        (await payload.db.drizzle.execute(
+          sql`SELECT coalesce(sum(count), 0) AS n FROM ai_usage WHERE key LIKE 'daily:%'`,
+        )) as unknown as { rows: { n: string }[] }
+      ).rows[0].n,
+    )
+  const before = { calls: await calls(), spend: (await aiSpend(payload)).day }
+  const large = await mediaDescription({
+    data: {},
+    originalDoc: undefined,
+    req: {
+      file: { data: Buffer.alloc(8_000_001), mimetype: 'image/png', name: 'large.png' },
+      context: {},
+      payload,
+      user: { role: 'admin' },
+    },
+  } as never)
+  assert.equal((large as { altSource?: string }).altSource, 'needs-review')
+  assert.equal(requests.length, 1)
+  assert.deepEqual({ calls: await calls(), spend: (await aiSpend(payload)).day }, before)
   console.log('AI budget checks passed.')
 } catch (error) {
   console.error(error)

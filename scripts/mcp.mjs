@@ -21,18 +21,39 @@ function run(args, timeout = 180_000) {
     const child = spawn(process.execPath, args, { cwd: root, windowsHide: true, env: process.env })
     let stdout = ''
     let stderr = ''
-    const timer = setTimeout(() => child.kill(), timeout)
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      child.kill()
+    }, timeout)
     child.stdout.on('data', (d) => (stdout += d))
     child.stderr.on('data', (d) => (stderr += d))
+    child.on('error', (error) => {
+      clearTimeout(timer)
+      resolve({ code: null, timedOut, stdout: '', stderr: error.message })
+    })
     child.on('close', (code) => {
       clearTimeout(timer)
       resolve({
         code,
+        timedOut,
         stdout: stdout.trim(),
         stderr: stderr.replace(/npm notice.*\n?/g, '').trim(),
       })
     })
   })
+}
+// Why a command failed, in words, or '' when it succeeded. A command that was stopped (a timeout,
+// or a signal) has no exit code; it is a failure, never output to parse.
+function failure(r, what, timeout = 180_000) {
+  if (r.timedOut)
+    return `${what} took longer than ${Math.round(timeout / 1000)} seconds and was stopped. Try again, or narrow the request.`
+  if (r.code === 0) return ''
+  return (
+    r.stderr ||
+    r.stdout ||
+    `${what} stopped unexpectedly${r.code === null ? '' : ` (exit code ${r.code})`}.`
+  )
 }
 const clip = (text) =>
   text.length > LIMIT
@@ -53,7 +74,8 @@ async function bridge(command, environment, request) {
       ...(file ? [file] : []),
     ]
     const r = await run(args)
-    if (r.code !== 0) throw new Error(r.stderr || r.stdout || 'The CMS bridge failed.')
+    const failed = failure(r, 'The CMS bridge')
+    if (failed) throw new Error(failed)
     return r.stdout
   } finally {
     if (file) rmSync(file, { force: true })
@@ -79,6 +101,35 @@ const env = (writable) => ({
     ? 'Where to write. Use live (the live site’s workspace, as drafts; only while the owner allows AI edits); otherwise local (development database). installer-preview-db is the separate database older installer sites use for Vercel preview deployments: write there only when the owner asks. Nothing you write is visible until the owner saves a Preview.'
     : 'Which CMS: live (the live site’s workspace, authoritative approvals), production (older installer sites, read-only), local, or installer-preview-db (older installer sites’ preview-deployment database).',
 })
+
+// The ids, by collection, that do not exist in an environment (or cannot be checked there).
+async function missingRecords(environment, references) {
+  const missing = {}
+  for (const [collection, ids] of Object.entries(references)) {
+    const found = new Set()
+    try {
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100)
+        const out = JSON.parse(
+          await bridge('request', environment, {
+            action: 'read',
+            collection,
+            where: { id: { in: chunk } },
+          }),
+        )
+        for (const doc of out[environment]?.docs || []) found.add(doc.id)
+      }
+      missing[collection] = ids.filter((id) => !found.has(id))
+    } catch (error) {
+      missing[collection] = ids
+      missing.unchecked = [
+        ...(missing.unchecked || []),
+        `${collection}: ${error instanceof Error ? error.message : String(error)}`,
+      ]
+    }
+  }
+  return missing
+}
 
 // Every live write says why (shown to the owner in Changes by AI) and belongs to a batch, so a
 // task's writes are reviewed and undone together. One MCP session is one batch unless the AI
@@ -257,29 +308,58 @@ const tools = [
     inputSchema: { type: 'object', properties: {} },
     call: async () => {
       const r = await run([tsx, 'scripts/sections.ts', 'catalog'])
-      if (r.code) throw new Error(r.stderr)
+      const failed = failure(r, 'Listing the sections')
+      if (failed) throw new Error(failed)
       return r.stdout
     },
   },
   {
     name: 'validate_composition',
     description:
-      'Validate a page composition against the section schemas and run content checks (links, alt text, evidence, empty sections) before saving it.',
+      'Validate a page (or reusable block) composition against the section schemas and run content checks (links, alt text, evidence, empty sections) before saving it. Give an environment to also check that every image, fact, case study, client, service, person, post, form and reusable block it points to exists there. The result is an error when the composition is invalid or points to a record that does not exist.',
     inputSchema: {
       type: 'object',
-      properties: { composition: { type: 'object' } },
+      properties: {
+        composition: { type: 'object' },
+        kind: {
+          type: 'string',
+          enum: ['page', 'block'],
+          description: 'page (default) or block: a reusable block, which cannot hold another one.',
+        },
+        environment: {
+          ...env(false),
+          description:
+            'Optional: check the records the composition points to exist in this CMS (the one you will write to).',
+        },
+      },
       required: ['composition'],
     },
-    call: async ({ composition }) => {
+    call: async ({ composition, kind = 'page', environment }) => {
       mkdirSync('.designos/tmp', { recursive: true })
       const file = `.designos/tmp/composition-${randomBytes(6).toString('hex')}.json`
       writeFileSync(file, JSON.stringify(composition))
+      let result
       try {
-        const r = await run([tsx, 'scripts/sections.ts', 'validate', file])
-        return r.stdout || r.stderr
+        const r = await run([
+          tsx,
+          'scripts/sections.ts',
+          'validate',
+          file,
+          ...(kind === 'block' ? ['--block'] : []),
+        ])
+        // Exit code 1 with a result is an invalid composition; anything else is a failure.
+        if (r.timedOut || (r.code !== 0 && r.code !== 1)) throw new Error(failure(r, 'Validation'))
+        try {
+          result = JSON.parse(r.stdout)
+        } catch {
+          throw new Error(r.stderr || 'Validation gave no result.')
+        }
       } finally {
         rmSync(file, { force: true })
       }
+      if (environment) result.missing = await missingRecords(environment, result.references || {})
+      const missing = Object.values(result.missing || {}).some((ids) => ids.length)
+      return { text: JSON.stringify(result, null, 2), isError: !result.valid || missing }
     },
   },
   {
@@ -312,14 +392,23 @@ const tools = [
         [tsx, 'scripts/audit.ts', ...(url ? [url] : []), '--max', String(maxPages), '--json'],
         900_000,
       )
-      if (r.code) throw new Error(r.stderr || r.stdout)
-      const { dir } = JSON.parse(r.stdout.split('\n').pop())
+      const failed = failure(r, 'The audit', 900_000)
+      if (failed) throw new Error(failed)
+      let dir
+      try {
+        dir = JSON.parse(r.stdout.split('\n').pop()).dir
+      } catch {
+        throw new Error('The audit finished without a report. Run npm run audit to see why.')
+      }
       const report = readFileSync(path.join(dir, 'report.md'), 'utf8')
       return `${report}\nFull data: ${path.join(dir, 'report.json')}`
     },
   },
 ]
 
+// MCP protocol versions this server speaks, newest first. It offers tools only, which every one
+// of these supports the same way.
+const protocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n')
 const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version
 createInterface({ input: process.stdin }).on('line', async (line) => {
@@ -336,7 +425,11 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
   const fail = (code, text) => send({ jsonrpc: '2.0', id, error: { code, message: text } })
   if (method === 'initialize')
     return reply({
-      protocolVersion: params.protocolVersion || '2025-06-18',
+      // The client's version when this server speaks it; otherwise the newest this server
+      // speaks, and the client decides whether to go on.
+      protocolVersion: protocolVersions.includes(params.protocolVersion)
+        ? params.protocolVersion
+        : protocolVersions[0],
       capabilities: { tools: {} },
       serverInfo: { name: 'design-os', version },
       instructions:
@@ -355,8 +448,13 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     const tool = tools.find((t) => t.name === params.name)
     if (!tool) return fail(-32602, `Unknown tool: ${params.name}`)
     try {
-      const text = await tool.call(params.arguments || {})
-      return reply({ content: [{ type: 'text', text: clip(String(text)) }] })
+      const result = await tool.call(params.arguments || {})
+      const { text, isError } =
+        result && typeof result === 'object' ? result : { text: result, isError: false }
+      return reply({
+        content: [{ type: 'text', text: clip(String(text)) }],
+        ...(isError ? { isError: true } : {}),
+      })
     } catch (error) {
       return reply({
         content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }],

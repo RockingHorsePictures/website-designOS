@@ -646,6 +646,54 @@ export function compositionMedia(composition: Composition): number[] {
   composition.content.forEach((s) => visit(s.props))
   return [...found]
 }
+// The records a composition points to, by collection: images, facts, case studies, clients,
+// services, people, posts, forms and reusable blocks, in any section (bespoke ones included, when
+// they use the same prop names) at any depth. For checking that each still exists.
+const referenceProps: Record<string, string> = {
+  projectIds: 'case-studies',
+  clientIds: 'clients',
+  serviceIds: 'services',
+  memberIds: 'team-members',
+  postIds: 'posts',
+  formId: 'forms',
+  blockId: 'blocks',
+  factId: 'approved-facts',
+}
+export function compositionReferences(composition: unknown): Record<string, number[]> {
+  const found: Record<string, Set<number>> = {}
+  const add = (collection: string, id: unknown) => {
+    if (typeof id === 'number' && Number.isInteger(id) && id > 0)
+      (found[collection] ??= new Set()).add(id)
+  }
+  const visit = (value: unknown) => {
+    if (Array.isArray(value)) return value.forEach(visit)
+    if (!value || typeof value !== 'object') return
+    const v = value as Record<string, unknown>
+    if ('image' in v && 'decorative' in v) {
+      add('media', v.image)
+      add('media', v.phoneImage)
+    }
+    for (const [key, item] of Object.entries(v)) {
+      const collection = referenceProps[key]
+      if (collection) (Array.isArray(item) ? item : [item]).forEach((id) => add(collection, id))
+      else visit(item)
+    }
+  }
+  const content = (composition as { content?: unknown } | null)?.content
+  allSections(Array.isArray(content) ? (content as AnySection[]) : []).forEach((s) =>
+    visit(
+      // Nested sections are visited on their own; skip the slots that hold them.
+      Object.fromEntries(
+        Object.entries((s.props ?? {}) as Record<string, unknown>).filter(
+          ([name]) => !slotsOf(s.type).includes(name),
+        ),
+      ),
+    ),
+  )
+  return Object.fromEntries(
+    Object.entries(found).map(([collection, ids]) => [collection, [...ids].sort((a, b) => a - b)]),
+  )
+}
 // A machine-readable description of every section, for AI tools composing pages.
 export function sectionCatalog() {
   return sectionTypes.map((type) => ({

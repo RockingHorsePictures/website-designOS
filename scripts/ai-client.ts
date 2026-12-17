@@ -118,16 +118,21 @@ try {
 } catch (error) {
   // Database/adapter exceptions may contain SQL parameters. Never print them or login tokens.
   const { APIError } = await import('payload')
+  const { issuesOf, withIssues } = await import('../src/lib/ai-live/errors')
   const message = error instanceof Error ? error.message : ''
   const safe =
     error instanceof APIError ||
     /^(The AI|The saved|AI access|Production AI|Provide a JSON|Choose one|This target|Supported actions|Globals already|An individual)/.test(
       message,
     )
+  const issues = safe ? issuesOf(error) : []
   emit({
+    ...(issues.length ? { issues } : {}),
     error: safe
-      ? message
-      : 'CMS connection failed. Check private environment files, database availability and applied migrations. For a revoked account, ask the administrator to reconnect it; do not use their login.',
+      ? withIssues(message, issues)
+      : error instanceof SyntaxError && /JSON/.test(message)
+        ? 'The request file is not valid JSON.'
+        : 'CMS connection failed. Check private environment files, database availability and applied migrations. For a revoked account, ask the administrator to reconnect it; do not use their login.',
   })
   process.exitCode = 1
 } finally {

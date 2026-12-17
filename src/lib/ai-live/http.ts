@@ -1,6 +1,7 @@
 import type { Payload, TypedUser } from 'payload'
 import { remindIfExpiring } from './connect'
 import { cms } from '../cms'
+import { issuesOf, withIssues } from './errors'
 
 // Shared by the /api/ai/* routes. The live AI connection authenticates with its key
 // (`Authorization: users API-Key <key>`); people use their normal admin session.
@@ -11,14 +12,10 @@ export const failure = (error: unknown) => {
     error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'
       ? error.status
       : 500
-  const message =
-    error instanceof Error && status < 500 ? error.message : 'The request failed on the server.'
-  const data = (error as { data?: { errors?: { message?: string; path?: string }[] } }).data
-  const detail = data?.errors
-    ?.map((e) => (e.path ? `${e.path}: ${e.message}` : e.message))
-    .filter(Boolean)
-    .join('; ')
-  return json({ error: detail ? `${message} (${detail})` : message }, status)
+  if (status >= 500) return json({ error: 'The request failed on the server.' }, status)
+  const message = error instanceof Error ? error.message : 'The request was not accepted.'
+  const issues = issuesOf(error)
+  return json({ error: withIssues(message, issues), ...(issues.length ? { issues } : {}) }, status)
 }
 
 export async function aiCaller(

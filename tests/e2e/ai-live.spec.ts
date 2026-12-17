@@ -1,6 +1,7 @@
 import { test, expect, request as http } from '@playwright/test'
 import { login } from './auth'
 import { spawn, spawnSync } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import pg from 'pg'
@@ -181,6 +182,127 @@ test('an approved AI connection saves drafts only while allowed, and its changes
   await expect(page.getByRole('status').filter({ hasText: 'Undid 2 changes.' })).toBeVisible()
   expect(read().summary).toBe('Before.')
   expect((await page.request.get(`/api/clients/${added.id}`)).status()).toBe(404)
+
+  // Mistakes are answered clearly: a body that is not JSON is a 400, an invalid page composition
+  // says where each problem is, and SVG is refused.
+  const raw = await http.newContext()
+  try {
+    const bad = await raw.post(`${base}/api/ai/request`, {
+      headers: { ...key, 'Content-Type': 'application/json' },
+      data: Buffer.from('{not json'),
+    })
+    expect(bad.status()).toBe(400)
+    expect((await bad.json()).error).toMatch(/not valid JSON/)
+    // Valid JSON that is not a request.
+    const notRequest = await raw.post(`${base}/api/ai/request`, { headers: key, data: ['read'] })
+    expect(notRequest.status()).toBe(400)
+    expect((await notRequest.json()).error).toMatch(/one JSON object/)
+    const invalid = await raw.post(`${base}/api/ai/request`, {
+      headers: key,
+      data: {
+        action: 'create',
+        collection: 'pages',
+        rationale: 'Test.',
+        data: {
+          title: `Bad ${stamp}`,
+          slug: `bad-${stamp}`,
+          composition: {
+            root: { props: {} },
+            content: [{ type: 'Services', props: { id: 's', mode: 'sometimes' } }],
+          },
+        },
+      },
+    })
+    expect(invalid.status()).toBe(400)
+    const problems = (await invalid.json()) as { error: string; issues: { path: string }[] }
+    expect(problems.issues.map((i) => i.path)).toContain('composition.content.0.props.mode')
+    expect(problems.error).toContain('composition.content.0.props.mode')
+    const svg = await raw.post(`${base}/api/ai/request`, {
+      headers: key,
+      multipart: {
+        request: JSON.stringify({
+          action: 'upload',
+          collection: 'media',
+          rationale: 'Test.',
+          data: { alt: 'Logo' },
+        }),
+        file: {
+          name: 'logo.svg',
+          mimeType: 'image/svg+xml',
+          buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+        },
+      },
+    })
+    expect(svg.status()).toBe(400)
+    expect((await svg.json()).error).toMatch(/SVG images are not accepted/)
+  } finally {
+    await raw.dispose()
+  }
+
+  // The MCP server agrees a protocol version, and validate_composition checks the records a
+  // composition points to on the live site, as an error when one is missing or it is invalid.
+  const mcp = spawn(process.execPath, ['scripts/mcp.mjs'], { env: bridgeEnv })
+  const replies = new Map<number, { result?: Record<string, unknown> }>()
+  createInterface({ input: mcp.stdout }).on('line', (line) => {
+    const message = JSON.parse(line)
+    replies.set(message.id, message)
+  })
+  let asked = 0
+  const ask = async (method: string, params: Record<string, unknown>) => {
+    const id = ++asked
+    mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n')
+    await expect.poll(() => replies.has(id), { timeout: 60_000 }).toBe(true)
+    return replies.get(id)!.result as {
+      protocolVersion?: string
+      isError?: boolean
+      content?: { text: string }[]
+    }
+  }
+  const validate = (composition: unknown, extra: Record<string, unknown> = {}) =>
+    ask('tools/call', { name: 'validate_composition', arguments: { composition, ...extra } })
+  const services = (ids: number[]) => ({
+    root: { props: {} },
+    content: [
+      {
+        type: 'Services',
+        props: {
+          id: 's',
+          heading: 'Ours',
+          mode: 'manual',
+          order: 'default',
+          serviceIds: ids,
+          limit: 12,
+        },
+      },
+    ],
+  })
+  try {
+    expect((await ask('initialize', { protocolVersion: '1999-01-01' })).protocolVersion).toBe(
+      '2025-11-25',
+    )
+    expect((await ask('initialize', { protocolVersion: '2025-03-26' })).protocolVersion).toBe(
+      '2025-03-26',
+    )
+    const found = await validate(services([service.id]), { environment: 'live' })
+    expect(found.isError, found.content?.[0].text).toBeUndefined()
+    const gone = await validate(services([service.id, 999999]), { environment: 'live' })
+    expect(gone.isError).toBe(true)
+    expect(JSON.parse(gone.content![0].text).missing.services).toEqual([999999])
+    expect((await validate({ root: { props: {} }, content: [{ type: 'Services' }] })).isError).toBe(
+      true,
+    )
+    const nested = await validate(
+      {
+        root: { props: {} },
+        content: [{ type: 'GlobalBlock', props: { id: 'g', blockId: null } }],
+      },
+      { kind: 'block' },
+    )
+    expect(nested.isError).toBe(true)
+    expect(nested.content![0].text).toContain('cannot contain another one')
+  } finally {
+    mcp.kill()
+  }
   await page.goto('/admin')
 
   // Off again: read-only.
