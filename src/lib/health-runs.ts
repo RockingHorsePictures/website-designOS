@@ -9,6 +9,7 @@ import {
   type BrokenOnLive,
 } from './health-alerts'
 import { siteOrigin } from './urls'
+import { pruneMeasurements } from './measure-store'
 
 // Scheduled Site health: once a day the workspace check (src/lib/site-audit.ts) runs, Live is
 // crawled as visitors see it (src/lib/audit/crawl.ts), and the result is kept as a run
@@ -137,6 +138,8 @@ export async function runSiteHealth(payload: Payload, options: Options = {}): Pr
     },
     overrideAccess: true,
   })
+  // The daily run also clears measurements past their 400 days (src/lib/measure-store.ts).
+  await pruneMeasurements(payload, now)
   return toRun(doc as unknown as Record<string, unknown>)
 }
 

@@ -323,8 +323,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Alerts for facts due for review, broken links (with one-click redirect suggestions), missing alt text, thin pages and unanswered questions.
 - [ ] **Measurement:**
   - [ ] Search Console and Bing Webmaster connections (queries, coverage, question and keyword gaps);
-  - [ ] Core Web Vitals from real users (Speed Insights or `useReportWebVitals`);
-  - [ ] AI-referral tracking (referrer and UTM filters for chatgpt.com, perplexity.ai, claude.ai, copilot and gemini) in the analytics summary.
+  - [x] Core Web Vitals from real users (Speed Insights or `useReportWebVitals`); _(#123: `useReportWebVitals` to the site's own endpoint, on Overview)_
+  - [x] AI-referral tracking (referrer and UTM filters for chatgpt.com, perplexity.ai, claude.ai, copilot and gemini) in the analytics summary. _(#123)_
 - [ ] **AI fix batch.** `/designos-audit` and an in-admin "Optimise" action apply safe fixes as one named, reviewable draft batch. The owner reviews it, undoes or keeps items, then runs Save to Preview → Publish.
 
 ## Phase 8: AI that can work across the whole site

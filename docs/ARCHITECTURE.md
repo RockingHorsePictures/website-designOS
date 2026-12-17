@@ -158,6 +158,22 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
   - New alerts appear in the bell for editors and administrators (`src/lib/notifications.ts`).
 - **Run now:** `POST /api/site-health/runs` (editors and administrators, at most once a minute). History is at `GET /api/site-health/history`.
 
+## Visits and page speed
+
+First-party measurement on Live (`src/lib/measure.ts`, pure; `src/lib/measure-store.ts`, storage):
+
+- **Collected:** `src/components/site/Measure.tsx` runs on Live pages only, while the Site Settings switch **Measure page speed and visits from AI assistants** is on (the default). It sends to `POST /api/measure` (same origin, `sendBeacon`, no cookies):
+  - one visit per page;
+  - on the first page of a visit only, the referrer and `utm_source`;
+  - Core Web Vitals from `next/web-vitals` (LCP, INP, CLS, FCP, TTFB) with a phone/desktop class.
+  - Visitors who send Do Not Track or Global Privacy Control aren't measured.
+- **Reduced on the server:** the referrer and tag become one of ChatGPT, Perplexity, Claude, Copilot or Gemini, or nothing, and are then discarded. Paths lose their query and admin, API and preview paths count as "(other)". Each vital becomes a histogram bucket whose edges include Google's thresholds.
+- **Stored as daily counts** only, in `designos_measurements` (day, path, kind, key, count), with an atomic upsert. Nothing identifies a visitor. A day holds at most 1,000 pages, so made-up addresses can't fill the table. Requests are throttled per sender (120 a minute, hashed). The daily Site health run removes counts older than 400 days.
+- **Shown** on Overview → **Visits and page speed** (`src/editor/Measurements.tsx`, from `GET /api/measure`, signed in, not AI), covering the last 28 days:
+  - visits from AI assistants, overall, by assistant and by page;
+  - the 75th percentile of LCP, INP and CLS on phones and computers, rated Good / Needs improvement / Poor with a glyph and label;
+  - pages whose 75th percentile isn't good, once they have at least 20 visits.
+
 ## Hosting separation
 
 GitHub stores source and CI; Vercel runs Next/Payload; a managed PostgreSQL database stores content; Blob persists media. Each environment needs independent data, secrets and storage. `DATABASE_ENV` must match the deployment; preview refuses production-labelled data. This guard cannot detect intentionally mislabelled credentials: provisioning must supply genuinely separate resources.

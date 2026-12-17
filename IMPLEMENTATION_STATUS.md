@@ -179,6 +179,24 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: page speed and visits from AI assistants
+
+Branch `feature/1.0-phase7-measure`, stacked on #122.
+
+- **Before:** nothing measured real visitors' page speed, and visits from AI assistants were invisible unless an owner set up third-party analytics.
+- **Collected:** Live pages send Core Web Vitals (`next/web-vitals`) and one visit per page to the site's own `/api/measure`, without cookies (`src/components/site/Measure.tsx`).
+  - On the first page of a visit, the referrer and `utm_source` are classified as ChatGPT, Perplexity, Claude, Copilot or Gemini, then discarded.
+  - Do Not Track and Global Privacy Control are respected.
+- **Stored:** only daily counts per page in `designos_measurements` (`src/lib/measure-store.ts`), with nothing that identifies a visitor. A day holds at most 1,000 pages, requests are throttled, and the daily Site health run removes counts after 400 days.
+- **Shown:** Overview → **Visits and page speed**, covering 28 days:
+  - visits from each assistant and the pages they send people to;
+  - Loading (LCP), Responsiveness (INP) and Visual stability (CLS) at the 75th percentile on phones and computers, rated with Google's thresholds;
+  - pages to speed up.
+- **Switch:** "Measure page speed and visits from AI assistants" in Site Settings → Analytics & cookies. It's on by default and set by people only, like the other analytics settings.
+- **Migration** (expand-only): the switch's column and the `designos_measurements` table.
+- **Next:** Search Console (service account) and Bing Webmaster Tools (API key), with search gaps offered as "Add to Search Strategy" (owner decisions 2026-12-17), complete the Measurement item.
+- **Verified:** 499 unit tests, including `tests/unit/measure.test.ts` (12: assistant detection by referrer and tag, look-alike hosts refused, path cleaning, threshold-exact buckets, the 75th percentile, and the beacon keeping only what is stored). `npm run test:measure` (new, in CI) on a fresh database covers: visits, assistants and pages summarised; the 75th percentile and ratings on phones and computers; slow pages only with enough visits; the 28-day window; concurrent beacons adding up; the 1,000-pages-a-day cap; and removal after 400 days. New browser test: a Live visit tagged from Claude sends only path, landing, referrer and tag, sets no cookies, leaving the page sends its vitals, and Overview shows both. Screenshots at desktop and mobile in light and dark. Full browser suite on a fresh database (p152): 167 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p150). Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: daily Site health with history, trends and alerts
 
 Branch `feature/1.0-phase7-health`, stacked on #121.

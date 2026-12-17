@@ -23,6 +23,7 @@ import { CustomFonts } from '@/design-system/CustomFonts'
 import { draftMode, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { LiveRefresh } from '@/editor/LiveRefresh'
+import { Measure } from '@/components/site/Measure'
 import { imageSrc, siteOrigin } from '@/lib/urls'
 import { rtlLocales, defaultLocale } from '@/lib/locales'
 import { liveScriptSources } from '@/lib/csp'
@@ -192,6 +193,8 @@ export async function SiteLayout({
             </aside>
           )}
           {user && <LiveRefresh serverURL={siteOrigin()} />}
+          {/* Page speed and visits from AI assistants, anonymously (src/lib/measure.ts). */}
+          {view === 'live' && analytics?.measure !== false && <Measure />}
           <a className="skip" href="#main">
             {t('skipToContent')}
           </a>
