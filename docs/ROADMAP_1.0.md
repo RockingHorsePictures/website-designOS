@@ -375,11 +375,11 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
    - [x] a role × collection × operation access matrix generated from the config (admin, editor, AI, anonymous), including AI rules and human-only fields; _(#136: every role, collection, global and field with its own rule, against a reviewed snapshot, plus invariants. It found that anyone signed in could stop scheduled jobs; fixed there.)_
    - [x] the API-key regression; _(#5: `test:security` and the browser test, both in CI)_
    - [x] an origin-check sweep over every POST route; _(#136: finds every route that changes something, in the code and against the running app)_
-   - [ ] XSS payloads through Markdown, rich text, embeds, JSON-LD and forms;
-   - [ ] Google OIDC with a mock JWKS (state, nonce, `hd`, `email_verified`);
-   - [ ] webhook signatures and replay;
-   - [ ] rate limits;
-   - [ ] `/preview` access;
+   - [x] XSS payloads through Markdown, rich text, embeds, JSON-LD and forms; _(#137: hostile text on Live, in the workspace view and the admin, read from the raw HTML and the page; unsafe links and embeds refused on save; caught breaking the JSON-LD escaping and the Markdown link check)_
+   - [x] Google OIDC with a mock JWKS (state, nonce, `hd`, `email_verified`); _(#137: also PKCE, issuer, audience, expiry, foreign keys, `alg` confusion and unsigned tokens; ID tokens now RS256 only)_
+   - [x] webhook signatures and replay; _(#137: the bytes sent, checked with the documented receiver recipe)_
+   - [x] rate limits; _(#137: enquiries, page passwords (counted atomically under 25 parallel tries), AI connection requests, measurement and two-step codes; sign-in in `test:security`)_
+   - [x] `/preview` access; _(#137: pages, files, the workspace view, the CMS API and forged, altered or malformed share links)_
    - [ ] secret rotation.
 4. [ ] **AI suite:**
    - [ ] an MCP stdio harness covering every tool, timeouts and `isError`;
