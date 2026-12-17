@@ -179,6 +179,22 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: load smoke test
+
+- **`tests/performance/load.spec.ts`** (autocannon 9.0.0), run by `npm run test:performance` after the Lighthouse budgets:
+  - **Cached Live page:**
+    - the home page is a cache hit;
+    - 20 connections for 10 seconds give no errors, timeouts or non-2xx answers, at least 100 requests a second, and 99% within 500 ms.
+    - Measured locally: about 735 a second, 99% within 44 ms. A page rendered for each request manages about 143.
+  - **Forms endpoint, flooded by one sender:**
+    - 10 connections for 10 seconds;
+    - exactly 5 enquiries are kept, the per-sender limit, and the other 4,680 posts get 429;
+    - no errors or timeouts, 99% within 30 ms;
+    - the site answers normally afterwards.
+    - The test clears the form limits and deletes its enquiries.
+- **Shared runner:** both performance tests run their pinned tool through `tests/performance/npx.ts`, which calls npx through Node rather than a shell.
+- **Mutation check:** with the form limits removed, all 1,688 posts were accepted, and the test failed.
+
 ## Unreleased — 1.0 Phase 10: performance budgets
 
 - **Found and fixed:** every Live page downloaded 211 KB of JavaScript (compressed); it now downloads 176 KB.
