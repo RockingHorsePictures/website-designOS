@@ -179,6 +179,36 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: scheduled sections
+
+Branch `feature/1.0-phase6-scheduled`, stacked on #108. The owner chose scheduled sections for 1.0 and A/B variants after it (2026-12-17).
+
+- **Schedule:**
+  - any section can have a `schedule`: `from` and/or `until`, exact moments, with the start before the end;
+  - in the composer, the **Schedule** field takes dates and times in the editor's time zone;
+  - scheduled sections stay visible to edit, outlined, with a note ("Not shown yet: shown from …", "Shown until …", "No longer shown: …").
+- **Live:**
+  - `Sections` leaves out sections outside their window before counting positions, so the first shown is treated as the opening section;
+  - `SectionView` leaves them out at any depth (containers, reusable blocks);
+  - FAQ structured data and search text leave them out too.
+- **On time with cached pages:**
+  - each time Live changes, the waiting `refreshLive` jobs are replaced by one per future start or end in the new Live release (the soonest 50, within a year);
+  - each job renders the cached Live pages again, through the existing timed-job runner;
+  - outside a Next.js request the job fails and retries;
+  - hourly regeneration remains the safety net.
+- **Site health** recommends removing a section whose schedule has ended.
+- **Migration:** expand-only, adding `refreshLive` to the job type enums.
+- **Docs:** SECTIONS, EDITOR_GUIDE, OPERATIONS (scheduled publishing), contract rule 14.
+- **Verified:**
+  - `tests/unit/schedule.test.ts`: window states, nested filtering without changing the stored page, edges (future, sorted, capped, within a year), schema checks (exact moments, start before end, no extra keys), search text, composer wording, and the Site health recommendation;
+  - `tests/e2e/scheduled-sections.spec.ts`:
+    - a backwards window is refused on publish;
+    - the composer marks each scheduled section with its note, and the Schedule field shows the time;
+    - Live shows only the section without a schedule;
+    - publishing queued refresh jobs at the right moments;
+    - after the start time the cached page still hid the section, until the job ran, then Live showed it;
+  - full e2e suite on a fresh database: 151 passed, 1 phone-only skip. Every database suite passes, migrations included. 395 unit tests; typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 6: motion toolkit
 
 Branch `feature/1.0-phase6-motion`, stacked on #107.

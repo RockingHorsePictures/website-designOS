@@ -5,6 +5,7 @@ import { SiteLink as Link } from '@/components/site/SiteLink'
 import { imageSrc, safeLink } from '@/lib/urls'
 import { focalPosition } from '@/lib/focal'
 import { appearanceClasses, type Appearance } from '@/lib/appearance'
+import { describeSchedule, isScheduled, renderTime, shownAt, type Schedule } from '@/lib/schedule'
 import {
   allSections,
   appearance,
@@ -131,6 +132,8 @@ export type SectionContext = {
   slot?: (name: string) => ReactNode
   // Formats dates in the page language.
   formatDate?: (iso: string) => string
+  // When the page is rendered: sections outside their schedule are left out (src/lib/schedule.ts).
+  now?: number
   // An anchor name for a section that has none of its own: `contact` for the page's first
   // Contact or Form section, so `/#contact` links reach it (contactAnchor).
   anchor?: string
@@ -806,10 +809,11 @@ export function rendererFor(type: string): Render | null {
 export function SectionView({ section, ctx }: { section: AnySection; ctx: SectionContext }) {
   const render = rendererFor(section.type)
   if (!render) return null
+  // Outside its schedule a section isn't shown, wherever it sits (in a container or a block).
+  if (!ctx.editing && !shownAt(section, ctx.now ?? renderTime())) return null
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, motion, anchor, appearance, ...props } = section.props as typeof section.props & {
-    appearance?: Appearance
-  }
+  const { id, motion, anchor, appearance, schedule, ...props } =
+    section.props as typeof section.props & { appearance?: Appearance; schedule?: Schedule }
   const slots = slotsOf(section.type).length ? (section.props as Record<string, unknown>) : null
   // A default anchor is for this section only, not those inside it.
   const inside = { ...ctx, anchor: undefined }
@@ -836,6 +840,8 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
       motion={ctx.aboveFold ? undefined : motion}
       anchor={anchor || ctx.anchor}
       appearance={appearance}
+      schedule={schedule}
+      editing={ctx.editing}
     >
       {inner}
     </MotionWrap>
@@ -846,16 +852,19 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
 // `#name` links scroll to it.
 // Its appearance (tone, spacing, screens) becomes classes styled in CSS (src/lib/appearance.ts).
 // In the composer a section shown only on some screens stays visible, marked, so it can be edited.
+// In the composer a scheduled section is shown with a note saying when visitors see it.
 export function MotionWrap({
   motion,
   anchor,
   appearance: chosen,
+  schedule,
   editing,
   children,
 }: {
   motion?: string
   anchor?: string
   appearance?: Appearance
+  schedule?: Schedule
   editing?: boolean
   children: ReactNode
 }) {
@@ -863,6 +872,8 @@ export function MotionWrap({
   const looks = appearanceClasses(chosen, appearance).map((c) =>
     editing && c.startsWith('show-') ? `editing-${c}` : c,
   )
+  const scheduled = editing && isScheduled(schedule)
+  if (scheduled) looks.push('editing-scheduled')
   if (!animated && !anchor && !looks.length) return <>{children}</>
   return (
     <div
@@ -870,6 +881,9 @@ export function MotionWrap({
       data-motion={animated ? motion : undefined}
       id={anchor || undefined}
     >
+      {scheduled && (
+        <p className="editing-schedule-note">{describeSchedule(schedule, renderTime())}</p>
+      )}
       {children}
     </div>
   )

@@ -236,6 +236,7 @@ export interface Config {
   jobs: {
     tasks: {
       publishSite: TaskPublishSite;
+      refreshLive: TaskRefreshLive;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -1422,7 +1423,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'publishSite' | 'schedulePublish';
+        taskSlug: 'inline' | 'publishSite' | 'refreshLive' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -1455,7 +1456,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'publishSite' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'publishSite' | 'refreshLive' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -3070,6 +3071,18 @@ export interface TaskPublishSite {
   };
   output: {
     published: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskRefreshLive".
+ */
+export interface TaskRefreshLive {
+  input: {
+    at: string;
+  };
+  output: {
+    refreshed: boolean;
   };
 }
 /**

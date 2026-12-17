@@ -1,4 +1,5 @@
 import { publishSiteTask } from './src/lib/scheduled-publish'
+import { refreshLiveTask } from './src/lib/schedule-refresh'
 import './src/lib/env'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -339,8 +340,9 @@ export default buildConfig({
     ],
   },
   jobs: {
-    // Whole-site scheduled publishing (src/lib/scheduled-publish.ts).
-    tasks: [publishSiteTask],
+    // Whole-site scheduled publishing (src/lib/scheduled-publish.ts) and refreshing Live when a
+    // scheduled section starts or stops showing (src/lib/schedule-refresh.ts).
+    tasks: [publishSiteTask, refreshLiveTask],
     access: {
       run: ({ req }) =>
         req.user?.role === 'admin' ||

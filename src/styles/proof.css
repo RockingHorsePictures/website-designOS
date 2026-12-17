@@ -454,6 +454,18 @@
     outline: 2px dashed var(--color-border);
     outline-offset: 2px;
   }
+  /* In the composer: a scheduled section, with a note saying when visitors see it. */
+  .editing-scheduled {
+    outline: 2px dashed var(--color-accent);
+    outline-offset: 2px;
+  }
+  .editing-schedule-note {
+    margin: 0;
+    padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
+    font-size: var(--text-xs, 0.75rem);
+    color: var(--color-inverse);
+    background: var(--color-accent);
+  }
   /* Site chrome */
   .announcement {
     display: flex;

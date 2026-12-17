@@ -31,6 +31,7 @@ Payload versions recover previous content edits. Restore and review a version, t
   - Scheduling again replaces it.
 - **What people see:** the status bar shows the schedule with **Cancel scheduled publish**. If the time passes by more than 5 minutes and the job hasn't run, the bar says the scheduler may not be set up. If a scheduled publish didn't happen, the bar says why for three days. The audit log keeps every step.
 - **Older document schedules:** scheduled document changes, from older versions, only update the workspace. They never release the site.
+- **Scheduled sections:** a section can show only from or until a moment. Each time Live changes, a job is queued for every future start or end in it (the soonest 50, within a year). That job renders the cached Live pages again then. Without a scheduler they catch up within the hour, at Live's hourly regeneration.
 
 **Something must run the jobs.** It calls `GET /api/payload-jobs/run?allQueues=true` with `Authorization: Bearer <CRON_SECRET>`; administrators may call it too, and anyone else is refused. Set `CRON_SECRET` explicitly (a long random value) in the hosting's Production environment. If it isn't set, the site derives one that a scheduler can't know. Local development (`SITE_ENV=local`) runs jobs every minute by itself.
 

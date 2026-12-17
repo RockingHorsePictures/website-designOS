@@ -51,7 +51,7 @@ export function defineSectionSchema<T extends string, S extends z.ZodRawShape>(
   return definition
 }
 
-const reserved = ['id', 'motion', 'anchor', 'appearance', '_v']
+const reserved = ['id', 'motion', 'anchor', 'appearance', 'schedule', '_v']
 // Checks one site section against Design OS's rules; throws a message naming the section.
 export function checkSiteSection(definition: SiteSectionSchema, taken: Set<string>) {
   const where = `Site section "${definition.type}" (src/site/sections)`

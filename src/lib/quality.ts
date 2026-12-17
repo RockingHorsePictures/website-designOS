@@ -1,3 +1,4 @@
+import { renderTime, scheduleOf, scheduleState } from './schedule'
 import {
   allSections,
   compositionSchema,
@@ -189,6 +190,13 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
         'GlobalBlock',
       ].includes(section.type)
     if (!hasContent) add('recommendation', 'composition', `${where} is empty.`)
+    // A schedule that has ended leaves a section nobody sees.
+    if (scheduleState(scheduleOf(section), renderTime()) === 'after')
+      add(
+        'recommendation',
+        'composition',
+        `${where} stopped showing when its schedule ended. Remove it, or change its schedule.`,
+      )
   })
 }
 type Add = (level: Finding['level'], field: string, message: string) => void

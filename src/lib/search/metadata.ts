@@ -5,7 +5,8 @@ import { absoluteURL, type ContentCollection } from '../urls'
 import { searchDescription, searchTitle } from './snippet'
 import { plainText } from '../markdown'
 import { interfaceText, translator, type TextKey, type Translate } from '../interface-text'
-import { allSections, type Composition } from '../../editor/registry/schema'
+import { allSections, shownSections, type Composition } from '../../editor/registry/schema'
+import { renderTime } from '../schedule'
 import { docPath } from '../page-paths'
 
 export type SearchDoc = Page | CaseStudy | Service | Post
@@ -203,7 +204,7 @@ export function breadcrumbSchema(items: { name: string; path: string }[], locale
 // Structured data mirrors visible content only: FAQ and video entries come from rendered sections.
 export function sectionSchemas(composition: Composition | null | undefined, pageURL: string) {
   const graph: Record<string, unknown>[] = []
-  const content = allSections(composition?.content || [])
+  const content = allSections(shownSections(composition?.content || [], renderTime()))
   const faqs = content.flatMap((s) =>
     s.type === 'FAQ' && s.props.structuredData
       ? s.props.items.filter((i) => i.question.trim() && i.answer.trim())

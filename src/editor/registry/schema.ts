@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { listingOrders } from '../../lib/ordering'
 import { anchorPattern } from '../../lib/urls'
+import { shownAt } from '../../lib/schedule'
 import { appearanceLists, appearanceValue } from '../../lib/appearance'
 import { siteAppearance } from '../../site/appearance'
 import { embedURL, emptyLink, emptyMedia, href, id, linkRef, mediaRef, short, text } from './props'
@@ -41,6 +42,13 @@ const appearanceSchema = z
     show: z.enum(['all', 'small', 'large']).optional(),
   })
   .strict()
+const moment = z.union([z.literal(''), z.iso.datetime({ offset: true })]).optional()
+const scheduleSchema = z
+  .object({ from: moment, until: moment })
+  .strict()
+  .refine((s) => !s.from || !s.until || Date.parse(s.from) < Date.parse(s.until), {
+    message: 'A section must start showing before it stops.',
+  })
 const section = <T extends string, P extends z.ZodRawShape>(type: T, props: P) =>
   z
     .object({
@@ -52,6 +60,8 @@ const section = <T extends string, P extends z.ZodRawShape>(type: T, props: P) =
           // A name for links to this section (`#name`); empty for none.
           anchor: z.union([z.literal(''), z.string().regex(anchorPattern)]).optional(),
           appearance: appearanceSchema.optional(),
+          // Shown only from and/or until a moment (src/lib/schedule.ts); empty for always.
+          schedule: scheduleSchema.optional(),
           // The version of these settings (src/editor/registry/versions.ts); set when saved.
           _v: z.number().int().min(1).optional(),
           ...props,
@@ -511,6 +521,19 @@ export function allSections(content: AnySection[]): AnySection[] {
     s,
     ...allSections(innerSections(s) as AnySection[]),
   ])
+}
+// The sections a visitor sees at `now`: those outside their schedule are left out, at any depth.
+export function shownSections<T extends AnySection>(content: T[], now: number): T[] {
+  return (Array.isArray(content) ? content : [])
+    .filter((section) => shownAt(section, now))
+    .map((section) => {
+      const slots = slotsOf(section.type)
+      if (!slots.length) return section
+      const props = { ...(section.props as Record<string, unknown>) }
+      for (const name of slots)
+        if (Array.isArray(props[name])) props[name] = shownSections(props[name] as T[], now)
+      return { ...section, props } as T
+    })
 }
 // All sections of a page or block, nested ones included.
 export const maxSections = 200
