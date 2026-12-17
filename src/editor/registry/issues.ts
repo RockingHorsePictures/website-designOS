@@ -1,5 +1,5 @@
 import { sectionLabel } from '../../cms/section-locks'
-import { columnSlots } from './schema'
+import { slotsOf } from './schema'
 
 // Turns a validation issue into words an editor can act on: which section, which field, what's
 // wrong. "Video section “Our showreel” › Upload date: Use YYYY-MM-DD."
@@ -8,7 +8,6 @@ type Section = { type?: string; props?: Record<string, unknown> }
 // The composer's field definitions, for their labels; without them, keys become words.
 export type FieldLabels = (type: string, keys: string[]) => string | undefined
 
-const slots = new Set<string>(columnSlots)
 const words = (key: string) =>
   key
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -22,11 +21,11 @@ export function describeIssue(issue: Issue, composition: unknown, labels?: Field
   if (path[0] !== 'content' || typeof path[1] !== 'number') return issue.message
   let section = ((composition as { content?: Section[] })?.content || [])[path[1]]
   let rest = path.slice(2)
-  // Sections inside Columns: content[i].props.first[j]…
+  // Sections inside containers, at any depth: content[i].props.first[j]…
   while (
     rest[0] === 'props' &&
     typeof rest[1] === 'string' &&
-    slots.has(rest[1]) &&
+    slotsOf(section?.type).includes(rest[1]) &&
     typeof rest[2] === 'number'
   ) {
     const inner = (section?.props?.[rest[1]] as Section[] | undefined)?.[rest[2]]

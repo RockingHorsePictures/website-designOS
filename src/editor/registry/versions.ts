@@ -1,4 +1,4 @@
-import { sectionSchemas, sectionTypes, type SectionType } from './schema'
+import { maxNesting, sectionSchemas, sectionTypes, slotsOf, type SectionType } from './schema'
 import { siteSectionSchemas } from '../../site/sections/schemas'
 
 // Every section's stored-props version. Props saved by an older version of a section carry that
@@ -17,7 +17,6 @@ export const sectionVersions: Record<SectionType, SectionVersion> = Object.fromE
   ...siteSectionSchemas.map(({ type, version, migrate }) => [type, { version, migrate }]),
 ]) as Record<SectionType, SectionVersion>
 
-const slots = ['first', 'second', 'third'] as const
 const isObject = (value: unknown): value is Props =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 const versionOf = (props: Props) =>
@@ -52,11 +51,12 @@ function current(section: unknown, versions: SectionVersions, mode: Mode, depth:
       }
     } else if (mode === 'save' && !stamped) props = { ...props, _v: entry.version }
   }
-  if (section.type === 'Columns' && depth === 0) {
+  // Sections inside a container (Columns, a site section's slots), at any depth.
+  if (depth < maxNesting) {
     const nested: Props = {}
-    for (const slot of slots)
+    for (const slot of slotsOf(section.type))
       if (Array.isArray(props[slot]))
-        nested[slot] = (props[slot] as unknown[]).map((s) => current(s, versions, mode, 1))
+        nested[slot] = (props[slot] as unknown[]).map((s) => current(s, versions, mode, depth + 1))
     if (Object.keys(nested).length) props = { ...props, ...nested }
   }
   return props === section.props ? section : { ...section, props }

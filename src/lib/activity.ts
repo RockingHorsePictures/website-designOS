@@ -8,6 +8,7 @@ import type {
   TypedUser,
 } from 'payload'
 import { compositionSections, sectionLabel, sectionPrefix } from '../cms/section-locks'
+import { slotsOf } from '../editor/registry/schema'
 import { auditRetentionDays } from './audit'
 import { canPublish } from './roles'
 import { lexicalText } from './site-search'
@@ -141,9 +142,8 @@ function composition(value: unknown, path: string, out: Map<string, string>) {
     const label = join(path, `\u0001${id}\u0001`)
     const props = { ...(section?.props || {}) }
     delete props.id
-    // Columns hold their inner sections, listed on their own.
-    if (section?.type === 'Columns')
-      for (const key of Object.keys(props)) if (Array.isArray(props[key])) delete props[key]
+    // Containers hold their inner sections, listed on their own.
+    for (const key of slotsOf(section?.type)) delete props[key]
     out.set(label, sectionMark)
     loose(props, label, out)
   })

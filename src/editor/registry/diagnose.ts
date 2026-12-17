@@ -2,9 +2,12 @@ import type { z } from 'zod'
 import {
   blockCompositionSchema,
   compositionSchema,
+  maxNesting,
+  nestingProblems,
   rootProps,
   sectionMeta,
   sectionSchemas,
+  slotsOf,
   type AnySection,
   type Composition,
   type SectionType,
@@ -69,9 +72,9 @@ function sectionIssues(section: unknown) {
 }
 
 // Resets each invalid setting to the section type's starting value (or removes an unknown one),
-// including inside Columns. Null when the section cannot be repaired that way.
+// including inside containers (Columns, a site section's slots). Null when the section cannot be repaired that way.
 export function repairSection(section: unknown, depth = 0): Section | null {
-  if (!isObject(section) || !known(section.type) || depth > 1) return null
+  if (!isObject(section) || !known(section.type) || depth > maxNesting) return null
   const type = section.type
   let current: Section = {
     type,
@@ -100,12 +103,8 @@ export function repairSection(section: unknown, depth = 0): Section | null {
         props.id = crypto.randomUUID()
         continue
       }
-      // A section inside Columns: repair it in its slot, or the Columns cannot be repaired.
-      if (
-        type === 'Columns' &&
-        ['first', 'second', 'third'].includes(name) &&
-        typeof index === 'number'
-      ) {
+      // A section inside a container: repair it in its slot, or the container can't be repaired.
+      if (slotsOf(type).includes(name) && typeof index === 'number') {
         const slot = props[name] as unknown[]
         const fixed = Array.isArray(slot) ? repairSection(slot[index], depth + 1) : null
         if (!fixed) return null
@@ -141,23 +140,24 @@ export function diagnoseComposition(
   if (whole.success) return { state: 'valid', composition: whole.data as Composition }
   const content = contentOf(value)
   const sections: SectionProblem[] = []
+  // Every section inside one, at any depth (raw data: anything unexpected is skipped).
+  const within = (section: unknown): unknown[] =>
+    isObject(section) && isObject(section.props)
+      ? slotsOf(section.type).flatMap((slot) => {
+          const list = (section.props as Raw)[slot]
+          return Array.isArray(list) ? list.flatMap((s) => [s, ...within(s)]) : []
+        })
+      : []
   const nested = (section: unknown) =>
     collection === 'blocks' &&
-    isObject(section) &&
-    (section.type === 'GlobalBlock' ||
-      (section.type === 'Columns' &&
-        isObject(section.props) &&
-        ['first', 'second', 'third'].some(
-          (slot) =>
-            Array.isArray((section.props as Raw)[slot]) &&
-            ((section.props as Raw)[slot] as unknown[]).some(
-              (s) => isObject(s) && s.type === 'GlobalBlock',
-            ),
-        )))
+    [section, ...within(section)].some((s) => isObject(s) && s.type === 'GlobalBlock')
   content.forEach((section, index) => {
     const { issues, message: found } = sectionIssues(section)
-    // A reusable block cannot contain another one (no loops): only removal helps.
-    const loop = nested(section) ? 'A reusable block cannot contain another reusable block.' : null
+    // A reusable block cannot contain another one (no loops), and containers nest only so deep:
+    // only removing (or moving) sections helps.
+    const loop = nested(section)
+      ? 'A reusable block cannot contain another reusable block.'
+      : nestingProblems([section])[0]?.message || null
     const message = found || loop
     if (issues && !issues.length && !loop) return
     const raw = (isObject(section) ? section : {}) as Section
@@ -177,6 +177,7 @@ export function diagnoseComposition(
   const structure = whole.error.issues
     .filter((issue) => !(issue.path[0] === 'content' && typeof issue.path[1] === 'number'))
     .filter((issue) => !(issue.code === 'custom' && /reusable block/.test(issue.message)))
+    .filter((issue) => !(issue.code === 'custom' && /nested|columns/i.test(issue.message)))
     .map((issue) => readable(issue))
   if (!isObject(value) || !Array.isArray(value.content))
     structure.unshift('The sections are not stored as a list.')
@@ -186,7 +187,7 @@ export function diagnoseComposition(
 export type SkippedSection = { index: number; type: string; problems: string[] }
 // For showing a page: every section that fits its rules, in order, brought up to date. The rest
 // are skipped and reported, so one bad section never hides the page (or the other sections of a
-// Columns section).
+// container).
 export function readComposition(
   stored: unknown,
   collection: 'pages' | 'blocks' = 'pages',
@@ -201,12 +202,13 @@ export function readComposition(
   const ids = new Set<string>()
   const typeOf = (s: unknown) => (isObject(s) ? String(s.type ?? 'unknown') : 'unknown')
   // Why a section can't be shown, or null when it can.
-  const problemsOf = (section: unknown, nested: boolean): string[] | null => {
+  const problemsOf = (section: unknown, parent: string | null, depth: number): string[] | null => {
+    if (depth > maxNesting) return [`Sections can be nested at most ${maxNesting} deep.`]
     const { issues, message } = sectionIssues(section)
     if (message) return [message]
     if (issues!.length) return issues!.map(readable)
     const s = section as { type: string; props: { id: string } }
-    if (nested && s.type === 'Columns') return ['Columns cannot hold other columns.']
+    if (parent === 'Columns' && s.type === 'Columns') return ['Columns cannot hold other columns.']
     if (collection === 'blocks' && s.type === 'GlobalBlock')
       return ['A reusable block cannot contain another reusable block.']
     if (ids.has(s.props.id)) return ['Another section has the same ID.']
@@ -217,20 +219,26 @@ export function readComposition(
       skipped.push({ index, type: typeOf(section), problems: ['More than 60 sections.'] })
       return
     }
-    let candidate = section
-    if (isObject(section) && section.type === 'Columns' && isObject(section.props)) {
-      const props = { ...section.props }
-      for (const slot of ['first', 'second', 'third'])
+    // Inside a container, each section is kept or skipped on its own, at every depth.
+    const keepInside = (outer: unknown, depth: number): unknown => {
+      if (!isObject(outer) || !isObject(outer.props) || !slotsOf(outer.type).length) return outer
+      const props = { ...outer.props }
+      const label = known(outer.type) ? sectionMeta[outer.type].label : String(outer.type)
+      for (const slot of slotsOf(outer.type))
         if (Array.isArray(props[slot]))
-          props[slot] = (props[slot] as unknown[]).filter((inner) => {
-            const problems = problemsOf(inner, true)
-            if (problems) skipped.push({ index, type: `${typeOf(inner)} (in Columns)`, problems })
-            else ids.add((inner as { props: { id: string } }).props.id)
-            return !problems
-          })
-      candidate = { ...section, props }
+          props[slot] = (props[slot] as unknown[])
+            .map((inner) => keepInside(inner, depth + 1))
+            .filter((inner) => {
+              const problems = problemsOf(inner, String(outer.type), depth + 1)
+              if (problems)
+                skipped.push({ index, type: `${typeOf(inner)} (in ${label})`, problems })
+              else ids.add((inner as { props: { id: string } }).props.id)
+              return !problems
+            })
+      return { ...outer, props }
     }
-    const problems = problemsOf(candidate, false)
+    const candidate = keepInside(section, 0)
+    const problems = problemsOf(candidate, null, 0)
     if (problems) skipped.push({ index, type: typeOf(section), problems })
     else {
       content.push(candidate as AnySection)

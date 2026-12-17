@@ -201,23 +201,39 @@ const leafSchemas = {
 }
 // The site's own sections (src/site/sections/schemas.ts), checked as they load. They are typed as
 // their own definitions; core code treats them like any section it doesn't name.
+// Sections that hold others ("containers"): Columns, and site sections that declare `slots`.
+// Each slot holds up to 12 sections of any kind, nested at most `maxNesting` deep, except that
+// Columns never sit directly in Columns (too narrow). The composition checks both; a section on
+// its own is checked for its own settings, including what its slots hold.
+export const maxNesting = 3
+export const columnSlots = ['first', 'second', 'third'] as const
+const siteSlots: Record<string, readonly string[]> = Object.fromEntries(
+  siteSectionSchemas.map((definition) => [definition.type, Object.keys(definition.slots ?? {})]),
+)
+// The slot props a section type holds other sections in (none for most).
+export function slotsOf(type: unknown): readonly string[] {
+  if (type === 'Columns') return columnSlots
+  return typeof type === 'string' && Object.hasOwn(siteSlots, type) ? siteSlots[type] : []
+}
+// Every section any section's slots could hold; filled in once all sections are defined.
+let anySection: z.ZodType = z.never()
 const taken = new Set<string>([...Object.keys(leafSchemas), 'Columns'])
 const siteSchemas = Object.fromEntries(
   siteSectionSchemas.map((definition) => {
     checkSiteSection(definition, taken)
     taken.add(definition.type)
-    return [definition.type, section(definition.type, definition.schema)]
+    const slots = Object.fromEntries(
+      Object.keys(definition.slots ?? {}).map((name) => [
+        name,
+        z.array(z.lazy(() => anySection)).max(12),
+      ]),
+    )
+    return [definition.type, section(definition.type, { ...definition.schema, ...slots })]
   }),
 )
-// Columns hold other sections (not further columns) in up to three slots.
-const leafSection = z.discriminatedUnion('type', [
-  ...Object.values(leafSchemas),
-  ...Object.values(siteSchemas),
-] as unknown as [
-  (typeof leafSchemas)[keyof typeof leafSchemas],
-  ...(typeof leafSchemas)[keyof typeof leafSchemas][],
-])
-const slot = z.array(leafSection).max(12)
+// Typed as the sections it can hold without nesting, which is how most code reads it.
+type LeafSection = (typeof leafSchemas)[keyof typeof leafSchemas]
+const slot = z.array(z.lazy(() => anySection)).max(12) as unknown as z.ZodArray<LeafSection>
 const coreSchemas = {
   ...leafSchemas,
   Columns: section('Columns', {
@@ -229,6 +245,13 @@ const coreSchemas = {
   }),
 }
 export const sectionSchemas = { ...coreSchemas, ...siteSchemas } as typeof coreSchemas
+anySection = z.discriminatedUnion(
+  'type',
+  Object.values(sectionSchemas) as unknown as [
+    (typeof sectionSchemas)[keyof typeof sectionSchemas],
+    ...(typeof sectionSchemas)[keyof typeof sectionSchemas][],
+  ],
+)
 // Whether a section type is one of this site's own (src/site/sections).
 export const isSiteSection = (type: string) => Object.hasOwn(siteSchemas, type)
 export type SectionType = keyof typeof sectionSchemas
@@ -428,7 +451,10 @@ for (const definition of siteSectionSchemas)
     category: definition.category,
     description: definition.description ?? '',
     thumbnail: definition.thumbnail,
-    defaults: definition.defaults,
+    defaults: {
+      ...definition.defaults,
+      ...Object.fromEntries(Object.keys(definition.slots ?? {}).map((name) => [name, []])),
+    },
     ...(definition.example === undefined ? {} : { example: definition.example }),
   }
 export const sectionTypes = Object.keys(sectionSchemas) as SectionType[]
@@ -456,9 +482,14 @@ export const compositionSchema = z
   })
   .strict()
   .superRefine((data, ctx) => {
-    const ids = allSections(data.content as AnySection[]).map((s) => s.props.id)
+    const all = allSections(data.content as AnySection[])
+    const ids = all.map((s) => s.props.id)
     if (new Set(ids).size !== ids.length)
       ctx.addIssue({ code: 'custom', message: 'Section IDs must be unique.' })
+    if (all.length > maxSections)
+      ctx.addIssue({ code: 'custom', message: `More than ${maxSections} sections in all.` })
+    for (const problem of nestingProblems(data.content))
+      ctx.addIssue({ code: 'custom', ...problem })
   })
 export type Composition = { root: { props?: z.infer<typeof rootProps> }; content: AnySection[] }
 export const emptyComposition: Composition = { root: { props: {} }, content: [] }
@@ -467,14 +498,46 @@ export const blockCompositionSchema = compositionSchema.superRefine((data, ctx) 
   if (allSections(data.content as AnySection[]).some((s) => s.type === 'GlobalBlock'))
     ctx.addIssue({ code: 'custom', message: 'A reusable block cannot contain another one.' })
 })
-export const columnSlots = ['first', 'second', 'third'] as const
-// Every section including those nested in Columns, in reading order.
+// Sections in a section's slots, in order (raw stored data is fine: anything else is skipped).
+export function innerSections(section: unknown): unknown[] {
+  if (!section || typeof section !== 'object') return []
+  const { type, props } = section as { type?: unknown; props?: Record<string, unknown> }
+  if (!props || typeof props !== 'object') return []
+  return slotsOf(type).flatMap((name) => (Array.isArray(props[name]) ? props[name] : []))
+}
+// Every section, including those nested in containers at any depth, in reading order.
 export function allSections(content: AnySection[]): AnySection[] {
-  return content.flatMap((s) =>
-    s.type === 'Columns'
-      ? [s, ...columnSlots.flatMap((slot) => (s.props[slot] || []) as AnySection[])]
-      : [s],
-  )
+  return (Array.isArray(content) ? content : []).flatMap((s) => [
+    s,
+    ...allSections(innerSections(s) as AnySection[]),
+  ])
+}
+// All sections of a page or block, nested ones included.
+export const maxSections = 200
+// Where nesting goes too deep, or Columns sit directly in Columns.
+export function nestingProblems(
+  content: unknown,
+): { message: string; path: (string | number)[] }[] {
+  const out: { message: string; path: (string | number)[] }[] = []
+  const walk = (list: unknown, depth: number, parent: unknown, path: (string | number)[]) => {
+    if (!Array.isArray(list)) return
+    list.forEach((section, index) => {
+      const at = [...path, index]
+      const type = (section as { type?: unknown } | null)?.type
+      if (depth > maxNesting)
+        out.push({ message: `Sections can be nested at most ${maxNesting} deep.`, path: at })
+      else if (parent === 'Columns' && type === 'Columns')
+        out.push({ message: 'Columns cannot hold other columns.', path: at })
+      for (const name of slotsOf(type))
+        walk((section as { props?: Record<string, unknown> }).props?.[name], depth + 1, type, [
+          ...at,
+          'props',
+          name,
+        ])
+    })
+  }
+  walk(content, 0, null, ['content'])
+  return out
 }
 
 // Media IDs referenced anywhere in a composition (heroes, galleries, posters, feature images).
@@ -499,6 +562,9 @@ export function sectionCatalog() {
   return sectionTypes.map((type) => ({
     type,
     ...sectionMeta[type],
+    // Containers: the props that hold other sections (nested at most `maxNesting` deep, and never
+    // Columns directly inside Columns).
+    ...(slotsOf(type).length ? { slots: [...slotsOf(type)], maxNesting } : {}),
     // The stored version (_v) is set when saved, never by the author.
     props: z.toJSONSchema(
       (sectionSchemas[type].shape.props as z.ZodObject<z.ZodRawShape>).omit({ _v: true }),

@@ -197,7 +197,8 @@ function Tour() {
   // Places the highlight over this step's target, and the card beside it.
   useLayoutEffect(() => {
     if (step === null) return
-    const target = visibleTarget(steps[step]?.target)
+    const selector = steps[step]?.target
+    let target = visibleTarget(selector)
     target?.scrollIntoView({ block: 'nearest' })
     const place = () => {
       const box = card.current
@@ -242,7 +243,22 @@ function Tour() {
     heading.current?.focus()
     window.addEventListener('resize', place)
     window.addEventListener('scroll', place, true)
+    // The part a step explains may still be loading: highlight it once it appears.
+    const waiting =
+      selector && !target
+        ? new MutationObserver(() => {
+            target = visibleTarget(selector)
+            if (!target) return
+            waiting?.disconnect()
+            target.scrollIntoView({ block: 'nearest' })
+            place()
+          })
+        : null
+    waiting?.observe(document.body, { childList: true, subtree: true })
+    const giveUp = waiting ? setTimeout(() => waiting.disconnect(), 5000) : undefined
     return () => {
+      waiting?.disconnect()
+      clearTimeout(giveUp)
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', place, true)
     }

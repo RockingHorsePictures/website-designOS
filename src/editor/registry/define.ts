@@ -39,6 +39,10 @@ export type SiteSectionSchema<
   // Sample props, filled in, for tests, the contract fixture page and AI tools (the section
   // catalog lists them). Never shown to visitors. Must fit the schema.
   example?: z.input<z.ZodObject<S>>
+  // Slots that hold other sections, as prop name → composer label: `{ panels: 'Panels' }`.
+  // Design OS adds each as a list of sections (empty by default), validated like a page's.
+  // Render one with `ctx.slot('panels')`. Containers nest at most three deep.
+  slots?: Record<string, string>
 }
 
 export function defineSectionSchema<T extends string, S extends z.ZodRawShape>(
@@ -61,6 +65,14 @@ export function checkSiteSection(definition: SiteSectionSchema, taken: Set<strin
     throw new Error(`${where}: version ${definition.version} needs migrate(props, from).`)
   const clash = Object.keys(definition.schema).filter((key) => reserved.includes(key))
   if (clash.length) throw new Error(`${where}: ${clash.join(', ')} are set by Design OS.`)
+  for (const [name, label] of Object.entries(definition.slots ?? {})) {
+    if (!/^[a-z][A-Za-z0-9]*$/.test(name) || reserved.includes(name))
+      throw new Error(`${where}: slot "${name}" needs a camelCase name that isn't reserved.`)
+    if (Object.hasOwn(definition.schema, name))
+      throw new Error(`${where}: slot "${name}" is also a prop; slots are added for you.`)
+    if (typeof label !== 'string' || !label.trim())
+      throw new Error(`${where}: slot "${name}" needs a label for the composer.`)
+  }
   const defaults = z.object(definition.schema).strict().safeParse(definition.defaults)
   if (!defaults.success)
     throw new Error(
