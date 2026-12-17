@@ -2,6 +2,7 @@
 // describe reports (field rules, locks, bespoke and built-in collections alike), and batches that
 // are written together or not at all, logged as one batch.
 import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -23,7 +24,8 @@ const ai = await suggestionsAIUser(payload)
 const live = (input: Parameters<typeof runAIRequest>[2]) =>
   runAIRequest(payload, ai, input, { readOnly: false, live: true })
 const created: number[] = []
-try {
+let clientId: number | undefined
+before(async () => {
   for (const n of [1, 2, 3])
     created.push(
       (
@@ -35,9 +37,18 @@ try {
         } as never)
       ).id as number,
     )
-  const mine = { slug: { like: stamp } }
+})
+after(async () => {
+  if (clientId) await payload.delete({ collection: 'clients', id: clientId, user: admin } as never)
+  for (const id of created)
+    await payload.delete({ collection: 'services', id, overrideAccess: true }).catch(() => null)
+  await payload.destroy()
+})
+const mine = { slug: { like: stamp } }
+// Cases run in order and build on each other.
 
-  // 1. Reads: limit, sort, select and depth, with totalDocs and hasNextPage.
+// 1. Reads: limit, sort, select and depth, with totalDocs and hasNextPage.
+test('reads take limit, sort, select and depth, and say how many there are', async () => {
   const page = (await live({
     action: 'read',
     collection: 'services',
@@ -62,6 +73,25 @@ try {
   })) as Record<string, unknown>
   assert.equal(one.summary, 'Summary 1.')
   assert.equal(one.title, undefined)
+  const shaped = (await live({
+    action: 'read',
+    collection: 'services',
+    id: created[0],
+    select: { summary: true },
+  })) as Record<string, unknown>
+  assert.equal(shaped.summary, 'Summary 1.')
+  assert.equal(shaped.title, undefined)
+  const nested = (await live({
+    action: 'read',
+    collection: 'pages',
+    limit: 1,
+    select: ['seo.title', 'seo.description', 'title'],
+  })) as { docs: Record<string, unknown>[] }
+  assert.ok(nested.docs.length, 'the seed has pages')
+  assert.deepEqual(Object.keys(nested.docs[0].seo as object).sort(), ['description', 'title'])
+})
+
+test('reads refuse bad limits, depths, sorts and selects, and change no prototype', async () => {
   for (const [bad, message] of [
     [{ limit: 0 }, /limit must be/],
     [{ limit: 101 }, /limit must be/],
@@ -79,25 +109,15 @@ try {
       message,
     )
   assert.equal(({} as Record<string, unknown>).polluted, undefined, 'no prototype was changed')
-  const shaped = (await live({
-    action: 'read',
-    collection: 'services',
-    id: created[0],
-    select: { summary: true },
-  })) as Record<string, unknown>
-  assert.equal(shaped.summary, 'Summary 1.')
-  assert.equal(shaped.title, undefined)
-  const nested = (await live({
-    action: 'read',
-    collection: 'pages',
-    limit: 1,
-    select: ['seo.title', 'seo.description', 'title'],
-  })) as { docs: Record<string, unknown>[] }
-  assert.ok(nested.docs.length, 'the seed has pages')
-  assert.deepEqual(Object.keys(nested.docs[0].seo as object).sort(), ['description', 'title'])
-  console.log('✓ reads take limit, sort, select and depth, and say how many there are')
+})
 
-  // 2. Describe: what can be described, then one collection's fields and rules.
+// 2. Describe: what can be described, then one collection's fields and rules.
+type Described = {
+  kind: string
+  ai: Record<string, boolean>
+  schema: { properties: Record<string, Record<string, unknown>>; required?: string[] }
+}
+test('describe lists the content collections and globals, not accounts', async () => {
   const targets = (await live({ action: 'describe' })) as {
     collections: { slug: string }[]
     globals: { slug: string }[]
@@ -107,11 +127,9 @@ try {
     assert.ok(slugs.includes(slug), `${slug} can be described`)
   assert.ok(!slugs.includes('users'), 'accounts are not content')
   assert.ok(targets.globals.some((g) => g.slug === 'site-settings'))
-  type Described = {
-    kind: string
-    ai: Record<string, boolean>
-    schema: { properties: Record<string, Record<string, unknown>>; required?: string[] }
-  }
+})
+
+test('describe gives each field’s schema and who may write it', async () => {
   const facts = (await live({ action: 'describe', collection: 'approved-facts' })) as Described
   assert.equal(facts.kind, 'collection')
   assert.deepEqual(facts.ai, {
@@ -131,6 +149,9 @@ try {
   assert.ok(services.schema.required?.includes('title'))
   assert.equal(services.schema.properties.title['x-lockable'], true)
   assert.equal(services.schema.properties.title['x-protection'], undefined, 'no record, no state')
+})
+
+test('described with a record, each field shows its approval or lock, and a locked field is not writable', async () => {
   // With a record: each field's approval or lock; a locked field is not writable.
   const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
   await payload.update({
@@ -148,6 +169,9 @@ try {
   assert.equal(locked.schema.properties.title['x-protection'], 'locked')
   assert.equal(locked.schema.properties.title['x-ai-writable'], false)
   assert.equal(locked.schema.properties.summary['x-protection'], 'default')
+})
+
+test('describe covers built-in collections and globals, refuses accounts, and works with AI edits off', async () => {
   const pages = (await live({ action: 'describe', collection: 'pages' })) as Described
   assert.match(String(pages.schema.properties.composition.description), /validate_composition/)
   const settings = (await live({ action: 'describe', global: 'site-settings' })) as Described
@@ -163,12 +187,14 @@ try {
     { action: 'describe', collection: 'services' },
     { readOnly: true, live: true },
   )
-  console.log('✓ describe gives each field’s schema, who may write it, and its lock')
+})
 
-  // 3. Batches: written together, each logged, as one batch.
-  const read = async (id: number) =>
-    (await live({ action: 'read', collection: 'services', id })) as Record<string, unknown>
-  const batchId = `batch-${stamp}`
+// 3. Batches: written together, each logged, as one batch.
+const read = async (id: number) =>
+  (await live({ action: 'read', collection: 'services', id })) as Record<string, unknown>
+const batchId = `batch-${stamp}`
+
+test('a batch is written together, each change logged in one batch', async () => {
   const done = (await live({
     action: 'batch',
     batchId,
@@ -196,7 +222,7 @@ try {
   })) as { results: Record<string, unknown>[] }
   assert.equal(done.results.length, 3)
   assert.equal((await read(created[1])).summary, 'Batch two.')
-  const clientId = done.results[2].id as number
+  clientId = done.results[2].id as number
   const logged = (
     (await payload.db.drizzle.execute(
       sql`SELECT doc_id, rationale, request_id FROM designos_ai_changes WHERE batch_id = ${batchId} ORDER BY id`,
@@ -210,6 +236,9 @@ try {
       [String(clientId), 'Tidies the services named in the brief.', `req-${stamp}-3`],
     ],
   )
+})
+
+test('a batch sent again (a retry after a timeout) applies nothing twice', async () => {
   // Sent again (a retry after a timeout): nothing is applied twice.
   await live({
     action: 'batch',
@@ -229,9 +258,11 @@ try {
   })
   assert.equal(clients.totalDocs, 1, 'the retry created nothing')
   assert.equal((await read(created[1])).summary, 'Batch two.')
+})
 
+test('batches are all or nothing: a refusal anywhere saves none of it, and says which operation', async () => {
   // All or nothing: a refusal anywhere saves none of it, and says which operation.
-  const before = String((await read(created[1])).updatedAt)
+  const readAt = String((await read(created[1])).updatedAt)
   const stale = live({
     action: 'batch',
     rationale: 'Two more summaries.',
@@ -241,7 +272,7 @@ try {
         collection: 'services',
         id: created[1],
         data: { summary: 'Never saved.' },
-        expectedUpdatedAt: before,
+        expectedUpdatedAt: readAt,
       },
       {
         action: 'update',
@@ -278,6 +309,9 @@ try {
     /Operation 2: .*locked/,
   )
   assert.equal((await read(created[2])).summary, 'Batch three.')
+})
+
+test('batches refuse too few or too many operations, other actions, accounts, a missing rationale, and AI edits off', async () => {
   for (const [operations, message] of [
     [[], /1 to 25 operations/],
     [
@@ -307,15 +341,4 @@ try {
     ),
     /switched off/,
   )
-  console.log('✓ batches are written together or not at all, each change logged in one batch')
-  console.log('AI bridge checks passed.')
-  await payload.delete({ collection: 'clients', id: clientId, user: admin } as never)
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  for (const id of created)
-    await payload.delete({ collection: 'services', id, overrideAccess: true }).catch(() => null)
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

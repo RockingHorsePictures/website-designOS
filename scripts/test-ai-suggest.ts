@@ -1,6 +1,7 @@
 // AI suggestions end to end on a disposable database, with a stand-in for Anthropic's API: who
 // may ask, what the AI is given, and accepting as a draft through the AI change log with Undo.
 import assert from 'node:assert/strict'
+import { after as afterAll, before as beforeAll, test } from 'node:test'
 import { createServer } from 'node:http'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
@@ -172,14 +173,43 @@ const person = async (role: string) => {
 }
 const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
 const strategy = await payload.findGlobal({ slug: 'search-profile', depth: 0 })
-try {
+const args = (kind: string, extra: Record<string, unknown> = {}) => ({
+  collection: 'services',
+  id: service.id,
+  kind,
+  locale: 'en',
+  ...extra,
+})
+const current = () =>
+  payload.findByID({
+    collection: 'services',
+    id: service.id,
+    draft: true,
+    depth: 0,
+  }) as unknown as Promise<Record<string, unknown>>
+// Cases run in order and build on each other.
+type Person = Awaited<ReturnType<typeof person>>
+let editor: Person
+let contributor: Person
+let reviewer: Person
+let fact: { id: number }
+let service: { id: number }
+let titleSuggestion: Extract<
+  Awaited<ReturnType<typeof suggest>>,
+  { status: 'ok' }
+>['suggestions'][number]
+let before: Record<string, unknown>
+let after: Record<string, unknown>
+let logged: { id: number; actor: string; rationale: string; fields: string[] }
+
+beforeAll(async () => {
   await payload.db.drizzle.execute(
     sql`DELETE FROM ai_usage WHERE key LIKE 'usd-%' OR key LIKE 'tokens-%' OR key LIKE 'daily:%'`,
   )
-  const editor = await person('editor')
-  const contributor = await person('contributor')
-  const reviewer = await person('reviewer')
-  const fact = await payload.create({
+  editor = await person('editor')
+  contributor = await person('contributor')
+  reviewer = await person('reviewer')
+  fact = await payload.create({
     collection: 'approved-facts',
     data: {
       statement: `Founded in 2009 (${stamp})`,
@@ -193,7 +223,7 @@ try {
     slug: 'search-profile',
     data: { prohibitedClaims: 'leading' } as never,
   })
-  const service = await payload.create({
+  service = await payload.create({
     collection: 'services',
     draft: true,
     data: {
@@ -203,21 +233,33 @@ try {
     } as never,
   })
   made.push({ collection: 'services', id: service.id })
-  const args = (kind: string, extra: Record<string, unknown> = {}) => ({
-    collection: 'services',
-    id: service.id,
-    kind,
-    locale: 'en',
-    ...extra,
+})
+afterAll(async () => {
+  await payload.updateGlobal({
+    slug: 'site-settings',
+    data: { languages: settings.languages ?? [] } as never,
   })
-  const current = () =>
-    payload.findByID({
-      collection: 'services',
-      id: service.id,
-      draft: true,
-      depth: 0,
-    }) as unknown as Promise<Record<string, unknown>>
+  await payload.updateGlobal({
+    slug: 'search-profile',
+    data: { prohibitedClaims: strategy.prohibitedClaims ?? '' } as never,
+  })
+  await payload.db.drizzle.execute(
+    sql`DELETE FROM designos_ai_changes WHERE actor = 'designos-ai-suggestions@connection.invalid'`,
+  )
+  for (const { collection, id } of made.reverse())
+    await payload.delete({ collection, id, overrideAccess: true }).catch(() => undefined)
+  await payload.db.drizzle.execute(
+    sql`DELETE FROM ai_usage WHERE key LIKE 'usd-%' OR key LIKE 'tokens-%' OR key LIKE 'daily:%'`,
+  )
+  for (const [key, value] of Object.entries(saved))
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  server.closeAllConnections()
+  server.close()
+  await payload.destroy()
+})
 
+test('only editors and contributors may ask; unknown fact ids are dropped', async () => {
   // Who may ask.
   await assert.rejects(
     suggest(payload, reviewer as never, args('title')),
@@ -232,6 +274,10 @@ try {
     titles.facts.map((f) => f.id),
     [fact.id],
   )
+  titleSuggestion = titles.suggestions[0]
+})
+
+test('the AI is given the record, verified facts, the strategy and structured output', async () => {
   // What the AI was given: the record, verified facts, the strategy, structured output.
   const request = asked.at(-1)!
   assert.equal(request.model, 'claude-opus-5-5')
@@ -239,15 +285,16 @@ try {
   assert.match(context.record.fields.summary, /leading studio/)
   assert.ok(context.approvedFacts.some((f: { id: number }) => f.id === fact.id))
   assert.deepEqual(context.strategy.prohibitedClaims, ['leading'])
+})
 
-  // Accepting writes a draft through the AI change log; Undo restores it.
-  const before = await current()
+test('accepting writes a draft through the AI change log', async () => {
+  before = await current()
   const accepted = await acceptSuggestion(payload, editor as never, {
     ...args('title'),
-    suggestion: titles.suggestions[0],
+    suggestion: titleSuggestion,
     expectedUpdatedAt: String(before.updatedAt),
   })
-  const after = await current()
+  after = await current()
   assert.equal(
     (after.seo as { title: string }).title,
     'Brand identity design for growing companies',
@@ -257,10 +304,13 @@ try {
   const { rows } = await payload.db.drizzle.execute(
     sql`SELECT id, actor, rationale, fields FROM designos_ai_changes WHERE collection = 'services' AND doc_id = ${String(service.id)} ORDER BY id DESC LIMIT 1`,
   )
-  const logged = rows[0] as { id: number; actor: string; rationale: string; fields: string[] }
+  logged = rows[0] as { id: number; actor: string; rationale: string; fields: string[] }
   assert.equal(logged.actor, 'designos-ai-suggestions@connection.invalid')
   assert.match(logged.rationale, new RegExp(`accepted by Suggest editor.*Facts: #${fact.id}`))
   assert.deepEqual(logged.fields, ['seo'])
+})
+
+test('a stale form is refused, so nobody’s save is overwritten', async () => {
   // A stale form is refused, so nobody's save is overwritten.
   const description = await suggest(payload, editor as never, args('description'))
   assert.ok(description.status === 'ok')
@@ -272,7 +322,9 @@ try {
     }),
     /changed since you read it/,
   )
-  // A suggestion sent back with a field the AI may not fill is refused.
+})
+
+test('a suggestion sent back with a field the AI may not fill is refused', async () => {
   await assert.rejects(
     acceptSuggestion(payload, editor as never, {
       ...args('schema'),
@@ -289,28 +341,34 @@ try {
     }),
     /no longer applies/,
   )
+})
+
+test('Undo restores what was accepted', async () => {
   const undone = await undoAIChange(payload, editor as never, Number(logged.id))
   assert.deepEqual(undone.restored, ['seo'])
   assert.notEqual(
     ((await current()).seo as { title?: string } | null)?.title,
     'Brand identity design for growing companies',
   )
+})
 
-  // Structured data gaps: only allowed, empty fields.
+test('structured data gaps: only allowed, empty fields', async () => {
   const schema = await suggest(payload, editor as never, args('schema'))
   assert.ok(schema.status === 'ok')
   assert.deepEqual(
     schema.suggestions.map((s) => s.field),
     ['serviceType'],
   )
-  let now = await current()
+  const now = await current()
   await acceptSuggestion(payload, editor as never, {
     ...args('schema'),
     suggestion: schema.suggestions[0],
     expectedUpdatedAt: String(now.updatedAt),
   })
   assert.equal((await current()).serviceType, 'Brand identity design')
+})
 
+test('claim check: a prohibited sentence is rewritten, a supported one linked to its fact, one not on the record dropped', async () => {
   // Claim check: a prohibited sentence rewritten, a supported one linked to its fact; a sentence
   // that isn't on the record is dropped.
   const claims = await suggest(payload, editor as never, args('claims'))
@@ -319,7 +377,7 @@ try {
     claims.suggestions.map((s) => s.verdict),
     ['prohibited', 'supported'],
   )
-  now = await current()
+  let now = await current()
   await acceptSuggestion(payload, editor as never, {
     ...args('claims'),
     suggestion: claims.suggestions[0],
@@ -333,8 +391,9 @@ try {
     expectedUpdatedAt: String(now.updatedAt),
   })
   assert.ok(((await current()).evidence as number[]).includes(fact.id))
+})
 
-  // Links: listed records only, into Related.
+test('links: listed records only, into Related', async () => {
   const links = await suggest(payload, editor as never, args('links'))
   assert.ok(links.status === 'ok')
   assert.ok(
@@ -344,7 +403,7 @@ try {
     (s) => s.field === 'related' || s.field === 'caseStudies',
   )
   if (toService) {
-    now = await current()
+    const now = await current()
     await acceptSuggestion(payload, editor as never, {
       ...args('links'),
       suggestion: toService,
@@ -356,8 +415,9 @@ try {
       ),
     )
   }
+})
 
-  // FAQs on a page go into its FAQ section.
+test('FAQs on a page go into its FAQ section', async () => {
   const page = await payload.create({
     collection: 'pages',
     draft: true,
@@ -387,8 +447,9 @@ try {
       answer: 'Most take six to eight weeks.',
     },
   ])
+})
 
-  // Translation writes the other language only.
+test('translation writes the other language only', async () => {
   await payload.updateGlobal({ slug: 'site-settings', data: { languages: ['fr'] } as never })
   const translation = await suggest(
     payload,
@@ -397,7 +458,7 @@ try {
   )
   assert.ok(translation.status === 'ok')
   assert.equal(translation.suggestions[0].locale, 'fr')
-  now = await current()
+  const now = await current()
   await acceptSuggestion(payload, editor as never, {
     ...args('translate'),
     suggestion: translation.suggestions[0],
@@ -413,7 +474,9 @@ try {
   })
   assert.equal(french.title, 'Identité de marque (test)')
   assert.equal((await current()).title, `Suggest service ${stamp}`)
+})
 
+test('with the AI service down asking fails without a refusal, writes and charges nothing, and works again after', async () => {
   // The AI service down: asking fails with an error that isn't a refusal of the request, which the
   // suggestions endpoint answers with "The AI service didn’t answer" (502). Nothing is written
   // and nothing is charged; when the service is back, suggestions work again.
@@ -429,7 +492,9 @@ try {
   assert.equal((await current()).updatedAt, untouched.updatedAt)
   down = false
   assert.equal((await suggest(payload, editor as never, args('title'))).status, 'ok')
+})
 
+test('at the budget suggestions pause without calling the AI; with AI off they are off', async () => {
   // At the budget, suggestions pause without calling the AI; with AI off, they are off.
   const calls = asked.length
   process.env.AI_DAILY_BUDGET_USD = '0.0001'
@@ -437,32 +502,4 @@ try {
   process.env.AI_ENABLED = 'false'
   assert.equal((await suggest(payload, editor as never, args('title'))).status, 'off')
   assert.equal(asked.length, calls)
-  console.log('AI suggestion checks passed.')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await payload.updateGlobal({
-    slug: 'site-settings',
-    data: { languages: settings.languages ?? [] } as never,
-  })
-  await payload.updateGlobal({
-    slug: 'search-profile',
-    data: { prohibitedClaims: strategy.prohibitedClaims ?? '' } as never,
-  })
-  await payload.db.drizzle.execute(
-    sql`DELETE FROM designos_ai_changes WHERE actor = 'designos-ai-suggestions@connection.invalid'`,
-  )
-  for (const { collection, id } of made.reverse())
-    await payload.delete({ collection, id, overrideAccess: true }).catch(() => undefined)
-  await payload.db.drizzle.execute(
-    sql`DELETE FROM ai_usage WHERE key LIKE 'usd-%' OR key LIKE 'tokens-%' OR key LIKE 'daily:%'`,
-  )
-  for (const [key, value] of Object.entries(saved))
-    if (value === undefined) delete process.env[key]
-    else process.env[key] = value
-  server.closeAllConnections()
-  server.close()
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

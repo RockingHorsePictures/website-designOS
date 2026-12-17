@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import { createVerify, generateKeyPairSync } from 'node:crypto'
 import { createServer } from 'node:http'
+import { after, test } from 'node:test'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -175,21 +176,44 @@ const search = (overrides: { property?: string; bingKey?: string } = {}) => ({
   problems: [],
 })
 
-const before = new Set(
+const runsBefore = new Set(
   (await payload.find({ collection: 'site-health-runs', pagination: false, depth: 0 })).docs.map(
     (d) => d.id,
   ),
 )
 const profile = await payload.findGlobal({ slug: 'search-profile', depth: 0 })
 let editorId: number | null = null
-try {
+after(async () => {
+  await payload
+    .updateGlobal({
+      slug: 'search-profile',
+      data: {
+        customerQuestions: profile.customerQuestions ?? null,
+        topics: profile.topics ?? null,
+      },
+      depth: 0,
+    })
+    .catch(() => undefined)
+  if (editorId) await payload.delete({ collection: 'users', id: editorId }).catch(() => undefined)
+  const runs = await payload.find({ collection: 'site-health-runs', pagination: false, depth: 0 })
+  for (const r of runs.docs.filter((d) => !runsBefore.has(d.id)))
+    await payload.delete({ collection: 'site-health-runs', id: r.id }).catch(() => undefined)
+  server.closeAllConnections()
+  server.close()
+  await payload.destroy()
+})
+// Cases run in order and build on each other.
+let data: NonNullable<Awaited<ReturnType<typeof runSiteHealth>>['search']>
+let first: string[]
+
+test('Google: the service account signs in once; totals, searches, pages, sitemaps and up to 20 inspections are stored', async () => {
   const run = await runSiteHealth(payload, {
     trigger: 'manual',
     crawlOrigin: origin,
     search: search(),
     searchEndpoints: endpoints,
   })
-  const data = run.search!
+  data = run.search!
   assert.ok(data, 'search data is stored with the run')
   assert.equal(tokens, 1, 'the service account signed in once')
   assert.equal(data.google?.error, undefined)
@@ -211,7 +235,7 @@ try {
       lastDownloaded: '2026-12-15T03:00:00Z',
     },
   ])
-  const first = [...inspected]
+  first = [...inspected]
   assert.ok(first.length > 0 && first.length <= 20, 'up to 20 pages are inspected')
   assert.equal(data.google?.inspections.length, first.length)
   assert.ok(
@@ -219,8 +243,9 @@ try {
       (i) => i.verdict === 'NEUTRAL' && i.coverage.includes('not indexed'),
     ),
   )
-  console.log(`✓ Google: totals, searches, pages, sitemaps and ${first.length} inspections stored`)
+})
 
+test('Bing: searches, pages and the latest crawl are stored', () => {
   assert.deepEqual(
     data.bing?.queries,
     [{ query: topic, clicks: 0, impressions: 10, position: 21 }],
@@ -229,8 +254,9 @@ try {
   assert.deepEqual(data.bing?.totals, { clicks: 0, impressions: 10, position: 21 })
   assert.equal(data.bing?.pages[0].page, 'https://example.test/')
   assert.equal(data.bing?.crawl?.inIndex, 38, 'the latest crawl day is kept')
-  console.log('✓ Bing: searches, pages and the latest crawl stored')
+})
 
+test('searches no page serves are found, Google and Bing together', () => {
   assert.deepEqual(
     data.gaps.map((g) => [g.kind, g.text, g.impressions, g.engines]),
     [
@@ -238,9 +264,9 @@ try {
       ['topic', topic, 40, ['google', 'bing']],
     ],
   )
-  console.log('✓ searches no page serves are found, Google and Bing together')
+})
 
-  // The next run inspects pages not yet inspected first, and keeps earlier results.
+test('inspections rotate: the next run inspects pages not yet inspected first, and keeps earlier results', async () => {
   inspected.length = 0
   const second = (
     await runSiteHealth(payload, {
@@ -254,16 +280,18 @@ try {
   if (total > first.length)
     assert.ok(!first.includes(inspected[0]), 'pages never inspected come first')
   assert.ok(total >= first.length, 'earlier inspections are kept')
-  console.log(`✓ inspections rotate (${total} pages known)`)
+})
 
+test('the latest run carries its search data; the trend list leaves it out', async () => {
   const history = await healthHistory(payload)
   assert.ok(history.latest?.search, 'the latest run carries its search data')
   assert.ok(
     history.runs.every((r) => r.search === null),
     'the trend list leaves it out',
   )
+})
 
-  // Refusals are explained, and the run is still recorded.
+test('refusals say what to do, and the check still runs and is recorded', async () => {
   const refused = await runSiteHealth(payload, {
     trigger: 'manual',
     crawlOrigin: false,
@@ -273,17 +301,18 @@ try {
   assert.ok(refused.search!.google!.error!.includes(`add ${clientEmail} as a user`))
   assert.match(refused.search!.bing!.error!, /Bing refused the API key/)
   assert.ok(refused.score >= 0)
-  console.log('✓ refusals say what to do; the check still runs')
+})
 
-  // Not connected: nothing is fetched.
+test('not connected: nothing is fetched', async () => {
   const none = await runSiteHealth(payload, {
     trigger: 'manual',
     crawlOrigin: false,
     search: { google: null, bing: null, problems: [] },
   })
   assert.equal(none.search, null)
+})
 
-  // "Add to Search Strategy", as an editor, once.
+test('Add to Search Strategy, as an editor, adds a line once, and the gap clears', async () => {
   const editor = await payload.create({
     collection: 'users',
     data: {
@@ -301,9 +330,9 @@ try {
     'already',
   )
   assert.equal(await addGapToStrategy(payload, asEditor, 'topic', topic), 'added')
-  const after = await payload.findGlobal({ slug: 'search-profile', depth: 0 })
-  assert.ok(after.customerQuestions?.split('\n').includes(question))
-  assert.ok(after.topics?.split('\n').includes(topic))
+  const saved = await payload.findGlobal({ slug: 'search-profile', depth: 0 })
+  assert.ok(saved.customerQuestions?.split('\n').includes(question))
+  assert.ok(saved.topics?.split('\n').includes(topic))
   const gapsNow = (
     await runSiteHealth(payload, {
       trigger: 'manual',
@@ -313,27 +342,4 @@ try {
     })
   ).search!.gaps
   assert.equal(gapsNow.length, 0, 'added searches are no longer gaps')
-  console.log('✓ Add to Search Strategy adds a line once, and the gap clears')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await payload
-    .updateGlobal({
-      slug: 'search-profile',
-      data: {
-        customerQuestions: profile.customerQuestions ?? null,
-        topics: profile.topics ?? null,
-      },
-      depth: 0,
-    })
-    .catch(() => undefined)
-  if (editorId) await payload.delete({ collection: 'users', id: editorId }).catch(() => undefined)
-  const runs = await payload.find({ collection: 'site-health-runs', pagination: false, depth: 0 })
-  for (const r of runs.docs.filter((d) => !before.has(d.id)))
-    await payload.delete({ collection: 'site-health-runs', id: r.id }).catch(() => undefined)
-  server.closeAllConnections()
-  server.close()
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

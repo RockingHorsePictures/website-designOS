@@ -2,6 +2,7 @@
 // Overview reads visits from AI assistants and Core Web Vitals at the 75th percentile, a day's
 // pages are capped, and counts older than 400 days are removed. Uses days in 2001, cleared after.
 import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -18,17 +19,27 @@ const db = (
   }
 ).drizzle
 const day = (d: string) => new Date(`${d}T12:00:00Z`)
+const visits = (path: string, ref: string | null, utm: string | null = null) => ({
+  t: 'visit',
+  path,
+  landing: true,
+  ref,
+  utm,
+})
 
-try {
-  await db.execute(sql`DELETE FROM designos_measurements WHERE day < '2002-01-01'`)
+before(() => db.execute(sql`DELETE FROM designos_measurements WHERE day < '2002-01-01'`))
+after(async () => {
+  await db
+    .execute(sql`DELETE FROM designos_measurements WHERE day < '2002-01-01'`)
+    .catch(() => undefined)
+  await db
+    .execute(sql`DELETE FROM designos_measurements WHERE path = '/context-check'`)
+    .catch(() => undefined)
+  await payload.destroy()
+})
+
+test('visits, assistants, vitals and slow pages are summarised', async () => {
   // Two days of visits: three from Claude (one by tag), one from Perplexity, five others.
-  const visits = (path: string, ref: string | null, utm: string | null = null) => ({
-    t: 'visit',
-    path,
-    landing: true,
-    ref,
-    utm,
-  })
   await recordMeasurements(
     payload,
     readBeacon({
@@ -115,15 +126,15 @@ try {
   assert.deepEqual(summary.slowPages, [
     { path: '/slow', device: 'phone', name: 'LCP', p75: 5000, rating: 'poor' },
   ])
-  console.log('✓ visits, assistants, vitals and slow pages are summarised')
+})
 
-  // A shorter window leaves out the earlier day.
+test('a shorter window leaves out the earlier day', async () => {
   const oneDay = await measureSummary(payload, 1, day('2001-03-02'))
   assert.equal(oneDay.visits, 4)
   assert.equal(oneDay.aiVisits, 1)
-  console.log('✓ the window is respected')
+})
 
-  // Concurrent beacons add up rather than overwrite.
+test('concurrent beacons add up rather than overwrite', async () => {
   await Promise.all(
     Array.from({ length: 10 }, () =>
       recordMeasurements(
@@ -137,9 +148,9 @@ try {
     sql`SELECT count FROM designos_measurements WHERE day = '2001-03-03' AND path = '/busy'`,
   )
   assert.equal(Number(busy[0].count), 10, 'concurrent counts add up')
-  console.log('✓ concurrent beacons add up')
+})
 
-  // At most pathsPerDay pages a day; further new paths count as "(other)".
+test(`a day holds at most ${pathsPerDay} pages; further new paths count as "(other)"`, async () => {
   await recordMeasurements(
     payload,
     Array.from({ length: pathsPerDay + 5 }, (_, i) => ({
@@ -154,9 +165,9 @@ try {
   )
   assert.equal(Number(paths[0].n), pathsPerDay + 1)
   assert.equal(Number(paths[0].other), 5)
-  console.log('✓ a day holds at most', pathsPerDay, 'pages')
+})
 
-  // Counts older than 400 days go.
+test('counts older than 400 days are removed', async () => {
   await recordMeasurements(
     payload,
     readBeacon({ events: [visits('/old', null)] }),
@@ -171,10 +182,13 @@ try {
     sql`SELECT 1 FROM designos_measurements WHERE day = '2001-03-01'`,
   )
   assert.ok(kept.length > 0, 'recent counts stay')
-  console.log('✓ counts older than 400 days are removed')
-  assert.equal(bucketOf('LCP', 4500), bucketOf('LCP', 5000))
+})
 
-  // The AI context carries real visitors' Core Web Vitals for performance reviews, not visits.
+test('LCP values of 4500 ms and 5000 ms fall in the same bucket', () => {
+  assert.equal(bucketOf('LCP', 4500), bucketOf('LCP', 5000))
+})
+
+test('the AI context includes real visitors’ Core Web Vitals for performance reviews, not visits', async () => {
   const { aiContext } = await import('../src/lib/ai-context')
   const admin = (
     await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 })
@@ -199,17 +213,4 @@ try {
     ),
   )
   assert.ok(context.performance!.vitals.some((v) => v.name === 'LCP' && v.device === 'phone'))
-  console.log('✓ the AI context includes real visitors’ Core Web Vitals')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await db
-    .execute(sql`DELETE FROM designos_measurements WHERE day < '2002-01-01'`)
-    .catch(() => undefined)
-  await db
-    .execute(sql`DELETE FROM designos_measurements WHERE path = '/context-check'`)
-    .catch(() => undefined)
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

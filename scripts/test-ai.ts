@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -44,8 +45,20 @@ const page = await payload.create({
   data: { title: 'AI access test', slug: `ai-${Date.now()}`, _status: 'draft' },
 })
 const req = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
-try {
+
+before(async () => {
   await payload.updateGlobal({ slug: 'theme', data: { protection: {} }, req })
+})
+after(async () => {
+  await payload.updateGlobal({ slug: 'theme', data: { protection: {} }, req })
+  await payload.updateGlobal({ slug: 'theme', data: original, req })
+  await payload.delete({ collection: 'pages', id: page.id })
+  await payload.delete({ collection: 'users', id: reader.id })
+  await payload.delete({ collection: 'users', id: writer.id })
+  await payload.destroy()
+})
+
+test('an AI reader cannot change, delete, create or restore anything, with or without access checks', async () => {
   for (const overrideAccess of [false, true]) {
     await assert.rejects(
       payload.updateGlobal({
@@ -101,6 +114,9 @@ try {
       /read-only|not allowed/i,
     )
   }
+})
+
+test('an AI reader cannot switch off its own read-only setting', async () => {
   await assert.rejects(
     payload.update({
       collection: 'users',
@@ -112,6 +128,9 @@ try {
     }),
     /not allowed/i,
   )
+})
+
+test('an AI writer can edit, but not a locked field or the approval controls', async () => {
   await payload.updateGlobal({
     slug: 'theme',
     data: { canvas: '#123456' },
@@ -144,49 +163,52 @@ try {
     }),
     /approval controls/,
   )
-  // A locked section: the AI may change the page around it, never the section itself.
-  {
-    const intro = (id: string, heading: string) => ({
-      type: 'Intro' as const,
-      props: { id, heading, body: '', style: 'plain' as const },
-    })
-    const sections = (...content: ReturnType<typeof intro>[]) => ({ root: { props: {} }, content })
-    const lockedPage = await payload.create({
-      collection: 'pages',
-      data: {
-        title: 'Section lock check',
-        slug: `section-lock-${Date.now()}`,
-        summary: 'Checks section locks for AI.',
-        composition: sections(intro('keep', 'Keep me'), intro('free', 'Free')),
-      },
-      user: admin,
-    })
-    await payload.update({
-      collection: 'pages',
-      id: lockedPage.id,
-      data: { protection: { 'section:keep': { state: 'locked', by: admin.email } } },
-      req,
-    })
-    const aiSave = (...content: ReturnType<typeof intro>[]) =>
-      payload.update({
-        collection: 'pages',
-        id: lockedPage.id,
-        data: { composition: sections(...content) },
-        user: writeUser,
-        context: { aiBridge },
-        overrideAccess: false,
-      })
-    await assert.rejects(aiSave(intro('keep', 'AI changed'), intro('free', 'Free')), /is locked/)
-    await assert.rejects(aiSave(intro('free', 'Free')), /is locked/)
-    await aiSave(intro('keep', 'Keep me'), intro('free', 'AI changed this one'))
-    await payload.update({
+})
+
+test('a locked section: the AI may change the page around it, never the section itself', async () => {
+  const intro = (id: string, heading: string) => ({
+    type: 'Intro' as const,
+    props: { id, heading, body: '', style: 'plain' as const },
+  })
+  const sections = (...content: ReturnType<typeof intro>[]) => ({ root: { props: {} }, content })
+  const lockedPage = await payload.create({
+    collection: 'pages',
+    data: {
+      title: 'Section lock check',
+      slug: `section-lock-${Date.now()}`,
+      summary: 'Checks section locks for AI.',
+      composition: sections(intro('keep', 'Keep me'), intro('free', 'Free')),
+    },
+    user: admin,
+  })
+  await payload.update({
+    collection: 'pages',
+    id: lockedPage.id,
+    data: { protection: { 'section:keep': { state: 'locked', by: admin.email } } },
+    req,
+  })
+  const aiSave = (...content: ReturnType<typeof intro>[]) =>
+    payload.update({
       collection: 'pages',
       id: lockedPage.id,
-      data: { protection: {} },
-      req,
+      data: { composition: sections(...content) },
+      user: writeUser,
+      context: { aiBridge },
+      overrideAccess: false,
     })
-    await payload.delete({ collection: 'pages', id: lockedPage.id, user: admin })
-  }
+  await assert.rejects(aiSave(intro('keep', 'AI changed'), intro('free', 'Free')), /is locked/)
+  await assert.rejects(aiSave(intro('free', 'Free')), /is locked/)
+  await aiSave(intro('keep', 'Keep me'), intro('free', 'AI changed this one'))
+  await payload.update({
+    collection: 'pages',
+    id: lockedPage.id,
+    data: { protection: {} },
+    req,
+  })
+  await payload.delete({ collection: 'pages', id: lockedPage.id, user: admin })
+})
+
+test('an AI writer cannot publish, schedule a publish or queue a job', async () => {
   await assert.rejects(
     changePublication(payload, writeUser, 'preview', null),
     /Only|publish|person|editor/i,
@@ -211,6 +233,9 @@ try {
     }),
     /not allowed/i,
   )
+})
+
+test('AI accounts never delete, verify facts or make a fact citable', async () => {
   // AI accounts never delete, verify facts or sign off factual review.
   await assert.rejects(
     payload.delete({
@@ -252,6 +277,9 @@ try {
     'pending',
   )
   await payload.delete({ collection: 'approved-facts', id: fact.id })
+})
+
+test('AI cannot sign off a factual review', async () => {
   await payload.update({
     collection: 'pages',
     id: page.id,
@@ -265,6 +293,9 @@ try {
   const signedOff = await payload.findByID({ collection: 'pages', id: page.id, draft: true })
   assert.notEqual(signedOff.claimsReviewed, true)
   assert.equal(signedOff.lastReviewed ?? null, null, 'AI cannot record a review')
+})
+
+test('an AI edit to a human-approved field clears the person’s approval stamp', async () => {
   // An AI edit to a human-approved field clears the person's approval stamp.
   await payload.updateGlobal({ slug: 'theme', data: { accent: '#111111' }, user: admin })
   assert.equal(
@@ -284,7 +315,9 @@ try {
       .accent.state,
     'default',
   )
-  // Restoring an older version works after later edits, and never reverts current locks.
+})
+
+test('restoring an older version works after later edits and never reverts current locks', async () => {
   await payload.updateGlobal({ slug: 'theme', data: { muted: '#333333' }, user: admin })
   const older = (
     await payload.findGlobalVersions({
@@ -302,7 +335,9 @@ try {
     'locked',
     'restore must keep the current lock',
   )
-  // Renaming a published page back to its old URL must not create a redirect loop.
+})
+
+test('renaming a published page back to its old URL does not create a redirect loop', async () => {
   const stamp = Date.now()
   const moving = await payload.create({
     collection: 'pages',
@@ -327,7 +362,9 @@ try {
   )
   for (const r of hops) await payload.delete({ collection: 'redirects', id: r.id })
   await payload.delete({ collection: 'pages', id: moving.id })
+})
 
+test('AI can build forms but not route their submissions', async () => {
   // Where visitor data goes is human-only: AI can build forms but not route their submissions.
   const aiForm = await payload.create({
     collection: 'forms',
@@ -350,6 +387,9 @@ try {
   assert.notEqual(storedForm.webhookSecret, 'chosen-by-ai')
   assert.ok(String(storedForm.webhookSecret).length >= 24)
   await payload.delete({ collection: 'forms', id: aiForm.id })
+})
+
+test('AI cannot change analytics or site verification', async () => {
   const settingsBefore = await payload.findGlobal({ slug: 'site-settings' })
   await payload.updateGlobal({
     slug: 'site-settings',
@@ -367,7 +407,9 @@ try {
     settingsAfter.verification?.google ?? null,
     settingsBefore.verification?.google ?? null,
   )
-  // AI accounts cannot change their own login details.
+})
+
+test('AI accounts cannot change their own login details', async () => {
   await assert.rejects(
     payload.update({
       collection: 'users',
@@ -379,7 +421,9 @@ try {
     }),
     /not allowed/i,
   )
+})
 
+test('the AI context holds current approvals, without credentials or private collections', async () => {
   const snapshot = await aiContext(payload, readUser)
   const theme = snapshot.globals.find((item) => item.slug === 'theme')!
   assert.equal((theme.document as typeof original).canvas, '#123456')
@@ -395,18 +439,4 @@ try {
     ),
   )
   assert.equal((await payload.findGlobal({ slug: 'theme' })).canvas, '#123456')
-  console.log(
-    'AI access: reader cannot mutate/restore, writer respects locks and cannot publish, context contains current approvals without credentials.',
-  )
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await payload.updateGlobal({ slug: 'theme', data: { protection: {} }, req })
-  await payload.updateGlobal({ slug: 'theme', data: original, req })
-  await payload.delete({ collection: 'pages', id: page.id })
-  await payload.delete({ collection: 'users', id: reader.id })
-  await payload.delete({ collection: 'users', id: writer.id })
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

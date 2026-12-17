@@ -3,6 +3,7 @@
 // service is down, uploads still work and a failed call is charged only what it may have cost.
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { after, test } from 'node:test'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -73,7 +74,22 @@ const clear = () =>
   payload.db.drizzle.execute(
     sql`DELETE FROM ai_usage WHERE key LIKE '%2031-03%' OR key LIKE ${`%${new Date().toISOString().slice(0, 7)}%`}`,
   )
-try {
+after(async () => {
+  await clear()
+  for (const [key, value] of Object.entries(saved))
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  server.closeAllConnections()
+  server.close()
+  await payload.destroy()
+})
+const image = { base64: Buffer.from('test').toString('base64'), mimeType: 'image/png' }
+const today = async () => (await aiSpend(payload)).day
+const describe = () => describeImage(payload, { image, context: 'Studio', approvedFacts: [] })
+// Cases run in order and build on each other.
+let estimate: number
+
+test('a reservation that would pass the daily cap is refused; settling to the real cost frees the rest', async () => {
   await clear()
   // Day 1: $0.06 held; a second $0.06 would pass the $0.10 daily cap.
   const first = await reserveAISpend(payload, 60_000, day1)
@@ -82,18 +98,24 @@ try {
   // Settling to the real $0.02 frees the rest.
   await settleAISpend(payload, first, 20_000, 500)
   assert.ok(await reserveAISpend(payload, 60_000, day1))
-  let spend = await aiSpend(payload, day1)
+  const spend = await aiSpend(payload, day1)
   assert.equal(spend.day, 80_000)
   assert.equal(spend.month, 80_000)
   assert.equal(spend.tokensDay, 500)
   assert.deepEqual(spend.caps, { day: 100_000, month: 150_000 })
+})
+
+test('a reservation that would pass the monthly cap is refused and leaves the day untouched', async () => {
   // Day 2: the month is at $0.08; $0.06 fits, a further $0.02 would pass $0.15 and leaves the
   // day's counter untouched.
   assert.ok(await reserveAISpend(payload, 60_000, day2))
   assert.equal(await reserveAISpend(payload, 20_000, day2), null)
-  spend = await aiSpend(payload, day2)
+  const spend = await aiSpend(payload, day2)
   assert.equal(spend.day, 60_000)
   assert.equal(spend.month, 140_000)
+})
+
+test('concurrent reservations never pass the cap', async () => {
   // Concurrent requests never pass the cap: with $0.01 left this month, one of 20 succeeds.
   const results = await Promise.all(
     Array.from({ length: 20 }, () => reserveAISpend(payload, 10_000, day3)),
@@ -101,24 +123,29 @@ try {
   assert.equal(results.filter(Boolean).length, 1)
   assert.equal((await aiSpend(payload, day3)).month, 150_000)
   await clear()
+})
 
-  // A full description: the estimate is held, then replaced by what the call cost.
-  const image = { base64: Buffer.from('test').toString('base64'), mimeType: 'image/png' }
+test('a full description holds the estimate, then settles to what the call cost', async () => {
   const described = await describeImage(payload, { image, context: 'Studio', approvedFacts: [] })
   assert.equal(described.status, 'ok')
   assert.equal(described.status === 'ok' && described.result.text, 'A studio desk')
   assert.equal(requests.length, 1)
   assert.equal(requests[0].model, 'claude-opus-5-5')
-  spend = await aiSpend(payload)
+  const spend = await aiSpend(payload)
   assert.equal(spend.day, 2000 * 4 + 100 * 20)
   assert.equal(spend.tokensDay, 2100)
-  // At the cap, AI pauses without calling the provider.
+})
+
+test('at the cap, AI pauses without calling the provider', async () => {
   process.env.AI_DAILY_BUDGET_USD = '0.01'
   assert.equal(
     (await describeImage(payload, { image, context: '', approvedFacts: [] })).status,
     'budget',
   )
   assert.equal(requests.length, 1)
+})
+
+test('an upload too large to describe uses no AI call and no spend', async () => {
   // An upload too large to describe (over 8 MB) uses no AI call and no spend: the size is checked
   // before anything is reserved.
   process.env.AI_DAILY_BUDGET_USD = '0.10'
@@ -144,30 +171,38 @@ try {
   assert.equal((large as { altSource?: string }).altSource, 'needs-review')
   assert.equal(requests.length, 1)
   assert.deepEqual({ calls: await calls(), spend: (await aiSpend(payload)).day }, before)
+})
 
-  // The AI service down. A call answered with an error costs nothing, after the SDK's retries. A
-  // call that got no answer may still have been billed, so its estimate stays spent. One answered
-  // with nonsense is charged what it used.
+// The AI service down. A call answered with an error costs nothing, after the SDK's retries. A
+// call that got no answer may still have been billed, so its estimate stays spent. One answered
+// with nonsense is charged what it used.
+test('with the AI service down, a call answered with an error costs nothing, after three tries', async () => {
   process.env.AI_DAILY_BUDGET_USD = '5'
   process.env.AI_MONTHLY_BUDGET_USD = '50'
   await clear()
-  const today = async () => (await aiSpend(payload)).day
-  const estimate = aiProvider().altTextCost!
-  const describe = () => describeImage(payload, { image, context: 'Studio', approvedFacts: [] })
+  estimate = aiProvider().altTextCost!
   failing = 'error'
-  let sent = requests.length
+  const sent = requests.length
   await assert.rejects(describe(), AIProviderError)
   assert.equal(requests.length - sent, 3, 'tried three times')
   assert.equal(await today(), 0, 'an error answer costs nothing')
+})
+
+test('a call that got no answer may have been billed, so its estimate stays spent', async () => {
   failing = 'hang-up'
-  sent = requests.length
+  const sent = requests.length
   await assert.rejects(describe(), AIProviderError)
   assert.equal(requests.length - sent, 3)
   assert.equal(await today(), estimate, 'no answer: the estimate stays spent')
+})
+
+test('a call answered with nonsense is charged what it used', async () => {
   failing = 'nonsense'
   await assert.rejects(describe(), AIProviderError)
   assert.equal(await today(), estimate + 2000 * 4 + 100 * 20, 'nonsense: what it used')
-  // An upload while the service is down is saved, without a description, for a person to write.
+})
+
+test('an upload while the service is down is saved, without a description, for a person to write', async () => {
   failing = 'error'
   const admin = (
     await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 })
@@ -176,7 +211,7 @@ try {
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64',
   )
-  sent = requests.length
+  const sent = requests.length
   const uploaded = await payload.create({
     collection: 'media',
     data: {},
@@ -191,21 +226,9 @@ try {
   } finally {
     await payload.delete({ collection: 'media', id: uploaded.id, overrideAccess: true })
   }
-  // Back up: descriptions work again.
+})
+
+test('once the service is back, descriptions work again', async () => {
   failing = ''
   assert.equal((await describe()).status, 'ok')
-  console.log('AI budget checks passed.')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await clear()
-  for (const [key, value] of Object.entries(saved))
-    if (value === undefined) delete process.env[key]
-    else process.env[key] = value
-  server.closeAllConnections()
-  server.close()
-  await payload.destroy()
-  // The SDK's HTTP client keeps connections open, so the process ends here.
-  process.exit(process.exitCode || 0)
-}
+})

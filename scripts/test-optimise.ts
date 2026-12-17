@@ -2,6 +2,7 @@
 // plans, one named batch of drafts written through the AI change log, FAQ answers only from
 // Approved Facts, the 25-fix batch, pausing at the AI limit, one run at a time, and stopping.
 import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
 import { createServer } from 'node:http'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
@@ -130,30 +131,45 @@ type Made = 'users' | 'services' | 'pages' | 'approved-facts' | 'media'
 const made: { collection: Made; id: number }[] = []
 const strategy = await payload.findGlobal({ slug: 'search-profile', depth: 0 })
 const clearRuns = () => db.execute(sql`DELETE FROM designos_optimise_runs`)
-try {
+const person = async (role: string) => {
+  const user = await payload.create({
+    collection: 'users',
+    data: {
+      name: `Optimise ${role}`,
+      email: `optimise-${role}-${stamp}@example.test`,
+      password: `pw-${stamp}-${role}-long-enough`,
+      role,
+    } as never,
+  })
+  made.push({ collection: 'users', id: user.id })
+  return { ...user, collection: 'users' as const }
+}
+const draft = async (collection: 'pages' | 'services' | 'media', id: number) =>
+  (await payload.findByID({
+    collection,
+    id,
+    draft: true,
+    depth: 0,
+  } as never)) as unknown as Record<string, unknown>
+const step = async (id: string) => (await stepOptimise(payload, editor as never, id)).run
+// Cases run in order and build on each other.
+let editor: Awaited<ReturnType<typeof person>>
+let contributor: Awaited<ReturnType<typeof person>>
+let page: { id: number }
+let service: { id: number }
+let image: { id: number }
+let releases: number
+let run: Awaited<ReturnType<typeof startOptimise>>
+let batchId: string
+let changes: Awaited<ReturnType<typeof listAIChanges>>
+
+before(async () => {
   await db.execute(
     sql`DELETE FROM ai_usage WHERE key LIKE 'usd-%' OR key LIKE 'tokens-%' OR key LIKE 'daily:%'`,
   )
   await clearRuns()
-  const person = async (role: string) => {
-    const user = await payload.create({
-      collection: 'users',
-      data: {
-        name: `Optimise ${role}`,
-        email: `optimise-${role}-${stamp}@example.test`,
-        password: `pw-${stamp}-${role}-long-enough`,
-        role,
-      } as never,
-    })
-    made.push({ collection: 'users', id: user.id })
-    return { ...user, collection: 'users' as const }
-  }
-  const editor = await person('editor')
-  const contributor = await person('contributor')
-  assert.equal(canOptimise(editor), true)
-  assert.equal(canOptimise(contributor), false, 'contributors keep the Suggest buttons only')
-  assert.equal(canOptimise({ role: 'ai' }), false)
-
+  editor = await person('editor')
+  contributor = await person('contributor')
   const fact = await payload.create({
     collection: 'approved-facts',
     data: {
@@ -170,7 +186,7 @@ try {
       customerQuestions: [strategy.customerQuestions, question].filter(Boolean).join('\n'),
     } as never,
   })
-  const page = await payload.create({
+  page = await payload.create({
     collection: 'pages',
     draft: true,
     data: {
@@ -181,7 +197,7 @@ try {
     } as never,
   })
   made.push({ collection: 'pages', id: page.id })
-  const service = await payload.create({
+  service = await payload.create({
     collection: 'services',
     draft: true,
     data: { title: 'Identity', summary: `Short ${word}.`, _status: 'draft' } as never,
@@ -190,7 +206,7 @@ try {
   const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#336699' } })
     .png()
     .toBuffer()
-  const image = await payload.create({
+  image = await payload.create({
     collection: 'media',
     data: { alt: '' } as never,
     file: { data: png, name: `optimise-${stamp}.png`, mimetype: 'image/png', size: png.length },
@@ -198,8 +214,38 @@ try {
   })
   made.push({ collection: 'media', id: image.id })
 
-  const releases = (await payload.count({ collection: 'site-releases' })).totalDocs
-  // What it would fix, before anything runs.
+  releases = (await payload.count({ collection: 'site-releases' })).totalDocs
+})
+after(async () => {
+  await payload.updateGlobal({
+    slug: 'search-profile',
+    data: { customerQuestions: strategy.customerQuestions ?? '' } as never,
+  })
+  await clearRuns()
+  await db.execute(
+    sql`DELETE FROM designos_ai_changes WHERE actor = 'designos-ai-suggestions@connection.invalid'`,
+  )
+  await db.execute(sql`DELETE FROM designos_ai_batches`)
+  for (const { collection, id } of made.reverse())
+    await payload.delete({ collection, id, overrideAccess: true }).catch(() => undefined)
+  await db.execute(
+    sql`DELETE FROM ai_usage WHERE key LIKE 'usd-%' OR key LIKE 'tokens-%' OR key LIKE 'daily:%'`,
+  )
+  for (const [key, value] of Object.entries(saved))
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  server.closeAllConnections()
+  server.close()
+  await payload.destroy()
+})
+
+test('only editors may run Optimise; contributors keep the Suggest buttons only', async () => {
+  assert.equal(canOptimise(editor), true)
+  assert.equal(canOptimise(contributor), false, 'contributors keep the Suggest buttons only')
+  assert.equal(canOptimise({ role: 'ai' }), false)
+})
+
+test('before anything runs, it lists what it would fix; a run is a batch of up to 25 or all', async () => {
   const before = await optimiseOverview(payload, editor as never)
   assert.equal(before.enabled, true)
   assert.ok(before.plan.alt >= 1, 'the image without a description')
@@ -209,10 +255,11 @@ try {
   assert.ok(before.plan.links >= 1, 'the service has no related links')
   assert.equal(before.run, null)
   await assert.rejects(startOptimise(payload, editor as never, 'most'), /up to 25, or all/)
+})
 
+test('the 25-fix batch steps until done, one run and one step at a time', async () => {
   // The 25-fix batch, stepping as the page does, until it is done.
-  const step = async (id: string) => (await stepOptimise(payload, editor as never, id)).run
-  let run = await startOptimise(payload, editor as never, 'batch')
+  run = await startOptimise(payload, editor as never, 'batch')
   assert.match(run.name, /^Optimise, \d+ \w+ \d{4}$/)
   assert.equal(run.maxFixes, 25)
   await assert.rejects(
@@ -231,21 +278,18 @@ try {
   assert.equal(run.status, 'done')
   assert.ok(run.fixed <= 25)
   assert.equal(run.position <= run.total, true)
-  const batchId = run.id
+  batchId = run.id
+})
 
-  // Then everything that's left.
+test('then everything that is left is fixed', async () => {
   if ((await optimiseOverview(payload, editor as never)).total) {
     run = await startOptimise(payload, editor as never, 'all')
     for (let i = 0; run.status === 'running' && i < 500; i++) run = await step(run.id)
     assert.equal(run.status, 'done')
   }
-  const draft = async (collection: 'pages' | 'services' | 'media', id: number) =>
-    (await payload.findByID({
-      collection,
-      id,
-      draft: true,
-      depth: 0,
-    } as never)) as unknown as Record<string, unknown>
+})
+
+test('image descriptions, titles, descriptions and related links are drafted; FAQs only from Approved Facts', async () => {
   const img = await draft('media', image.id)
   assert.equal(img.alt, `A blue square for ${word}`)
   assert.equal(img.altSource, 'ai-draft', 'marked for a person to check')
@@ -268,9 +312,11 @@ try {
     [question],
     'only the question clients ask, answered from an Approved Fact',
   )
+})
 
+test('each run is one named batch in the AI change log, and nothing is published', async () => {
   // One named batch per run, in the AI change log, written by the suggestions account.
-  const changes = await listAIChanges(payload, null, 200, undefined, batchId)
+  changes = await listAIChanges(payload, null, 200, undefined, batchId)
   assert.ok(changes.length > 0)
   assert.ok(changes.every((c) => c.batch_id === batchId && c.batch_name?.startsWith('Optimise')))
   assert.ok(changes.every((c) => c.actor === 'designos-ai-suggestions@connection.invalid'))
@@ -281,15 +327,18 @@ try {
     releases,
     'Optimise never saves a Preview or publishes',
   )
+})
 
-  // Keep or undo: undo one change of the batch.
+test('one change of the batch can be undone', async () => {
   const one = changes.find((c) => c.collection === 'media' && c.doc_id === String(image.id))
   if (one) {
     const [undone] = await undoAIChanges(payload, editor as never, [one.id], {})
     assert.equal(undone.ok, true)
     assert.equal((await draft('media', image.id)).alt, '')
   }
+})
 
+test('a run pauses at the AI daily limit and continues', async () => {
   // Pausing at the AI's daily limit, and continuing.
   await payload.updateGlobal({
     slug: 'search-profile',
@@ -310,6 +359,9 @@ try {
   process.env.AI_DAILY_LIMIT = '1000'
   run = await resumeOptimise(payload, run.id)
   assert.equal(run.status, 'running')
+})
+
+test('with the AI service down the run pauses with the error, writes nothing and retries on Continue', async () => {
   // The AI service down: the run pauses with the error, nothing is written, and the fix is tried
   // again on Continue.
   const changeCount = async () =>
@@ -328,14 +380,18 @@ try {
   assert.equal(await changeCount(), written, 'nothing was written')
   run = await resumeOptimise(payload, run.id)
   assert.equal(run.status, 'running')
+})
+
+test('after Continue the run goes on, and a stopped run does nothing more', async () => {
   run = await step(run.id)
   assert.equal(run.position, 1)
   run = await stopOptimise(payload, run.id)
   assert.equal(run.status, 'stopped')
   run = await step(run.id)
   assert.equal(run.position, 1, 'a stopped run does nothing more')
+})
 
-  // An AI connection names its batch.
+test('an AI connection names its batch, and a batch name needs a batch id', async () => {
   const ai = await suggestionsAIUser(payload)
   await runAIRequest(
     payload,
@@ -371,30 +427,4 @@ try {
     /batchName needs a batchId/,
   )
   assert.ok(calls > 0)
-  console.log('Optimise checks passed.')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await payload.updateGlobal({
-    slug: 'search-profile',
-    data: { customerQuestions: strategy.customerQuestions ?? '' } as never,
-  })
-  await clearRuns()
-  await db.execute(
-    sql`DELETE FROM designos_ai_changes WHERE actor = 'designos-ai-suggestions@connection.invalid'`,
-  )
-  await db.execute(sql`DELETE FROM designos_ai_batches`)
-  for (const { collection, id } of made.reverse())
-    await payload.delete({ collection, id, overrideAccess: true }).catch(() => undefined)
-  await db.execute(
-    sql`DELETE FROM ai_usage WHERE key LIKE 'usd-%' OR key LIKE 'tokens-%' OR key LIKE 'daily:%'`,
-  )
-  for (const [key, value] of Object.entries(saved))
-    if (value === undefined) delete process.env[key]
-    else process.env[key] = value
-  server.closeAllConnections()
-  server.close()
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

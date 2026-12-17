@@ -1,5 +1,6 @@
 import nextEnv from '@next/env'
 import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
 const { getPayload, createLocalReq } = await import('payload')
@@ -35,8 +36,63 @@ const write = (user: never, input: Parameters<typeof runAIRequest>[2]) =>
     { readOnly: readOnlyAI(user), live: true },
   )
 const existingLive = await live.liveAIUser(payload)
-try {
-  // 1. Connecting: the owner approves a code; the key is handed over exactly once.
+
+after(async () => {
+  const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
+  for (const [collection, id] of created) {
+    await payload
+      .update({
+        collection: collection as 'services',
+        id,
+        data: { protection: {} },
+        req: approvals,
+      })
+      .catch(() => {})
+    await payload.delete({ collection: collection as 'services', id }).catch(() => {})
+  }
+  const user = await live.liveAIUser(payload)
+  if (user && !existingLive)
+    await payload.delete({ collection: 'users', id: user.id, overrideAccess: true })
+  // A connection that was here before the test keeps the edit window it had.
+  else if (user && existingLive)
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      overrideAccess: true,
+      data: {
+        aiReadOnly: existingLive.aiReadOnly,
+        aiWriteUntil: existingLive.aiWriteUntil ?? null,
+      } as never,
+    })
+  const pg = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } })
+    .drizzle
+  const { sql } = await import('@payloadcms/db-postgres')
+  await pg.execute(sql`DELETE FROM designos_ai_changes WHERE title LIKE ${`%${stamp}%`}`)
+  await payload.destroy()
+})
+
+// Cases run in order and build on each other.
+let key: string
+let ai: Awaited<ReturnType<typeof asAI>>
+let service: { id: number }
+let human: Awaited<ReturnType<typeof createLocalReq>>
+let mine: Awaited<ReturnType<typeof listAIChanges>>[number] | undefined
+let png: Buffer
+let racer: { id: number }
+const read = async () =>
+  (await write(ai!, { action: 'read', collection: 'services', id: service.id })) as {
+    updatedAt: string
+    summary?: string
+  }
+const additionOf = async (docID: number) =>
+  (await listAIChanges(payload, null, 20)).find(
+    (c) => c.action !== 'update' && c.doc_id === String(docID),
+  )!
+const latest = () =>
+  payload.findByID({ collection: 'services', id: racer.id, draft: true, depth: 0 })
+
+// 1. Connecting: the owner approves a code; the key is handed over exactly once.
+test('the owner approves a connection code, every administrator is emailed, and the key is handed over exactly once', async () => {
   const started = await live.startConnection(payload, 'Test tool', {
     ip: '203.0.113.7',
     userAgent: 'node',
@@ -100,12 +156,15 @@ try {
   assert.equal((await live.collectConnection(payload, started.code, 'wrong')).status, 'expired')
   const collected = await live.collectConnection(payload, started.code, started.secret)
   assert.equal(collected.status, 'approved')
-  let key = (collected as { key: string }).key
+  key = (collected as { key: string }).key
   assert.equal(
     (await live.collectConnection(payload, started.code, started.secret)).status,
     'expired',
     'the key is handed over once',
   )
+})
+
+test('a second request warns that it replaces the connection, and a declined one is denied', async () => {
   const declined = await live.startConnection(payload, 'Other tool')
   assert.equal(
     (await live.pendingConnection(payload, declined.code))!.replacesConnection,
@@ -117,6 +176,9 @@ try {
     (await live.collectConnection(payload, declined.code, declined.secret)).status,
     'denied',
   )
+})
+
+test('the key lasts 90 days; the approval and the refusal are in the audit log, and the approval is a security alert shown on Overview', async () => {
   // Both are in the audit log; the approval is a security alert, shown on Overview.
   const logged = async (action: string) =>
     (
@@ -148,12 +210,17 @@ try {
     (await recentAlerts(payload)).some((a) => a.id === connected.id),
     'administrators see it on Overview',
   )
+})
 
-  let ai = await asAI(key)
+test('the key signs in as the live AI account', async () => {
+  ai = await asAI(key)
   assert(ai, 'the key signs in as the live AI account')
   assert.equal((ai as { role: string }).role, 'ai')
+})
 
-  const service = await payload.create({
+// 2. Off by default: reading works, writing does not.
+test('AI edits are off by default: reading works, writing does not', async () => {
+  service = await payload.create({
     collection: 'services',
     data: {
       title: `Service ${stamp}`,
@@ -163,13 +230,6 @@ try {
     } as never,
   })
   created.push(['services', service.id])
-  const read = async () =>
-    (await write(ai!, { action: 'read', collection: 'services', id: service.id })) as {
-      updatedAt: string
-      summary?: string
-    }
-
-  // 2. Off by default: reading works, writing does not.
   assert(readOnlyAI(ai as never))
   await assert.rejects(
     write(ai!, {
@@ -181,8 +241,10 @@ try {
     }),
     /switched off/,
   )
+})
 
-  // 3. Allowed for a day: drafts are saved, but only from a fresh read.
+// 3. Allowed for a day: drafts are saved, but only from a fresh read.
+test('allowed for a day, AI drafts are saved, but only from a fresh read', async () => {
   await live.setAIEditing(payload, new Date(Date.now() + 86_400_000))
   ai = await asAI(key)
   assert(!readOnlyAI(ai as never))
@@ -213,7 +275,9 @@ try {
     data: { title: `AI title ${stamp}`, summary: 'AI summary.' },
     expectedUpdatedAt: fresh,
   })
-  // The AI can organise media folders (creating and renaming them, never deleting).
+})
+
+test('the AI can organise media folders, creating and renaming them', async () => {
   const folder = (await write(ai!, {
     action: 'create',
     collection: 'payload-folders',
@@ -231,8 +295,12 @@ try {
     (await payload.findByID({ collection: 'payload-folders', id: folder.id })).name,
     `Renamed ${stamp}`,
   )
+})
+
+// 4. Changes are listed, and Undo keeps the person's later edit.
+test('AI changes are listed with their reason, batch and readable before and after values; a write without a reason or with a bad batch is refused', async () => {
   // A person edits the summary afterwards.
-  const human = await createLocalReq({ user: admin }, payload)
+  human = await createLocalReq({ user: admin }, payload)
   await payload.update({
     collection: 'services',
     id: service.id,
@@ -240,10 +308,8 @@ try {
     draft: true,
     req: human,
   })
-
-  // 4. Changes are listed, and Undo keeps the person's later edit.
   const changes = await listAIChanges(payload, null, 20)
-  const mine = changes.find((c) => c.collection === 'services' && c.doc_id === String(service.id))
+  mine = changes.find((c) => c.collection === 'services' && c.doc_id === String(service.id))
   assert(mine, 'the AI change is listed')
   assert.deepEqual(mine!.fields.sort(), ['summary', 'title'])
   // Each change says why, belongs to a batch, and shows readable before and after values.
@@ -279,6 +345,9 @@ try {
     }),
     /batchId must be/,
   )
+})
+
+test('Undo reverts the AI change but keeps the person’s later edit, works once, and only for a person', async () => {
   const undo = await undoAIChange(payload, admin as never, mine!.id)
   assert.deepEqual(undo, { restored: ['title'], skipped: ['summary'] })
   const after = await payload.findByID({ collection: 'services', id: service.id, draft: true })
@@ -286,8 +355,10 @@ try {
   assert.equal(after.summary, 'Person summary.', 'the person’s later edit is kept')
   await assert.rejects(undoAIChange(payload, admin as never, mine!.id), /already undone/)
   await assert.rejects(undoAIChange(payload, ai!, mine!.id), /Only a person/)
+})
 
-  // 5. Locked fields stay locked; additions can be undone; AI never publishes.
+// 5. Locked fields stay locked; additions can be undone; AI never publishes.
+test('locked fields stay locked for AI', async () => {
   const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
   await payload.update({
     collection: 'services',
@@ -305,6 +376,9 @@ try {
     }),
     /locked/,
   )
+})
+
+test('undoing an AI addition removes it, and only once the person confirms', async () => {
   const added = (await write(ai!, {
     action: 'create',
     collection: 'clients',
@@ -329,11 +403,9 @@ try {
     0,
     'undoing an addition removes it',
   )
-  const additionOf = async (docID: number) =>
-    (await listAIChanges(payload, null, 20)).find(
-      (c) => c.action !== 'update' && c.doc_id === String(docID),
-    )!
-  // The AI's own later edits don't stop the undo of an addition…
+})
+
+test('the AI’s own later edits do not stop the undo of an addition', async () => {
   const edited = (await write(ai!, {
     action: 'create',
     collection: 'clients',
@@ -354,7 +426,9 @@ try {
     0,
     'the AI’s own later edit does not stop the undo',
   )
-  // …but once a person has saved it, undo refuses rather than discard their work.
+})
+
+test('once a person has saved an AI addition, undo refuses rather than discard their work', async () => {
   const personal = (await write(ai!, {
     action: 'create',
     collection: 'clients',
@@ -378,8 +452,10 @@ try {
     `Person named ${stamp}`,
     'the person’s record is kept',
   )
-  // An image the AI uploaded is not deleted while a page uses it, in any of the site's languages.
-  const png = await sharp({
+})
+
+test('an image the AI uploaded is not deleted while a page uses it, in any of the site’s languages', async () => {
+  png = await sharp({
     create: { width: 8, height: 8, channels: 3, background: '#336699' },
   })
     .png()
@@ -465,7 +541,9 @@ try {
     data: { languages: languages ?? [] } as never,
     req: human,
   })
+})
 
+test('image descriptions the AI writes are drafts until a person confirms or edits them, and an empty one is never confirmed', async () => {
   // Image descriptions the AI writes are AI drafts for a person to check; it cannot mark them as
   // a person's. A person confirms one as it is, or edits it.
   const described = (await runAIRequest(
@@ -524,85 +602,84 @@ try {
     req: human,
   })
   assert.equal((await media()).altSource, 'needs-review', 'an empty description is never confirmed')
+})
+
+test('AI never publishes', async () => {
   const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
   await assert.rejects(
     changePublication(payload, ai!, 'preview', releaseID(state.previewRelease)),
     /Only a person/,
   )
+})
 
-  // Undo all: a task's writes share a batch and are undone together. A record the batch added is
-  // removed once (taking its later edits with it), and only after the person confirms.
-  {
-    const batch = `task-${stamp}`
-    const extra = (await write(ai!, {
-      action: 'create',
-      collection: 'clients',
-      data: { name: `Batch client ${stamp}` },
-      batchId: batch,
-      rationale: 'Adds the client for the task.',
-    })) as { id: number; updatedAt: string }
-    await write(ai!, {
-      action: 'update',
-      collection: 'clients',
-      id: extra.id,
-      data: { name: `Batch renamed ${stamp}` },
-      expectedUpdatedAt: extra.updatedAt,
-      batchId: batch,
-    })
-    const svc = await read()
-    await write(ai!, {
-      action: 'update',
-      collection: 'services',
-      id: service.id,
-      data: { summary: `Batch summary ${stamp}` },
-      expectedUpdatedAt: svc.updatedAt,
-      batchId: batch,
-    })
-    const inBatch = (await listAIChanges(payload, null, 50)).filter((c) => c.batch_id === batch)
-    assert.equal(inBatch.length, 3)
-    assert.equal(inBatch.at(-1)!.rationale, 'Adds the client for the task.')
-    const ids = inBatch.map((c) => c.id)
-    const unconfirmed = await undoAIChanges(payload, admin as never, ids)
-    assert.deepEqual(
-      unconfirmed.map((r) => r.ok),
-      [true, false, false],
-      'the edit to an existing record is undone; the addition and its edit wait',
-    )
-    assert.match(String(unconfirmed[1].error), /Undoing this removes/)
-    assert.equal((await read()).summary, svc.summary, 'the service summary is restored')
-    const confirmed = await undoAIChanges(payload, admin as never, ids, { confirmDelete: true })
-    assert.deepEqual(
-      confirmed.map((r) => [r.ok, r.removed]),
-      [
-        [true, true],
-        [true, true],
-      ],
-    )
-    assert.equal(
-      (await payload.find({ collection: 'clients', where: { id: { equals: extra.id } } }))
-        .totalDocs,
-      0,
-    )
-    assert.equal(
-      (await listAIChanges(payload, null, 50)).filter((c) => c.batch_id === batch && !c.undone_at)
-        .length,
-      0,
-      'the whole batch is undone',
-    )
-    await assert.rejects(undoAIChanges(payload, ai!, ids), /Only a person/)
-  }
+test('Undo all: a task’s writes share a batch and are undone together; a record the batch added is removed once, only after the person confirms, and only by a person', async () => {
+  // A record the batch added is removed once (taking its later edits with it).
+  const batch = `task-${stamp}`
+  const extra = (await write(ai!, {
+    action: 'create',
+    collection: 'clients',
+    data: { name: `Batch client ${stamp}` },
+    batchId: batch,
+    rationale: 'Adds the client for the task.',
+  })) as { id: number; updatedAt: string }
+  await write(ai!, {
+    action: 'update',
+    collection: 'clients',
+    id: extra.id,
+    data: { name: `Batch renamed ${stamp}` },
+    expectedUpdatedAt: extra.updatedAt,
+    batchId: batch,
+  })
+  const svc = await read()
+  await write(ai!, {
+    action: 'update',
+    collection: 'services',
+    id: service.id,
+    data: { summary: `Batch summary ${stamp}` },
+    expectedUpdatedAt: svc.updatedAt,
+    batchId: batch,
+  })
+  const inBatch = (await listAIChanges(payload, null, 50)).filter((c) => c.batch_id === batch)
+  assert.equal(inBatch.length, 3)
+  assert.equal(inBatch.at(-1)!.rationale, 'Adds the client for the task.')
+  const ids = inBatch.map((c) => c.id)
+  const unconfirmed = await undoAIChanges(payload, admin as never, ids)
+  assert.deepEqual(
+    unconfirmed.map((r) => r.ok),
+    [true, false, false],
+    'the edit to an existing record is undone; the addition and its edit wait',
+  )
+  assert.match(String(unconfirmed[1].error), /Undoing this removes/)
+  assert.equal((await read()).summary, svc.summary, 'the service summary is restored')
+  const confirmed = await undoAIChanges(payload, admin as never, ids, { confirmDelete: true })
+  assert.deepEqual(
+    confirmed.map((r) => [r.ok, r.removed]),
+    [
+      [true, true],
+      [true, true],
+    ],
+  )
+  assert.equal(
+    (await payload.find({ collection: 'clients', where: { id: { equals: extra.id } } })).totalDocs,
+    0,
+  )
+  assert.equal(
+    (await listAIChanges(payload, null, 50)).filter((c) => c.batch_id === batch && !c.undone_at)
+      .length,
+    0,
+    'the whole batch is undone',
+  )
+  await assert.rejects(undoAIChanges(payload, ai!, ids), /Only a person/)
+})
 
-  // Writes at the same moment. Of several AI writes from the same read, exactly one is saved and
-  // the rest are told the record changed. An AI write racing a person's save never overwrites
-  // it: whichever goes first, the person's value is what remains.
-  const racer = await payload.create({
+// Writes at the same moment.
+test('of several AI writes from the same read, exactly one is saved and the rest are told the record changed', async () => {
+  racer = await payload.create({
     collection: 'services',
     draft: true,
     data: { title: `Race ${stamp}`, _status: 'draft' } as never,
   })
   created.push(['services', racer.id])
-  const latest = () =>
-    payload.findByID({ collection: 'services', id: racer.id, draft: true, depth: 0 })
   const from = String((await latest()).updatedAt)
   const together = await Promise.allSettled(
     Array.from({ length: 6 }, (_, i) =>
@@ -618,6 +695,9 @@ try {
   assert.equal(together.filter((r) => r.status === 'fulfilled').length, 1, 'one write is saved')
   for (const r of together)
     if (r.status === 'rejected') assert.match(String(r.reason), /changed since you read it/)
+})
+
+test('an AI write racing a person’s save never overwrites it: whichever goes first, the person’s value remains', async () => {
   for (let round = 0; round < 12; round++) {
     const seen = String((await latest()).updatedAt)
     const person = await createLocalReq({ user: admin }, payload)
@@ -640,8 +720,10 @@ try {
     assert.equal(saved.status, 'fulfilled')
     assert.equal((await latest()).summary, `Person ${round}`, 'the person’s save remains')
   }
+})
 
-  // 6. Code previews stay read-only; the time limit and Disconnect end write access.
+// 6. Code previews stay read-only; the time limit and Disconnect end write access.
+test('code previews stay read-only for AI', async () => {
   const saved = process.env.VERCEL_ENV
   process.env.VERCEL_ENV = 'preview'
   try {
@@ -660,8 +742,10 @@ try {
     if (saved === undefined) delete process.env.VERCEL_ENV
     else process.env.VERCEL_ENV = saved
   }
-  // Connecting another tool switches AI edits off: the owner allowed them for the one it replaces,
-  // whose key stops working.
+})
+
+test('connecting another tool stops the replaced key and switches AI edits off: a new connection starts read-only', async () => {
+  // The owner allowed edits for the one it replaces, whose key stops working.
   await live.setAIEditing(payload, new Date(Date.now() + 86_400_000))
   assert(!readOnlyAI((await asAI(key)) as never))
   const another = await live.startConnection(payload, 'Second tool', {})
@@ -671,45 +755,12 @@ try {
     .key
   assert.equal(await asAI(replaced), null, 'the replaced key stops working')
   assert(readOnlyAI((await asAI(key)) as never), 'a new connection starts read-only')
+})
+
+test('edits stop when the time runs out, and Disconnect revokes the key', async () => {
   await live.setAIEditing(payload, new Date(Date.now() + 86_400_000))
   await live.setAIEditing(payload, new Date(Date.now() - 1000))
   assert(readOnlyAI((await asAI(key)) as never), 'edits stop when the time runs out')
   await live.disconnectAI(payload)
   assert.equal(await asAI(key), null, 'Disconnect revokes the key')
-  console.log(
-    'PASS: approved connection (one-time key, decline), read-only by default, time-limited drafts, stale-write refusal, simultaneous writes, a new connection starting read-only, locks, change log, undo that keeps later human edits, undo of additions (refused once a person has saved them, or while still used in any language), AI image descriptions kept as drafts until a person confirms them, no publishing, read-only code previews, expiry and disconnect.',
-  )
-} finally {
-  const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
-  for (const [collection, id] of created) {
-    await payload
-      .update({
-        collection: collection as 'services',
-        id,
-        data: { protection: {} },
-        req: approvals,
-      })
-      .catch(() => {})
-    await payload.delete({ collection: collection as 'services', id }).catch(() => {})
-  }
-  const user = await live.liveAIUser(payload)
-  if (user && !existingLive)
-    await payload.delete({ collection: 'users', id: user.id, overrideAccess: true })
-  // A connection that was here before the test keeps the edit window it had.
-  else if (user && existingLive)
-    await payload.update({
-      collection: 'users',
-      id: user.id,
-      overrideAccess: true,
-      data: {
-        aiReadOnly: existingLive.aiReadOnly,
-        aiWriteUntil: existingLive.aiWriteUntil ?? null,
-      } as never,
-    })
-  const pg = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } })
-    .drizzle
-  const { sql } = await import('@payloadcms/db-postgres')
-  await pg.execute(sql`DELETE FROM designos_ai_changes WHERE title LIKE ${`%${stamp}%`}`)
-  await payload.destroy()
-}
-process.exit(0)
+})

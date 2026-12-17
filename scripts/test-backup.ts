@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
+import { after, test } from 'node:test'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local databases only.')
@@ -94,7 +95,15 @@ const restore = (...args: string[]) =>
     },
   )
 
-try {
+after(async () => {
+  await db.execute(sql`DELETE FROM designos_backup_runs`).catch(() => undefined)
+  rmSync(dir, { recursive: true, force: true })
+  await payload.destroy()
+})
+// Cases run in order and build on each other.
+let sealed: Buffer
+
+test('a run stores an encrypted dump and new media, and keeps 30 dailies and 12 monthlies', async () => {
   await db.execute(sql`DELETE FROM designos_backup_runs`)
   // A table the code also creates on first use (src/lib/content-transfer/server.ts), with rows.
   await db.execute(sql`INSERT INTO designos_import_map (source, collection, source_id, target_id)
@@ -125,13 +134,12 @@ try {
   assert.ok(!stored.includes('db/daily/2026-11-12.dosbk'), 'the oldest dailies are removed')
   assert.equal(run.removed, 6 + 2)
   assert.ok(stored.includes('media/a1/photo.jpg') && stored.includes('media/b2/logo.svg'))
-  const sealed = readFileSync(path.join(dir, 'store', 'db', 'daily', '2026-12-18.dosbk'))
+  sealed = readFileSync(path.join(dir, 'store', 'db', 'daily', '2026-12-18.dosbk'))
   assert.equal(sealed.subarray(0, 5).toString(), 'DOSBK')
   assert.ok(!sealed.includes(Buffer.from('payload_migrations')), 'the dump is encrypted')
-  console.log(
-    '✓ a run stores an encrypted dump and new media, and keeps 30 dailies and 12 monthlies',
-  )
+})
 
+test('runs are recorded, a failed one with its reason and the last good backup', async () => {
   media.files.set('c3/new.png', Buffer.from('png'))
   const again = await backup.runBackup(payload, {
     now: new Date('2026-12-19T03:30:00Z'),
@@ -156,8 +164,9 @@ try {
     [latest?.ok, latest?.error, latest?.lastGood],
     [false, 'Backups are off: test.', '2026-12-19T03:30:00.000Z'],
   )
-  console.log('✓ runs are recorded, a failed one with its reason and the last good backup')
+})
 
+test('the drill opens a backup, and refuses a changed one or the wrong key', () => {
   const check = restore('--from', 'db/daily/2026-12-18.dosbk', '--check')
   assert.equal(check.status, 0, check.stderr + check.stdout)
   assert.match(check.stdout, /opens/)
@@ -184,11 +193,12 @@ try {
     { encoding: 'utf8', env: process.env },
   )
   assert.match(other.stderr, /different key/)
-  console.log('✓ the drill opens a backup, and refuses a changed one or the wrong key')
+})
 
+test('the drill restores every row, exactly, into a new database, and refuses to drop any', async () => {
   const original = new pg.Client({ connectionString: process.env.DATABASE_URL })
   await original.connect()
-  const before = await counts(original)
+  const beforeCounts = await counts(original)
   const pages = (await original.query(`SELECT * FROM pages ORDER BY id`)).rows
   await original.end()
   const restored = restore('--from', 'db/daily/2026-12-18.dosbk')
@@ -196,13 +206,13 @@ try {
   assert.match(restored.stdout, /Restored db\/daily\/2026-12-18\.dosbk/)
   const copy = new pg.Client({ connectionString: target })
   await copy.connect()
-  const after = await counts(copy)
-  assert.deepEqual(after, before)
+  const afterCounts = await counts(copy)
+  assert.deepEqual(afterCounts, beforeCounts)
   assert.deepEqual((await copy.query(`SELECT * FROM pages ORDER BY id`)).rows, pages)
   // New rows get new ids after the restored ones.
   const next = await copy.query(`SELECT nextval(pg_get_serial_sequence('pages', 'id')) AS id`)
   assert.ok(Number(next.rows[0].id) > Math.max(0, ...pages.map((p) => Number(p.id))))
-  assert.ok(Number(after.designos_import_map.split(':')[0]) > 0)
+  assert.ok(Number(afterCounts.designos_import_map.split(':')[0]) > 0)
 
   // A backup table with rows that this database lacks refuses the restore and changes nothing.
   const { dumpFormat, restoreDump } = await import('../src/lib/backup/dump')
@@ -214,12 +224,11 @@ try {
     yield ['end', { tables: { designos_not_here: 1 } }]
   }
   await assert.rejects(restoreDump(copy, foreign()), /no table designos_not_here \(1 rows\)/)
-  assert.deepEqual(await counts(copy), before)
+  assert.deepEqual(await counts(copy), beforeCounts)
   await copy.end()
-  console.log(
-    `✓ the drill restores every row, exactly, into a new database (${Object.keys(after).length} tables), and refuses to drop any`,
-  )
+})
 
+test('it refuses a database with content', () => {
   const twice = restore('--from', 'db/daily/2026-12-18.dosbk')
   assert.notEqual(twice.status, 0)
   assert.match(twice.stderr, /already has content/)
@@ -245,8 +254,9 @@ try {
   )
   assert.notEqual(live.status, 0)
   assert.match(live.stderr, /live site’s record|already has content/)
-  console.log('✓ it refuses a database with content')
+})
 
+test('the nightly job runs through the job queue and makes a backup', async () => {
   // The nightly job itself, through Payload's job queue, with the site's settings.
   process.env.DESIGNOS_BACKUP_DIR = path.join(dir, 'store')
   process.env.DESIGNOS_BACKUP_PUBLIC_KEY = keys.publicKey
@@ -262,13 +272,4 @@ try {
   const today = `db/daily/${new Date().toISOString().slice(0, 10)}.dosbk`
   assert.ok((await store.list('db/daily/')).some((f) => f.pathname === today))
   assert.equal((await backup.latestBackup(payload))?.ok, true)
-  console.log('✓ the nightly job runs through the job queue and makes a backup')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await db.execute(sql`DELETE FROM designos_backup_runs`).catch(() => undefined)
-  rmSync(dir, { recursive: true, force: true })
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

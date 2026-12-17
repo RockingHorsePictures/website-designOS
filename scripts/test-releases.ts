@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { after, before, describe, test } from 'node:test'
 import { changePublication, releaseID, type Snapshot } from '../src/lib/releases'
 import { designosVersion, releaseFormat } from '../src/lib/release-format'
 import { policyApproval } from '../src/cms/protection'
@@ -32,8 +33,49 @@ const ai = await payload.create({
 })
 const aiUser = { ...ai, collection: 'users' as const }
 const releases: number[] = []
-try {
+const req = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
+
+after(async () => {
   const req = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
+  await payload.updateGlobal({ slug: 'site-settings', data: { protection: {} }, req })
+  await payload.updateGlobal({
+    slug: 'site-settings',
+    data: { logo: originalSettings.logo || null, protection: originalSettings.protection || {} },
+    req,
+  })
+  await payload.updateGlobal({
+    slug: 'theme',
+    data: { protection: { canvas: { state: 'default' } } },
+    req,
+  })
+  await payload.updateGlobal({
+    slug: 'theme',
+    data: { canvas: original.canvas, accent: original.accent },
+    req,
+  })
+  await payload.updateGlobal({
+    slug: 'theme',
+    data: { protection: original.protection || {} },
+    req,
+  })
+  await payload.updateGlobal({
+    slug: 'publication',
+    data: {
+      previewRelease: releaseID(state.previewRelease),
+      liveRelease: releaseID(state.liveRelease),
+    },
+  })
+  for (const id of releases) await payload.delete({ collection: 'site-releases', id })
+  await payload.delete({ collection: 'users', id: ai.id })
+  await payload.destroy()
+})
+// Cases run in order and build on each other.
+let current: typeof state
+let preview: number
+let frozenSnapshot: Snapshot
+let media: Snapshot['collections']['media'][number] | undefined
+
+test('an image linked as a locked logo cannot be changed by AI', async () => {
   const asset = (await payload.find({ collection: 'media', limit: 1 })).docs[0]
   if (asset) {
     await payload.updateGlobal({ slug: 'site-settings', data: { logo: asset.id }, req })
@@ -60,6 +102,9 @@ try {
       req,
     })
   }
+})
+
+test('AI cannot change a locked theme value or the approval controls', async () => {
   await payload.updateGlobal({
     slug: 'theme',
     data: { protection: { canvas: { state: 'locked', by: admin.email } } },
@@ -85,8 +130,10 @@ try {
     }),
     /approval controls/,
   )
-  // A restore that would change a locked value is refused; one that only touches unlocked
-  // fields succeeds and keeps the current locks (old approval records never come back).
+})
+
+test('a restore that would change a locked value is refused; one that touches only unlocked fields succeeds and keeps the current locks', async () => {
+  // Old approval records never come back.
   const lockedCanvas = (await payload.findGlobal({ slug: 'theme', depth: 0 })).canvas
   const otherCanvas = (
     await payload.findGlobalVersions({
@@ -131,6 +178,9 @@ try {
     ).canvas.state,
     'locked',
   )
+})
+
+test('only a person can save Preview, and a published release does not change after edits', async () => {
   await payload.updateGlobal({
     slug: 'theme',
     data: { accent: '#123456' },
@@ -143,8 +193,8 @@ try {
     /Only a person/,
   )
   await changePublication(payload, admin, 'preview', releaseID(state.previewRelease))
-  let current = await payload.findGlobal({ slug: 'publication', depth: 0 })
-  const preview = releaseID(current.previewRelease)!
+  current = await payload.findGlobal({ slug: 'publication', depth: 0 })
+  preview = releaseID(current.previewRelease)!
   releases.push(preview)
   await changePublication(payload, admin, 'publish', preview)
   await payload.updateGlobal({
@@ -155,6 +205,7 @@ try {
     overrideAccess: false,
   })
   const frozen = await payload.findByID({ collection: 'site-releases', id: preview })
+  frozenSnapshot = frozen.snapshot as Snapshot
   assert.equal(
     (frozen.snapshot as Snapshot).globals.theme.accent,
     '#123456',
@@ -162,15 +213,19 @@ try {
   )
   assert.equal(frozen.formatVersion, releaseFormat, 'releases record their format')
   assert.equal(frozen.designosVersion, designosVersion, 'releases record the Design OS version')
+})
+
+test('saving Preview does not change Live, and publishing a stale Preview is refused', async () => {
   await changePublication(payload, admin, 'preview', preview)
   current = await payload.findGlobal({ slug: 'publication', depth: 0 })
   releases.push(releaseID(current.previewRelease)!)
   assert.equal(releaseID(current.liveRelease), preview, 'Saving Preview must not change Live')
   await assert.rejects(changePublication(payload, admin, 'publish', preview), /Preview changed/)
-  const media = (frozen.snapshot as Snapshot).collections.media[0]
+})
+
+test('a replaced released image gets a new file under a new name, and releases keep showing and serving the old one', async () => {
+  media = frozenSnapshot.collections.media[0]
   if (media) {
-    // Replacing a released image is allowed: the record gets a new file under a new name and the
-    // releases keep showing (and serving) the old one.
     const before = await payload.findByID({ collection: 'media', id: Number(media.id), depth: 0 })
     const oldFiles = [before.filename, ...Object.values(before.sizes || {}).map((s) => s?.filename)]
       .filter((n): n is string => Boolean(n))
@@ -209,47 +264,50 @@ try {
       'unreleased filenames stay private',
     )
   }
-  // Media folders: AI contributors may organise but never delete folders.
-  {
-    const folder = await payload.create({
-      collection: 'payload-folders',
-      data: { name: `AI folder ${Date.now()}`, folderType: ['media'] },
+})
+
+test('AI contributors may organise media folders but never delete them; deleting a folder leaves its images in the library', async () => {
+  const folder = await payload.create({
+    collection: 'payload-folders',
+    data: { name: `AI folder ${Date.now()}`, folderType: ['media'] },
+    user: aiUser,
+    context: { aiBridge },
+    overrideAccess: false,
+  })
+  if (media)
+    await payload.update({
+      collection: 'media',
+      id: Number(media.id),
+      data: { folder: folder.id },
       user: aiUser,
       context: { aiBridge },
       overrideAccess: false,
     })
-    if (media)
-      await payload.update({
-        collection: 'media',
-        id: Number(media.id),
-        data: { folder: folder.id },
-        user: aiUser,
-        context: { aiBridge },
-        overrideAccess: false,
-      })
-    await assert.rejects(
-      payload.delete({
-        collection: 'payload-folders',
-        id: folder.id,
-        user: aiUser,
-        context: { aiBridge },
-        overrideAccess: false,
-      }),
-    )
-    await payload.delete({
+  await assert.rejects(
+    payload.delete({
       collection: 'payload-folders',
       id: folder.id,
-      user: admin,
+      user: aiUser,
+      context: { aiBridge },
       overrideAccess: false,
-    })
-    if (media)
-      assert.equal(
-        (await payload.findByID({ collection: 'media', id: Number(media.id), depth: 0 })).folder ??
-          null,
+    }),
+  )
+  await payload.delete({
+    collection: 'payload-folders',
+    id: folder.id,
+    user: admin,
+    overrideAccess: false,
+  })
+  if (media)
+    assert.equal(
+      (await payload.findByID({ collection: 'media', id: Number(media.id), depth: 0 })).folder ??
         null,
-        'deleting a folder leaves its images in the library',
-      )
-  }
+      null,
+      'deleting a folder leaves its images in the library',
+    )
+})
+
+test('AI cannot change a release', async () => {
   await assert.rejects(
     payload.update({
       collection: 'site-releases',
@@ -260,11 +318,17 @@ try {
       overrideAccess: false,
     }),
   )
+})
+
+test('unpublishing leaves nothing Live', async () => {
   await changePublication(payload, admin, 'unpublish', preview)
   assert.equal(
     releaseID((await payload.findGlobal({ slug: 'publication', depth: 0 })).liveRelease),
     null,
   )
+})
+
+test('a person can change an approved theme value', async () => {
   await payload.updateGlobal({
     slug: 'theme',
     data: { protection: { canvas: { state: 'approved' } } },
@@ -276,42 +340,12 @@ try {
     user: admin,
     overrideAccess: false,
   })
-  // Releases leave out page templates and form delivery settings, keep only referenced uploads,
-  // and anonymous visitors can read only released files.
+})
+
+// Releases leave out page templates and form delivery settings, keep only referenced uploads,
+// and anonymous visitors can read only released files.
+describe('what a release holds, and who can load its files', () => {
   const stamp = Date.now()
-  const template = await payload.create({
-    collection: 'pages',
-    data: {
-      title: 'Template test',
-      slug: `template-${stamp}`,
-      summary: 'A template that must never be released.',
-      isTemplate: true,
-      _status: 'published',
-    },
-  })
-  const deliveryForm = await payload.create({
-    collection: 'forms',
-    data: {
-      title: 'Release form test',
-      fields: [{ label: 'Email', name: 'email', type: 'email', required: true }],
-      webhookURL: 'https://hooks.example.com/x',
-      notify: 'owner@example.test',
-    },
-    user: admin,
-  })
-  const unused = await payload.create({
-    collection: 'media',
-    data: { alt: 'Unreleased upload test' },
-    file: {
-      data: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-        'base64',
-      ),
-      name: `unreleased-${stamp}.png`,
-      size: 68,
-      mimetype: 'image/png',
-    },
-  })
   // Approved Facts reach a release only as their public projection, and only when cited.
   const factData = {
     category: 'other' as const,
@@ -320,20 +354,74 @@ try {
     notes: `PRIVATE-NOTES ${stamp}`,
     publicSource: { title: `Public report ${stamp}`, url: 'https://example.com/report' },
   }
-  const citableFact = await payload.create({
-    collection: 'approved-facts',
-    data: { ...factData, statement: `Citable fact ${stamp}`, citable: true },
+  let template: Awaited<ReturnType<typeof makeTemplate>>
+  let deliveryForm: Awaited<ReturnType<typeof makeForm>>
+  let unused: Awaited<ReturnType<typeof makeUnused>>
+  let citableFact: Awaited<ReturnType<typeof makeFact>>
+  let privateFact: Awaited<ReturnType<typeof makeFact>>
+  let snapshot: Snapshot
+  const makeTemplate = () =>
+    payload.create({
+      collection: 'pages',
+      data: {
+        title: 'Template test',
+        slug: `template-${stamp}`,
+        summary: 'A template that must never be released.',
+        isTemplate: true,
+        _status: 'published',
+      },
+    })
+  const makeForm = () =>
+    payload.create({
+      collection: 'forms',
+      data: {
+        title: 'Release form test',
+        fields: [{ label: 'Email', name: 'email', type: 'email', required: true }],
+        webhookURL: 'https://hooks.example.com/x',
+        notify: 'owner@example.test',
+      },
+      user: admin,
+    })
+  const makeUnused = () =>
+    payload.create({
+      collection: 'media',
+      data: { alt: 'Unreleased upload test' },
+      file: {
+        data: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          'base64',
+        ),
+        name: `unreleased-${stamp}.png`,
+        size: 68,
+        mimetype: 'image/png',
+      },
+    })
+  const makeFact = (statement: string, citable: boolean) =>
+    payload.create({
+      collection: 'approved-facts',
+      data: { ...factData, statement, citable },
+    })
+  before(async () => {
+    template = await makeTemplate()
+    deliveryForm = await makeForm()
+    unused = await makeUnused()
+    citableFact = await makeFact(`Citable fact ${stamp}`, true)
+    privateFact = await makeFact(`Private fact ${stamp}`, false)
   })
-  const privateFact = await payload.create({
-    collection: 'approved-facts',
-    data: { ...factData, statement: `Private fact ${stamp}`, citable: false },
+  after(async () => {
+    await payload.delete({ collection: 'pages', id: template.id })
+    await payload.delete({ collection: 'forms', id: deliveryForm.id })
+    await payload.delete({ collection: 'media', id: unused.id }).catch(() => {})
+    await payload.delete({ collection: 'approved-facts', id: citableFact.id })
+    await payload.delete({ collection: 'approved-facts', id: privateFact.id })
   })
-  try {
+
+  test('releases leave out templates, facts that cannot be cited, private notes, form delivery settings and unreferenced uploads', async () => {
     current = await payload.findGlobal({ slug: 'publication', depth: 0 })
     await changePublication(payload, admin, 'preview', releaseID(current.previewRelease))
     current = await payload.findGlobal({ slug: 'publication', depth: 0 })
     releases.push(releaseID(current.previewRelease)!)
-    const snapshot = (
+    snapshot = (
       await payload.findByID({
         collection: 'site-releases',
         id: releaseID(current.previewRelease)!,
@@ -373,7 +461,9 @@ try {
       !snapshot.collections.media.some((m) => m.id === unused.id),
       'unreferenced uploads are not released',
     )
-    // The release carries its search index, covering its own searchable records only.
+  })
+
+  test('a release carries a search index covering its own searchable records only', async () => {
     assert.equal(snapshot.search?.v, 1, 'releases carry a search index')
     assert(
       snapshot.search!.docs.some(
@@ -397,6 +487,9 @@ try {
       searchSite(snapshot.search!, snapshot, word).some((hit) => hit.path === '/'),
       `searching the release finds the home page by "${word}"`,
     )
+  })
+
+  test('with nothing Live and Preview private, only a share link shows uploads, and only those Preview uses', async () => {
     // A visitor with a Preview share link (Live is unpublished here, and Preview is private).
     const sharedVisitor = await createLocalReq({}, payload)
     sharedVisitor.headers = new Headers({
@@ -420,7 +513,9 @@ try {
       anonymous.docs.every((m) => !('context' in m) || m.context === undefined),
       'internal media notes are staff-only',
     )
+  })
 
+  test('a file only private Preview shows is served to valid share links (not forged, expired or revoked ones) and to everyone once Preview is public', async () => {
     // Private Preview: a file only the Preview release shows is served to people signed in and to
     // visitors with a valid share link, and to everyone once Preview is made public.
     const previewOnly = await payload.create({
@@ -536,9 +631,9 @@ try {
       })
       await payload.delete({ collection: 'pages', id: showcase.id, overrideAccess: true })
     }
+  })
 
-    // People can delete images a release uses, in bulk; the release keeps showing and serving
-    // the files. AI accounts can't delete.
+  test('people can delete images a release uses, in bulk, and the release keeps showing and serving the files; AI accounts cannot delete', async () => {
     const pixel = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
       'base64',
@@ -676,15 +771,12 @@ try {
       for (const m of doomed)
         await payload.delete({ collection: 'media', id: m.id }).catch(() => {})
     }
-  } finally {
-    await payload.delete({ collection: 'pages', id: template.id })
-    await payload.delete({ collection: 'forms', id: deliveryForm.id })
-    await payload.delete({ collection: 'media', id: unused.id }).catch(() => {})
-    await payload.delete({ collection: 'approved-facts', id: citableFact.id })
-    await payload.delete({ collection: 'approved-facts', id: privateFact.id })
-  }
-  // Code previews (Vercel Preview builds of a site) are read-only, even for administrators and
-  // writes that skip access control; the product demo opts out with DESIGNOS_PREVIEW_EDITING.
+  })
+})
+
+test('code previews are read-only, even for administrators and writes that skip access control, unless the product demo opts out', async () => {
+  // Code previews (Vercel Preview builds of a site) are read-only; the product demo opts out with
+  // DESIGNOS_PREVIEW_EDITING.
   const home = (await payload.find({ collection: 'pages', limit: 1, depth: 0 })).docs[0]
   const savedEnv = { vercel: process.env.VERCEL_ENV, editing: process.env.DESIGNOS_PREVIEW_EDITING }
   try {
@@ -728,132 +820,109 @@ try {
     if (savedEnv.editing === undefined) delete process.env.DESIGNOS_PREVIEW_EDITING
     else process.env.DESIGNOS_PREVIEW_EDITING = savedEnv.editing
   }
-  // Nested pages: addresses follow parents; loops, the home page and over-deep nesting are refused;
-  // moving a published page redirects it and every page beneath; releases record each path.
-  {
-    const s = `nest-${Date.now()}`
-    const make = async (slug: string, parent?: number) =>
-      payload.create({
-        collection: 'pages',
-        data: {
-          title: slug,
-          slug,
-          summary: 'Nested page test.',
-          _status: 'published',
-          ...(parent ? { parent } : {}),
-        },
-      })
-    // Field errors carry their message in the error's data.
-    const refused = async (work: Promise<unknown>, text: RegExp) =>
-      assert.rejects(work, (error: { message?: string; data?: unknown }) =>
-        text.test(`${error.message} ${JSON.stringify(error.data ?? '')}`),
-      )
-    const top = await make(`${s}-top`)
-    const other = await make(`${s}-other`)
-    const child = await make(`${s}-child`, top.id)
-    const grand = await make(`${s}-grand`, child.id)
-    const made = [grand.id, child.id, top.id, other.id]
-    try {
-      const pathOf = async (id: number) =>
-        (await payload.findByID({ collection: 'pages', id, depth: 0 })).path
-      assert.equal(await pathOf(grand.id), `${s}-top/${s}-child/${s}-grand`)
-      // A read that selects only the path still gets the whole of it.
-      const picked = await payload.find({
-        collection: 'pages',
-        where: { id: { equals: child.id } },
-        select: { path: true },
-        depth: 0,
-      })
-      assert.equal(picked.docs[0].path, `${s}-top/${s}-child`)
+})
+
+// Nested pages: addresses follow parents; loops, the home page and over-deep nesting are refused;
+// moving a published page redirects it and every page beneath; releases record each path.
+describe('nested pages', () => {
+  const s = `nest-${Date.now()}`
+  const make = async (slug: string, parent?: number) =>
+    payload.create({
+      collection: 'pages',
+      data: {
+        title: slug,
+        slug,
+        summary: 'Nested page test.',
+        _status: 'published',
+        ...(parent ? { parent } : {}),
+      },
+    })
+  // Field errors carry their message in the error's data.
+  const refused = async (work: Promise<unknown>, text: RegExp) =>
+    assert.rejects(work, (error: { message?: string; data?: unknown }) =>
+      text.test(`${error.message} ${JSON.stringify(error.data ?? '')}`),
+    )
+  const pathOf = async (id: number) =>
+    (await payload.findByID({ collection: 'pages', id, depth: 0 })).path
+  let top: Awaited<ReturnType<typeof make>>
+  let other: Awaited<ReturnType<typeof make>>
+  let child: Awaited<ReturnType<typeof make>>
+  let grand: Awaited<ReturnType<typeof make>>
+  let made: number[]
+  before(async () => {
+    top = await make(`${s}-top`)
+    other = await make(`${s}-other`)
+    child = await make(`${s}-child`, top.id)
+    grand = await make(`${s}-grand`, child.id)
+    made = [grand.id, child.id, top.id, other.id]
+  })
+  after(async () => {
+    for (const id of made) await payload.delete({ collection: 'pages', id })
+  })
+
+  test("a page's address follows its parents, even when a read selects only the path", async () => {
+    assert.equal(await pathOf(grand.id), `${s}-top/${s}-child/${s}-grand`)
+    // A read that selects only the path still gets the whole of it.
+    const picked = await payload.find({
+      collection: 'pages',
+      where: { id: { equals: child.id } },
+      select: { path: true },
+      depth: 0,
+    })
+    assert.equal(picked.docs[0].path, `${s}-top/${s}-child`)
+  })
+
+  test('loops, the home page as a parent and reserved top-level names are refused; a reserved name is fine further down', async () => {
+    await refused(
+      payload.update({ collection: 'pages', id: top.id, data: { parent: grand.id } }),
+      /its own pages/,
+    )
+    await refused(
+      payload.update({ collection: 'pages', id: top.id, data: { parent: top.id } }),
+      /under itself/,
+    )
+    const home = (
+      await payload.find({ collection: 'pages', where: { slug: { equals: 'home' } }, limit: 1 })
+    ).docs[0]
+    if (home)
       await refused(
-        payload.update({ collection: 'pages', id: top.id, data: { parent: grand.id } }),
-        /its own pages/,
+        payload.update({ collection: 'pages', id: child.id, data: { parent: home.id } }),
+        /home page/,
       )
-      await refused(
-        payload.update({ collection: 'pages', id: top.id, data: { parent: top.id } }),
-        /under itself/,
-      )
-      const home = (
-        await payload.find({ collection: 'pages', where: { slug: { equals: 'home' } }, limit: 1 })
-      ).docs[0]
-      if (home)
-        await refused(
-          payload.update({ collection: 'pages', id: child.id, data: { parent: home.id } }),
-          /home page/,
-        )
-      // A name the application owns at the top is fine further down.
-      const reserved = await make('sitemap', other.id)
-      made.unshift(reserved.id)
-      assert.equal(await pathOf(reserved.id), `${s}-other/sitemap`)
-      await refused(make('search'), /reserved/)
+    // A name the application owns at the top is fine further down.
+    const reserved = await make('sitemap', other.id)
+    made.unshift(reserved.id)
+    assert.equal(await pathOf(reserved.id), `${s}-other/sitemap`)
+    await refused(make('search'), /reserved/)
+  })
 
-      // Moving a published page: it and the page beneath it redirect to their new addresses.
-      await payload.update({ collection: 'pages', id: child.id, data: { parent: other.id } })
-      assert.equal(await pathOf(grand.id), `${s}-other/${s}-child/${s}-grand`)
-      const hops = await payload.find({
-        collection: 'redirects',
-        where: { from: { like: s } },
-        pagination: false,
+  test('moving a published page redirects it and the page beneath it to their new addresses', async () => {
+    await payload.update({ collection: 'pages', id: child.id, data: { parent: other.id } })
+    assert.equal(await pathOf(grand.id), `${s}-other/${s}-child/${s}-grand`)
+    const hops = await payload.find({
+      collection: 'redirects',
+      where: { from: { like: s } },
+      pagination: false,
+    })
+    assert.deepEqual(hops.docs.map((r) => [r.from, r.to]).sort(), [
+      [`/${s}-top/${s}-child`, `/${s}-other/${s}-child`],
+      [`/${s}-top/${s}-child/${s}-grand`, `/${s}-other/${s}-child/${s}-grand`],
+    ])
+    for (const r of hops.docs) await payload.delete({ collection: 'redirects', id: r.id })
+  })
+
+  test('a release records the path each page has in it', async () => {
+    const before = await payload.findGlobal({ slug: 'publication', depth: 0 })
+    await changePublication(payload, admin, 'preview', releaseID(before.previewRelease))
+    const after = await payload.findGlobal({ slug: 'publication', depth: 0 })
+    releases.push(releaseID(after.previewRelease)!)
+    const released = (
+      await payload.findByID({
+        collection: 'site-releases',
+        id: releaseID(after.previewRelease)!,
       })
-      assert.deepEqual(hops.docs.map((r) => [r.from, r.to]).sort(), [
-        [`/${s}-top/${s}-child`, `/${s}-other/${s}-child`],
-        [`/${s}-top/${s}-child/${s}-grand`, `/${s}-other/${s}-child/${s}-grand`],
-      ])
-      for (const r of hops.docs) await payload.delete({ collection: 'redirects', id: r.id })
-
-      // The release records the path each page has in it.
-      const before = await payload.findGlobal({ slug: 'publication', depth: 0 })
-      await changePublication(payload, admin, 'preview', releaseID(before.previewRelease))
-      const after = await payload.findGlobal({ slug: 'publication', depth: 0 })
-      releases.push(releaseID(after.previewRelease)!)
-      const released = (
-        await payload.findByID({
-          collection: 'site-releases',
-          id: releaseID(after.previewRelease)!,
-        })
-      ).snapshot as Snapshot
-      const releasedGrand = released.collections.pages.find((p) => p.id === grand.id)
-      assert.equal(releasedGrand?.path, `${s}-other/${s}-child/${s}-grand`)
-    } finally {
-      for (const id of made) await payload.delete({ collection: 'pages', id })
-    }
-  }
-
-  console.log(
-    'PASS: immutable releases, Preview/Live isolation, stale publication rejection, asset retention, released image replacement and deletion, media folders, AI permissions, enforced locks, private delivery settings and released-only uploads, private Preview files and read-only code previews; nested pages follow their parents, refuse loops and the home page, redirect when moved and are released with their paths.',
-  )
-} finally {
-  const req = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
-  await payload.updateGlobal({ slug: 'site-settings', data: { protection: {} }, req })
-  await payload.updateGlobal({
-    slug: 'site-settings',
-    data: { logo: originalSettings.logo || null, protection: originalSettings.protection || {} },
-    req,
+    ).snapshot as Snapshot
+    const releasedGrand = released.collections.pages.find((p) => p.id === grand.id)
+    assert.equal(releasedGrand?.path, `${s}-other/${s}-child/${s}-grand`)
   })
-  await payload.updateGlobal({
-    slug: 'theme',
-    data: { protection: { canvas: { state: 'default' } } },
-    req,
-  })
-  await payload.updateGlobal({
-    slug: 'theme',
-    data: { canvas: original.canvas, accent: original.accent },
-    req,
-  })
-  await payload.updateGlobal({
-    slug: 'theme',
-    data: { protection: original.protection || {} },
-    req,
-  })
-  await payload.updateGlobal({
-    slug: 'publication',
-    data: {
-      previewRelease: releaseID(state.previewRelease),
-      liveRelease: releaseID(state.liveRelease),
-    },
-  })
-  for (const id of releases) await payload.delete({ collection: 'site-releases', id })
-  await payload.delete({ collection: 'users', id: ai.id })
-  await payload.destroy()
-}
-process.exit(0)
+})

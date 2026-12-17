@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
+import { after, test } from 'node:test'
 import nextEnv from '@next/env'
 import sharp from 'sharp'
 nextEnv.loadEnvConfig(process.cwd())
@@ -25,7 +26,63 @@ const env = {
 const client = ['node_modules/tsx/dist/cli.mjs', 'scripts/ai-client.ts']
 let email = ''
 let child: ReturnType<typeof spawn> | undefined
-try {
+after(async () => {
+  child?.kill()
+  if (email)
+    await payload
+      .delete({ collection: 'users', where: { email: { equals: email } }, overrideAccess: true })
+      .catch(() => null)
+  rmSync(dir, { recursive: true, force: true })
+  await payload.destroy()
+})
+
+// The bridge's replies, by request id, in the order they arrive.
+const replies = new Map<number, (value: Record<string, unknown>) => void>()
+const order: number[] = []
+let stderr = ''
+let next = 0
+const ask = (command: string, request?: Record<string, unknown>) => {
+  const id = ++next
+  const answer = new Promise<Record<string, unknown>>((resolve) => replies.set(id, resolve))
+  child!.stdin!.write(JSON.stringify({ id, command, request }) + '\n')
+  return answer
+}
+// The MCP server and its tool calls.
+let mcp: ReturnType<typeof spawn>
+const answers = new Map<number, (value: Record<string, unknown>) => void>()
+let mcpId = 0
+const tool = async (name: string, args: Record<string, unknown>) => {
+  const id = ++mcpId
+  const answer = new Promise<Record<string, unknown>>((resolve) => answers.set(id, resolve))
+  mcp.stdin!.write(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    }) + '\n',
+  )
+  const result = (await answer) as { isError?: boolean; content?: { text: string }[] }
+  assert.equal(result.isError, undefined, result.content?.[0].text)
+  return JSON.parse(result.content![0].text)
+}
+const toolError = async (name: string, args: Record<string, unknown>) => {
+  const id = ++mcpId
+  const answer = new Promise<Record<string, unknown>>((resolve) => answers.set(id, resolve))
+  mcp.stdin!.write(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    }) + '\n',
+  )
+  const result = (await answer) as { isError?: boolean; content?: { text: string }[] }
+  assert.equal(result.isError, true)
+  return result.content![0].text
+}
+
+test('connecting once creates the restricted AI account', async () => {
   // Connect once (creates the restricted account), as `npm run ai:connect` does.
   const connected = spawnSync(process.execPath, [...client, 'connect'], {
     env,
@@ -41,13 +98,13 @@ try {
       limit: 1,
     })
   ).docs[0].email
+})
 
+test('the long-lived bridge signs in once', async () => {
   const started = Date.now()
   child = spawn(process.execPath, [...client, 'serve'], { env, windowsHide: true })
-  const replies = new Map<number, (value: Record<string, unknown>) => void>()
   let ready!: (value: Record<string, unknown>) => void
   const readyLine = new Promise<Record<string, unknown>>((resolve) => (ready = resolve))
-  const order: number[] = []
   createInterface({ input: child.stdout! }).on('line', (line) => {
     if (line.startsWith('DESIGNOS_RESULT:')) ready(JSON.parse(line.slice(16)))
     if (line.startsWith('DESIGNOS_REPLY:')) {
@@ -56,20 +113,13 @@ try {
       replies.get(id)?.(value)
     }
   })
-  let stderr = ''
   child.stderr!.on('data', (d) => (stderr += d))
-  let next = 0
-  const ask = (command: string, request?: Record<string, unknown>) => {
-    const id = ++next
-    const answer = new Promise<Record<string, unknown>>((resolve) => replies.set(id, resolve))
-    child!.stdin!.write(JSON.stringify({ id, command, request }) + '\n')
-    return answer
-  }
   assert.deepEqual(await readyLine, { ready: true }, stderr)
   console.log(`  signed in once in ${Date.now() - started} ms`)
+})
 
-  // Requests are answered in the order sent, each with its own id.
-  let at = Date.now()
+test('requests are answered in the order sent, each with its own id', async () => {
+  const at = Date.now()
   const [first, second, check] = await Promise.all([
     ask('request', { action: 'read', collection: 'services', limit: 1 }),
     ask('request', { action: 'describe', collection: 'services' }),
@@ -82,22 +132,29 @@ try {
   assert.match(String(check.scope), /local development/)
   assert.deepEqual(order, [1, 2, 3])
   console.log(`  three requests answered in ${took} ms, in order`)
-  at = Date.now()
+})
+
+test('the bridge answers context and site health', async () => {
+  const at = Date.now()
   const context = await ask('context')
   assert.ok(context && typeof context === 'object' && !('error' in context))
   const health = await ask('health')
   assert.ok(health && !('error' in health))
   console.log(`  context and site health in ${Date.now() - at} ms`)
+})
 
+test('a refused request says why, and the bridge keeps answering', async () => {
   // A refused request says why (with field paths), and the bridge keeps answering.
   const refused = await ask('request', { action: 'delete', collection: 'services', id: 1 })
   assert.match(String(refused.error), /Supported actions|not available|cannot/i)
   const missing = await ask('request')
   assert.match(String(missing.error), /Provide a JSON request/)
-  child.stdin!.write('not json\n')
+  child!.stdin!.write('not json\n')
   const still = await ask('request', { action: 'read', collection: 'services', limit: 1 })
   assert.equal(typeof still.totalDocs, 'number', 'a line that is not JSON is ignored')
+})
 
+test('through the MCP server, local reads reuse one long-lived bridge', async () => {
   // Through the MCP server: local reads come from one long-lived bridge, stopped with the server.
   writeFileSync(
     path.join(dir, '.env'),
@@ -109,31 +166,14 @@ try {
     ].join('\n'),
     { mode: 0o600 },
   )
-  const mcp = spawn(process.execPath, ['scripts/mcp.mjs'], {
+  mcp = spawn(process.execPath, ['scripts/mcp.mjs'], {
     env: { ...env, DESIGNOS_ENV_DIR: dir },
     windowsHide: true,
   })
-  const answers = new Map<number, (value: Record<string, unknown>) => void>()
   createInterface({ input: mcp.stdout! }).on('line', (line) => {
     const message = JSON.parse(line)
     answers.get(message.id)?.(message.result ?? { error: message.error })
   })
-  let mcpId = 0
-  const tool = async (name: string, args: Record<string, unknown>) => {
-    const id = ++mcpId
-    const answer = new Promise<Record<string, unknown>>((resolve) => answers.set(id, resolve))
-    mcp.stdin!.write(
-      JSON.stringify({
-        jsonrpc: '2.0',
-        id,
-        method: 'tools/call',
-        params: { name, arguments: args },
-      }) + '\n',
-    )
-    const result = (await answer) as { isError?: boolean; content?: { text: string }[] }
-    assert.equal(result.isError, undefined, result.content?.[0].text)
-    return JSON.parse(result.content![0].text)
-  }
   const timed = async (name: string, args: Record<string, unknown>) => {
     const at = Date.now()
     const value = await tool(name, args)
@@ -150,22 +190,10 @@ try {
   assert.equal(described.value.local.slug, 'pages')
   assert.ok(warm.ms < cold.ms, `the second read (${warm.ms} ms) reuses the bridge (${cold.ms} ms)`)
   console.log(`  MCP: first local read ${cold.ms} ms, then ${warm.ms} ms and ${described.ms} ms`)
+})
+
+test('images upload through the bridge; unsafe image addresses are refused', async () => {
   // An image through the long-lived bridge: a file in this folder, or a refused address.
-  const toolError = async (name: string, args: Record<string, unknown>) => {
-    const id = ++mcpId
-    const answer = new Promise<Record<string, unknown>>((resolve) => answers.set(id, resolve))
-    mcp.stdin!.write(
-      JSON.stringify({
-        jsonrpc: '2.0',
-        id,
-        method: 'tools/call',
-        params: { name, arguments: args },
-      }) + '\n',
-    )
-    const result = (await answer) as { isError?: boolean; content?: { text: string }[] }
-    assert.equal(result.isError, true)
-    return result.content![0].text
-  }
   const imageFile = `.designos/tmp/serve-test-${Date.now()}.png`
   mkdirSync('.designos/tmp', { recursive: true })
   writeFileSync(
@@ -197,13 +225,16 @@ try {
       await toolError('cms_upload_image', { environment: 'local', rationale: 'Test.', ...args }),
       message,
     )
-  console.log('✓ images upload through the bridge; unsafe image addresses are refused')
+})
+
+test('the MCP server stops its local bridge when it closes', async () => {
   const mcpExited = new Promise<number | null>((resolve) => mcp.on('close', resolve))
   mcp.stdin!.end()
   assert.equal(await mcpExited, 0)
   // The server's open pipes to its bridge would keep it running: exiting means the bridge stopped.
-  console.log('✓ the MCP server reuses one local bridge, and stops it when it closes')
+})
 
+test('the long-lived bridge stops answering when its account is revoked, without a restart', async () => {
   // Revoked between requests: the next one is refused, without a restart.
   const ai = (await payload.find({ collection: 'users', where: { email: { equals: email } } }))
     .docs[0]
@@ -218,25 +249,12 @@ try {
   await payload.delete({ collection: 'users', id: ai.id, overrideAccess: true })
   const gone = await ask('check')
   assert.match(String(gone.error), /AI account scope changed/)
-  console.log('✓ the long-lived bridge answers in order and stops when its account is revoked')
+})
 
+test('it exits cleanly when the MCP server closes it', async () => {
   // Closing stdin lets it finish and exit cleanly.
   const exited = new Promise<number | null>((resolve) => child!.on('close', resolve))
-  child.stdin!.end()
+  child!.stdin!.end()
   assert.equal(await exited, 0)
   child = undefined
-  console.log('✓ it exits when the MCP server closes it')
-  console.log('AI bridge serve checks passed.')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  child?.kill()
-  if (email)
-    await payload
-      .delete({ collection: 'users', where: { email: { equals: email } }, overrideAccess: true })
-      .catch(() => null)
-  rmSync(dir, { recursive: true, force: true })
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

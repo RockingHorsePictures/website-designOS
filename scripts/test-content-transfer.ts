@@ -1,6 +1,9 @@
 import nextEnv from '@next/env'
 import assert from 'node:assert/strict'
+import { existsSync, rmSync } from 'node:fs'
+import { after, test } from 'node:test'
 import sharp from 'sharp'
+import type { Media } from '../src/payload-types'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
 const { getPayload } = await import('payload')
@@ -58,14 +61,54 @@ const exec = (op: Parameters<typeof transferOperation>[2]) =>
     op,
     op.op === 'file' ? { data: Buffer.from(op.file.data), name: op.file.name } : undefined,
   )
-try {
+const one = async (collection: string, slugOrName: Record<string, unknown>) =>
+  (
+    await payload.find({
+      collection: collection as 'pages',
+      where: slugOrName as never,
+      draft: true,
+      depth: 0,
+      limit: 10,
+    })
+  ).docs
+type Doc = Awaited<ReturnType<typeof one>>[number]
+// Cases run in order and build on each other.
+const source: Ids = {}
+let bundle: ReturnType<typeof readBundle>
+let media: Doc
+let client: Doc
+let service: Doc
+let project: Doc
+let page: Doc
+let fixed: Media
+
+after(async () => {
+  if (savedRelease) {
+    await payload.updateGlobal({ slug: 'publication', data: { previewRelease: previousPreview } })
+    await payload.delete({ collection: 'site-releases', id: savedRelease }).catch(() => {})
+  }
+  await remove()
+  for (const slug of ['media', 'clients', 'services', 'case-studies', 'pages'] as const) {
+    const { docs } = await payload.find({
+      collection: slug,
+      pagination: false,
+      draft: true,
+      depth: 0,
+    })
+    for (const d of docs as unknown as Record<string, unknown>[])
+      if (mine(slug, d) || String(d.name || '').includes(stamp))
+        await payload.delete({ collection: slug, id: d.id as number }).catch(() => {})
+  }
+  await payload.destroy()
+})
+
+test('a small linked site: folders, an image, a client, a service, a case study and a page', async () => {
   // A small linked site: image → client → service → case study → page sections and rich text.
   const png = await sharp({
     create: { width: 8, height: 8, channels: 3, background: '#336699' },
   })
     .png()
     .toBuffer()
-  const source: Ids = {}
   // Media folders travel too, nested, with each image in its folder.
   source.folder = (
     await create({
@@ -230,9 +273,11 @@ try {
     ['case-studies', source.project],
     ['pages', source.page],
   )
+})
 
+test('export through a real zip leaves out approvals and the Live/Preview release pointer', async () => {
   // Export (through a real zip), then remove the originals as if this were another site.
-  const bundle = readBundle(
+  bundle = readBundle(
     writeBundle(
       await exportContent(payload, { includeDemo: true, only: mine, locales: ['en', 'fr'] }),
     ),
@@ -252,7 +297,9 @@ try {
     /no “publication” settings/,
   )
   await remove()
+})
 
+test('import recreates every record, with an audit entry at its start and end', async () => {
   const auditSince = new Date(Date.now() - 1000).toISOString()
   const planned = await plan(bundle, exec)
   assert.equal(
@@ -287,24 +334,16 @@ try {
     pages: 1,
     'payload-folders': 2,
   })
+})
 
-  const one = async (collection: string, slugOrName: Record<string, unknown>) =>
-    (
-      await payload.find({
-        collection: collection as 'pages',
-        where: slugOrName as never,
-        draft: true,
-        depth: 0,
-        limit: 10,
-      })
-    ).docs
-  const [media] = await one('media', { filename: { equals: `${stamp}.png` } })
-  const [client] = await one('clients', { name: { equals: `Client ${stamp}` } })
+test('references point at the new records: upload, relationship, group, rich text, section and cyclic', async () => {
+  ;[media] = await one('media', { filename: { equals: `${stamp}.png` } })
+  ;[client] = await one('clients', { name: { equals: `Client ${stamp}` } })
   for (const twin of await one('clients', { name: { equals: `Twin ${stamp}` } }))
     created.push(['clients', (twin as { id: number }).id])
-  const [service] = await one('services', { slug: { equals: `service-${stamp}` } })
-  const [project] = await one('case-studies', { slug: { equals: `project-${stamp}` } })
-  const [page] = await one('pages', { slug: { equals: `page-${stamp}` } })
+  ;[service] = await one('services', { slug: { equals: `service-${stamp}` } })
+  ;[project] = await one('case-studies', { slug: { equals: `project-${stamp}` } })
+  ;[page] = await one('pages', { slug: { equals: `page-${stamp}` } })
   const [folder] = await one('payload-folders', { name: { equals: `Folder ${stamp}` } })
   const [subfolder] = await one('payload-folders', { name: { equals: `Subfolder ${stamp}` } })
   created.push(['payload-folders', folder.id], ['payload-folders', subfolder.id])
@@ -345,7 +384,9 @@ try {
     !('protection' in s) || Object.keys((s.protection as object) || {}).length === 0,
     'nothing is pre-approved',
   )
+})
 
+test('translations are imported, and imported records keep their place at the front', async () => {
   const french = await payload.findByID({
     collection: 'services',
     id: service.id,
@@ -359,7 +400,9 @@ try {
     await payload.find({ collection: 'services', sort: '_order', limit: 1, draft: true })
   ).docs[0]
   assert.equal(firstService.id, service.id, 'imported records keep their place at the front')
+})
 
+test('running it again updates instead of duplicating, and reuses the file', async () => {
   // Running it again updates instead of duplicating, and reuses the file.
   const again = await runImport(bundle, await plan(bundle, exec), exec, {
     globals: false,
@@ -373,10 +416,11 @@ try {
     2,
     'same-named records are not duplicated',
   )
+})
 
+test('a missing file is repaired by importing again, even when a saved Preview release retains it', async () => {
   // A file record whose stored file went missing is repaired by importing again, even when a
   // saved Preview release retains it (the same file goes back under the same name).
-  const { rmSync, existsSync } = await import('node:fs')
   const before = await payload.findGlobal({ slug: 'publication', depth: 0 })
   await changePublication(payload, admin, 'preview', releaseID(before.previewRelease))
   savedRelease = releaseID(
@@ -394,14 +438,16 @@ try {
   const repaired = await runImport(bundle, replanned, exec, { globals: false, removeDemo: false })
   assert.equal(repaired.repairedFiles, 1, 'the missing file is uploaded again')
   assert.deepEqual(repaired.created, {}, 'no duplicate record')
-  const fixed = await payload.findByID({ collection: 'media', id: media.id, depth: 0 })
+  fixed = await payload.findByID({ collection: 'media', id: media.id, depth: 0 })
   assert.equal(
     fixed.filename,
     (media as { filename?: string }).filename,
     'restored under the same name',
   )
   assert(existsSync(`media/${fixed.filename}`), 'the file is back in storage')
+})
 
+test('keeping existing records: an edit made on the site survives, and missing files are still repaired', async () => {
   // Keeping existing records: an edit made on the site survives, and missing files are still repaired.
   await payload.update({
     collection: 'services',
@@ -422,7 +468,9 @@ try {
     'Edited on the site.',
     'an edit made on the site is kept',
   )
+})
 
+test('removing demo content only removes demo records the bundle did not bring', async () => {
   // Removing demo content only removes demo records the bundle did not bring.
   const demo = await create({
     collection: 'clients',
@@ -455,26 +503,4 @@ try {
     [`clients “Demo client ${stamp}”`],
     'only the unreplaced demo record is removed',
   )
-  console.log(
-    'PASS: export → zip → import recreates linked records with new IDs (upload, relationship, group, rich text, section and cyclic references), keeps order, never pre-approves, reruns without duplicates, repairs missing files, and removes only unreplaced demo records.',
-  )
-} finally {
-  if (savedRelease) {
-    await payload.updateGlobal({ slug: 'publication', data: { previewRelease: previousPreview } })
-    await payload.delete({ collection: 'site-releases', id: savedRelease }).catch(() => {})
-  }
-  await remove()
-  for (const slug of ['media', 'clients', 'services', 'case-studies', 'pages'] as const) {
-    const { docs } = await payload.find({
-      collection: slug,
-      pagination: false,
-      draft: true,
-      depth: 0,
-    })
-    for (const d of docs as unknown as Record<string, unknown>[])
-      if (mine(slug, d) || String(d.name || '').includes(stamp))
-        await payload.delete({ collection: slug, id: d.id as number }).catch(() => {})
-  }
-  await payload.destroy()
-}
-process.exit(0)
+})
