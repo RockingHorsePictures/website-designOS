@@ -270,10 +270,7 @@ try {
     search: search({ property: 'https://denied.example/', bingKey: 'wrong' }),
     searchEndpoints: endpoints,
   })
-  assert.match(
-    refused.search!.google!.error!,
-    new RegExp(`add ${clientEmail.replace(/\./g, '\\.')} as a user`),
-  )
+  assert.ok(refused.search!.google!.error!.includes(`add ${clientEmail} as a user`))
   assert.match(refused.search!.bing!.error!, /Bing refused the API key/)
   assert.ok(refused.score >= 0)
   console.log('✓ refusals say what to do; the check still runs')
