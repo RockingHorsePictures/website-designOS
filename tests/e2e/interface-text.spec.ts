@@ -154,12 +154,13 @@ test('Site Settings shows each phrase with its built-in text and checks replacem
       has: page.getByText('Interface text', { exact: true }),
     })
     .locator('.collapsible__toggle')
-  // Open the section; a click before the admin has hydrated can be undone, so try again.
+  // Open the section and choose German; a click before the admin has hydrated can be undone (the
+  // section closes again), so try again until German stays chosen.
   await expect(async () => {
     if (!(await language.isVisible())) await toggle.click()
-    await expect(language).toBeVisible({ timeout: 2000 })
+    await language.selectOption('de', { timeout: 2000 })
+    await expect(language).toHaveValue('de', { timeout: 1000 })
   }).toPass()
-  await language.selectOption('de')
   const de = interfaceText('de')
   await expect(editor.getByLabel('Search this site')).toHaveAttribute(
     'placeholder',
