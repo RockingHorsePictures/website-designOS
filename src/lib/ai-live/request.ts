@@ -237,23 +237,23 @@ function readOptions(input: AIRequest) {
     if (names) {
       if (!names.length || names.length > 100 || names.some((n) => !isFieldName(n)))
         throw new APIError('select takes 1–100 field names, e.g. ["title", "seo.title"].', 400)
-      select = {}
+      // Built as a tree of Maps, so no field name can reach an object's prototype.
+      type Tree = Map<string, Tree | true>
+      const tree: Tree = new Map()
       for (const name of names as string[]) {
         const parts = name.split('.')
-        let at: Record<string, unknown> = select
-        for (const [i, part] of parts.entries()) {
-          if (reserved.has(part)) break
-          if (i === parts.length - 1) {
-            at[part] = true
-            break
-          }
-          const inner = Object.hasOwn(at, part) ? at[part] : undefined
-          const next: Record<string, unknown> =
-            inner && typeof inner === 'object' ? (inner as Record<string, unknown>) : {}
-          at[part] = next
+        let at = tree
+        parts.forEach((part, index) => {
+          if (index === parts.length - 1) return void at.set(part, true)
+          const inner = at.get(part)
+          const next: Tree = inner instanceof Map ? inner : new Map()
+          at.set(part, next)
           at = next
-        }
+        })
       }
+      const plain = (t: Tree): Record<string, unknown> =>
+        Object.fromEntries([...t].map(([key, value]) => [key, value === true || plain(value)]))
+      select = plain(tree)
     } else if (input.select && typeof input.select === 'object' && validSelect(input.select, 0))
       select = input.select as Record<string, unknown>
     else throw new APIError('select takes a list of field names, e.g. ["title", "seo.title"].', 400)
