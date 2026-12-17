@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { SiteAudit } from '../lib/site-audit'
 import { areas } from '../lib/page-score'
+import { HealthHistory } from './HealthHistory'
 
 const headings = { blocker: 'Must fix', warning: 'Should fix', recommendation: 'Suggestions' }
 
@@ -18,8 +19,15 @@ export function SiteHealth() {
           <p>
             Checks every page for missing search details, broken internal links, unlinked pages,
             image descriptions, unsupported or prohibited claims, and questions clients ask that no
-            page answers. It reads your saved workspace.
+            page answers. It reads your saved workspace; the daily check also crawls Live.
           </p>
+        </div>
+      </div>
+      <HealthHistory />
+      <div className="dos-panel-head dos-health-full">
+        <div>
+          <h3>Full report</h3>
+          <p>Every finding on every page, from your saved workspace as it is now.</p>
         </div>
         <button
           type="button"

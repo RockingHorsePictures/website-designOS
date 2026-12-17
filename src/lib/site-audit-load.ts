@@ -2,9 +2,11 @@ import type { Payload, TypedUser } from 'payload'
 import { auditSite, type SiteAuditInput } from './site-audit'
 import { contentCollections } from './urls'
 
-// Reads the editable workspace as `user` (normal access rules apply) and audits it.
-export async function loadSiteAudit(payload: Payload, user: TypedUser) {
-  const options = { user, overrideAccess: false, depth: 0, pagination: false } as const
+// Reads the editable workspace as `user` (normal access rules apply) and audits it. Without a
+// user (the scheduled check, src/lib/health-runs.ts) it reads everything.
+export async function loadSiteAudit(payload: Payload, user: TypedUser | null) {
+  const access = user ? { user, overrideAccess: false } : { overrideAccess: true }
+  const options = { ...access, depth: 0, pagination: false } as const
   const documents = Object.fromEntries(
     await Promise.all(
       contentCollections.map(async (collection) => [
@@ -14,10 +16,10 @@ export async function loadSiteAudit(payload: Payload, user: TypedUser) {
     ),
   ) as SiteAuditInput['documents']
   const [navigation, settings, searchProfile, theme, media, redirects] = await Promise.all([
-    payload.findGlobal({ slug: 'navigation', user, overrideAccess: false, depth: 0 }),
-    payload.findGlobal({ slug: 'site-settings', user, overrideAccess: false, depth: 0 }),
-    payload.findGlobal({ slug: 'search-profile', user, overrideAccess: false, depth: 0 }),
-    payload.findGlobal({ slug: 'theme', user, overrideAccess: false, depth: 0 }),
+    payload.findGlobal({ slug: 'navigation', ...access, depth: 0 }),
+    payload.findGlobal({ slug: 'site-settings', ...access, depth: 0 }),
+    payload.findGlobal({ slug: 'search-profile', ...access, depth: 0 }),
+    payload.findGlobal({ slug: 'theme', ...access, depth: 0 }),
     payload.find({
       collection: 'media',
       select: { alt: true, decorative: true, filename: true },

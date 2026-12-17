@@ -318,9 +318,9 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] accepted changes saved as drafts through the existing AI change log with Undo;
   - [x] never auto-published;
   - [x] manual editing keeps working when AI is off or fails.
-- [ ] **Scheduled audits and alerts.**
-  - [ ] Scheduled Site health and crawl via cron, with history and trends on Overview.
-  - [ ] Alerts for facts due for review, broken links (with one-click redirect suggestions), missing alt text, thin pages and unanswered questions.
+- [x] **Scheduled audits and alerts.** _(#122: daily at 05:00 UTC through the existing scheduler; alerts on Overview and in the bell for editors and admins)_
+  - [x] Scheduled Site health and crawl via cron, with history and trends on Overview.
+  - [x] Alerts for facts due for review, broken links (with one-click redirect suggestions), missing alt text, thin pages and unanswered questions.
 - [ ] **Measurement:**
   - [ ] Search Console and Bing Webmaster connections (queries, coverage, question and keyword gaps);
   - [ ] Core Web Vitals from real users (Speed Insights or `useReportWebVitals`);

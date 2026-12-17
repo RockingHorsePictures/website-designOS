@@ -18,6 +18,8 @@ import { CaseStudies, Services, TeamMembers, Clients } from './src/cms/collectio
 import { ApprovedFacts, Redirects } from './src/cms/collections/Search'
 import { Navigation, SiteSettings, Theme, SearchProfile } from './src/cms/globals'
 import { AIUsage } from './src/cms/collections/AIUsage'
+import { SiteHealthRuns } from './src/cms/collections/SiteHealthRuns'
+import { healthCheckTask } from './src/lib/health-runs'
 import { Releases, Publication } from './src/cms/collections/Releases'
 import { AuditLog } from './src/cms/collections/AuditLog'
 import { SessionDetails } from './src/cms/collections/SessionDetails'
@@ -274,7 +276,7 @@ export default buildConfig({
         ? collection
         : protectCollection(collection),
     )
-    .concat(Releases, AuditLog, SessionDetails)
+    .concat(Releases, AuditLog, SessionDetails, SiteHealthRuns)
     // Deletions and human sign-offs go in the audit log (src/lib/audit).
     .map(auditRecords)
     // People's changes, with before and after, go in the activity log (src/lib/activity.ts).
@@ -341,8 +343,9 @@ export default buildConfig({
   },
   jobs: {
     // Whole-site scheduled publishing (src/lib/scheduled-publish.ts) and refreshing Live when a
-    // scheduled section starts or stops showing (src/lib/schedule-refresh.ts).
-    tasks: [publishSiteTask, refreshLiveTask],
+    // scheduled section starts or stops showing (src/lib/schedule-refresh.ts), and the daily Site
+    // health check (src/lib/health-runs.ts).
+    tasks: [publishSiteTask, refreshLiveTask, healthCheckTask],
     access: {
       run: ({ req }) =>
         req.user?.role === 'admin' ||

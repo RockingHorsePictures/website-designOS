@@ -140,6 +140,24 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
 - Automatic upload suggestions are best-effort. Regeneration returns a suggestion for review; it does not save or publish. Manual text is never silently replaced. Requests also have time, image-size and output-length limits.
 - Provider interfaces exist for search performance, crawling, topics, web research and page performance. Full Search Intelligence UI/provider integrations belong to later phases and are not implemented here.
 
+## Site health over time
+
+- **Daily run** (`src/lib/health-runs.ts`): a Payload task (`checkSiteHealth`, queue `site-health`) is scheduled for 05:00 UTC through Payload's job scheduler. It runs whenever `/api/payload-jobs/run` is called, the same call as scheduled publishing. Each run:
+  - checks the whole workspace (`loadSiteAudit` without a user, `src/lib/site-audit.ts`);
+  - crawls Live with the audit crawler (`src/lib/audit/crawl.ts`, shared with `npm run audit`): 100 pages, 60 seconds, skipped while nothing is on Live;
+  - stores the score, counts, crawl summary and alerts in `site-health-runs` (server-only access). Runs older than 400 days are removed.
+- **Alerts** (`src/lib/health-alerts.ts`, pure):
+  - Approved Facts past `reviewAt`;
+  - broken links, both workspace links to paths that aren't pages and Live links answering 404 or 410. Each suggests a redirect to the page with the most words in common, unless the path already has a redirect;
+  - images without descriptions;
+  - thin records (under 150 words of their own text);
+  - questions in the Search Strategy no page answers.
+  - Alert keys are stable, so a run marks which alerts are new.
+- **Where they show:**
+  - Overview (`src/editor/HealthHistory.tsx`) shows the score, the change since the previous check, a trend of up to 60 checks (crosshair and arrow keys, with a table of recent checks), what the crawl found, and the alerts grouped by kind with links to fix them. A suggested redirect is added in one click, as the person, into the workspace; it reaches visitors with the next release.
+  - New alerts appear in the bell for editors and administrators (`src/lib/notifications.ts`).
+- **Run now:** `POST /api/site-health/runs` (editors and administrators, at most once a minute). History is at `GET /api/site-health/history`.
+
 ## Hosting separation
 
 GitHub stores source and CI; Vercel runs Next/Payload; a managed PostgreSQL database stores content; Blob persists media. Each environment needs independent data, secrets and storage. `DATABASE_ENV` must match the deployment; preview refuses production-labelled data. This guard cannot detect intentionally mislabelled credentials: provisioning must supply genuinely separate resources.

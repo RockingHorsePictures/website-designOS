@@ -74,7 +74,7 @@ export async function pruneAuditLog(payload: Payload, now = new Date()) {
 }
 
 // Collections whose deletions are not recorded: the log itself and internal counters.
-const unaudited = new Set(['audit-log', 'ai-usage', 'session-details'])
+const unaudited = new Set(['audit-log', 'ai-usage', 'session-details', 'site-health-runs'])
 // Collections whose titles may hold personal data: recorded by number only.
 const byNumberOnly = new Set(['form-submissions'])
 // Names for collections without a singular label.

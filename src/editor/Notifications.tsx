@@ -11,6 +11,7 @@ const labels: Record<Notification['kind'], string> = {
   'ai-change': 'AI change',
   publishing: 'Publishing',
   'sign-off': 'Approval',
+  'site-health': 'Site health',
 }
 const when = (at: string) => {
   const minutes = Math.round((Date.now() - new Date(at).getTime()) / 60000)

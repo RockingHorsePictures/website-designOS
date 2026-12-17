@@ -2,6 +2,8 @@ import type { Payload, TypedUser } from 'payload'
 import { listAIChanges } from './ai-live/changes'
 import { canUnlock } from './lock-rights'
 import { canPublish } from './roles'
+import { describeAlerts } from './health-alerts'
+import { runsWithNewAlerts } from './health-runs'
 
 // In-app notifications (the bell in the admin header; owner decision 2026-12-16). Nothing extra is
 // stored: they are read from what the site already records (enquiries, the audit log and the AI
@@ -10,10 +12,11 @@ import { canPublish } from './roles'
 //   New enquiries (not spam): editors and administrators.
 //   Unlock requests: whoever can unlock.
 //   AI changes to review: editors and administrators.
+//   New Site health alerts from a check (src/lib/health-runs.ts): editors and administrators.
 //   Publishing and sign-offs: everyone.
 export type Notification = {
   id: string
-  kind: 'enquiry' | 'unlock-request' | 'ai-change' | 'publishing' | 'sign-off'
+  kind: 'enquiry' | 'unlock-request' | 'ai-change' | 'publishing' | 'sign-off' | 'site-health'
   at: string
   title: string
   href: string
@@ -41,7 +44,7 @@ export async function notificationsFor(
   const editor = canPublish(user)
   const unlocker = await canUnlock(payload, user)
   const actions = [...publishing, ...signOffs, ...(unlocker ? (['unlock-requested'] as const) : [])]
-  const [audit, enquiries, ai] = await Promise.all([
+  const [audit, enquiries, ai, health] = await Promise.all([
     payload.find({
       collection: 'audit-log',
       where: {
@@ -71,6 +74,7 @@ export async function notificationsFor(
         })
       : null,
     editor ? listAIChanges(payload, since, perSource) : [],
+    editor ? runsWithNewAlerts(payload, since, perSource) : [],
   ])
   const items: Notification[] = [
     ...audit.docs.map((entry): Notification => {
@@ -116,6 +120,15 @@ export async function notificationsFor(
             : targetHref(change.collection, change.doc_id),
         }),
       ),
+    ...health.map(
+      (run): Notification => ({
+        id: `health-${run.id}`,
+        kind: 'site-health',
+        at: run.at,
+        title: `Site health found ${describeAlerts(run.alerts.filter((a) => a.new))}`,
+        href: '/admin#site-health-title',
+      }),
+    ),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, listed)

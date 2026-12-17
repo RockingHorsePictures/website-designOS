@@ -2427,3 +2427,111 @@ html[data-theme='dark'] .dos-serp__title {
 .dos-suggest-field .dos-suggestions-list {
   width: 100%;
 }
+
+/* Site health: daily check, score trend and alerts (src/editor/HealthHistory.tsx) */
+.dos-health-history,
+.dos-health-full {
+  border-top: 1px solid var(--dos-border);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.dos-site-health h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.dos-health-tile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px;
+  margin-block: 12px;
+}
+.dos-site-health .dos-health-tile p {
+  margin: 0;
+}
+.dos-site-health .dos-health-tile__label {
+  font-size: 13px;
+}
+.dos-health-tile__value {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--dos-text, var(--theme-text));
+}
+.dos-health-tile__value span {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--dos-muted);
+}
+.dos-site-health .dos-health-tile__delta {
+  font-size: 13px;
+  color: var(--dos-text, var(--theme-text));
+}
+.dos-health-tile__delta--up span {
+  color: var(--theme-success-500, #067647);
+}
+.dos-health-tile__delta--down span {
+  color: var(--dos-c-danger);
+}
+.dos-health-trend {
+  margin: 0;
+}
+.dos-health-trend svg {
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.dos-health-trend svg:focus-visible {
+  outline: 2px solid var(--dos-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.dos-health-trend__base {
+  stroke: var(--dos-border);
+  stroke-width: 1;
+}
+.dos-health-trend__line {
+  fill: none;
+  stroke: var(--dos-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dos-health-trend__hair {
+  stroke: var(--dos-muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+.dos-health-trend__dot {
+  fill: var(--dos-accent);
+  stroke: var(--dos-surface);
+  stroke-width: 2;
+}
+.dos-health-trend figcaption {
+  font-size: 12px;
+  color: var(--dos-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dos-health-alerts {
+  margin-top: 8px;
+}
+.dos-health-alerts .dos-badge {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--dos-soft);
+  color: var(--dos-text, var(--theme-text));
+  vertical-align: 1px;
+}
+.dos-health-alerts .dos-button--small {
+  padding: 2px 10px;
+  font-size: 12px;
+  min-height: 0;
+}
+.dos-site-health .dos-health-alerts__note {
+  font-size: 13px;
+}
