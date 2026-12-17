@@ -68,11 +68,33 @@ try {
     [{ depth: 4 }, /depth must be/],
     [{ sort: 'title; drop' }, /sort takes/],
     [{ select: ['ok', 'not ok'] }, /select takes/],
+    [{ select: ['__proto__.polluted'] }, /select takes/],
+    [{ select: JSON.parse('{"__proto__": {"polluted": true}}') }, /select takes/],
+    [{ select: { title: 'yes' } }, /select takes/],
+    [{ select: ['seo.constructor.prototype.polluted'] }, /select takes/],
+    [{ sort: '-__proto__' }, /sort takes/],
   ] as const)
     await assert.rejects(
       live({ action: 'read', collection: 'services', ...(bad as object) }),
       message,
     )
+  assert.equal(({} as Record<string, unknown>).polluted, undefined, 'no prototype was changed')
+  const shaped = (await live({
+    action: 'read',
+    collection: 'services',
+    id: created[0],
+    select: { summary: true },
+  })) as Record<string, unknown>
+  assert.equal(shaped.summary, 'Summary 1.')
+  assert.equal(shaped.title, undefined)
+  const nested = (await live({
+    action: 'read',
+    collection: 'pages',
+    limit: 1,
+    select: ['seo.title', 'seo.description', 'title'],
+  })) as { docs: Record<string, unknown>[] }
+  assert.ok(nested.docs.length, 'the seed has pages')
+  assert.deepEqual(Object.keys(nested.docs[0].seo as object).sort(), ['description', 'title'])
   console.log('✓ reads take limit, sort, select and depth, and say how many there are')
 
   // 2. Describe: what can be described, then one collection's fields and rules.
