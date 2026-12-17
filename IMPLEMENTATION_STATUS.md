@@ -211,6 +211,7 @@ Branch `feature/1.0-phase5-images`, stacked on rich text (#90).
     - an image stored as before this change (placeholder and crop cleared in the database) gets both from **Edit Image** in Media → **Apply Changes** → **Save**, and the crop follows the new focal point (blue half to orange half).
   - Full e2e suite on a fresh database: 122 passed, 1 phone-only skip.
   - All database suites pass on a fresh database.
+  - Also: the command palette e2e test pressed Ctrl+K before the admin had loaded, failing once in CI for #90. It now presses again until the palette opens, only while it is closed, because the shortcut also closes it. Passed twice in a row.
   - Home page screenshots at desktop and phone sizes look the same as before.
   - Nothing deployed; no real site's database touched.
 
