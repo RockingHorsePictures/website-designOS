@@ -179,6 +179,43 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: fonts load only when used, preloaded, with matched fallbacks
+
+Branch `feature/1.0-phase5-fonts`, stacked on #91 (it relies on #91's release-pinned file addresses).
+
+- **Only the theme's families load.**
+  - Before: the site imported all three bundled families' CSS on every page.
+  - Now `CustomFonts` writes `@font-face` rules only for the families chosen for body and headings. Each family keeps its script subsets (`unicode-range`), so a page fetches only the subsets its text uses.
+  - The bundled files come from the pinned Fontsource packages:
+    - `npm run generate:fonts` writes `src/design-system/builtin-fonts.json`.
+    - CI's new `check:fonts` step fails if that file falls behind the packages.
+    - `scripts/copy-fonts.mjs` runs before every build and dev server. It copies the files to `public/_fonts/<family>-<version>/`, which is not committed, is skipped by the proxy and is cached for a year.
+- **Preloads:** one per role, for the file text needs first.
+- **Metric-matched fallbacks:** each family is followed by Arial or Times New Roman, resized with `size-adjust` and ascent, descent and line-gap overrides, as next/font does, so text keeps its size when the webfont arrives.
+  - The server measures uploaded fonts with fontkit 2.0.4, added and pinned. 3.1.x was published two days ago, so it was not used. A client cannot set the figures.
+  - Fonts uploaded earlier are measured the next time they are saved.
+  - Figures are checked again before they are written into CSS.
+- **Uploaded fonts use their release's file.**
+  - Pages use the pinned `/api/release-files/<release>/fonts/<name>` address, so a replaced file cannot change what Live shows.
+  - They are not served from Blob addresses. Browsers use a font from another origin only with CORS headers, and Vercel's documentation does not promise them for Blob.
+  - Live's responses now carry `s-maxage` as well, so the CDN can keep them.
+- **Migration:** `20261217_004727_font_metrics` adds `fonts.metrics` (jsonb). It is expand-only.
+- **Verified:**
+  - Typecheck and lint pass; `check:fonts` passes; 316 unit tests pass.
+  - New unit tests cover:
+    - only the chosen families' rules, each with its fallback;
+    - pinned addresses used, and any other address ignored;
+    - unsafe figures dropped;
+    - preload choice by role and weight;
+    - measurement of a real file, and rejection of a non-font.
+  - New `fonts.spec.ts` (e2e):
+    - **Bundled families on Live:** Inter body and Lora headings get exactly two preloads, both fallbacks, and no Source Sans rules. The body uses the fallback stack, and the font loads under the page's policy. The file is served as `font/woff2`, cached immutably, with the package's bytes.
+    - **Uploaded font:** the server measures it and ignores forged figures. Live preloads its release-pinned address and writes its fallback, and the font loads. Its file is cached at the CDN and matches. An older font with no figures is measured when saved.
+  - Full e2e suite on a fresh database: 124 passed, 1 phone-only skip.
+  - All database suites and the installer test pass.
+  - Screens checked: the admin Theme sample and the composer preview show Lora headings and Inter text, loaded from the new rules.
+- **Not yet checked on a hosted site:** CDN caching of Live font responses. The roadmap's "serve released fonts directly" stays unticked until then.
+
 ## Unreleased — 1.0 Phase 5: image loading, placeholders and sharing crops
 
 Branch `feature/1.0-phase5-images`, stacked on rich text (#90).

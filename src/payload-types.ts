@@ -1005,6 +1005,15 @@ export interface Block {
 export interface Font {
   id: number;
   _objectKey?: string | null;
+  metrics?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * For example: Brand Sans Regular, Brand Sans Bold, or Brand Sans Variable.
    */
@@ -1985,6 +1994,7 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface FontsSelect<T extends boolean = true> {
   _objectKey?: T;
+  metrics?: T;
   name?: T;
   weightFrom?: T;
   weightTo?: T;

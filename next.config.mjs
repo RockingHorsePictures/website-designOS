@@ -63,6 +63,12 @@ export default withPayload({
         ],
       },
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      // Built-in font files sit in a folder named for their package version
+      // (scripts/copy-fonts.mjs), so a file at one address never changes.
+      {
+        source: '/_fonts/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
     ]
   },
 })

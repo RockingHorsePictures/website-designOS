@@ -245,7 +245,10 @@ export async function releaseFileResponse(
     headers: {
       'Content-Type': file.mimeType,
       'Content-Length': String(data.length),
-      'Cache-Control': file.live ? 'public, max-age=31536000, immutable' : 'private, no-store',
+      // Live's files may be cached by browsers and the CDN for good; others stay private.
+      'Cache-Control': file.live
+        ? 'public, max-age=31536000, s-maxage=31536000, immutable'
+        : 'private, no-store',
     },
   })
 }

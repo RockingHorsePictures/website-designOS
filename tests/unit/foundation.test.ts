@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { safeLink, contentPath, validSlug, vimeoID } from '../../src/lib/urls'
 import { tokenStyle } from '../../src/design-system/tokens'
-import { typographyStyle, customFontCSS } from '../../src/design-system/typography'
+import { typographyStyle, fontCSS } from '../../src/design-system/typography'
 import { compositionSchema } from '../../src/editor/registry/schema'
 import { auditContent } from '../../src/lib/quality'
 import { indexable, serializeSchema } from '../../src/lib/search/metadata'
@@ -16,12 +16,12 @@ describe('content contracts', () => {
       weightTo: 900,
       style: 'normal',
     }
-    const css = customFontCSS({ bodyFont: 'custom', bodyFontFiles: [font] })
+    const css = fontCSS({ bodyFont: 'custom', bodyFontFiles: [font] })
     expect(css).toContain('font-weight:100 900')
     expect(css).not.toMatch(/[<>]/)
     expect(css).toContain('/api/fonts/file/%22%3E')
     expect(
-      customFontCSS({
+      fontCSS({
         bodyFont: 'custom',
         bodyFontFiles: [1, { ...font, weightFrom: '400;display:none' }],
       }),
@@ -35,8 +35,8 @@ describe('content contracts', () => {
     expect(
       typographyStyle({ bodyFont: 'inter', headingFont: 'lora', headingWeight: '600' }),
     ).toMatchObject({
-      '--font-body': '"Inter Variable", system-ui, sans-serif',
-      '--font-heading': '"Lora Variable", Georgia, serif',
+      '--font-body': '"Inter Variable", "Inter Variable Fallback", system-ui, sans-serif',
+      '--font-heading': '"Lora Variable", "Lora Variable Fallback", Georgia, serif',
       '--weight-heading': '600',
     })
   })

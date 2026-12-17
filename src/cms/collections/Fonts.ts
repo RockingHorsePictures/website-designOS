@@ -1,6 +1,7 @@
 import { APIError, type CollectionConfig } from 'payload'
 import { authenticated, releasedAsset } from '../access'
 import { assignObjectKey, objectKeyField } from '../fields/storage'
+import { fontMetrics } from '../hooks/font-metrics'
 
 export const Fonts: CollectionConfig = {
   slug: 'fonts',
@@ -45,10 +46,17 @@ export const Fonts: CollectionConfig = {
         file.mimetype = `font/${extension}`
       },
     ],
-    beforeChange: [assignObjectKey],
+    beforeChange: [assignObjectKey, fontMetrics],
   },
   fields: [
     objectKeyField,
+    // Measured from the file by the server (src/cms/hooks/font-metrics.ts); never taken from what
+    // a client sends.
+    {
+      name: 'metrics',
+      type: 'json',
+      admin: { hidden: true, readOnly: true, disableBulkEdit: true },
+    },
     {
       name: 'name',
       type: 'text',

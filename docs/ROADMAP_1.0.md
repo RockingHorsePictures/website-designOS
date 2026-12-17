@@ -240,10 +240,10 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] serve released assets directly from Blob with long cache lifetimes; _(images: implemented in #91 and tested against a stand-in Blob service; awaiting a check on real Blob storage)_
   - [x] a proper 1200×630 crop for Open Graph. _(#91)_
 - [ ] **Fonts:**
-  - [ ] preload the active faces;
-  - [ ] metric-matched fallbacks (`size-adjust` and related overrides);
-  - [ ] load only the selected built-in families;
-  - [ ] serve released fonts directly.
+  - [x] preload the active faces; _(#92)_
+  - [x] metric-matched fallbacks (`size-adjust` and related overrides); _(#92)_
+  - [x] load only the selected built-in families; _(#92)_
+  - [ ] serve released fonts directly. _(pinned to the release and CDN-cacheable in #92; awaiting a check on a hosted site)_
 - [ ] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold.
 - [ ] **Video:** lite click-to-play embeds with posters.
 - [ ] **Third-party scripts:**
