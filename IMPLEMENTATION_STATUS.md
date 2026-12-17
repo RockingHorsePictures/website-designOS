@@ -213,6 +213,14 @@ Branch `feature/1.0-phase5-nested-pages`, stacked on #100.
     - the bare slug and a wrong parent redirect;
     - BreadcrumbList names the parent;
     - the admin field at desktop and phone width (screenshots checked).
+  - **Production-mode check:**
+    - the sitemap lists the nested address, never the bare slug;
+    - `/sitemap/1.xml` is served, while `/sitemap/2.xml` and malformed names get a 404;
+    - the bare slug gets a 308 to the nested path;
+    - the canonical is the nested path.
+  - Every database suite passes on a fresh database. Full e2e suite: 142 passed, 1 phone-only skip. 354 unit tests; typecheck, lint and prettier pass.
+
+## Unreleased — 1.0 Phase 5: blog (posts, authors, feed)
 
 Branch `feature/1.0-phase5-blog`, stacked on #99.
 
