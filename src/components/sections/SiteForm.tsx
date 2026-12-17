@@ -5,6 +5,15 @@ import { prefixed } from '@/lib/locales'
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { PublicForm } from '@/lib/form-definitions'
 
+// Cloudflare Turnstile's explicit API (https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/).
+type Turnstile = {
+  render: (container: HTMLElement, options: { sitekey: string }) => string | undefined
+  reset: (widget: string) => void
+  remove: (widget: string) => void
+}
+const turnstile = () => (window as unknown as { turnstile?: Turnstile }).turnstile
+const turnstileScript = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+
 const noSubscription = () => () => {}
 // After a no-JavaScript submission the route redirects back with ?sent=contact.
 const redirectedAfterSending = () =>
@@ -14,7 +23,9 @@ const returnedError = () => new URLSearchParams(window.location.search).get('for
 
 // Renders a Contact or Form-builder form. Works without JavaScript (a normal POST that redirects
 // back); with JavaScript it submits in place. The hidden "website" field is a spam trap and
-// `started` lets the server reject instant bot posts. Turnstile appears when configured.
+// `started` lets the server reject instant bot posts. Turnstile appears when configured: rendered
+// by this component (not found by Cloudflare's script as the page loads), so it also appears on
+// forms reached by client navigation, and a new challenge replaces a used one after a failed send.
 export function SiteForm({
   form,
   disabled,
@@ -41,6 +52,20 @@ export function SiteForm({
   useEffect(() => {
     started.current = Date.now()
   }, [])
+  const challenge = useRef<HTMLDivElement>(null)
+  const widget = useRef<string | null>(null)
+  // Set when Cloudflare's script has run, now or on an earlier page.
+  const [turnstileReady, setTurnstileReady] = useState(false)
+  useEffect(() => {
+    const api = turnstile()
+    if (!turnstileReady || !api || !challenge.current || !turnstileSiteKey || disabled) return
+    const id = api.render(challenge.current, { sitekey: turnstileSiteKey }) ?? null
+    widget.current = id
+    return () => {
+      if (id) api.remove(id)
+      widget.current = null
+    }
+  }, [turnstileReady, turnstileSiteKey, disabled])
   const redirected = useSyncExternalStore(noSubscription, redirectedAfterSending, () => false)
   const action = `/api/forms/${form.id}`
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -62,6 +87,8 @@ export function SiteForm({
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Your message could not be sent.')
       setState('error')
+      // A challenge answer is accepted once: the next attempt needs a new one.
+      if (widget.current) turnstile()?.reset(widget.current)
     }
   }
   if (state === 'sent' || redirected)
@@ -154,12 +181,11 @@ export function SiteForm({
       {turnstileSiteKey && !disabled && (
         <>
           <Script
-            src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            src={turnstileScript}
             nonce={nonce || undefined}
-            async
-            defer
+            onReady={() => setTurnstileReady(true)}
           />
-          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} />
+          <div ref={challenge} className="form-challenge" />
         </>
       )}
       {state !== 'error' && serverError && (

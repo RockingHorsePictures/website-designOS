@@ -247,7 +247,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [x] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold. _(#93)_
 - [x] **Video:** lite click-to-play embeds with posters. _(#94)_
 - [ ] **Third-party scripts:**
-  - [ ] Turnstile rendered explicitly, so it works after client navigation;
+  - [x] Turnstile rendered explicitly, so it works after client navigation; _(#95)_
   - [ ] Consent Mode v2 with versioned, categorised consent and translated banner text;
   - [ ] human-only, allowlisted per-site and per-page script slots with CSP nonces and consent gating.
 - [ ] **i18n:**
