@@ -167,13 +167,16 @@ export async function decideConnection(
     return { allowed: false }
   }
   const user = await liveAIUser(payload, true)
-  // A new key replaces any earlier one: only the most recently approved tool stays connected.
+  // A new key replaces any earlier one: only the most recently approved tool stays connected. It
+  // starts read-only: edits the owner allowed were allowed for the tool connected then.
   const key = randomBytes(32).toString('hex')
   await payload.update({
     collection: 'users',
     id: user!.id,
     overrideAccess: true,
     data: {
+      aiReadOnly: true,
+      aiWriteUntil: null,
       enableAPIKey: true,
       apiKey: key,
       aiKeyExpiresAt: newKeyExpiry().toISOString(),

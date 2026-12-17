@@ -1,5 +1,6 @@
 // Runtime AI spend caps on a disposable database: reservations are atomic across concurrent
-// requests, settle to what a call cost, and pause AI at the daily or monthly cap.
+// requests, settle to what a call cost, and pause AI at the daily or monthly cap. When the AI
+// service is down, uploads still work and a failed call is charged only what it may have cost.
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import nextEnv from '@next/env'
@@ -10,24 +11,40 @@ const { sql } = await import('@payloadcms/db-postgres')
 const { default: config } = await import('../payload.config')
 const { reserveAISpend, settleAISpend, aiSpend } = await import('../src/lib/ai/budget')
 const { describeImage } = await import('../src/lib/ai/spend')
+const { aiProvider } = await import('../src/lib/ai/runtime')
+const { AIProviderError } = await import('../src/lib/ai/providers')
 const { mediaDescription } = await import('../src/cms/hooks/media')
 const payload = await getPayload({ config })
 
-// A stand-in for Anthropic's API, answering every request with a short description.
+// A stand-in for Anthropic's API, answering every request with a short description; or, while
+// `failing` is set, answering with a server error, hanging up, or answering with nonsense.
 const requests: Record<string, unknown>[] = []
+let failing: '' | 'error' | 'hang-up' | 'nonsense' = ''
 const server = createServer((req, res) => {
   let body = ''
   req.on('data', (chunk) => (body += chunk))
   req.on('end', () => {
     requests.push(JSON.parse(body))
+    if (failing === 'hang-up') return req.socket.destroy()
     res.setHeader('content-type', 'application/json')
+    if (failing === 'error') {
+      res.statusCode = 500
+      return res.end(
+        JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'Down.' } }),
+      )
+    }
     res.end(
       JSON.stringify({
         id: 'msg_test',
         type: 'message',
         role: 'assistant',
         model: 'claude-opus-5-5',
-        content: [{ type: 'text', text: '{"text":"A studio desk","reason":"Check it."}' }],
+        content: [
+          {
+            type: 'text',
+            text: failing ? 'Not JSON.' : '{"text":"A studio desk","reason":"Check it."}',
+          },
+        ],
         stop_reason: 'end_turn',
         stop_sequence: null,
         usage: { input_tokens: 2000, output_tokens: 100 },
@@ -127,6 +144,56 @@ try {
   assert.equal((large as { altSource?: string }).altSource, 'needs-review')
   assert.equal(requests.length, 1)
   assert.deepEqual({ calls: await calls(), spend: (await aiSpend(payload)).day }, before)
+
+  // The AI service down. A call answered with an error costs nothing, after the SDK's retries. A
+  // call that got no answer may still have been billed, so its estimate stays spent. One answered
+  // with nonsense is charged what it used.
+  process.env.AI_DAILY_BUDGET_USD = '5'
+  process.env.AI_MONTHLY_BUDGET_USD = '50'
+  await clear()
+  const today = async () => (await aiSpend(payload)).day
+  const estimate = aiProvider().altTextCost!
+  const describe = () => describeImage(payload, { image, context: 'Studio', approvedFacts: [] })
+  failing = 'error'
+  let sent = requests.length
+  await assert.rejects(describe(), AIProviderError)
+  assert.equal(requests.length - sent, 3, 'tried three times')
+  assert.equal(await today(), 0, 'an error answer costs nothing')
+  failing = 'hang-up'
+  sent = requests.length
+  await assert.rejects(describe(), AIProviderError)
+  assert.equal(requests.length - sent, 3)
+  assert.equal(await today(), estimate, 'no answer: the estimate stays spent')
+  failing = 'nonsense'
+  await assert.rejects(describe(), AIProviderError)
+  assert.equal(await today(), estimate + 2000 * 4 + 100 * 20, 'nonsense: what it used')
+  // An upload while the service is down is saved, without a description, for a person to write.
+  failing = 'error'
+  const admin = (
+    await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 })
+  ).docs[0]
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  sent = requests.length
+  const uploaded = await payload.create({
+    collection: 'media',
+    data: {},
+    file: { data: png, name: `ai-down-${Date.now()}.png`, size: png.length, mimetype: 'image/png' },
+    user: { ...admin, collection: 'users' },
+    overrideAccess: false,
+  })
+  try {
+    assert.equal(requests.length - sent, 3, 'the description was tried')
+    assert.equal(uploaded.alt ?? '', '')
+    assert.equal(uploaded.altSource, 'needs-review')
+  } finally {
+    await payload.delete({ collection: 'media', id: uploaded.id, overrideAccess: true })
+  }
+  // Back up: descriptions work again.
+  failing = ''
+  assert.equal((await describe()).status, 'ok')
   console.log('AI budget checks passed.')
 } catch (error) {
   console.error(error)

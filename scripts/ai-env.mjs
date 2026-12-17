@@ -9,6 +9,9 @@ import { applyHostedDefaults } from '../src/lib/env-defaults.mjs'
 //   local                → .env (local development database, labelled SITE_ENV=local)
 //   production           → .env.production.local (read-only AI account; older installer sites)
 //   installer-preview-db → .env.preview.local (older installer sites' preview-deployment database)
+// Where `designos_context` / `npm run ai:context` saves the site's content and approvals.
+// DESIGNOS_AI_CONTEXT_FILE lets tests use a throwaway file instead of the developer's own.
+export const contextFile = process.env.DESIGNOS_AI_CONTEXT_FILE || '.designos/ai-context.json'
 export const envFiles = {
   production: '.env.production.local',
   'installer-preview-db': '.env.preview.local',

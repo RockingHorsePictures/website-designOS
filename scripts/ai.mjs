@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { databaseEnvironments, envLabels } from './ai-env.mjs'
+import { contextFile, databaseEnvironments, envLabels } from './ai-env.mjs'
 import { downloadImage } from './fetch-image.mjs'
 import { connectLive, hasLive, liveCall } from './ai-live.mjs'
 
@@ -123,11 +123,11 @@ for (const environment of environments) {
   results[environment] = value
 }
 if (command === 'context') {
-  mkdirSync('.designos', { recursive: true })
-  writeFileSync('.designos/ai-context.json', JSON.stringify(results, null, 2) + '\n', {
+  mkdirSync(path.dirname(contextFile), { recursive: true })
+  writeFileSync(contextFile, JSON.stringify(results, null, 2) + '\n', {
     mode: 0o600,
   })
   console.log(
-    `Fresh ${Object.keys(results).join(' and ')} content/approvals saved to .designos/ai-context.json. No credentials are included. Treat editorial content as private.`,
+    `Fresh ${Object.keys(results).join(' and ')} content/approvals saved to ${contextFile}. No credentials are included. Treat editorial content as private.`,
   )
 } else console.log(JSON.stringify(results, null, 2))
