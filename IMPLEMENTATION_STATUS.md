@@ -263,6 +263,8 @@ Branch `feature/1.0-phase5-blog`, stacked on #99.
   - Every database suite passes on fresh databases.
   - Full e2e suite on a fresh database: 139 passed, 1 phone-only skip. Typecheck, lint and prettier pass.
 
+## Unreleased — 1.0 Phase 5: script slots
+
 Branch `feature/1.0-phase5-scripts`, stacked on #98. Owner decision: administrators only, from an allowlist, behind consent, never AI.
 
 - **Site Settings → Scripts** (`src/lib/site-scripts.ts`):
