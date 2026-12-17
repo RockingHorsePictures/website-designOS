@@ -74,14 +74,17 @@ test('the fixture page and each record template look as reviewed at three widths
           await settle(visitor)
           // A post's links to the next newer and older posts name whatever other posts exist.
           await visitor.addStyleTag({ content: '.post-pager { display: none !important; }' })
-          await expect(visitor, `${name} at ${width}px`).toHaveScreenshot(`${name}-${width}.png`, {
-            fullPage: true,
-            animations: 'disabled',
-            caret: 'hide',
-            mask: [visitor.locator('time'), visitor.locator('iframe')],
-            // A count, not a share: 1% of a long page would hide a missing section.
-            maxDiffPixels: 100,
-          })
+          // Soft, so one run reports (and saves) every image that changed, not only the first.
+          await expect
+            .soft(visitor, `${name} at ${width}px`)
+            .toHaveScreenshot(`${name}-${width}.png`, {
+              fullPage: true,
+              animations: 'disabled',
+              caret: 'hide',
+              mask: [visitor.locator('time'), visitor.locator('iframe')],
+              // A count, not a share: 1% of a long page would hide a missing section.
+              maxDiffPixels: 100,
+            })
         }
       }
     } finally {
