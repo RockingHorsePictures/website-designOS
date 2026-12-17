@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { SiteLink } from '@/components/site/SiteLink'
 import { CookieSettingsLink } from '@/components/site/SiteChrome'
+import { consentItems } from '@/lib/consent'
 import { imageSrc } from '@/lib/urls'
 import type { SiteChromeProps } from '@/lib/site-registry'
 import { linkTarget, menuOf, type MenuItem, type MenuLink } from '@/lib/navigation'
@@ -120,7 +121,7 @@ export function DefaultFooter({ settings, navigation, text }: SiteChromeProps) {
             {l.label}
           </SiteLink>
         ))}
-        {settings.analytics?.provider === 'ga4' && <CookieSettingsLink />}
+        {consentItems(settings).length > 0 && <CookieSettingsLink />}
       </nav>
     </footer>
   )

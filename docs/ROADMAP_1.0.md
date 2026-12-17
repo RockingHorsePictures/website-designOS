@@ -248,7 +248,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [x] **Video:** lite click-to-play embeds with posters. _(#94)_
 - [ ] **Third-party scripts:**
   - [x] Turnstile rendered explicitly, so it works after client navigation; _(#95)_
-  - [ ] Consent Mode v2 with versioned, categorised consent and translated banner text;
+  - [x] Consent Mode v2 with versioned, categorised consent and translated banner text; _(#98)_
   - [ ] human-only, allowlisted per-site and per-page script slots with CSP nonces and consent gating.
 - [x] **i18n:** _(#97)_
   - [x] localised canonicals and hreflang on index, team and custom-canonical pages; _(#97)_

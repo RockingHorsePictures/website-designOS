@@ -367,8 +367,22 @@ iframe {
   border: 1px solid var(--color-border);
   z-index: 50;
 }
-.consent div {
+.consent-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+.consent-choices label {
   display: flex;
+  gap: 0.5rem;
+  align-items: start;
+}
+/* Accept all and Reject all look the same: neither answer is pushed. */
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 .link-button {

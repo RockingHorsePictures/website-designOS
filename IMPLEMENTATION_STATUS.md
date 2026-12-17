@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: cookie consent (Consent Mode v2)
+
+Branch `feature/1.0-phase5-consent`, stacked on #97. Owner decisions: Accept / Reject / Choose, and ask again when a service is added.
+
+- **Before:**
+  - The banner offered Accept and Decline for Google Analytics only, and stored a bare `granted`/`denied`.
+  - Google's tag got no Consent Mode signals.
+  - The banner was in the server HTML, so visitors who had answered saw it flash on every page.
+  - Withdrawing consent left Google's cookies in place.
+- **Now** (`src/lib/consent.ts`, `ConsentBanner` in `SiteChrome.tsx`):
+  - **Categories:** Necessary (always on), Analytics and Marketing. **Accept all** and **Reject all** look the same. **Choose** opens a switch for each category the site uses.
+  - **Re-asking:** the answer is stored with the services it covered (`analytics:ga4`). A service added later asks again; changing the wording or removing a service does not. The old uncategorised answer asks once more.
+  - **Google's tag** loads only after Analytics is allowed. It starts with all four Consent Mode v2 signals denied, then applies the answer (`ad_*` follow Marketing). It is updated when the visitor changes their mind. Withdrawing removes `_ga` cookies.
+  - **Before hydration** the answer is unknown, so cached pages carry neither the banner nor tracking.
+  - **Text** comes from the interface-text dictionary. The banner also shows in Preview, so its wording can be checked.
+  - Site code that sets cookies lists itself in `consentItems` and checks `useConsent` (contract rule 17).
+- **Verified:**
+  - New `tests/unit/consent.test.ts`: which services need consent, re-asking, unreadable answers, Consent Mode signals (336 unit tests).
+  - New `tests/e2e/consent.spec.ts`, desktop and phone:
+    - Google's script is not requested before the visitor answers;
+    - both answers look the same;
+    - Necessary is fixed on and Marketing isn't offered when unused;
+    - Consent Mode default and update calls are made;
+    - the answer is remembered, can be withdrawn from the footer (cookies cleared), and Reject all loads nothing;
+    - an answer that predates a service, or the old format, asks again.
+  - Full e2e suite on a fresh database: 133 passed, 1 phone-only skip. Typecheck and lint pass.
+  - Banner screenshots checked at desktop and phone width.
+
 ## Unreleased — 1.0 Phase 5: languages (interface text, canonicals, breadcrumbs, password return)
 
 Branch `feature/1.0-phase5-i18n`, stacked on #96. Each audit finding was checked against the code first.
