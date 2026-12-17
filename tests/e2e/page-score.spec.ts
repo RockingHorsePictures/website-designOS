@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The page check scores a page and takes you to each fix; Site health lists every page's score.
 test('page score, go to field, and the site-wide view @mobile', async ({ page }) => {

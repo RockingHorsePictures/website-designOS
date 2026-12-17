@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Turnstile (src/components/sections/SiteForm.tsx) is rendered by the form itself, so it appears
 // on forms reached by client navigation, goes when the form goes, and gives a new challenge after

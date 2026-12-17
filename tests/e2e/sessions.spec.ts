@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
-import { apiSignIn, enterCode, login, passwordSignIn } from './auth'
+import { apiSignIn, enterCode, login, passwordSignIn } from '../support/auth'
 
 // The account screen's signed-in sessions: a person signs out their other devices, and an
 // administrator signs someone out everywhere.

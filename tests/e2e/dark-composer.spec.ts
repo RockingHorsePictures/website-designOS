@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The composer follows the admin theme (Payload's payload-theme cookie, or the system setting when
 // it is Automatic). The preview frame is the site and keeps its own colours (composer.css).

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // First-party measurement (src/lib/measure.ts): a visit from an AI assistant and the page's Core
 // Web Vitals reach /api/measure from Live without cookies, and Overview shows them. Counting,

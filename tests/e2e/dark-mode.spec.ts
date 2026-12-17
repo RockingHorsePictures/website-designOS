@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Dark colours (src/design-system/tokens.ts): when Theme → Colour modes offers them, each
 // visitor's device setting chooses, and the header's switch overrides it for that browser, applied

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // The status bar on every admin screen: Edits → Preview → Live, its three states, and "What
 // changed" from the workspace to Preview and from Preview to Live, deletions included.

@@ -1,6 +1,7 @@
 import {
   compositionSchema,
   isSiteSection,
+  motionPresets,
   sectionMeta,
   sectionTypes,
   type Composition,
@@ -8,8 +9,9 @@ import {
 
 // The contract fixture page: every section a site can use, filled in, with the variants that look
 // different, on one page. Contract tests render it at phone and desktop widths and check that
-// every section appears and passes accessibility checks (tests/e2e/contract.spec.ts), whatever
-// the site's own content. A unit test fails when a registered section is missing from it.
+// every section appears and passes accessibility, keyboard and reduced-motion checks
+// (tests/contract/contract.spec.ts), whatever the site's own content. A unit test fails when a
+// registered section is missing from it.
 //
 // Design OS's sections are listed here. A site's own come from their definitions: `example`, and
 // any `variants` (src/site/sections/schemas.ts), so `npm run section:new` adds them for you.
@@ -76,6 +78,14 @@ function coreEntries({ image: picture, form, block, fact = null }: FixtureRecord
       },
     },
     { type: 'Text', props: { heading: 'Wide text', body: words, width: 'wide' } },
+    // Each entrance motion, which any section can have: with reduced motion, none of them may
+    // move or hide anything.
+    ...motionPresets
+      .filter((motion) => motion !== 'none')
+      .map((motion) => ({
+        type: 'Text',
+        props: { heading: `Text with motion: ${motion}`, body: words, width: 'narrow', motion },
+      })),
     {
       type: 'TextMedia',
       props: {

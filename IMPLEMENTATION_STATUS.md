@@ -179,6 +179,32 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: contract tests
+
+- **Separated from the starter.** Contract tests now live in `tests/contract/` (`npm run test:contract`; also run by `npm run test:e2e`).
+  - They make everything they show (`tests/support/fixture-site.ts`): an image, a form, a reusable block, a fact, and one client, service, project, team member and post. The fixture's lists show only those.
+  - They no longer need the starter's demo records, so they pass on any site. The visual test uses the same helper, so its screenshots are unchanged in method.
+  - Shared sign-in and helpers moved to `tests/support/`.
+- **What the contract test checks** on the fixture page, as a visitor sees it on Live, at 390 and 1440px:
+  - every section appears, and nothing runs off the side;
+  - **with reduced motion:**
+    - no animation runs, no video plays and no section is left faded;
+    - axe reports no WCAG 2.2 AA violations. Axe runs here, where every section is fully shown, so a section fading in can't read as low contrast.
+  - **with motion on, by keyboard:**
+    - Tab reaches every stop in reading order, with no positive `tabindex`;
+    - each stop is on screen and shows a focus outline;
+    - focus leaves the page at the end.
+    - Focus inside a frame or a closed shadow root (a video player, Cloudflare's spam check) is drawn by that frame, so only its order and position are checked.
+- **The fixture page shows each entrance motion** (fade, rise, zoom, slide, stagger, scroll), each on its own Text section. A unit test fails if one is missing.
+- **Docs:** `docs/TESTING.md` says what each kind of test is for, and which a site keeps. A site deletes the starter tests by removing `tests/e2e/` and declaring it in `designos-overrides.json`.
+- **Mutation checks** (each a production build):
+  - Without the site's focus outline, every keyboard stop is named ("a.skip "Skip to content" shows no focus", …).
+  - With every reduced-motion guard removed (the script check and the CSS), the scroll-linked section is reported animating and faded.
+- **Verified:**
+  - Contract test: passed four times in a row.
+  - Full browser suite on a fresh database: 183 passed, 2 skipped. The admin list's drag-to-reorder test failed once, then passed three times in a row on its own. It is flaky, and this change doesn't touch it.
+  - Units: 108 files, 605 tests; tsc and lint clean.
+
 ## Unreleased — 1.0 Phase 10: load smoke test
 
 - **`tests/performance/load.spec.ts`** (autocannon 9.0.0), run by `npm run test:performance` after the Lighthouse budgets:

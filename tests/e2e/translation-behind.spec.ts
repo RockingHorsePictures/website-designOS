@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The composer marks a translation that is behind the main language: English changed after the
 // translation was last saved (src/cms/fields/language-edits.ts, src/lib/locales.ts isBehind).

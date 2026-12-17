@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Cross-site requests (docs/ROADMAP_1.0.md, Phase 10): a page elsewhere must not act with a
 // signed-in person's cookie. Every route that changes something refuses a foreign Origin, apart

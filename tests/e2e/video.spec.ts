@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 const players = /^https:\/\/(player\.vimeo\.com|www\.youtube-nocookie\.com)\//
 // A host of the services or any of their subdomains.

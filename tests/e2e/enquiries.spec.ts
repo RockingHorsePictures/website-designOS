@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { resetFormLimits } from './helpers'
+import { login } from '../support/auth'
+import { resetFormLimits } from '../support/helpers'
 
 // A visitor asks for their data to be deleted: staff find and delete their enquiries from the
 // enquiries list.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Search fields with live counts and a search-result preview (src/editor/SearchLengthField.tsx,
 // SearchPreviewCard.tsx), and the labelled Search Strategy.

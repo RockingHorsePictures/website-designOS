@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
 import sharp from 'sharp'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Images on the site: each upload gets a blur placeholder and a 1200×630 sharing crop, only the
 // first large image on a page is preloaded, and the optimizer sends AVIF or WebP.

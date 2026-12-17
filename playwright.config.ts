@@ -3,7 +3,10 @@ import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 const channel = process.platform === 'win32' ? 'msedge' : undefined
 export default defineConfig({
-  testDir: './tests/e2e',
+  // Contract tests (tests/contract) hold for every site; the starter's own tests (tests/e2e) check
+  // its demo content, and a site may delete them (docs/TESTING.md).
+  testDir: './tests',
+  testMatch: ['contract/**/*.spec.ts', 'e2e/**/*.spec.ts'],
   fullyParallel: false,
   workers: 1,
   timeout: 90000,

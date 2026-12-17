@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Form fields get their stored keys from their labels (src/lib/form-keys.ts). Also covers reading,
 // saving and deleting one form at /api/forms/:id, which the submission route shares with Payload.

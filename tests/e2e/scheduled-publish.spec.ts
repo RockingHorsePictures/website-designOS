@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import pg from 'pg'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Whole-site scheduled publishing: "Publish later" puts the reviewed Preview on Live at a set
 // time through the authenticated job runner (src/lib/scheduled-publish.ts). Tests move the due

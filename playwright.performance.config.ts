@@ -9,6 +9,7 @@ const channel = process.platform === 'win32' ? 'msedge' : undefined
 export default defineConfig({
   ...base,
   testDir: './tests/performance',
+  testMatch: '**/*.spec.ts',
   retries: 0,
   projects: [{ name: 'performance', use: { channel } }],
 })

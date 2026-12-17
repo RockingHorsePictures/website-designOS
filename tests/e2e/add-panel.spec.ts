@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The add panel shows each section's outline, name and purpose, and sections still drag onto the
 // page (src/editor/SectionThumbnail.tsx).

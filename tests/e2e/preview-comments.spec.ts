@@ -1,6 +1,6 @@
 import { test, expect, request as http } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // People signed in to the admin comment on Preview pages, quoting the words they mean; the comments
 // are listed under Admin → Preview comments, where they are resolved and reopened.

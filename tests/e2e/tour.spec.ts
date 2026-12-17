@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import pg from 'pg'
-import { login, seedEmail } from './auth'
+import { login, seedEmail } from '../support/auth'
 
 // The first sign-in tour starts once on Overview, can be skipped, and is replayed from Help, which
 // also explains the screen you're on.

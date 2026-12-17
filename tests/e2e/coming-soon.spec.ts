@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // While no release is Live (before the first publish, or after unpublishing), visitors get the
 // Coming soon page with 503 and Retry-After, so search engines keep what they had indexed

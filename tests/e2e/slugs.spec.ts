@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Web addresses made from titles (src/editor/SlugField.tsx, slugField in
 // src/cms/fields/shared.ts), Duplicate, and the New page dialog.

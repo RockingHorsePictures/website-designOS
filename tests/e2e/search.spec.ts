@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Site search (src/lib/search-index.ts): releases carry an index made when they are saved;
 // searches match stems, the start of longer words and typos, and results show the words around

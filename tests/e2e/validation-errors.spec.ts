@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // A setting that can't be saved is named by its section and field, in the composer and from the
 // API (src/editor/registry/issues.ts).

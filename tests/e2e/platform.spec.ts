@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import AxeBuilder from '@axe-core/playwright'
-import { publishWorkspace, resetFormLimits } from './helpers'
+import { publishWorkspace, resetFormLimits } from '../support/helpers'
 
 const origin = (page: Page) => ({ Origin: new URL(page.url()).origin })
 

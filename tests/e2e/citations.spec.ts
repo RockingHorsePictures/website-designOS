@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Citations on Live: a verified fact a person marked "Can be cited on the website" shows with its
 // public source and as `citation` markup; a fact that can't be cited, and every internal note,

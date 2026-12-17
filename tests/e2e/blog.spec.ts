@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // The blog as released: reading time, authors linked to their pages, previous/next by date,
 // suggested posts from the same category, author pages listing their posts, and an RSS feed

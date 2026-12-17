@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Menus (src/cms/globals/index.ts, src/lib/navigation.ts): a page picker for links, opening in a
 // new tab, dropdowns and mega menus, and adding a new page to a menu.

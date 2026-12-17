@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // E-E-A-T on Live: "Last updated" on a service, a person's signed-off review linked to their
 // team page (and in structured data), and the author's bio after a post.

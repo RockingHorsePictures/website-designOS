@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Admin → Calendar: blog posts by the day they show as published; people who edit move them.
 test('the calendar shows posts by day and moves one to another day @mobile', async ({

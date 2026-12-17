@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
 import sharp from 'sharp'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // An AI-written image description is marked for checking; a person confirms it as it is.
 test('a person confirms an AI-written image description', async ({ page }) => {

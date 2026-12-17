@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import AxeBuilder from '@axe-core/playwright'
-import { publishWorkspace } from './helpers'
+import { publishWorkspace } from '../support/helpers'
 
 test('public navigation and neutral responsive templates @mobile', async ({ page }) => {
   for (const width of [390, 768, 1440]) {

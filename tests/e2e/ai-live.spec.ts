@@ -1,5 +1,5 @@
 import { test, expect, request as http } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import { spawn, spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

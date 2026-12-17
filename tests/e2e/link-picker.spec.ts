@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Link destinations in the composer (src/editor/LinkPicker.tsx): choose a page, a record or a
 // section's anchor instead of typing a path, and name sections so links can go straight to them.

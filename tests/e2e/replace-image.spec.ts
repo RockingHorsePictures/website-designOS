@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Replace image on the media screen (src/editor/MediaActions.tsx) saves unsaved edits first, so
 // the reload that shows the new file loses nothing.

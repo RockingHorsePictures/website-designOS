@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
-import { apiSignIn, login } from './auth'
+import { apiSignIn, login } from '../support/auth'
 
 // Security regressions checked against the running app over HTTP (scripts/test-security.ts
 // covers the same rules through the CMS directly).

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The media list finds images by description and shows which still need one
 // (src/cms/collections/Media.ts, src/editor/MediaFilters.tsx).

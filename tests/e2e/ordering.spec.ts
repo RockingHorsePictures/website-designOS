@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 const teamOrder = async (page: Page) =>
   (

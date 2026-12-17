@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
-import { openWorkspacePreview } from './helpers'
+import { login } from '../support/auth'
+import { openWorkspacePreview } from '../support/helpers'
 
 test('theme fonts preview, persist and render on the website and composer', async ({ page }) => {
   await login(page)

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
-import { apiSignIn, login } from './auth'
+import { apiSignIn, login } from '../support/auth'
 
 // A new administrator is a security alert on administrators' Overview (not editors').
 test('administrators see new administrators on Overview; editors do not', async ({

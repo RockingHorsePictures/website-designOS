@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Activity (src/editor/Activity.tsx, src/lib/activity.ts): a person's change listed with what the
 // field said before and after, reached from the record's own Activity link.

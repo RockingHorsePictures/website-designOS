@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, seedEmail } from './auth'
+import { login, seedEmail } from '../support/auth'
 
 // Section locks (src/cms/protection.ts, src/editor/composer-locks.tsx): a locked section is
 // refused by the server whoever saves, read-only in the composer, and listed under Locked content

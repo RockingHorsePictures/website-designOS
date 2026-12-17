@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Small page details from the 1.0 roadmap (Phase 5, smaller fixes): one `contact` anchor however
 // many contact sections a page has; no empty headings; Markdown italics and link edge cases; the

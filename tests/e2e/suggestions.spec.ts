@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Without an AI provider, the suggestions panel says so and hand editing is untouched; the
 // field Suggest buttons stay hidden. (The AI path itself runs in npm run test:ai-suggest.)

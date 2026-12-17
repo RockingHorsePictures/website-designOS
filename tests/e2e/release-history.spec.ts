@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Release history on Overview: any saved version can become the Preview again or go back on Live
 // (a rollback); Save to Preview names and links every record that needs fixing.
