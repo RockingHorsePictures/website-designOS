@@ -26,6 +26,17 @@ async function signedInAs(page: Page, browser: Browser, role: 'contributor' | 'r
   return { person, context, id: (await made.json()).doc.id as number }
 }
 
+// Payload keeps a record locked for whoever opened it until their browser says otherwise, so a
+// closed or still-open session can block the next person. Release this person's locks (as an
+// administrator) before someone else opens the same record.
+async function releaseLocks(admin: Page, userId: number) {
+  const released = await admin.request.delete(
+    `/api/payload-locked-documents?where[user.value][equals]=${userId}`,
+    { headers: { Origin: new URL(admin.url()).origin } },
+  )
+  expect(released.ok(), await released.text()).toBe(true)
+}
+
 async function firstService(page: Page) {
   const found = await (await page.request.get('/api/services?limit=1&depth=0&draft=true')).json()
   return found.docs[0] as { id: number; title: string }
@@ -35,7 +46,7 @@ test('a reviewer reads and signs off but cannot edit, compose or publish @mobile
   page,
   browser,
 }) => {
-  const { person, context } = await signedInAs(page, browser, 'reviewer')
+  const { person, context, id } = await signedInAs(page, browser, 'reviewer')
   try {
     await person.goto('/admin')
     await expect(person.getByRole('heading', { name: 'Recently edited' })).toBeVisible()
@@ -62,6 +73,7 @@ test('a reviewer reads and signs off but cannot edit, compose or publish @mobile
     await expect(person.getByRole('button', { name: 'Lock all' })).toBeDisabled()
   } finally {
     await context.close()
+    await releaseLocks(page, id)
   }
 })
 
@@ -69,7 +81,7 @@ test('a contributor edits and saves, but an editor approves, deletes and publish
   page,
   browser,
 }) => {
-  const { person, context } = await signedInAs(page, browser, 'contributor')
+  const { person, context, id } = await signedInAs(page, browser, 'contributor')
   try {
     await person.goto('/admin')
     await expect(person.getByRole('button', { name: /New page/ })).toBeVisible()
@@ -109,11 +121,13 @@ test('a contributor edits and saves, but an editor approves, deletes and publish
     ).toBe(true)
     expect((await person.request.get('/api/form-submissions?limit=1')).status()).toBe(403)
     // Put the title back as the editor.
+    await releaseLocks(page, id)
     await page.goto(`/admin/collections/services/${service.id}`)
     await page.locator('#field-title').fill(original)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByText(/updated successfully/i)).toBeVisible()
   } finally {
     await context.close()
+    await releaseLocks(page, id)
   }
 })
