@@ -35,12 +35,12 @@ Agree one direction on the homepage, one service and one case study (mobile and 
 
 ## 4. Build
 
-1. Theme: set colour tokens and fonts in the CMS (Theme global; upload licensed WOFF2 files to Font files). Locked tokens are off limits.
-2. Global layout: header, navigation, footer in `src/site/layout.tsx` and `src/site/styles.css`. Replace the neutral `src/styles/proof.css` look; keep its accessibility and reduced-motion rules.
-3. Sections: implement each distinctive block as a registered section (`designos-new-section`). Restyle any base sections you keep.
+1. Theme: set colour tokens and fonts in the CMS (Theme global; upload licensed WOFF2 files to Font files). Locked tokens are off limits. Put the design's type scale, spacing, radius, shadow and motion in `src/site/tokens.ts`, with its starting colours. If it has a dark version, set its dark colours and turn on Theme → Colour modes "Light and dark" with the owner.
+2. Global layout: header, navigation, footer in `src/site/layout.tsx` and `src/site/styles.css`. Compose them from `SiteLogo`, `MainMenu`, `LanguageSwitcher`, `FooterNavigation` and `ResponsiveMenu` or design your own, reading menus with `menuOf` and marking the current page with `linkState`/`itemActive` (`aria-current`). Choose an optional `pageTransition`. Site CSS stays unlayered, so it wins over Design OS's. Replace the neutral `src/styles/proof.css` look; keep its accessibility and reduced-motion rules.
+3. Sections: implement each distinctive block as a registered section (`designos-new-section`), with an `example` and `variants` for the contract fixture page. Use containers (`slots`) for tabs or split layouts, and the site's tones and spacing in `src/site/appearance.ts`. Restyle any base sections you keep.
 4. Templates: case study, service and index templates in `src/components/site/` keep their data contracts.
 5. Content: compose pages with `list_sections`, `validate_composition` and `cms_write` (drafts in `live` while the owner allows AI edits, otherwise `local`). Upload approved images with `cms_upload_image` and real alt text.
 
 ## 5. Verify
 
-`npm run typecheck && npm run lint && npm test && npm run build`, then the browser tests. Check the composer can add, edit and reorder every section, `/workspace-preview` shows drafts, and a site Preview renders. Run `designos-audit` against the preview for accessibility, schema and content. Hand over with a short owner guide to what they can now edit (update EDITOR_GUIDE.md if new sections need explanation).
+`npm run typecheck && npm run lint && npm test && npm run build`, then the browser tests, including the contract fixture page (`tests/e2e/contract.spec.ts`: every section at 390 and 1440px, WCAG 2.2 AA). Check the composer can add, edit and reorder every section, `/workspace-preview` shows drafts, and a site Preview renders. Run `designos-audit` against the preview for accessibility, schema and content. Hand over with a short owner guide to what they can now edit (update EDITOR_GUIDE.md if new sections need explanation).
