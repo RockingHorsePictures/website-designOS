@@ -179,6 +179,43 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 8: visual verification
+
+Branch `feature/1.0-phase8-visual`, stacked on #128.
+
+- **Screenshots** (`npm run screenshot`, MCP `preview_page`):
+  - Full pages at 390, 768 and 1440 px (choose up to 6 widths from 320 to 2560), with reduced motion off and on. Up to 10 pages per run, from `live`, `local` or any address.
+  - The page is scrolled through first, so lazy images load, then it waits for images and fonts. It does not wait for "network idle", which prefetching keeps busy: 2 pages × 3 widths × 2 motion settings took 13 s.
+  - Each page's summary gives its status, title and main heading, whether it scrolls sideways (a layout break), console errors (with their address), and failed requests. Aborted prefetches are left out.
+  - `preview_page` also returns the first screen at each width as images the AI can see. The full pages are files under `.designos/screenshots/`.
+  - The browser is Playwright's Chromium, else the Chrome or Edge already installed.
+- **Drafts** (`--draft`, `draft: true`):
+  - The AI connection signs in: on live with its approved key, locally with the local AI account. AI accounts are exempt from the second sign-in step.
+  - The sign-in header goes only to the site's own address, never to other hosts the page loads from.
+  - The new `/api/preview?path=/about` turns on draft mode for one path, for a signed-in caller, and refuses dot segments.
+  - So no new kind of token was needed: the AI already reads every draft through the bridge.
+  - Draft screenshots hide the draft-preview and edit bars, so the page looks as visitors will see it.
+- **Subagents:**
+  - `design-reviewer` works from the screenshots: type, rhythm, contrast in context, focus, motion, crops, layout breaks.
+  - `performance-auditor` uses real visitors' Core Web Vitals first, then Lighthouse 13.9.0 (pinned) to explain them, with Design OS's usual causes.
+  - Both are added to `designos-audit`. `designos-build` runs `design-reviewer` before handover.
+- **Core Web Vitals in the AI context:** `designos_context` includes `performance`: 28-day 75th percentiles per metric and device, and slow pages. Visit counts are left out.
+- **Theme contrast in the crawler** (`audit_site`): the `--color-*` tokens a page declares are read, light and dark separately. Each pair that sections use and that falls below WCAG AA is reported once for the site, with both colours.
+- **Docs:** AI_TOOLKIT (the `preview_page` and `audit_site` rows, the reviewer list, the CLI), and the `designos-audit` and `designos-build` skills.
+- **Verified:**
+  - 549 unit tests, including `theme-contrast.test.ts` (5): tokens read from the real theme stylesheet; the default theme passes; a failing pair reported once with its colours; dark mode checked separately; pages without tokens ignored.
+  - In the AI-connection browser test (`ai-live.spec.ts`), against the running app:
+    - a draft screenshot on live shows the AI's draft title, while the Live page does not;
+    - `preview_page` through MCP returns two images for two widths.
+  - By hand on the test app:
+    - local draft screenshots open `/workspace-preview` without the preview bar;
+    - `/api/preview?path=` refuses unsigned callers (401);
+    - the crawler reads the page's theme tokens;
+    - Lighthouse 13.9.0 runs with the auditor's exact command.
+  - `test:measure` checks the AI context's Core Web Vitals and slow pages.
+  - Full browser suite on a fresh database (p167): 169 passed, 1 skipped. All database suites, security, the migration check and the content check passed on a fresh database (p168).
+  - Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 8: a long-lived local bridge, and images from a URL
 
 Branch `feature/1.0-phase8-bridge-serve`, stacked on #127.

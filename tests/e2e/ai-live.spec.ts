@@ -25,7 +25,7 @@ const bridge = (...args: string[]) => {
 test('an approved AI connection saves drafts only while allowed, and its changes can be undone', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   const stamp = `ai${Date.now()}`
   const base = testInfo.project.use.baseURL || 'http://localhost:3000'
   rmSync(liveFile, { force: true })
@@ -110,6 +110,36 @@ test('an approved AI connection saves drafts only while allowed, and its changes
   })
   // The AI's edit is flagged for a person's factual review.
   expect(read()).toMatchObject({ aiAssisted: true, claimsReviewed: false })
+
+  // Screenshots of the draft, signed in as the AI connection; Live does not show it.
+  const shoot = (...args: string[]) => {
+    const out = path.join(os.tmpdir(), `designos-e2e-shots-${stamp}-${args.length}`)
+    const r = spawnSync(
+      process.execPath,
+      [
+        'node_modules/tsx/dist/cli.mjs',
+        'scripts/screenshot.ts',
+        'live',
+        `/services/service-${stamp}`,
+        '--widths',
+        '390',
+        '--motion',
+        'reduce',
+        '--out',
+        out,
+        ...args,
+      ],
+      { encoding: 'utf8', env: bridgeEnv, timeout: 120_000 },
+    )
+    if (r.status !== 0) throw new Error(r.stderr || r.stdout)
+    rmSync(out, { recursive: true, force: true })
+    return JSON.parse(r.stdout).pages[0]
+  }
+  const draft = shoot('--draft')
+  expect(draft.url).toContain(`/workspace-preview/services/service-${stamp}`)
+  expect(draft.h1).toBe(`AI title ${stamp}`)
+  expect(draft.shots).toHaveLength(1)
+  expect(shoot().h1).not.toBe(`AI title ${stamp}`)
 
   // The key cannot change content any other way (no stale check, log or Undo there).
   const key = { Authorization: `users API-Key ${JSON.parse(readFileSync(liveFile, 'utf8')).key}` }
@@ -255,7 +285,7 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     return replies.get(id)!.result as {
       protocolVersion?: string
       isError?: boolean
-      content?: { text: string }[]
+      content?: { type?: string; text: string }[]
     }
   }
   const validate = (composition: unknown, extra: Record<string, unknown> = {}) =>
@@ -331,6 +361,17 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     expect(listed.docs[0]).toMatchObject({ name: `MCP B ${stamp}` })
     expect(listed.docs[0].logo).toBeUndefined()
     for (const id of ids) await page.request.delete(`/api/clients/${id}`, { headers: origin })
+
+    // preview_page: the first screen at each width, as images the AI can see.
+    const shots = await ask('tools/call', {
+      name: 'preview_page',
+      arguments: { environment: 'live', paths: ['/'], widths: [390, 1440], motion: 'reduce' },
+    })
+    expect(shots.isError, shots.content?.[0].text).toBeUndefined()
+    expect(shots.content!.filter((c) => c.type === 'image')).toHaveLength(2)
+    const summary = JSON.parse(shots.content![0].text)
+    expect(summary.pages[0].shots.map((s: { width: number }) => s.width)).toEqual([390, 1440])
+    rmSync(summary.out, { recursive: true, force: true })
   } finally {
     mcp.kill()
   }

@@ -343,11 +343,11 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a long-lived local bridge, so each call isn't a cold start; _(#128)_
   - [x] image import from URL; _(#128)_
   - [x] SVG handled safely (sanitised) or refused clearly. _(#126: refused clearly)_
-- [ ] **Visual verification:**
-  - [ ] `scripts/screenshot.ts` and an MCP `preview_page` tool: full-page screenshots at 390, 768 and 1440 px, with reduced motion on and off, from local or via a draft-preview token on live;
-  - [ ] a `design-reviewer` subagent (type scale, rhythm, spacing, contrast in context, focus, motion, crops, layout breaks);
-  - [ ] a `performance-auditor` subagent (Lighthouse and Core Web Vitals);
-  - [ ] a token contrast check in the crawler.
+- [x] **Visual verification:** _(#129)_
+  - [x] `scripts/screenshot.ts` and an MCP `preview_page` tool: full-page screenshots at 390, 768 and 1440 px, with reduced motion on and off, from local or via a draft-preview token on live; _(#129: drafts on live are signed in with the approved AI key, sent to the site's own address only; no new token)_
+  - [x] a `design-reviewer` subagent (type scale, rhythm, spacing, contrast in context, focus, motion, crops, layout breaks); _(#129)_
+  - [x] a `performance-auditor` subagent (Lighthouse and Core Web Vitals); _(#129)_
+  - [x] a token contrast check in the crawler. _(#129)_
 - [ ] **Skills and docs.** Make every skill, subagent and doc agree with the contract. Live (drafts while AI editing is on) is the default write target, then local, otherwise give the owner the exact change. Add a unit test that fails on stale environment wording or references to files and commands that don't exist. Remove or narrow the local `.agents/skills/neon*` skills that encourage direct database work.
 
 ## Phase 9: Fleet operations

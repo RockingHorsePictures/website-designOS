@@ -55,6 +55,9 @@ async function withRetries(send) {
   }
 }
 const saved = () => JSON.parse(readFileSync(liveFile, 'utf8'))
+// The site and the header that signs in as the AI connection (scripts/screenshot.ts sends it to
+// the site's own address only).
+export const liveAuth = () => auth()
 const auth = () => {
   const { site, key } = saved()
   return { site, headers: { Authorization: `users API-Key ${key}` } }

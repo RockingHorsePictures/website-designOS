@@ -173,12 +173,42 @@ try {
   assert.ok(kept.length > 0, 'recent counts stay')
   console.log('✓ counts older than 400 days are removed')
   assert.equal(bucketOf('LCP', 4500), bucketOf('LCP', 5000))
+
+  // The AI context carries real visitors' Core Web Vitals for performance reviews, not visits.
+  const { aiContext } = await import('../src/lib/ai-context')
+  const admin = (
+    await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 })
+  ).docs[0]
+  await recordMeasurements(
+    payload,
+    readBeacon({
+      events: Array.from({ length: minSamples }, () => ({
+        t: 'vital',
+        path: '/context-check',
+        name: 'LCP',
+        value: 4500,
+        device: 'phone',
+      })),
+    }),
+  )
+  const context = await aiContext(payload, { ...admin, collection: 'users' } as never)
+  assert.deepEqual(Object.keys(context.performance!).sort(), ['days', 'slowPages', 'vitals'])
+  assert.ok(
+    context.performance!.slowPages.some(
+      (p) => p.path === '/context-check' && p.name === 'LCP' && p.rating === 'poor',
+    ),
+  )
+  assert.ok(context.performance!.vitals.some((v) => v.name === 'LCP' && v.device === 'phone'))
+  console.log('✓ the AI context includes real visitors’ Core Web Vitals')
 } catch (error) {
   console.error(error)
   process.exitCode = 1
 } finally {
   await db
     .execute(sql`DELETE FROM designos_measurements WHERE day < '2002-01-01'`)
+    .catch(() => undefined)
+  await db
+    .execute(sql`DELETE FROM designos_measurements WHERE path = '/context-check'`)
     .catch(() => undefined)
   await payload.destroy()
   process.exit(process.exitCode || 0)

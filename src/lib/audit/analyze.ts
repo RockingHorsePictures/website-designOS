@@ -1,5 +1,6 @@
 import { parse, type HTMLElement } from 'node-html-parser'
 import { answerEngineAgents, trainingAgents } from '../search/crawlers'
+import { pageTheme, themeContrastProblems, type PageTheme } from './theme-contrast'
 
 // Deterministic page and site analysis for the audit crawler (scripts/audit.ts). Pure functions:
 // they take fetched responses and return measurements plus findings. AI review skills read the
@@ -32,6 +33,8 @@ export type PageReport = {
   jsonLd: { types: string[]; errors: string[]; nodes: Record<string, unknown>[] }
   questions: number
   indexable: boolean
+  // Theme colours the page declares (Design OS pages), for the contrast check.
+  theme?: PageTheme | null
   issues: AuditIssue[]
 }
 
@@ -135,6 +138,12 @@ export function analyzePage(input: {
   for (const e of [...jsonErrors, ...schema.errors]) add('warning', 'schema', e)
   for (const w of [...new Set(schema.warnings)]) add('recommendation', 'schema', w)
 
+  const theme = pageTheme(
+    root
+      .querySelectorAll('style')
+      .map((style) => style.textContent)
+      .join('\n'),
+  )
   const main = root.querySelector('main') || root.querySelector('body') || root
   for (const el of main.querySelectorAll('script, style, noscript, template')) el.remove()
   const headings = main
@@ -267,6 +276,7 @@ export function analyzePage(input: {
     jsonLd: { types, errors: [...jsonErrors, ...schema.errors], nodes },
     questions,
     indexable,
+    theme,
     issues,
   }
 }
@@ -355,6 +365,11 @@ export function analyzeSite(input: {
   const issues: AuditIssue[] = input.pages.flatMap((p) => p.issues)
   const add = (level: Level, area: Area, message: string, url?: string) =>
     issues.push({ level, area, message, url })
+  // Every page shares the theme, so its colours are checked once.
+  const themed = input.pages.find((p) => p.theme)
+  if (themed)
+    for (const problem of themeContrastProblems(themed.theme!))
+      add('warning', 'accessibility', problem)
   const ok = input.pages.filter((p) => p.status === 200 && p.contentType.includes('html'))
   const byTitle = new Map<string, string[]>()
   const byDescription = new Map<string, string[]>()
