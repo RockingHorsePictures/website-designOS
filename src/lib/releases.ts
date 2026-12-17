@@ -8,6 +8,8 @@ import { indexable } from './search/metadata'
 import { collectAssets } from './release-assets'
 import { notifyIndexNow } from './search/indexnow'
 import { contentCollections } from './urls'
+import { releaseSearchIndex } from './site-search'
+import type { SearchIndex } from './search-index'
 import { docPath, pagePaths, type PageRow } from './page-paths'
 import { defaultLocale, enabledLocales, localePath } from './locales'
 import { designosVersion, releaseFormat } from './release-format'
@@ -47,6 +49,9 @@ export type ReleaseGlobal = (typeof releaseGlobals)[number]
 export type SnapshotBody = {
   collections: Record<ReleaseCollection, Record<string, unknown>[]>
   globals: Record<ReleaseGlobal, Record<string, unknown>>
+  // The site search index for this language, made when the release is saved (search-index.ts).
+  // Optional: older releases have none, and /search builds one when it needs it.
+  search?: SearchIndex
 }
 // Format 1 stays readable by older app versions: the main language is the top-level body, and
 // each additional language is a complete body under `translations` (fallbacks already applied).
@@ -225,6 +230,13 @@ async function buildSnapshot(
       'The release exceeds the 8 MB content limit. Split or reduce content before publishing.',
       400,
     )
+  // Search indexes for each language, after the size check: they follow from the content.
+  if (checks)
+    for (const [locale, body] of [
+      [defaultLocale, snapshot],
+      ...Object.entries(snapshot.translations || {}),
+    ] as [string, SnapshotBody][])
+      body.search = releaseSearchIndex(body, locale)
   return snapshot
 }
 // Indexable public paths in a snapshot, with a change marker for each.

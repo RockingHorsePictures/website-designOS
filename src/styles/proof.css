@@ -335,6 +335,15 @@ iframe {
 .site-search label {
   flex-basis: 100%;
 }
+.search-snippet {
+  color: var(--color-muted);
+}
+/* Matched words: bold in the text's own colours, so contrast never depends on a highlight. */
+.search-snippet mark {
+  color: var(--color-text);
+  font-weight: 600;
+  background: none;
+}
 /* Site chrome */
 .announcement {
   display: flex;

@@ -268,7 +268,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] sitemap: no noindex categories, and include `/team`; _(#100)_
   - [x] nested pages (parent/child URLs); _(#101)_
   - [x] paginated sitemaps. _(#101)_
-- [ ] **Search:** an index built at release time, with snippets, stemming and typo tolerance.
+- [x] **Search:** an index built at release time, with snippets, stemming and typo tolerance. _(#102)_
 
 ## Phase 6: Bespoke design power (so the AI produces outstanding, unique sites)
 
