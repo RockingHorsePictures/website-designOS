@@ -22,7 +22,9 @@ export async function POST(request: Request) {
   const user = await currentUser()
   if (!user) return new Response('Sign in', { status: 401 })
   try {
-    const { action, expected, release = null, at } = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object') return new Response('Invalid request', { status: 400 })
+    const { action, expected, release = null, at } = body
     const valid = (id: unknown) => id === null || (Number.isSafeInteger(id) && (id as number) > 0)
     if (!valid(expected) || !valid(release)) return new Response('Invalid release', { status: 400 })
     // Only the scheduled job itself publishes "as scheduled" (src/lib/scheduled-publish.ts).
