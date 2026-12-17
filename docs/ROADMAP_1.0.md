@@ -348,7 +348,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a `design-reviewer` subagent (type scale, rhythm, spacing, contrast in context, focus, motion, crops, layout breaks); _(#129)_
   - [x] a `performance-auditor` subagent (Lighthouse and Core Web Vitals); _(#129)_
   - [x] a token contrast check in the crawler. _(#129)_
-- [ ] **Skills and docs.** Make every skill, subagent and doc agree with the contract. Live (drafts while AI editing is on) is the default write target, then local, otherwise give the owner the exact change. Add a unit test that fails on stale environment wording or references to files and commands that don't exist. Remove or narrow the local `.agents/skills/neon*` skills that encourage direct database work.
+- [x] **Skills and docs.** _(#130)_ Make every skill, subagent and doc agree with the contract. Live (drafts while AI editing is on) is the default write target, then local, otherwise give the owner the exact change. Add a unit test that fails on stale environment wording or references to files and commands that don't exist. Remove or narrow the local `.agents/skills/neon*` skills that encourage direct database work.
 
 ## Phase 9: Fleet operations
 

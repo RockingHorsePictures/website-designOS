@@ -75,7 +75,7 @@ When AI edits are switched off, writes are refused with a message. Send the owne
 
 ## MCP tools
 
-In Claude Code the same connection is available as MCP tools (`designos_check`, `designos_context`, `cms_read`, `cms_write`, `cms_upload_image`, `site_health`, `list_sections`, `validate_composition`, `audit_site`); see docs/AI_TOOLKIT.md. Use `environment: "live"`.
+In Claude Code the same connection is available as MCP tools (`designos_check`, `designos_context`, `cms_read`, `describe_collection`, `cms_write`, `cms_batch`, `cms_upload_image`, `preview_page`, `site_health`, `list_sections`, `validate_composition`, `audit_site`); see docs/AI_TOOLKIT.md. Use `environment: "live"`.
 
 ## Local development and other profiles
 
