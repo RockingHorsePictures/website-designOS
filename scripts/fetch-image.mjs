@@ -1,6 +1,15 @@
 import { lookup as dnsLookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 
@@ -77,6 +86,47 @@ async function checkAddress(url, lookup) {
     throw refuse(
       'Images can only be imported from public websites, not from this computer or a private network.',
     )
+}
+
+// An image file inside this website folder, for upload: { data, name, mimetype, size }. The real
+// path must be inside the folder (a link cannot point outside it), the file is read once from the
+// handle it was checked on, and its type comes from its bytes; the name gets the matching
+// extension.
+export function readLocalImage(
+  file,
+  { root = process.cwd(), maxBytes = 20 * 1024 * 1024, tooLarge } = {},
+) {
+  const notHere = () =>
+    refuse('Provide a JSON request file whose "file" is an image inside this website folder.')
+  let real
+  try {
+    real = realpathSync(path.resolve(root, String(file || '')))
+  } catch {
+    throw notHere()
+  }
+  if (!real.startsWith(realpathSync(root) + path.sep)) throw notHere()
+  const fd = openSync(real, 'r')
+  let data
+  try {
+    const info = fstatSync(fd)
+    if (!info.isFile()) throw notHere()
+    if (info.size > maxBytes)
+      throw refuse(
+        tooLarge ??
+          `The image is over ${Math.round(maxBytes / 1024 / 1024)} MB. Use a smaller version.`,
+      )
+    data = readFileSync(fd)
+  } finally {
+    closeSync(fd)
+  }
+  const type = sniffImage(data)
+  if (!type)
+    throw refuse(
+      'That file is not a JPEG, PNG, WebP or AVIF image (SVG and GIF are not accepted). Export it as PNG or WebP first.',
+    )
+  const [mimetype, extension] = types[type]
+  const base = path.basename(real).replace(/\.[^.]*$/, '') || 'image'
+  return { data, name: `${base}.${extension}`, mimetype, size: data.byteLength }
 }
 
 // Downloads the image into its own folder under `dir`; returns { file, folder, name, mimetype,

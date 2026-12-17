@@ -196,11 +196,15 @@ Branch `feature/1.0-phase8-bridge-serve`, stacked on #127.
   - Only `https://` on public addresses is accepted, each redirect checked: not this computer, private networks, link-local or cloud metadata addresses.
   - At most 20 MB (live uploads still stop at 4 MB). Only JPEG, PNG, WebP or AVIF, judged by the file's bytes, so SVG, GIF and web pages are refused with a clear reason.
 - **Refactor:** env file loading moved into `scripts/ai-env.mjs`, shared by the CLI and the MCP server. Tests can point it, and the connection file, at temporary ones (`DESIGNOS_ENV_DIR`, `DESIGNOS_AI_CONNECTION_FILE`), so they never touch the folder's own `.env`.
+- **Images from a file** go through one reader for `live` and `local`:
+  - its real path must be inside the website folder, so a link cannot point outside it;
+  - the file is checked and read through one handle, so it cannot be swapped in between;
+  - its type comes from its bytes, as for addresses, so a renamed SVG or HEIC is refused and the name gets the right extension.
 - **Docs:** AI_CONNECTION (images from a web address), AI_TOOLKIT (the long-lived bridge, `cms_upload_image`), ARCHITECTURE.
 - **Verified:**
   - 544 unit tests, 13 of them new:
     - `mcp-bridges.test.ts` (7, with a stand-in bridge): one process answering in order; replaced when the site changes; refusals passed on; start-up failures explained; slow requests stopped; crashes answered; idle bridges stopped.
-    - `fetch-image.test.ts` (6): image types by their bytes; public versus private addresses (IPv4, IPv6, mapped, metadata); clean file names; redirects re-checked; logins, other schemes, SVG, oversize, 404 and offline refused.
+    - `fetch-image.test.ts` (9): files outside the folder, links out of it and non-images refused; image types by their bytes; public versus private addresses (IPv4, IPv6, mapped, metadata); clean file names; redirects re-checked; logins, other schemes, SVG, oversize, 404 and offline refused.
   - **`npm run test:ai-serve`** (new, in CI), on a fresh database:
     - the bridge signs in once and answers requests in order, including context, health and errors;
     - through the MCP server, the first local read took 2.4 s and the next 24 and 17 ms;

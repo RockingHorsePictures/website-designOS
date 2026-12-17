@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { downloadImage, isPublicAddress, sniffImage } from '../../scripts/fetch-image.mjs'
+import {
+  downloadImage,
+  isPublicAddress,
+  readLocalImage,
+  sniffImage,
+} from '../../scripts/fetch-image.mjs'
 
 const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])
@@ -144,6 +149,50 @@ describe('image import from a URL', () => {
     ).rejects.toThrow('answered 404')
     await expect(download('https://example.com/offline.png', {}).result).rejects.toThrow(
       'could not be downloaded from example.com',
+    )
+  })
+})
+
+describe('image upload from a file', () => {
+  const folder = () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'designos-local-'))
+    dirs.push(dir)
+    return dir
+  }
+
+  it('reads an image inside the folder, typed and named by its bytes', () => {
+    const root = folder()
+    writeFileSync(path.join(root, 'photo.jpg'), png)
+    const image = readLocalImage('photo.jpg', { root })
+    expect(image).toMatchObject({ name: 'photo.png', mimetype: 'image/png', size: png.byteLength })
+    expect(Buffer.compare(image.data, png)).toBe(0)
+  })
+
+  it('refuses files outside the folder, links out of it, folders and missing files', () => {
+    const root = folder()
+    const outside = folder()
+    writeFileSync(path.join(outside, 'secret.png'), png)
+    expect(() => readLocalImage(path.join(outside, 'secret.png'), { root })).toThrow(
+      /inside this website folder/,
+    )
+    expect(() => readLocalImage('../x.png', { root })).toThrow(/inside this website folder/)
+    expect(() => readLocalImage('missing.png', { root })).toThrow(/inside this website folder/)
+    expect(() => readLocalImage('.', { root })).toThrow(/inside this website folder/)
+    try {
+      symlinkSync(path.join(outside, 'secret.png'), path.join(root, 'link.png'))
+    } catch {
+      return // Windows without the right to make links.
+    }
+    expect(() => readLocalImage('link.png', { root })).toThrow(/inside this website folder/)
+  })
+
+  it('refuses what is not a supported image, and what is too large', () => {
+    const root = folder()
+    writeFileSync(path.join(root, 'logo.png'), svg)
+    expect(() => readLocalImage('logo.png', { root })).toThrow(/not a JPEG, PNG, WebP or AVIF/)
+    writeFileSync(path.join(root, 'big.png'), Buffer.concat([png, Buffer.alloc(100)]))
+    expect(() => readLocalImage('big.png', { root, maxBytes: 50, tooLarge: 'Too big.' })).toThrow(
+      'Too big.',
     )
   })
 })
