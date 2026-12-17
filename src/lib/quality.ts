@@ -1,6 +1,6 @@
 import { allSections, compositionSchema, type Composition } from '../editor/registry/schema'
 import { upcastComposition } from '../editor/registry/versions'
-import { parseBlocks } from './markdown'
+import { markdownLinks } from './markdown'
 import { safeLink, validSlug } from './urls'
 
 export type Finding = {
@@ -32,16 +32,6 @@ export type AuditOptions = {
 const vagueLabel = /^(click here|here|more|read more|learn more|link|this)$/i
 const claimPattern = /\b(award[- ]winning|leading|best|first|only|#1|no\.? ?1|\d+(\.\d+)?%|\d+x)\b/i
 
-// Links written inside section text use the small Markdown format; audit them like fields.
-function markdownLinks(source: string): { label: string; href: string }[] {
-  return parseBlocks(source).flatMap((block) =>
-    [
-      ...('items' in block ? block.items.join('\n') : block.text).matchAll(
-        /\[([^\]]+)\]\(([^)\s]+)\)/g,
-      ),
-    ].map((m) => ({ label: m[1], href: m[2] })),
-  )
-}
 function sectionFindings(composition: Composition, options: AuditOptions, add: Add) {
   const hidden = composition.root.props?.pageHeader === 'hidden'
   const first = composition.content[0]

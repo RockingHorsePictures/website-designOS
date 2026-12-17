@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: smaller fixes (queries, anchors, headings, Markdown, head)
+
+Branch `feature/1.0-phase5-small-fixes`, stacked on #95. Each audit finding was checked against the code first.
+
+- **Released-content queries** (`src/lib/snapshot-query.ts`):
+  - Before, `siteCMS().find` on Live and Preview understood only `equals`, `in` and `not_equals`. Any other operator matched every document, unknown options were ignored, and `pagination: false` still cut lists at 100.
+  - Now it supports Payload's common operators (including relationship values stored as IDs or documents, and list fields), multi-field sort and Payload's paging fields.
+  - Anything it cannot honour throws a clear error. The default page size is Payload's 10. Every current caller already passes a limit.
+- **Anchors:**
+  - Contact and Form sections both wrote `id="contact"`, so a page with two had duplicate IDs.
+  - Now only the page's first one is named `contact`, unless a section already uses that anchor. Sections inside columns or reusable blocks are not named by default.
+- **Headings:**
+  - A heading of spaces rendered an empty `<h2>`; three older sections wrote `<h2>` without checking.
+  - All now go through `Heading`, which renders nothing for blank text. Their body and link render only when set.
+- **Markdown:**
+  - One inline parser (`parseInline`) now serves the renderer, plain text and both link audits, which each used their own pattern before.
+  - Italics need marks that hug words, so `2 * 3 * 4` and `snake_case` stay as typed. A backslash escapes a mark.
+  - Link labels can be formatted, addresses may contain balanced brackets (`…/Foo_(bar)`), and a quoted title is accepted.
+  - The composer's formatting buttons keep spaces at the edges of a selection outside the marks, so a double-clicked word still formats.
+- **Head:**
+  - The site layout sets `metadataBase` and a `%s | Company` title template. Search and not-found pages, which had bare titles, now get the company. Pages that compose their own titles use `absolute`, so nothing repeats.
+  - A viewport export sets `theme-color` from the theme's page colour and `color-scheme` from its lightness.
+- **Verified:**
+  - New `page-basics.spec.ts`, which fails against the previous build: one `contact` anchor and no duplicate IDs, no empty headings, italics and bracketed addresses, titles, theme colour, viewport and colour scheme.
+  - New unit tests: `snapshot-query.test.ts`, `markdown-inline.test.ts` and a toolbar case (325 unit tests in all).
+  - Full e2e suite on a fresh database: 128 passed, 1 phone-only skip.
+  - Every database suite passes on a fresh database. Typecheck and lint pass.
+
 ## Unreleased — 1.0 Phase 5: Turnstile rendered by the form
 
 Branch `feature/1.0-phase5-turnstile`, stacked on #94.

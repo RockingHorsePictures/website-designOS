@@ -1,4 +1,4 @@
-import { SiteLayout, generateSiteMetadata } from '@/public-site/layout'
+import { SiteLayout, generateSiteMetadata, generateSiteViewport } from '@/public-site/layout'
 
 // Live: each address is rendered once and cached (at the CDN on Vercel) until the next publish,
 // which refreshes every Live page (src/lib/releases.ts). These routes never read the request:
@@ -9,4 +9,5 @@ export const dynamic = 'error'
 export const revalidate = 3600
 export const generateStaticParams = () => []
 export const generateMetadata = generateSiteMetadata
+export const generateViewport = generateSiteViewport
 export default SiteLayout

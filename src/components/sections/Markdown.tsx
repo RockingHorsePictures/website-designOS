@@ -1,32 +1,43 @@
 import { Fragment, type ReactNode } from 'react'
 import { SiteLink } from '@/components/site/SiteLink'
 import { safeLink } from '@/lib/urls'
-import { parseBlocks } from '@/lib/markdown'
+import { parseBlocks, parseInline, type InlinePiece } from '@/lib/markdown'
 
-const inlinePattern = /\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_|\[([^\]]+)\]\(([^)\s]+)\)|\n/g
-export function Inline({ text }: { text: string }): ReactNode {
-  const out: ReactNode[] = []
-  let last = 0
-  let key = 0
-  for (const m of text.matchAll(inlinePattern)) {
-    if (m.index! > last) out.push(text.slice(last, m.index))
-    if (m[1]) out.push(<strong key={key++}>{m[1]}</strong>)
-    else if (m[2] || m[3]) out.push(<em key={key++}>{m[2] || m[3]}</em>)
-    else if (m[4])
-      out.push(
-        safeLink(m[5]) ? (
-          <SiteLink key={key++} href={m[5]}>
-            {m[4]}
+function Pieces({ pieces }: { pieces: InlinePiece[] }): ReactNode {
+  return pieces.map((piece, key) => {
+    switch (piece.kind) {
+      case 'text':
+        return <Fragment key={key}>{piece.text}</Fragment>
+      case 'break':
+        return <br key={key} />
+      case 'strong':
+        return (
+          <strong key={key}>
+            <Pieces pieces={piece.children} />
+          </strong>
+        )
+      case 'em':
+        return (
+          <em key={key}>
+            <Pieces pieces={piece.children} />
+          </em>
+        )
+      case 'link':
+        // An unsafe address keeps its label as plain text.
+        return safeLink(piece.href) ? (
+          <SiteLink key={key} href={piece.href}>
+            <Pieces pieces={piece.children} />
           </SiteLink>
         ) : (
-          m[4]
-        ),
-      )
-    else out.push(<br key={key++} />)
-    last = m.index! + m[0].length
-  }
-  if (last < text.length) out.push(text.slice(last))
-  return <>{out}</>
+          <Pieces key={key} pieces={piece.children} />
+        )
+    }
+  })
+}
+// One line or paragraph of editor text with its inline formatting (parseInline in
+// src/lib/markdown.ts).
+export function Inline({ text }: { text: string }): ReactNode {
+  return <Pieces pieces={parseInline(text)} />
 }
 
 // `level` is the heading level of the surrounding section; subheadings nest beneath it.

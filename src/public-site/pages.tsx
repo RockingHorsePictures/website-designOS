@@ -219,7 +219,7 @@ export async function teamMetadata({ params }: Route): Promise<Metadata> {
   const live = (await siteView()) === 'live' && process.env.SITE_ENV === 'production'
   const team = await people()
   return {
-    title: `Team | ${settings.companyName}`,
+    title: { absolute: `Team | ${settings.companyName}` },
     description: `The people at ${settings.companyName}: ${team
       .slice(0, 5)
       .map((p) => `${p.name}, ${p.role}`)

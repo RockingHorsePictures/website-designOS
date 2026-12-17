@@ -1,7 +1,7 @@
 import { auditContent, type Finding } from './quality'
 import { type Composition } from '../editor/registry/schema'
 import { readComposition } from '../editor/registry/diagnose'
-import { parseBlocks } from './markdown'
+import { markdownLinks } from './markdown'
 import { contentPath, type ContentCollection } from './urls'
 import { navigationLinks } from './navigation'
 import type { Navigation } from '../payload-types'
@@ -37,11 +37,7 @@ function linksIn(composition: Composition): string[] {
   const visit = (value: unknown, key = '') => {
     if (typeof value === 'string') {
       if (['body', 'intro', 'answer', 'description', 'transcript', 'quote'].includes(key))
-        for (const block of parseBlocks(value))
-          for (const m of ('items' in block ? block.items.join('\n') : block.text).matchAll(
-            /\[[^\]]+\]\(([^)\s]+)\)/g,
-          ))
-            out.push(m[1])
+        for (const link of markdownLinks(value)) out.push(link.href)
       else if (key === 'href' && value) out.push(value)
     } else if (Array.isArray(value)) value.forEach((v) => visit(v, key))
     else if (value && typeof value === 'object')

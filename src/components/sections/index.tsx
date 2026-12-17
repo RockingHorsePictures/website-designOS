@@ -4,7 +4,12 @@ import type { CSSProperties, ReactNode } from 'react'
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { imageSrc, safeLink } from '@/lib/urls'
 import { focalPosition } from '@/lib/focal'
-import { columnSlots, type AnySection, type SectionProps } from '@/editor/registry/schema'
+import {
+  allSections,
+  columnSlots,
+  type AnySection,
+  type SectionProps,
+} from '@/editor/registry/schema'
 import { contactForm, type PublicForm } from '@/lib/form-definitions'
 import { Markdown } from './Markdown'
 import { SiteForm } from './SiteForm'
@@ -114,6 +119,17 @@ export type SectionContext = {
   slot?: (name: (typeof columnSlots)[number]) => ReactNode
   // Formats dates in the page language.
   formatDate?: (iso: string) => string
+  // An anchor name for a section that has none of its own: `contact` for the page's first
+  // Contact or Form section, so `/#contact` links reach it (contactAnchor).
+  anchor?: string
+}
+
+// Which top-level section gets the `contact` anchor: the first Contact or Form section, unless a
+// section is already named `contact`. Element IDs must be unique on a page.
+export function contactAnchor(sections: AnySection[]): number {
+  const named = (s: AnySection) => (s.props as { anchor?: string }).anchor === 'contact'
+  if (allSections(sections).some(named)) return -1
+  return sections.findIndex((s) => s.type === 'Contact' || s.type === 'Form')
 }
 
 // Records chosen by hand keep that order. Otherwise lists arrive in the site's order
@@ -138,8 +154,10 @@ export function pick<T extends { id: number }>(
   return chosen.slice(0, limit)
 }
 
+// No heading element at all when there is no heading text: an empty one is announced by screen
+// readers and breaks the page outline.
 function Heading({ level, children }: { level: 1 | 2 | 3; children: ReactNode }) {
-  if (!children) return null
+  if (!children || (typeof children === 'string' && !children.trim())) return null
   const Tag = `h${level}` as 'h2'
   return <Tag>{children}</Tag>
 }
@@ -286,17 +304,17 @@ function Action({ link, primary }: { link: { label: string; href: string }; prim
 export function Intro({ heading, body, style = 'plain' }: SectionProps<'Intro'>) {
   return (
     <section className={`proof-section section-intro ${style}`}>
-      <h2>{heading}</h2>
-      <p>{body}</p>
+      <Heading level={2}>{heading}</Heading>
+      {body && <p>{body}</p>}
     </section>
   )
 }
 export function CallToAction({ heading, body, label, href }: SectionProps<'CallToAction'>) {
   return (
     <section className="proof-section section-cta">
-      <h2>{heading}</h2>
-      <p>{body}</p>
-      <Link href={href}>{label}</Link>
+      <Heading level={2}>{heading}</Heading>
+      {body && <p>{body}</p>}
+      {label && href && <Link href={href}>{label}</Link>}
     </section>
   )
 }
@@ -309,7 +327,7 @@ export function SelectedProjects({
 }) {
   return (
     <section className="proof-section section-projects">
-      <h2>{heading}</h2>
+      <Heading level={2}>{heading}</Heading>
       <ul>
         {projects.map((p) => (
           <li key={p.id}>
@@ -558,7 +576,7 @@ export const sectionRenderers: {
     </section>
   ),
   Contact: ({ props, ctx }) => (
-    <section className="section section-contact" id="contact">
+    <section className="section section-contact">
       <Heading level={2}>{props.heading}</Heading>
       <Markdown source={props.body} />
       {props.showDetails && (
@@ -684,7 +702,7 @@ export const sectionRenderers: {
   Form: ({ props, ctx }) => {
     const form = props.formId ? ctx.data.forms[props.formId] : null
     return (
-      <section className="section section-form" id="contact">
+      <section className="section section-form">
         <Heading level={2}>{props.heading}</Heading>
         {props.body && <Markdown source={props.body} />}
         {form ? (
@@ -772,26 +790,28 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { id, motion, anchor, ...props } = section.props
   const slots = section.type === 'Columns' ? (section.props as Record<string, unknown>) : null
+  // A default anchor is for this section only, not those inside it.
+  const inside = { ...ctx, anchor: undefined }
   const inner = render({
     props,
     ctx: slots
       ? {
-          ...ctx,
+          ...inside,
           headingLevel: 2,
           slot: (name) =>
             ((slots[name] || []) as AnySection[]).map((child) => (
               <SectionView
                 key={child.props.id}
                 section={child}
-                ctx={{ ...ctx, headingLevel: 2, aboveFold: false }}
+                ctx={{ ...inside, headingLevel: 2, aboveFold: false }}
               />
             )),
         }
-      : ctx,
+      : inside,
   })
   // The opening section is on screen as the page appears, so it never animates in.
   return (
-    <MotionWrap motion={ctx.aboveFold ? undefined : motion} anchor={anchor}>
+    <MotionWrap motion={ctx.aboveFold ? undefined : motion} anchor={anchor || ctx.anchor}>
       {inner}
     </MotionWrap>
   )

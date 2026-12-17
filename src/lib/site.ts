@@ -1,5 +1,6 @@
 import 'server-only'
 import { isOrderedCollection, sortDocs } from './ordering'
+import { checkOptions, matches, paginate, sortBy } from './snapshot-query'
 import { cache } from 'react'
 import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
@@ -97,26 +98,6 @@ export const siteBody = cache(async (): Promise<SnapshotBody | null> => {
   if (!(await siteLocales()).includes(locale)) return null
   return snapshot.translations?.[locale] || null
 })
-function matches(doc: Record<string, unknown>, where: Record<string, unknown> = {}): boolean {
-  return Object.entries(where).every(([key, test]) => {
-    if (key === 'and')
-      return (test as Record<string, unknown>[]).every((part) => matches(doc, part))
-    if (key === 'or') return (test as Record<string, unknown>[]).some((part) => matches(doc, part))
-    const value = key
-      .split('.')
-      .reduce<unknown>(
-        (value, part) =>
-          value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined,
-        doc,
-      )
-    const filter = test as { equals?: unknown; in?: unknown[]; not_equals?: unknown }
-    return (
-      (!('equals' in filter) || value === filter.equals) &&
-      (!filter.in || filter.in.includes(value)) &&
-      (!('not_equals' in filter) || value !== filter.not_equals)
-    )
-  })
-}
 function populate(
   doc: Record<string, unknown>,
   fields: Field[],
@@ -196,44 +177,31 @@ export const siteCMS = cache(async () => {
     where?: Record<string, unknown>
     limit?: number
     page?: number
-    sort?: string
+    sort?: string | string[]
     depth?: number
+    pagination?: boolean
   }) => {
+    checkOptions(options)
     let docs = (snapshot?.collections[options.collection] || []).filter((doc) =>
       matches(doc, options.where),
     )
-    if (options.sort) {
-      const descending = options.sort.startsWith('-')
-      const key = options.sort.replace(/^-/, '')
+    if (options.sort)
       docs =
-        key === '_order' && isOrderedCollection(options.collection)
+        options.sort === '_order' && isOrderedCollection(options.collection)
           ? sortDocs(docs, options.collection, 'custom')
-          : [...docs].sort(
-              (a, b) =>
-                String(a[key] ?? '').localeCompare(String(b[key] ?? ''), undefined, {
-                  numeric: true,
-                }) * (descending ? -1 : 1),
-            )
-    }
-    const totalDocs = docs.length
-    const limit = options.limit || 100
-    const page = options.page || 1
+          : sortBy(docs, options.sort)
+    const result = paginate(docs, options)
     return {
-      docs: docs
-        .slice((page - 1) * limit, page * limit)
-        .map((doc) =>
-          populate(
-            doc,
-            payload.collections[options.collection].config.fields,
-            snapshot!,
-            payload,
-            options.depth ?? 2,
-          ),
+      ...result,
+      docs: result.docs.map((doc) =>
+        populate(
+          doc,
+          payload.collections[options.collection].config.fields,
+          snapshot!,
+          payload,
+          options.depth ?? 2,
         ),
-      totalDocs,
-      hasNextPage: page * limit < totalDocs,
-      page,
-      totalPages: Math.ceil(totalDocs / limit),
+      ),
     }
   }) as typeof payload.find
   const findGlobal = (async ({ slug }: { slug: ReleaseGlobal }) => {
