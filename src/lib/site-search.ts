@@ -1,6 +1,7 @@
 import { plainText } from './markdown'
-import { contentPath, type ContentCollection } from './urls'
+import { type ContentCollection } from './urls'
 import type { TextKey } from './interface-text/english'
+import { docPath } from './page-paths'
 
 // Plain text from a Lexical rich-text value.
 export function lexicalText(value: unknown): string {
@@ -100,7 +101,7 @@ export function searchDocuments(
     if (score)
       hits.push({
         title: String(doc.title),
-        path: contentPath(collection, String(doc.slug)),
+        path: docPath(collection, doc),
         summary: String(doc.summary || ''),
         kind: kinds[collection],
         score,

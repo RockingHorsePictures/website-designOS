@@ -266,8 +266,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] RSS sorted by date with full content, author, category and image; _(#100)_
   - [x] reading time, author pages, related posts and previous/next; _(#100)_
   - [x] sitemap: no noindex categories, and include `/team`; _(#100)_
-  - [ ] nested pages (parent/child URLs);
-  - [ ] paginated sitemaps.
+  - [x] nested pages (parent/child URLs); _(#101)_
+  - [x] paginated sitemaps. _(#101)_
 - [ ] **Search:** an index built at release time, with snippets, stemming and typo tolerance.
 
 ## Phase 6: Bespoke design power (so the AI produces outstanding, unique sites)

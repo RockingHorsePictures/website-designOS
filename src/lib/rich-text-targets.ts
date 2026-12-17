@@ -1,6 +1,7 @@
 import type { Media } from '@/payload-types'
 import { siteCMS } from '@/lib/site'
-import { contentCollections, contentPath } from '@/lib/urls'
+import { contentCollections } from '@/lib/urls'
+import { docPath } from '@/lib/page-paths'
 import { idOf, isContent, key, references, type LexicalNode } from '@/lib/rich-text'
 
 // What a piece of rich text points at, read from the release being shown (Live, Preview or the
@@ -36,10 +37,10 @@ export async function richTextTargets(root: unknown) {
         limit: ids.length,
         depth: 0,
       })
-    ).docs as { id: unknown; slug?: string; title?: string; name?: string }[])
+    ).docs as { id: unknown; slug?: string; path?: string; title?: string; name?: string }[])
       if (doc.slug)
         paths.set(key(collection, doc.id), {
-          path: contentPath(collection, doc.slug),
+          path: docPath(collection, doc),
           title: doc.title || doc.name || doc.slug,
         })
   }

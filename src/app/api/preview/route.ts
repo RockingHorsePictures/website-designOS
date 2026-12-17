@@ -1,7 +1,8 @@
 import { draftMode } from 'next/headers'
 import { cms, currentUser } from '@/lib/cms'
-import { contentCollections, contentPath, type ContentCollection } from '@/lib/urls'
+import { contentCollections, type ContentCollection } from '@/lib/urls'
 import { defaultLocale, isLocale, localePath } from '@/lib/locales'
+import { docPath } from '@/lib/page-paths'
 
 // Opens the saved draft of a page or record in the workspace preview, in the language asked for.
 export async function GET(request: Request) {
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
   return new Response(null, {
     status: 307,
     headers: {
-      Location: `/workspace-preview${localePath(contentPath(collection, doc.slug), locale)}`,
+      Location: `/workspace-preview${localePath(docPath(collection, doc), locale)}`,
       'Cache-Control': 'private, no-store',
       'X-Robots-Tag': 'noindex, nofollow',
     },

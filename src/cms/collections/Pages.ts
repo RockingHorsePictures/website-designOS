@@ -11,12 +11,15 @@ import { describeValidity } from '../../editor/registry/issues'
 import { prepareForSave } from '../../editor/registry/versions'
 import { hashPagePassword, hashed } from '../../lib/page-access'
 import { languageEditsField } from '../fields/language-edits'
+import { parentField, pathField } from '../fields/page-tree'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
   ...editorialConfig('pages'),
   fields: [
     ...baseFields,
+    parentField,
+    pathField,
     languageEditsField,
     {
       name: 'isTemplate',

@@ -25,6 +25,8 @@ export function SearchPreviewCard({
   const fields = useFormFields(([all]) => ({
     title: text(all.title?.value),
     slug: text(all.slug?.value),
+    // A nested page's saved path (src/lib/page-paths.ts); the typed slug replaces its last part.
+    path: text(all.path?.value),
     summary: text(all.summary?.value),
     seoTitle: text(all['seo.title']?.value),
     seoDescription: text(all['seo.description']?.value),
@@ -55,7 +57,15 @@ export function SearchPreviewCard({
       <div className="dos-serp__card">
         <p className="dos-serp__site">
           <span className="dos-serp__name">{company || new URL(origin).host}</span>
-          <span className="dos-serp__url">{displayURL(origin, collection, fields.slug)}</span>
+          <span className="dos-serp__url">
+            {displayURL(
+              origin,
+              collection,
+              fields.path.includes('/') && fields.slug
+                ? fields.path.replace(/[^/]+$/, fields.slug)
+                : fields.slug,
+            )}
+          </span>
         </p>
         <p className="dos-serp__title">
           {title ? clip(title, searchLengths.title.max) : 'Add a title'}

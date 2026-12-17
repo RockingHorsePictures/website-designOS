@@ -1,9 +1,10 @@
 import { ImageResponse } from 'next/og'
 import { cms } from '@/lib/cms'
 import { currentSnapshot } from '@/lib/releases'
-import { contentCollections, contentPath } from '@/lib/urls'
+import { contentCollections } from '@/lib/urls'
 import { splitLocale } from '@/lib/locales'
 import { tokenDefaults, validColor } from '@/design-system/tokens'
+import { docPath } from '@/lib/page-paths'
 
 // A branded sharing image (1200×630) for pages without their own. It only renders text taken
 // from the Live release for the requested path, never arbitrary input.
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   let title = ''
   for (const collection of contentCollections)
     for (const doc of body.collections[collection] || [])
-      if (contentPath(collection, String(doc.slug)) === path && doc.visibility !== 'password')
+      if (docPath(collection, doc) === path && doc.visibility !== 'password')
         title = String(doc.title)
   const settings = body.globals['site-settings'] as { companyName?: string }
   const theme = body.globals.theme as Record<string, unknown>

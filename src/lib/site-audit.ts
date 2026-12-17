@@ -2,12 +2,13 @@ import { auditContent, type Finding } from './quality'
 import { type Composition } from '../editor/registry/schema'
 import { readComposition } from '../editor/registry/diagnose'
 import { markdownLinks } from './markdown'
-import { contentPath, type ContentCollection } from './urls'
+import { type ContentCollection } from './urls'
 import { navigationLinks } from './navigation'
 import type { Navigation } from '../payload-types'
 import { contrastChecks } from '../design-system/contrast'
 import { enabledLocales, localeLabel } from './locales'
 import { builtinPhrases, reviewedLanguages, type InterfaceTextOverrides } from './interface-text'
+import { docPath } from './page-paths'
 
 // Whole-site checks over the editable workspace: what an owner can fix in the CMS without AI.
 // The same report feeds the admin Overview, the audit CLI and the AI tools.
@@ -73,7 +74,7 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
   ][])
     for (const doc of docs) {
       if (doc.includeInSite === false) continue
-      const path = contentPath(collection, String(doc.slug))
+      const path = docPath(collection, doc)
       const target = `${labels[collection]}: ${doc.title}`
       const admin = `/admin/collections/${collection}/${doc.id}`
       paths.set(path, target)

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import type { Page, CaseStudy, Service, Post, SiteSetting, Media } from '@/payload-types'
 import { defaultLocale, localePath } from '../locales'
-import { absoluteURL, contentPath, type ContentCollection } from '../urls'
+import { absoluteURL, type ContentCollection } from '../urls'
 import { searchDescription, searchTitle } from './snippet'
 import { plainText } from '../markdown'
 import { interfaceText, translator, type TextKey, type Translate } from '../interface-text'
 import { allSections, type Composition } from '../../editor/registry/schema'
+import { docPath } from '../page-paths'
 
 export type SearchDoc = Page | CaseStudy | Service | Post
 // Language context for a page: the current language and every language the site publishes.
@@ -83,7 +84,7 @@ export function metadataFor(
   preview = false,
   locales?: LocaleContext,
 ): Metadata {
-  const path = contentPath(collection, doc.slug)
+  const path = docPath(collection, doc)
   const url = absoluteURL(localePath(path, locales?.current))
   const locked = 'visibility' in doc && doc.visibility === 'password'
   const title = searchTitle({
@@ -116,7 +117,7 @@ export function metadataFor(
       ? canonicalOverride(path, doc.seo.canonical, locales)
       : alternates,
     robots: {
-      index: !preview && indexable(doc, contentPath(collection, doc.slug)),
+      index: !preview && indexable(doc, docPath(collection, doc)),
       follow: !preview,
     },
     openGraph: {
@@ -250,9 +251,11 @@ export function schemaFor(
   locale?: string,
   // Interface phrases in the page language (src/lib/interface-text); English when not given.
   t: Translate = translator(interfaceText(defaultLocale)),
+  // The pages above a nested page, top first (src/lib/page-paths.ts).
+  trail: { name: string; path: string }[] = [],
 ) {
   const origin = absoluteURL('/')
-  const path = contentPath(collection, doc.slug)
+  const path = docPath(collection, doc)
   const url = absoluteURL(localePath(path, locale))
   const index = collectionIndex[collection]
   const language = locale && locale !== defaultLocale ? locale : settings.language || 'en'
@@ -271,6 +274,7 @@ export function schemaFor(
       [
         { name: settings.companyName, path: '/' },
         ...(index ? [{ name: t(index.text), path: index.path }] : []),
+        ...trail,
         ...(home ? [] : [{ name: doc.title, path }]),
       ],
       locale,

@@ -7,16 +7,41 @@ import { consentItems } from '@/lib/consent'
 import { pageScripts } from '@/lib/site-scripts'
 import type { Page, CaseStudy, Service, Post, SiteSetting, TeamMember } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
-import { isCachedRender, siteLocale, siteText, siteView } from '@/lib/site'
+import { isCachedRender, siteCMS, siteLocale, siteText, siteView } from '@/lib/site'
+import { previewUser } from '@/lib/cms'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
-import { contentPath, type ContentCollection } from '@/lib/urls'
+import { type ContentCollection } from '@/lib/urls'
 import { localePath } from '@/lib/locales'
 
 import { ContentImage } from './ContentImage'
 import { adjacentPosts, suggestedPosts } from './Blog'
 import { readingMinutes } from '@/lib/reading-time'
+import { ancestorSlugs, docPath } from '@/lib/page-paths'
 export { ContentImage }
+
+// The pages above a nested page, top first, as the version shown has them.
+async function pageTrail(doc: { path?: unknown }) {
+  const slugs = ancestorSlugs(typeof doc.path === 'string' ? doc.path : '')
+  if (!slugs.length) return []
+  const user = await previewUser()
+  const { docs } = await (
+    await siteCMS()
+  ).find({
+    collection: 'pages',
+    where: { slug: { in: slugs } },
+    limit: slugs.length,
+    depth: 0,
+    draft: Boolean(user),
+    overrideAccess: false,
+    user,
+  })
+  const titles = new Map(docs.map((d) => [d.slug, d.title]))
+  return slugs.map((slug, i) => ({
+    name: titles.get(slug) || slug,
+    path: `/${slugs.slice(0, i + 1).join('/')}`,
+  }))
+}
 export async function ContentView({
   doc,
   collection,
@@ -26,7 +51,7 @@ export async function ContentView({
   collection: ContentCollection
   settings: SiteSetting
 }) {
-  const path = contentPath(collection, doc.slug)
+  const path = docPath(collection, doc)
   const { t } = await siteText()
   // Password-protected pages show only a sign-in form until the visitor enters the password.
   if ('visibility' in doc && doc.visibility === 'password' && (await siteView()) !== 'workspace') {
@@ -72,6 +97,7 @@ export async function ContentView({
   const post = collection === 'posts' ? (doc as Post) : null
   const postDate = post ? post.date || post.publishedAt || post.createdAt : null
   const minutes = post ? readingMinutes(post.body) : 0
+  const trail = collection === 'pages' ? await pageTrail(doc as Page) : []
   const authors = (post?.authors ?? []).filter((a): a is TeamMember => typeof a === 'object' && !!a)
   const [neighbours, suggested] = post
     ? await Promise.all([adjacentPosts(post.id), suggestedPosts(post)])
@@ -93,6 +119,12 @@ export async function ContentView({
               <Link href={index.path}>{t(index.text)}</Link>
             </>
           )}
+          {trail.map((step) => (
+            <span key={step.path}>
+              {' / '}
+              <Link href={step.path}>{step.name}</Link>
+            </span>
+          ))}
           {' / '}
           <span aria-current="page">{doc.title}</span>
         </nav>
@@ -246,7 +278,7 @@ export async function ContentView({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: serializeSchema(
-            schemaFor(doc, collection, settings, composition, await siteLocale(), t),
+            schemaFor(doc, collection, settings, composition, await siteLocale(), t, trail),
           ),
         }}
       />
