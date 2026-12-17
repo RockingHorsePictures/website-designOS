@@ -90,7 +90,7 @@ async function main() {
       if (people[0].n !== '0')
         throw new Error('This database already has content. Restore into a new, empty database.')
     }
-    const result = await restoreDump(client as unknown as pg.PoolClient, dumpLines(plain))
+    const result = await restoreDump(client, dumpLines(plain))
     await opened
     const total = Object.values(result.tables).reduce((a, b) => a + b, 0)
     console.log(
@@ -98,7 +98,7 @@ async function main() {
     )
     console.log(`  ${Object.keys(result.tables).length} tables, ${total} rows.`)
     if (result.skipped.length)
-      console.log(`  Left out tables this version no longer has: ${result.skipped.join(', ')}`)
+      console.log(`  Left out empty tables this database lacks: ${result.skipped.join(', ')}`)
     console.log(
       '  Next: point a preview of the site at this database and check the admin, pages and media.',
     )

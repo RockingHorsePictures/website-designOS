@@ -96,6 +96,9 @@ const restore = (...args: string[]) =>
 
 try {
   await db.execute(sql`DELETE FROM designos_backup_runs`)
+  // A table the code also creates on first use (src/lib/content-transfer/server.ts), with rows.
+  await db.execute(sql`INSERT INTO designos_import_map (source, collection, source_id, target_id)
+    VALUES ('backup-test', 'pages', '1', '1') ON CONFLICT DO NOTHING`)
   // Old backups to be pruned: 35 earlier dailies and 13 earlier monthlies.
   for (let i = 1; i <= 35; i++) {
     const day = new Date(Date.UTC(2026, 11, 18) - i * 86_400_000).toISOString().slice(0, 10)
@@ -199,9 +202,22 @@ try {
   // New rows get new ids after the restored ones.
   const next = await copy.query(`SELECT nextval(pg_get_serial_sequence('pages', 'id')) AS id`)
   assert.ok(Number(next.rows[0].id) > Math.max(0, ...pages.map((p) => Number(p.id))))
+  assert.ok(Number(after.designos_import_map.split(':')[0]) > 0)
+
+  // A backup table with rows that this database lacks refuses the restore and changes nothing.
+  const { dumpFormat, restoreDump } = await import('../src/lib/backup/dump')
+  type Line = import('../src/lib/backup/dump').Line
+  async function* foreign(): AsyncGenerator<Line> {
+    yield [dumpFormat, { version: 'test', taken: '', migrations: [] }]
+    yield ['table', 'designos_not_here', ['id']]
+    yield ['row', { id: 1 }]
+    yield ['end', { tables: { designos_not_here: 1 } }]
+  }
+  await assert.rejects(restoreDump(copy, foreign()), /no table designos_not_here \(1 rows\)/)
+  assert.deepEqual(await counts(copy), before)
   await copy.end()
   console.log(
-    `✓ the drill restores every row, exactly, into a new database (${Object.keys(after).length} tables)`,
+    `✓ the drill restores every row, exactly, into a new database (${Object.keys(after).length} tables), and refuses to drop any`,
   )
 
   const twice = restore('--from', 'db/daily/2026-12-18.dosbk')

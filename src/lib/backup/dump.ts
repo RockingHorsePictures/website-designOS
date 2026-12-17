@@ -1,4 +1,4 @@
-import type { Pool, PoolClient } from 'pg'
+import type { ClientBase, Pool } from 'pg'
 import { createInterface } from 'node:readline'
 import type { Readable } from 'node:stream'
 
@@ -71,7 +71,7 @@ export async function* dumpDatabase(
   }
 }
 
-type Line = [string, ...unknown[]]
+export type Line = [string, ...unknown[]]
 
 export async function* dumpLines(input: Readable): AsyncGenerator<Line> {
   for await (const text of createInterface({ input, crlfDelay: Infinity })) {
@@ -89,7 +89,7 @@ export type RestoreResult = {
 // happens in one transaction: on any failure the database is left as it was. Foreign keys are
 // set aside while loading and put back after, which also checks the backup is consistent.
 export async function restoreDump(
-  client: PoolClient,
+  client: ClientBase,
   lines: AsyncIterable<Line>,
   batch = 500,
 ): Promise<RestoreResult> {
@@ -161,7 +161,8 @@ export async function restoreDump(
         await flush()
         const name = String(line[1])
         if (name === 'payload_migrations' || !present.has(name)) {
-          // A table this version no longer has (or the migration records): leave it out.
+          // The migration records, or a table this database lacks: an empty one is left out,
+          // one with rows refuses the restore below rather than drop them.
           if (name !== 'payload_migrations') skipped.push(name)
           table = null
           continue
@@ -182,6 +183,11 @@ export async function restoreDump(
       }
     }
     if (!ended) throw new Error('The backup is incomplete: it stops before its end.')
+    const lost = skipped.filter((name) => (ended?.[name] ?? 0) > 0)
+    if (lost.length)
+      throw new Error(
+        `This database has no table ${lost.map((name) => `${name} (${ended?.[name]} rows)`).join(', ')}, which the backup has. Run this version’s migrations (npm run migrate), or restore with the version that made the backup.`,
+      )
     for (const [name, rows] of Object.entries(ended))
       if (name !== 'payload_migrations' && present.has(name) && tables[name] !== rows)
         throw new Error(
@@ -193,13 +199,15 @@ export async function restoreDump(
         `ALTER TABLE ${key.table} ADD CONSTRAINT ${ident(key.name)} ${key.definition}`,
       )
 
-    // Counters continue after the restored rows.
+    // Counters continue after the restored rows: every sequence a column of this schema owns
+    // (serial and identity columns alike).
     const { rows: serials } = await client.query<{ table: string; column: string; seq: string }>(
-      `SELECT c.table_name AS table, c.column_name AS column,
-              pg_get_serial_sequence(quote_ident(c.table_name), c.column_name) AS seq
-       FROM information_schema.columns c
-       WHERE c.table_schema = current_schema()
-         AND pg_get_serial_sequence(quote_ident(c.table_name), c.column_name) IS NOT NULL`,
+      `SELECT t.relname AS table, a.attname AS column, s.oid::regclass::text AS seq
+       FROM pg_class s
+       JOIN pg_depend d ON d.objid = s.oid AND d.classid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+       JOIN pg_class t ON t.oid = d.refobjid
+       JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = d.refobjsubid
+       WHERE s.relkind = 'S' AND t.relnamespace = current_schema()::regnamespace`,
     )
     for (const s of serials)
       await client.query(

@@ -193,8 +193,9 @@ Branch `feature/1.0-phase9-backups`, stacked on #133. Owner decision 2026-12-17:
 - **Restore drill** (`npm run backup:restore`):
   - Run it after `npm run migrate` on a new, empty database. It opens a backup (the newest, a named one, or a downloaded file) and restores it.
   - It runs in one transaction. Foreign keys are set aside while loading and put back after, which also checks the backup is consistent. Counters continue after the restored rows. Row counts are checked against the backup.
-  - It refuses a database that holds the live site's record or already has content.
+  - It refuses a database that holds the live site's record or already has content, and refuses a backup with rows in a table the database lacks rather than drop them.
   - `--check` only opens and counts a backup.
+- **Every migrated database has every table.** Two tables were created only on first use: the site's own secret and the content import's record. A new migration creates them too, so a restore keeps their rows.
 - **Docs:** OPERATIONS → Backups (set-up in four steps, and the drill), `.env.example`, and the fleet README.
 - **Verified:**
   - **Unit tests:**
@@ -207,17 +208,21 @@ Branch `feature/1.0-phase9-backups`, stacked on #133. Owner decision 2026-12-17:
     - a run stores an encrypted dump and new media, and keeps 30 dailies and 12 monthlies;
     - runs are recorded, including a failed one with its reason;
     - the drill opens a backup and refuses a changed one or the wrong key;
-    - the drill restores **every row of every table exactly** (166 tables, compared by count and content hash);
+    - the drill restores **every row of every table exactly** (168 tables after the earlier CI suites, compared by count and content hash), and refuses a backup table with rows that the database lacks;
     - the drill refuses a database with content;
     - the nightly job runs through Payload's job queue.
-  - **A bug found and fixed while checking in the running app:** Payload stores job names in a database enum, so the new job needs its name added by the migration.
+  - **Bugs found and fixed:**
+    - In the running app: Payload stores job names in a database enum, so the migration adds the new job's name.
+    - In CI, where earlier suites share the database:
+      - an import's record, created on first use, was missing from the restored copy;
+      - resetting counters could fail on Linux, because Postgres may evaluate `pg_get_serial_sequence` on other schemas' tables. Counters now come from `pg_depend`.
   - **In the running app:**
     - the app's own scheduler ran the queued job and wrote the daily and monthly backups;
     - the fleet check read the last backup from the signed status, with no backup problem;
     - `npm run backup:restore` restored it into a new database.
   - **A restored copy served Live identically** to the original (same responses for `/`, `/blog`, `/sitemap.xml`, `/llms.txt`), and people signed in to its admin with two-factor.
   - Full browser suite on a fresh database (p184), with the test fleet key: 172 passed, 1 skipped.
-  - Every affected database suite (integration, migrations, health, error log, backups) and the content check passed on a fresh database (p185). 577 unit tests, the fleet tests, typecheck, lint and prettier clean.
+  - Every database suite CI runs before and including the backups, in its order, passed on a fresh database (p187); integration, migrations, health, error log and the content check also on p185. 577 unit tests, the fleet tests, typecheck, lint and prettier clean.
 
 ## Unreleased — 1.0 Phase 9: server errors on Overview, in the bell and optionally in Sentry
 
