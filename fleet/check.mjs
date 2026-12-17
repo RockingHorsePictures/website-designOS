@@ -3,7 +3,7 @@
 // database, migrations, health check, last backup), its open update pull requests and its last
 // Production deployment. Writes status.json and STATUS.md, and keeps one GitHub issue per site
 // with a problem open in this repository (closed again when the problem goes). See README.md.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { privateKeyFrom, publicKeyFrom, requestHeader, verifyBody } from './sign.mjs'
 
@@ -283,7 +283,14 @@ async function inBatches(items, size, action) {
 export async function main({ env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
   const sites = /** @type {Site[]} */ (JSON.parse(readFileSync(here('./sites.json'), 'utf8')))
   const keysFile = here('./keys.json')
-  const learned = existsSync(keysFile) ? JSON.parse(readFileSync(keysFile, 'utf8')) : {}
+  /** @type {Record<string, string>} */
+  let learned = {}
+  try {
+    learned = JSON.parse(readFileSync(keysFile, 'utf8'))
+  } catch (error) {
+    // No keys learned yet.
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error
+  }
   const privateKey = privateKeyFrom(env.FLEET_PRIVATE_KEY)
   // Site repositories and the upstream release with the fleet's token; this repository's issues
   // with the workflow's own.

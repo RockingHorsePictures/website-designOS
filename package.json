@@ -35,7 +35,7 @@
     "upgrade": "node scripts/upgrade.mjs",
     "installer:start": "node installer/cli.mjs",
     "test:installer": "node --test installer/test/*.test.mjs",
-    "test:fleet": "node --test fleet/test/",
+    "test:fleet": "node --test fleet/test/*.test.mjs",
     "test:migrations": "tsx scripts/test-migrations.ts",
     "check:conflicts": "node scripts/update-conflicts.mjs",
     "version:set": "node scripts/version.mjs set",
