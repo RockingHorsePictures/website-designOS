@@ -44,3 +44,35 @@ export function navigationLinks(
     add(link.label, link.url)
   return out
 }
+
+// Where a link points relative to the page being shown: the page itself ('page'), a page under
+// it ('section', as /services for /services/branding), or elsewhere (null). Only site paths are
+// compared; the home page is current only on itself.
+const pathOf = (url: string) => {
+  if (!url.startsWith('/') || url.startsWith('//')) return null
+  const path = url.split(/[?#]/)[0].replace(/\/+$/, '')
+  return path || '/'
+}
+export function linkState(
+  url: string | null | undefined,
+  current: string,
+): 'page' | 'section' | null {
+  const target = url ? pathOf(url) : null
+  const here = pathOf(current)
+  if (!target || !here) return null
+  if (target === here) return 'page'
+  return target !== '/' && here.startsWith(`${target}/`) ? 'section' : null
+}
+// Whether a top-level item, or anything in its dropdown or mega menu, leads to the current page or
+// one above it: the item to mark as where the visitor is.
+export function itemActive(item: MenuItem, current: string): boolean {
+  const menu = menuOf(item)
+  const urls = [
+    item.url,
+    ...(menu.kind === 'dropdown' ? menu.links.map((link) => link.url) : []),
+    ...(menu.kind === 'mega'
+      ? menu.columns.flatMap((column) => [column.url, ...(column.links ?? []).map((l) => l.url)])
+      : []),
+  ]
+  return urls.some((url) => linkState(url, current) !== null)
+}
