@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
 import { login } from './auth'
 import { publishWorkspace } from './helpers'
 
-// Rich text (Lexical) on the site reads the release being shown: images appear, links to other content
-// go to its address, and a link to something not on Live is plain text (src/components/site/
-// SiteRichText.tsx).
+// Rich text (Lexical) on the site reads the release being shown: images appear, links to other
+// content go to its address, and a link to something not on Live is plain text
+// (src/components/site/SiteRichText.tsx).
 const text = (value: string) => ({
   type: 'text',
   text: value,
@@ -27,14 +28,25 @@ test('rich text shows images and links to other content, as released', async ({ 
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = `rich-${Date.now()}`
-  const media = (
-    (await (await page.request.get('/api/media?limit=50&depth=0')).json()).docs as {
-      id: number
-      mimeType?: string
-      alt?: string
-    }[]
-  ).find((doc) => doc.mimeType?.startsWith('image/'))!
-  expect(media).toBeTruthy()
+  // Its own image: whatever else is in the library may be too small to load as a picture (the
+  // browser treats a lazy 1×1 image as a placeholder and never finishes loading it).
+  const uploaded = await page.request.post('/api/media', {
+    headers,
+    multipart: {
+      file: {
+        name: `${stamp}.png`,
+        mimeType: 'image/png',
+        buffer: await sharp({
+          create: { width: 64, height: 48, channels: 3, background: '#336699' },
+        })
+          .png()
+          .toBuffer(),
+      },
+      _payload: JSON.stringify({ alt: `Rich text image ${stamp}` }),
+    },
+  })
+  expect(uploaded.ok(), await uploaded.text()).toBe(true)
+  const media = (await uploaded.json()).doc as { id: number; alt: string }
   const create = async (path: string, data: Record<string, unknown>) => {
     const response = await page.request.post(path, { headers, data })
     expect(response.ok(), await response.text()).toBe(true)
@@ -121,5 +133,6 @@ test('rich text shows images and links to other content, as released', async ({ 
     await page.request.delete(`/api/posts/${post}`, { headers })
     for (const id of [target, draft]) await page.request.delete(`/api/pages/${id}`, { headers })
     await publishWorkspace(page)
+    await page.request.delete(`/api/media/${media.id}`, { headers })
   }
 })

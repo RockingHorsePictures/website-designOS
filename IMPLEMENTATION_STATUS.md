@@ -234,6 +234,7 @@ Branch `feature/1.0-phase5-rich-text`, stacked on the error pages (#89).
   - Full e2e suite, final run: 119 passed, 1 phone-only skip, 1 failure.
     - The failure was the page-password test on the phone project. It hit the 10-attempts-per-15-minutes throttle, because the suite had already run on that database minutes earlier. It passes on desktop and phone against a fresh database.
     - In the first run, the new test checked a lazy-loaded image before it loaded. It now scrolls to it and waits.
+    - In CI, the test failed because it used the newest image in the library. CI runs `test:releases` on the same database first, and that leaves a 1×1 image. Chromium treats a lazy 1×1 image as a placeholder and never reports it loaded. Reproduced locally by running `test:releases` first. The test now uploads its own 64×48 image and deletes it afterwards, and passed twice in a row on that database.
   - All database suites and lint pass.
 - **Docs:** EDITOR_GUIDE (body text images and links).
 
