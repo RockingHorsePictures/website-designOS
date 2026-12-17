@@ -1,6 +1,6 @@
 'use client'
 import Script from 'next/script'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { SiteLink } from './SiteLink'
 
@@ -161,8 +161,11 @@ export function CookieSettingsLink() {
 // reduced motion, everything is simply visible.
 export function MotionObserver() {
   const path = usePathname()
-  useEffect(() => {
-    const items = document.querySelectorAll<HTMLElement>('.motion:not(.is-in)')
+  // Before the browser paints (a layout effect, also after client navigation): sections already
+  // on screen are shown as they are, and only those below the screen wait to animate in, so
+  // nothing visible fades out and back in.
+  useLayoutEffect(() => {
+    const items = [...document.querySelectorAll<HTMLElement>('.motion:not(.is-in)')]
     if (
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
       !('IntersectionObserver' in window)
@@ -170,6 +173,15 @@ export function MotionObserver() {
       items.forEach((el) => el.classList.add('is-in'))
       return
     }
+    const onScreen = (el: HTMLElement) => {
+      const box = el.getBoundingClientRect()
+      return box.top < window.innerHeight && box.bottom > 0
+    }
+    const waiting = items.filter((el) => {
+      if (!onScreen(el)) return true
+      el.classList.add('is-in')
+      return false
+    })
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
@@ -180,7 +192,7 @@ export function MotionObserver() {
         }),
       { rootMargin: '0px 0px -10% 0px', threshold: 0.1 },
     )
-    items.forEach((el) => observer.observe(el))
+    waiting.forEach((el) => observer.observe(el))
     document.documentElement.classList.add('motion-ready')
     return () => observer.disconnect()
   }, [path])

@@ -244,7 +244,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] metric-matched fallbacks (`size-adjust` and related overrides); _(#92)_
   - [x] load only the selected built-in families; _(#92)_
   - [ ] serve released fonts directly. _(pinned to the release and CDN-cacheable in #92; awaiting a check on a hosted site)_
-- [ ] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold.
+- [x] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold. _(#93)_
 - [ ] **Video:** lite click-to-play embeds with posters.
 - [ ] **Third-party scripts:**
   - [ ] Turnstile rendered explicitly, so it works after client navigation;

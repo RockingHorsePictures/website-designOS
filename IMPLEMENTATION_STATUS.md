@@ -179,6 +179,27 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: entrance animations only below the screen
+
+Branch `feature/1.0-phase5-motion`, stacked on #92.
+
+- **The problem:** when a page became interactive, every animated section was hidden at once and then shown again as an observer reported it on screen.
+  - Sections on screen started to fade out.
+  - A section showing only in the bottom tenth of the window stayed hidden: the observer's margin did not count it as on screen.
+  - After client navigation, new sections could paint hidden.
+- **The fix:**
+  - The opening section is never animated (`ctx.aboveFold`, rendered without the `motion` class).
+  - `MotionObserver` now runs before the browser paints, as a layout effect, on first load and after client navigation. It marks sections already on screen as shown in the same step that turns animations on. Only sections below the screen wait and animate in.
+  - Reduced motion still shows everything at once.
+- **Verified:**
+  - New `motion.spec.ts`:
+    - the opening section renders without animation;
+    - a window showing only the top 20 pixels of the next section records it on every frame from the first: always fully opaque, never waiting;
+    - a section further down waits hidden and animates in when scrolled to;
+    - with reduced motion, nothing waits.
+  - Against the previous build, the test fails: the section at the edge of the window stays hidden.
+  - Full e2e suite on a fresh database: 125 passed, 1 phone-only skip. 316 unit tests pass; typecheck and lint pass.
+
 ## Unreleased — 1.0 Phase 5: fonts load only when used, preloaded, with matched fallbacks
 
 Branch `feature/1.0-phase5-fonts`, stacked on #91 (it relies on #91's release-pinned file addresses).
