@@ -142,6 +142,12 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
           'composition',
           `${where}: add a title, description and upload date so search engines can list the video.`,
         )
+      if (section.props.provider === 'vimeo' && section.props.poster.image === null)
+        add(
+          'recommendation',
+          'composition',
+          `${where}: add a poster image; search engines list a Vimeo video only with a thumbnail.`,
+        )
     }
     if (section.type === 'Contact' && section.props.form && !section.props.successMessage.trim())
       add('recommendation', 'composition', `${where}: add a confirmation message for the form.`)

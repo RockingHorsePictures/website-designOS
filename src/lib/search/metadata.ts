@@ -202,7 +202,29 @@ export function breadcrumbSchema(items: { name: string; path: string }[], locale
   }
 }
 // Structured data mirrors visible content only: FAQ and video entries come from rendered sections.
-export function sectionSchemas(composition: Composition | null | undefined, pageURL: string) {
+// The poster images of a composition's Video sections, whose addresses the caller looks up
+// (`media` URLs by ID) for `thumbnailUrl`.
+export const videoPosterIds = (composition: Composition | null | undefined) =>
+  allSections(composition?.content || []).flatMap((s) =>
+    s.type === 'Video' && typeof s.props.poster.image === 'number' ? [s.props.poster.image] : [],
+  )
+// A Video section's thumbnail: its poster image, or else YouTube's own. Vimeo has no fixed
+// thumbnail address, so a Vimeo video needs a poster to be listed (thumbnailUrl is required).
+function videoThumbnail(
+  props: { provider: string; videoId: string; poster: { image: number | null } },
+  posters: Record<number, string>,
+) {
+  const poster = props.poster.image === null ? undefined : posters[props.poster.image]
+  if (poster) return absoluteURL(poster)
+  return props.provider === 'youtube'
+    ? `https://i.ytimg.com/vi/${props.videoId}/hqdefault.jpg`
+    : null
+}
+export function sectionSchemas(
+  composition: Composition | null | undefined,
+  pageURL: string,
+  posters: Record<number, string> = {},
+) {
   const graph: Record<string, unknown>[] = []
   const content = allSections(shownSections(composition?.content || [], renderTime()))
   const faqs = content.flatMap((s) =>
@@ -220,28 +242,29 @@ export function sectionSchemas(composition: Composition | null | undefined, page
         acceptedAnswer: { '@type': 'Answer', text: plainText(item.answer) },
       })),
     })
-  for (const s of content)
+  for (const s of content) {
+    if (s.type !== 'Video') continue
+    const thumbnailUrl = videoThumbnail(s.props, posters)
     if (
-      s.type === 'Video' &&
       s.props.videoId &&
       s.props.title &&
       s.props.description &&
-      s.props.uploadDate
+      s.props.uploadDate &&
+      thumbnailUrl
     )
       graph.push({
         '@type': 'VideoObject',
         name: s.props.title,
         description: plainText(s.props.description),
         uploadDate: s.props.uploadDate,
+        thumbnailUrl,
         embedUrl:
           s.props.provider === 'youtube'
             ? `https://www.youtube-nocookie.com/embed/${s.props.videoId}`
             : `https://player.vimeo.com/video/${s.props.videoId}`,
-        ...(s.props.provider === 'youtube'
-          ? { thumbnailUrl: `https://i.ytimg.com/vi/${s.props.videoId}/hqdefault.jpg` }
-          : {}),
         ...(s.props.transcript ? { transcript: plainText(s.props.transcript) } : {}),
       })
+  }
   return graph
 }
 export function schemaFor(
@@ -254,6 +277,8 @@ export function schemaFor(
   t: Translate = translator(interfaceText(defaultLocale)),
   // The pages above a nested page, top first (src/lib/page-paths.ts).
   trail: { name: string; path: string }[] = [],
+  // Media URLs by ID for the composition's video posters (videoPosterIds).
+  posters: Record<number, string> = {},
 ) {
   const origin = absoluteURL('/')
   const path = docPath(collection, doc)
@@ -379,7 +404,7 @@ export function schemaFor(
       thumbnailUrl: absoluteURL(doc.video.poster.url),
       embedUrl: `https://player.vimeo.com/video/${doc.video.vimeoId}`,
     })
-  graph.push(...sectionSchemas(composition, url))
+  graph.push(...sectionSchemas(composition, url, posters))
   return { '@context': 'https://schema.org', '@graph': graph }
 }
 export function serializeSchema(schema: unknown) {

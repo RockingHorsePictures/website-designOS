@@ -291,8 +291,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 **Build output**
 
-- [ ] Fix IndexNow: the key is currently served at `/api/indexnow-key`, which only authorises `/api/*`, and robots disallows `/api`. Serve `/<key>.txt` at the root.
-- [ ] Add `thumbnailUrl` to Vimeo VideoObject. Our own audit currently flags it.
+- [x] Fix IndexNow: the key is currently served at `/api/indexnow-key`, which only authorises `/api/*`, and robots disallows `/api`. Serve `/<key>.txt` at the root. _(#111)_
+- [x] Add `thumbnailUrl` to Vimeo VideoObject. Our own audit currently flags it. _(#111: from the section's poster; a Vimeo video without one isn't listed, and the page checks say to add one)_
 - [ ] **Entity graph:**
   - [ ] structured PostalAddress (locality, postcode, country);
   - [ ] LocalBusiness fields (geo, opening hours, areaServed);

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { contentSecurityPolicy, makeNonce } from './lib/csp'
 import { defaultLocale, isLocale } from './lib/locales'
+import { indexNowKey, indexNowKeyPath } from './lib/search/indexnow'
 
 const shareCookie = 'designos_preview_share' // src/lib/preview-access.ts
 const secondStepCookie = 'designos-2fa' // src/lib/auth/two-factor.ts
@@ -119,6 +120,13 @@ export async function proxy(request: NextRequest) {
   headers.delete('content-security-policy')
   const path = request.nextUrl.pathname
   if (/^\/api(\/|$)/.test(path)) return route(request, headers)
+  // The IndexNow key file, at the root so it covers the whole site (src/lib/search/indexnow.ts).
+  const key = indexNowKey()
+  if (key && path === indexNowKeyPath(key)) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/api/indexnow-key'
+    return NextResponse.rewrite(url)
+  }
   if (staffArea.test(path) && !signInPage.test(path) && awaitingSecondStep(request)) {
     const url = request.nextUrl.clone()
     url.pathname = '/two-factor'

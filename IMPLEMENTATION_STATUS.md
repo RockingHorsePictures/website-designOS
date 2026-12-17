@@ -179,6 +179,18 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: IndexNow key at the root; Vimeo thumbnails
+
+Branch `feature/1.0-phase7-indexnow`, stacked on #110.
+
+- **IndexNow.**
+  - **Before:** `keyLocation` was `/api/indexnow-key`. A key file vouches only for its own folder and below, so it covered `/api/*`, not the pages listed, and robots.txt blocks `/api` too.
+  - **Now:** `src/proxy.ts` serves exactly `/<INDEXNOW_KEY>.txt` from the key route, and `keyLocation` points there. A key IndexNow would reject (not 8 to 128 letters, digits or dashes) is skipped with a warning.
+- **Video thumbnails.**
+  - **Before:** a Vimeo Video section's VideoObject had no `thumbnailUrl`, which is required (the audit flagged it).
+  - **Now:** the section's poster is the thumbnail for both providers (YouTube's own otherwise). A Vimeo video without a poster isn't listed, and the page checks recommend adding one.
+- **Verified:** unit tests (402); `tests/e2e/search-output.spec.ts` on a production build with a test key (the key at `/<key>.txt`, 404 for another name; a published Vimeo video listed with the release's copy of its poster, and one without a poster not listed); full browser suite on a fresh database (p121): 154 passed, 1 skipped; every database suite (p122) passed; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 6: the contract fixture page, and the docs for Phase 6
 
 Branch `feature/1.0-phase6-docs`, stacked on #109. It completes Phase 6.
