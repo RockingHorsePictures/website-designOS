@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { listingOrders } from '../../lib/ordering'
 import { anchorPattern } from '../../lib/urls'
+import { appearanceLists, appearanceValue } from '../../lib/appearance'
+import { siteAppearance } from '../../site/appearance'
 import { embedURL, emptyLink, emptyMedia, href, id, linkRef, mediaRef, short, text } from './props'
 import { siteSectionSchemas } from '../../site/sections/schemas'
 import { checkSiteSection, type SectionCategory } from './define'
@@ -23,6 +25,22 @@ const order = z.enum(sectionOrders).optional()
 // Entrance animation presets, defined in code (src/styles/proof.css). Optional on every section;
 // reduced-motion preferences always turn them off.
 export const motionPresets = ['none', 'fade', 'rise', 'zoom', 'slide'] as const
+// Tone, spacing and which screens show it, from lists in code (src/lib/appearance.ts and the
+// site's src/site/appearance.ts). Stored values need only be safe names: one a site no longer
+// lists has no effect rather than making the section invalid.
+export const appearance = appearanceLists(siteAppearance)
+const appearanceName = (list: { value: string }[]) =>
+  z
+    .string()
+    .regex(appearanceValue)
+    .describe(`One of: ${list.map((o) => o.value).join(', ')}.`)
+const appearanceSchema = z
+  .object({
+    tone: appearanceName(appearance.tones).optional(),
+    spacing: appearanceName(appearance.spacing).optional(),
+    show: z.enum(['all', 'small', 'large']).optional(),
+  })
+  .strict()
 const section = <T extends string, P extends z.ZodRawShape>(type: T, props: P) =>
   z
     .object({
@@ -33,6 +51,7 @@ const section = <T extends string, P extends z.ZodRawShape>(type: T, props: P) =
           motion: z.enum(motionPresets).optional(),
           // A name for links to this section (`#name`); empty for none.
           anchor: z.union([z.literal(''), z.string().regex(anchorPattern)]).optional(),
+          appearance: appearanceSchema.optional(),
           // The version of these settings (src/editor/registry/versions.ts); set when saved.
           _v: z.number().int().min(1).optional(),
           ...props,

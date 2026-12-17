@@ -91,6 +91,7 @@ Code:     pull request  ──▶  code preview (read-only)  ──▶  merge
 - **If a page needs repair.** After an update, an import or restoring an old version, a page's sections may no longer match what the website accepts. The composer then shows what needs repair instead of opening. Each failing section is named, with the reason. **Repair** puts only the listed settings back to their starting values; **Remove this section** takes out just that one. Nothing is saved until you choose **Save and open the composer**, and every other section stays exactly as it was.
 - **Columns** hold other sections side by side. **Reusable block** shows a group of sections you manage once under **Reusable blocks**, such as a call to action used on many pages.
 - Each section can have an **Entrance animation**. Visitors who prefer reduced motion never see it.
+- **Appearance** sets a section's **Background** (for example a panel colour, inverted, or the accent colour), its **Spacing** (compact, normal or spacious), and **Show on**: all screens, phones only, or tablets and larger only. The choices come from your site's design, and text stays readable on every background. In the composer, a section shown only on some screens keeps a dashed outline so you can still edit it; use **Preview page** at phone and desktop width to see each.
 - Text fields use simple formatting:
 
   ```text

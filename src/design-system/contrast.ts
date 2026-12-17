@@ -35,6 +35,7 @@ export const contrastPairs: { fg: TokenName; bg: TokenName; use: string; min: nu
   { fg: 'muted', bg: 'canvas', use: 'Secondary text on the background', min: 4.5 },
   { fg: 'muted', bg: 'surface', use: 'Secondary text on panels', min: 4.5 },
   { fg: 'accent', bg: 'canvas', use: 'Links on the background', min: 4.5 },
+  { fg: 'accent', bg: 'surface', use: 'Links on panels', min: 4.5 },
   { fg: 'inverse', bg: 'accent', use: 'Button text', min: 4.5 },
   { fg: 'text', bg: 'highlight', use: 'Text on highlights', min: 4.5 },
   { fg: 'border', bg: 'canvas', use: 'Form field borders', min: 3 },

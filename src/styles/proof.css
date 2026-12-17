@@ -344,6 +344,73 @@ iframe {
   font-weight: 600;
   background: none;
 }
+/* Section appearance (src/lib/appearance.ts): a tone sets the section's background and remaps
+   the theme's colours inside it, so text, links, buttons and borders keep a pair that
+   Theme -> Colours checks for contrast. A site's own tones go in src/site/styles.css. */
+.tone-subtle,
+.tone-contrast,
+.tone-accent {
+  display: flow-root;
+  padding: 2rem 1rem;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+.tone-subtle {
+  --tone-bg: var(--color-surface);
+  --tone-fg: var(--color-text);
+  --tone-panel: var(--color-canvas);
+}
+.tone-contrast {
+  --tone-bg: var(--color-text);
+  --tone-fg: var(--color-canvas);
+}
+.tone-accent {
+  --tone-bg: var(--color-accent);
+  --tone-fg: var(--color-inverse);
+}
+.tone-subtle > * {
+  --color-canvas: var(--tone-bg);
+  --color-surface: var(--tone-panel);
+}
+.tone-contrast > *,
+.tone-accent > * {
+  --color-canvas: var(--tone-bg);
+  --color-surface: var(--tone-bg);
+  --color-highlight: var(--tone-bg);
+  --color-text: var(--tone-fg);
+  --color-muted: var(--tone-fg);
+  --color-accent: var(--tone-fg);
+  --color-border: var(--tone-fg);
+  --color-inverse: var(--tone-bg);
+}
+.spacing-compact {
+  display: flow-root;
+  padding-block: 0.25rem;
+}
+.spacing-compact > * {
+  margin-block: 0.25rem;
+}
+.spacing-spacious {
+  display: flow-root;
+  padding-block: 4rem;
+}
+/* Phones are up to 767px wide (phoneQuery in src/components/sections). */
+@media (max-width: 767px) {
+  .show-large {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .show-small {
+    display: none;
+  }
+}
+/* In the composer, sections for some screens stay visible and are marked. */
+.editing-show-small,
+.editing-show-large {
+  outline: 2px dashed var(--color-border);
+  outline-offset: 2px;
+}
 /* Site chrome */
 .announcement {
   display: flex;

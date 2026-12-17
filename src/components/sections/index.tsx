@@ -4,8 +4,10 @@ import type { CSSProperties, ReactNode } from 'react'
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { imageSrc, safeLink } from '@/lib/urls'
 import { focalPosition } from '@/lib/focal'
+import { appearanceClasses, type Appearance } from '@/lib/appearance'
 import {
   allSections,
+  appearance,
   columnSlots,
   type AnySection,
   type SectionProps,
@@ -803,7 +805,9 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
   const render = rendererFor(section.type)
   if (!render) return null
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, motion, anchor, ...props } = section.props
+  const { id, motion, anchor, appearance, ...props } = section.props as typeof section.props & {
+    appearance?: Appearance
+  }
   const slots = section.type === 'Columns' ? (section.props as Record<string, unknown>) : null
   // A default anchor is for this section only, not those inside it.
   const inside = { ...ctx, anchor: undefined }
@@ -826,7 +830,11 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
   })
   // The opening section is on screen as the page appears, so it never animates in.
   return (
-    <MotionWrap motion={ctx.aboveFold ? undefined : motion} anchor={anchor || ctx.anchor}>
+    <MotionWrap
+      motion={ctx.aboveFold ? undefined : motion}
+      anchor={anchor || ctx.anchor}
+      appearance={appearance}
+    >
       {inner}
     </MotionWrap>
   )
@@ -834,20 +842,29 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
 // Entrance animations are code-defined presets; see src/styles/proof.css and MotionObserver in
 // src/components/site/SiteChrome.tsx. A section's anchor name becomes the wrapper's id, so
 // `#name` links scroll to it.
+// Its appearance (tone, spacing, screens) becomes classes styled in CSS (src/lib/appearance.ts).
+// In the composer a section shown only on some screens stays visible, marked, so it can be edited.
 export function MotionWrap({
   motion,
   anchor,
+  appearance: chosen,
+  editing,
   children,
 }: {
   motion?: string
   anchor?: string
+  appearance?: Appearance
+  editing?: boolean
   children: ReactNode
 }) {
   const animated = Boolean(motion && motion !== 'none')
-  if (!animated && !anchor) return <>{children}</>
+  const looks = appearanceClasses(chosen, appearance).map((c) =>
+    editing && c.startsWith('show-') ? `editing-${c}` : c,
+  )
+  if (!animated && !anchor && !looks.length) return <>{children}</>
   return (
     <div
-      className={animated ? 'motion section-anchor' : 'section-anchor'}
+      className={[animated && 'motion', 'section-anchor', ...looks].filter(Boolean).join(' ')}
       data-motion={animated ? motion : undefined}
       id={anchor || undefined}
     >

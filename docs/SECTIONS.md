@@ -37,7 +37,7 @@ The base library below exists so owners can keep building pages after launch. **
 
 List sections (`SelectedProjects`, `Services`, `Team`, `Logos`, `Posts`) take an optional `order`: `default` (Site Settings → Listing order), `custom`, `newest`, `oldest`, `az` or `za`. Hand-picked records (`mode: 'manual'`) keep the order they were chosen in, and `latest` means newest. Bespoke list sections should use `pick()` or `sortDocs()` from `src/lib/ordering.ts` rather than sorting by hand, so the owner's order choices keep working.
 
-Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`). Presets are defined in CSS and disabled for reduced-motion users. Only what starts below the screen animates: the page's opening section never does, and sections already on screen when the page appears stay as they are. An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it. Without one, the page's first Contact or Form section is named `contact` (so `/#contact` links work), unless another section already uses that name; no other section gets an `id` by default. A section with no heading text renders no heading element.
+Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`). Presets are defined in CSS and disabled for reduced-motion users. Only what starts below the screen animates: the page's opening section never does, and sections already on screen when the page appears stay as they are. An optional `appearance` sets its tone, spacing and screens (`{ tone, spacing, show }`, see "Appearance" below). An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it. Without one, the page's first Contact or Form section is named `contact` (so `/#contact` links work), unless another section already uses that name; no other section gets an `id` by default. A section with no heading text renders no heading element.
 
 `npm run sections -- catalog` prints every section's props as JSON schema. That output, not this table, is authoritative, and it includes bespoke sections once they are registered.
 
@@ -149,6 +149,36 @@ How the pieces fit:
 - **Interactive parts (client islands).** A renderer is plain React. For behaviour in the browser, use a `'use client'` component. The public site sends a client component's code only to pages that show it. Code that is large, or only needed further down the page, should wait until the section nears the screen: wrap it in `WhenVisible` from `@/components/sections/WhenVisible` with a `React.lazy` import, as `--island` writes. The server-rendered content shows (and works without JavaScript) until the code has arrived, so nothing shifts. Keep heavy libraries (carousels, 3D, animation) imported only inside the lazy file.
 
 Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17).
+
+## Appearance
+
+Every section has an optional `appearance`:
+
+- `tone`: its background, with the theme's colours remapped inside it;
+- `spacing`;
+- `show`: `all`, `small` (phones, up to 767px) or `large`.
+
+Editors choose tones and spacing from lists in code:
+
+- Design OS's, in `src/lib/appearance.ts`: tones `default`, `subtle`, `contrast` and `accent`; spacing `default`, `compact` and `spacious`;
+- or the site's own, in `src/site/appearance.ts`, which replace them list by list.
+
+```ts
+// src/site/appearance.ts
+export const siteAppearance: Partial<AppearanceLists> = {
+  tones: [
+    { value: 'default', label: 'Page background' },
+    { value: 'dusk', label: 'Dusk gradient' },
+  ],
+}
+```
+
+Each value becomes a class on the section's wrapper (`.tone-dusk`, `.spacing-compact`, `.show-small`), styled in `src/site/styles.css`.
+
+- **Contrast.** A tone should remap the theme's tokens inside it, as `src/styles/proof.css` does for its own tones, so text, links, buttons and borders keep pairs that Theme → Colours checks.
+- **Stored values** only need to be safe names (`^[a-z][a-z0-9-]{0,31}$`). A value later removed from the list leaves saved pages valid and renders as the default.
+- **In the composer**, a section limited to some screens stays visible, with a dashed outline.
+- **Prop names.** `appearance` is reserved: a site section can't use it as a prop name.
 
 ## A site's own collections, globals, layout and styles
 

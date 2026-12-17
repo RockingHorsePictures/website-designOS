@@ -275,7 +275,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [ ] **Sections:** the `defineSection` API from Phase 2, plus `npm run section:new <Type>` _(#103)_, which scaffolds schema, fields, renderer, CSS module, test, fixture entry and catalog entry. Sections should also support:
   - [x] async server data loaders; _(#103: `load` from Phase 2, now checked in the running app with a scaffolded section)_
   - [x] lazy client islands (`next/dynamic`), so heavy interactive sections only ship JS where used; _(#103: `WhenVisible` with `React.lazy`)_
-  - [ ] shared appearance options from code-defined lists (tone or background, spacing, anchor ID, visibility per breakpoint);
+  - [x] shared appearance options from code-defined lists (tone or background, spacing, anchor ID, visibility per breakpoint); _(#104; anchor IDs from #63)_
   - [ ] nesting deeper than one level where safe.
 - [ ] **Tokens:** a full token system (type scale, spacing, radius, shadow, motion durations and easings). Values stay in code; editors choose from approved palettes and modes, including dark mode and `color-scheme`. Use CSS `@layer` to separate base and site styles.
 - [ ] **Global chrome:** composable header and footer regions, nested navigation with active state, and a responsive menu primitive.
