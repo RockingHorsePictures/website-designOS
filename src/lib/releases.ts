@@ -8,7 +8,7 @@ import { indexable } from './search/metadata'
 import { collectAssets } from './release-assets'
 import { notifyIndexNow } from './search/indexnow'
 import { contentCollections, contentPath } from './urls'
-import { defaultLocale, enabledLocales } from './locales'
+import { defaultLocale, enabledLocales, localePath } from './locales'
 import { designosVersion, releaseFormat } from './release-format'
 import { channelRelease } from './release-cache'
 import { revalidatePath } from 'next/cache'
@@ -221,14 +221,24 @@ async function buildSnapshot(
   return snapshot
 }
 // Indexable public paths in a snapshot, with a change marker for each.
+// Every indexable Live address, in every language the release has (`/fr/about` for French).
 export function releasePaths(snapshot: Snapshot | null | undefined): Map<string, string> {
   const out = new Map<string, string>()
-  for (const collection of contentCollections)
-    for (const doc of snapshot?.collections?.[collection] || []) {
-      const path = contentPath(collection, String(doc.slug))
-      if (indexable(doc as Parameters<typeof indexable>[0], path, true))
-        out.set(path, String(doc.updatedAt ?? ''))
-    }
+  if (!snapshot) return out
+  const bodies: [string, SnapshotBody][] = [
+    [snapshot.locale || defaultLocale, snapshot],
+    ...(Object.entries(snapshot.translations || {}).filter(([, body]) => body) as [
+      string,
+      SnapshotBody,
+    ][]),
+  ]
+  for (const [locale, body] of bodies)
+    for (const collection of contentCollections)
+      for (const doc of body.collections?.[collection] || []) {
+        const path = contentPath(collection, String(doc.slug))
+        if (indexable(doc as Parameters<typeof indexable>[0], path, true))
+          out.set(localePath(path, locale), String(doc.updatedAt ?? ''))
+      }
   return out
 }
 // Paths search engines should re-crawl when Live moves from one release to another.

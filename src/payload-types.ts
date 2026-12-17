@@ -2520,6 +2520,15 @@ export interface SiteSetting {
     google?: string | null;
     bing?: string | null;
   };
+  interfaceText?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   notFound?: {
     heading?: string | null;
     message?: string | null;
@@ -2847,6 +2856,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         google?: T;
         bing?: T;
       };
+  interfaceText?: T;
   notFound?:
     | T
     | {

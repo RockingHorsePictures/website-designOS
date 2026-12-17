@@ -179,6 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: languages (interface text, canonicals, breadcrumbs, password return)
+
+Branch `feature/1.0-phase5-i18n`, stacked on #96. Each audit finding was checked against the code first.
+
+- **Interface text** (owner decision: built-in and editable):
+  - Before, about 85 phrases visitors read were English on every language's pages: the skip link, navigation and breadcrumb names, listing titles and pagination, search, the 404 and error pages, the password form, video and embed labels, the contact form and its error messages, the announcement and cookie banner, and the coming-soon page.
+  - Now they come from `src/lib/interface-text`: English plus Design OS's translations for the 25 other supported languages, with the same `{…}` slots.
+  - **Site Settings → Interface text** shows each phrase with its English, a note on where it appears, and the built-in translation as the placeholder. Typing replaces it for that language; a replacement that drops or adds a slot, contains `<` or `>`, or runs over 300 characters is refused.
+  - Site health recommends a fluent review for each extra language until **A fluent speaker has reviewed these phrases** is ticked.
+  - Server pages read `siteText()` from the release being shown, so a replacement goes Live with the next publish. Client components get only the phrases they use. The form API validates and answers in the visitor's language. The coming-soon page uses the address's language.
+- **Canonicals and hreflang:** listing pages and the team page now list their translations. A custom canonical on the site's own address is localised (`/fr/…`), keeping hreflang when it points to the page itself; one on another site is used as given.
+- **Breadcrumbs and IndexNow:** breadcrumb structured data uses the page's language, and a publish pings the translated addresses as well as the main ones.
+- **Password pages:** after the password, visitors return to the page in their language, and to Preview when they came from Preview, even when the browser sends no `Referer`.
+- **Schema:** one expand-only migration adds the `interface_text` column to Site Settings and its versions.
+- **Verified:**
+  - New `tests/unit/interface-text.test.ts` (every language has every phrase with matching slots and no long phrase left in English; replacement → built-in → English; checks on save; the site-health finding; forms validated in German), plus tests for IndexNow paths, the password return and the localised coming-soon page (332 unit tests).
+  - New `tests/e2e/interface-text.spec.ts`: a French page reads in French with the site's own wording where set; the form API answers in French; `/fr/services` has a localised canonical, hreflang and breadcrumbs; a French password page returns to `/fr/…`; the Site Settings editor works at desktop and phone width (screenshots checked).
+  - Full e2e suite on a fresh database: 131 passed, 1 phone-only skip. Every database suite passes on a fresh database. Typecheck and lint pass.
+
 ## Unreleased — 1.0 Phase 5: smaller fixes (queries, anchors, headings, Markdown, head)
 
 Branch `feature/1.0-phase5-small-fixes`, stacked on #95. Each audit finding was checked against the code first.

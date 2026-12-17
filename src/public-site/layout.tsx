@@ -1,7 +1,7 @@
 import { CodePreviewBanner } from '@/components/site/CodePreviewBanner'
 import { EditBar } from '@/components/site/EditBar'
 import '@/styles/code-preview.css'
-import { enterSite, siteCMS, siteView, siteSnapshot, siteLocale } from '@/lib/site'
+import { enterSite, siteCMS, siteView, siteSnapshot, siteLocale, siteText } from '@/lib/site'
 import '@/styles/proof.css'
 import '@/styles/media.css'
 import '@/styles/typography.css'
@@ -18,7 +18,9 @@ import { LiveRefresh } from '@/editor/LiveRefresh'
 import { imageSrc, siteOrigin } from '@/lib/urls'
 import { rtlLocales, defaultLocale } from '@/lib/locales'
 import { liveScriptSources } from '@/lib/csp'
-import { comingSoon, comingSoonStyle } from '@/lib/coming-soon'
+import { comingSoonStyle } from '@/lib/coming-soon'
+import { InterfaceTextProvider } from '@/components/site/InterfaceText'
+import { clientTextKeys } from '@/lib/interface-text/english'
 import { Analytics, Announcement, MotionObserver } from '@/components/site/SiteChrome'
 
 // The public site's root layout, for Live (src/app/(site), cached at the CDN) and for Preview,
@@ -93,25 +95,30 @@ export async function SiteLayout({
   const cached = !route.view
   const nonce = cached ? undefined : (await headers()).get('x-nonce') || undefined
   const view = await siteView()
-  if (view !== 'workspace' && !(await siteSnapshot()))
+  if (view !== 'workspace' && !(await siteSnapshot())) {
+    // Before the first publication there is no release, so only the built-in phrases.
+    const { t } = await siteText()
+    const language = await siteLocale()
     return (
-      <html lang="en">
+      <html lang={language} dir={rtlLocales.includes(language) ? 'rtl' : 'ltr'}>
         <body>
           <CodePreviewBanner />
           {/* Live visitors normally get this page with 503 from src/proxy.ts. */}
           <main id="main" style={comingSoonStyle}>
-            <h1>{comingSoon.heading}</h1>
-            <p>{comingSoon.message}</p>
+            <h1>{t('comingSoon')}</h1>
+            <p>{t('comingSoonMessage')}</p>
           </main>
         </body>
       </html>
     )
+  }
   const payload = await siteCMS()
-  const [settings, theme, user, locale] = await Promise.all([
+  const [settings, theme, user, locale, { text, t }] = await Promise.all([
     payload.findGlobal({ slug: 'site-settings' }),
     payload.findGlobal({ slug: 'theme' }),
     previewUser(),
     siteLocale(),
+    siteText(),
   ])
   const announcement = settings.announcement
   const analytics = settings.analytics
@@ -137,45 +144,49 @@ export async function SiteLayout({
       </head>
       <body className="site-typography" style={{ ...tokenStyle(theme), ...typographyStyle(theme) }}>
         <CustomFonts theme={theme} />
-        <CodePreviewBanner />
-        {view === 'preview' && (
-          <aside className="notice">
-            Site Preview — these changes are not Live. <a href="/admin">Return to editor</a>
-          </aside>
-        )}
-        {user && <LiveRefresh serverURL={siteOrigin()} />}
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        {announcement?.enabled && announcement.text && (
-          <Announcement
-            text={announcement.text}
-            linkLabel={announcement.linkLabel}
-            linkURL={announcement.linkURL}
-            dismissible={announcement.dismissible}
-          />
-        )}
-        {user && (
-          <aside className="notice">
-            Authenticated draft preview
-            <form action={exitPreview}>
-              <button>Exit preview</button>
-            </form>
-          </aside>
-        )}
-        {children}
-        <MotionObserver />
-        <EditBar />
-        {tracking && (
-          <Analytics
-            nonce={nonce}
-            provider={analytics.provider as 'vercel'}
-            siteId={analytics.siteId}
-            scriptURL={analytics.scriptURL}
-            consentMessage={settings.consent?.message}
-            policyURL={settings.consent?.policyURL}
-          />
-        )}
+        <InterfaceTextProvider
+          text={Object.fromEntries(clientTextKeys.map((key) => [key, text[key]]))}
+        >
+          <CodePreviewBanner />
+          {view === 'preview' && (
+            <aside className="notice">
+              Site Preview — these changes are not Live. <a href="/admin">Return to editor</a>
+            </aside>
+          )}
+          {user && <LiveRefresh serverURL={siteOrigin()} />}
+          <a className="skip" href="#main">
+            {t('skipToContent')}
+          </a>
+          {announcement?.enabled && announcement.text && (
+            <Announcement
+              text={announcement.text}
+              linkLabel={announcement.linkLabel}
+              linkURL={announcement.linkURL}
+              dismissible={announcement.dismissible}
+            />
+          )}
+          {user && (
+            <aside className="notice">
+              Authenticated draft preview
+              <form action={exitPreview}>
+                <button>Exit preview</button>
+              </form>
+            </aside>
+          )}
+          {children}
+          <MotionObserver />
+          <EditBar />
+          {tracking && (
+            <Analytics
+              nonce={nonce}
+              provider={analytics.provider as 'vercel'}
+              siteId={analytics.siteId}
+              scriptURL={analytics.scriptURL}
+              consentMessage={settings.consent?.message}
+              policyURL={settings.consent?.policyURL}
+            />
+          )}
+        </InterfaceTextProvider>
       </body>
     </html>
   )

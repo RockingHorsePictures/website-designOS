@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { siteCMS, siteView, siteLocale, localeContext } from '@/lib/site'
+import { siteCMS, siteView, siteLocale, localeContext, siteText } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { ContentImage } from '@/components/site/ContentView'
@@ -63,8 +63,12 @@ export async function blogMetadata(
   const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
   const live = (await siteView()) === 'live' && process.env.SITE_ENV === 'production'
   const alternates = languageAlternates(path, await localeContext())
+  const { t } = await siteText()
+  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE))
   return {
-    title: { absolute: `${title}${page > 1 ? ` (page ${page})` : ''} | ${settings.companyName}` },
+    title: {
+      absolute: `${title}${page > 1 ? ` (${t('pageOf', { page, pages })})` : ''} | ${settings.companyName}`,
+    },
     description: settings.description || title,
     alternates: {
       ...alternates,
@@ -90,11 +94,12 @@ export async function BlogIndex({
   page: number
   category?: Category
 }) {
-  const [posts, categories, settings, locale] = await Promise.all([
+  const [posts, categories, settings, locale, { t }] = await Promise.all([
     blogPosts(category?.id),
     blogCategories(),
     (await siteCMS()).findGlobal({ slug: 'site-settings' }),
     siteLocale(),
+    siteText(),
   ])
   const pages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE))
   if (page > pages) notFound()
@@ -105,11 +110,14 @@ export async function BlogIndex({
     '@context': 'https://schema.org',
     '@graph': [
       organizationSchema(settings),
-      breadcrumbSchema([
-        { name: settings.companyName, path: '/' },
-        { name: 'Blog', path: '/blog' },
-        ...(category ? [{ name: category.title, path }] : []),
-      ]),
+      breadcrumbSchema(
+        [
+          { name: settings.companyName, path: '/' },
+          { name: t('blog'), path: '/blog' },
+          ...(category ? [{ name: category.title, path }] : []),
+        ],
+        locale,
+      ),
       {
         '@type': 'Blog',
         '@id': `${url}#blog`,
@@ -132,9 +140,9 @@ export async function BlogIndex({
       <h1>{title}</h1>
       {category?.description && <p>{category.description}</p>}
       {categories.length > 0 && (
-        <nav aria-label="Categories" className="tags">
+        <nav aria-label={t('categories')} className="tags">
           <Link href="/blog" aria-current={!category ? 'page' : undefined}>
-            All
+            {t('allPosts')}
           </Link>
           {categories.map((c) => (
             <Link
@@ -161,20 +169,18 @@ export async function BlogIndex({
           </li>
         ))}
       </ul>
-      {!shown.length && <p>No posts yet.</p>}
+      {!shown.length && <p>{t('noPosts')}</p>}
       {pages > 1 && (
-        <nav aria-label="Pagination" className="pagination">
+        <nav aria-label={t('pagination')} className="pagination">
           {page > 1 && (
             <Link href={page === 2 ? path : `${path}?page=${page - 1}`} rel="prev">
-              Newer posts
+              {t('newerPosts')}
             </Link>
           )}
-          <span>
-            Page {page} of {pages}
-          </span>
+          <span>{t('pageOf', { page, pages })}</span>
           {page < pages && (
             <Link href={`${path}?page=${page + 1}`} rel="next">
-              Older posts
+              {t('olderPosts')}
             </Link>
           )}
         </nav>

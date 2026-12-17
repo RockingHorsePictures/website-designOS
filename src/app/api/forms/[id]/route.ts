@@ -3,7 +3,7 @@ import { REST_DELETE, REST_GET, REST_OPTIONS, REST_PATCH, REST_PUT } from '@payl
 import { cms } from '@/lib/cms'
 import { currentSnapshot } from '@/lib/releases'
 import {
-  contactForm,
+  contactFormFor,
   deliverWebhook,
   publicForm,
   validateSubmission,
@@ -12,7 +12,8 @@ import {
 } from '@/lib/forms'
 import { clientIP, senderKey, withinLimit } from '@/lib/rate-limit'
 import { pruneEnquiriesSometimes } from '@/lib/enquiry-retention'
-import { isLocale, prefixed } from '@/lib/locales'
+import { defaultLocale, isLocale, prefixed } from '@/lib/locales'
+import { interfaceText, translator, type InterfaceTextOverrides } from '@/lib/interface-text'
 import { questionsOf } from '@/lib/enquiry-answers'
 import { currentUser } from '@/lib/cms'
 
@@ -77,17 +78,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const payload = await cms()
   const snapshot = await currentSnapshot(payload, channel)
-  if (!snapshot) return reply(request, 404, { error: 'This form is not available.' }, page)
   const locale = isLocale(raw.locale) ? raw.locale : null
+  // Messages in the visitor's language, with the site's own wording where it has replaced it.
+  const say = translator(
+    interfaceText(
+      locale || defaultLocale,
+      (snapshot?.globals['site-settings'] as { interfaceText?: InterfaceTextOverrides } | undefined)
+        ?.interfaceText,
+    ),
+  )
+  if (!snapshot) return reply(request, 404, { error: say('formUnavailable') }, page)
   const body = (locale && snapshot.translations?.[locale]) || snapshot
   let form: PublicForm | null = null
   let workspace: Record<string, unknown> | null = null
-  if (id === 'contact') form = contactForm
+  if (id === 'contact') form = contactFormFor(say)
   else if (/^\d+$/.test(id)) {
     const doc = (body.collections as Record<string, Record<string, unknown>[]>).forms?.find(
       (f) => f.id === Number(id),
     )
-    if (doc) form = publicForm(doc)
+    if (doc) form = publicForm(doc, say)
     const workspacePreview = /^\/workspace-preview(\/|$)/.test(
       new URL(referer || request.url, request.url).pathname,
     )
@@ -102,24 +111,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             locale: locale || undefined,
           } as never)
           .catch(() => null)) as unknown as Record<string, unknown>) || { id, fields: [] },
+        say,
       )
     workspace = (await payload
       .findByID({ collection: 'forms', id: Number(id), depth: 0, overrideAccess: true })
       .catch(() => null)) as unknown as Record<string, unknown> | null
   }
-  if (!form) return reply(request, 404, { error: 'This form is not available.' }, page)
+  if (!form) return reply(request, 404, { error: say('formUnavailable') }, page)
 
-  const { data, errors } = validateSubmission(form, raw)
+  const { data, errors } = validateSubmission(form, raw, say)
   if (errors.length) return reply(request, 400, { error: errors.join(' ') }, page)
   const ip = clientIP(request.headers)
   if (!(await verifyTurnstile(raw['cf-turnstile-response'], ip)))
-    return reply(request, 400, { error: 'Please complete the spam check.' }, page)
+    return reply(request, 400, { error: say('spamCheck') }, page)
   const key = senderKey(request.headers)
   if (
     !(await withinLimit(payload, 'form-sender', key, 5, 600)) ||
     !(await withinLimit(payload, 'form-site', 'all', 60, 60))
   )
-    return reply(request, 429, { error: 'Too many messages. Please try again later.' }, page)
+    return reply(request, 429, { error: say('tooManyMessages') }, page)
 
   const email = typeof data.email === 'string' ? data.email : ''
   const name = typeof data.name === 'string' ? data.name : email || 'Website visitor'

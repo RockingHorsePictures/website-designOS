@@ -1,5 +1,6 @@
 import { plainText } from './markdown'
 import { contentPath, type ContentCollection } from './urls'
+import type { TextKey } from './interface-text/english'
 
 // Plain text from a Lexical rich-text value.
 export function lexicalText(value: unknown): string {
@@ -47,14 +48,15 @@ export type SearchHit = {
   title: string
   path: string
   summary: string
-  kind: string
+  kind: TextKey
   score: number
 }
-const kinds: Record<ContentCollection, string> = {
-  pages: 'Page',
-  services: 'Service',
-  'case-studies': 'Case study',
-  posts: 'Post',
+// The interface phrase above each result (src/lib/interface-text).
+const kinds: Record<ContentCollection, TextKey> = {
+  pages: 'kindPage',
+  services: 'kindService',
+  'case-studies': 'kindCaseStudy',
+  posts: 'kindPost',
 }
 const normalise = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
 // Scores documents: every term must appear; title matches weigh most.

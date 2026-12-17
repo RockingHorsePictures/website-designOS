@@ -48,9 +48,14 @@ export function pageAccessReturn(request: Request, back: string) {
   const header = request.headers.get('referer') || ''
   const from = URL.canParse(header) ? new URL(header) : null
   const referer = from?.origin === here.origin ? from.pathname : null
-  const channel: 'live' | 'preview' =
-    referer && /^\/(workspace-)?preview(\/|$)/.test(referer) ? 'preview' : 'live'
+  // `back` is the form's own address, Preview channel and language included; it is used when the
+  // browser sends no Referer.
   const target = /^\/(?!\/)[^\s\\]*$/.test(back) ? new URL(back, here).pathname : '/'
+  const channel: 'live' | 'preview' = /^\/(workspace-)?preview(\/|$)/.test(
+    referer ?? (from ? '' : target),
+  )
+    ? 'preview'
+    : 'live'
   const returnTo = new URL(here)
   returnTo.search = ''
   returnTo.hash = ''

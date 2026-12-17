@@ -1,6 +1,7 @@
 import type { CollectionConfig, GlobalConfig } from 'payload'
 import type { ComponentType } from 'react'
 import type { Navigation, SiteSetting } from '../payload-types'
+import type { TextKey } from './interface-text/english'
 
 // Types for a site's own registries under src/site (docs/SECTIONS.md, "Where site code lives").
 
@@ -16,6 +17,9 @@ export type SiteChromeProps = {
   locale: string
   // Languages the site publishes, with links to this page in each.
   languages: { code: string; label: string; href: string; current: boolean }[]
+  // Interface phrases in this language (src/lib/interface-text): use them for fixed wording such
+  // as navigation labels, so the header and footer read right in every language.
+  text: Record<TextKey, string>
 }
 export type SiteLayout = {
   Header?: ComponentType<SiteChromeProps>

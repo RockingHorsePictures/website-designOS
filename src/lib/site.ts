@@ -11,6 +11,7 @@ import type { SnapshotBody, ReleaseCollection, ReleaseGlobal } from './releases'
 import { defaultLocale, enabledLocales, isLocale, type LocaleCode } from './locales'
 import { channelRelease, findInRelease, liveFiles } from './release-cache'
 import { tokenDefaults } from '../design-system/tokens'
+import { interfaceText, translator, type InterfaceTextOverrides } from './interface-text'
 import { typographyDefaults } from '../design-system/typography'
 export type SiteViewName = 'live' | 'preview' | 'workspace'
 type SiteRequest = { view?: SiteViewName; locale?: LocaleCode; path?: string; cached?: boolean }
@@ -89,6 +90,15 @@ export const localeContext = cache(async () => ({
   current: await siteLocale(),
   enabled: await siteLocales(),
 }))
+// The site's interface text in the request language (src/lib/interface-text): every phrase,
+// and `t` to use one.
+export const siteText = cache(async () => {
+  const settings = (await (await siteCMS()).findGlobal({ slug: 'site-settings' })) as {
+    interfaceText?: InterfaceTextOverrides | null
+  }
+  const text = interfaceText(await siteLocale(), settings.interfaceText)
+  return { text, t: translator(text) }
+})
 // The release content for the request language; null when that language is not published.
 export const siteBody = cache(async (): Promise<SnapshotBody | null> => {
   const snapshot = await siteSnapshot()

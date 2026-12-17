@@ -1,4 +1,5 @@
 import { comingSoonHTML, comingSoonRetryAfter } from '@/lib/coming-soon'
+import { defaultLocale } from '@/lib/locales'
 
 // Where src/proxy.ts sends Live addresses while no release is Live (src/lib/coming-soon.ts).
 export const dynamic = 'force-dynamic'
@@ -11,5 +12,6 @@ const respond = (body: string | null) =>
       'Cache-Control': 'no-store',
     },
   })
-export const GET = () => respond(comingSoonHTML())
+export const GET = (request: Request) =>
+  respond(comingSoonHTML(new URL(request.url).searchParams.get('locale') || defaultLocale))
 export const HEAD = () => respond(null)

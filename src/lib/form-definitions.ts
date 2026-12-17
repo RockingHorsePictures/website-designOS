@@ -1,5 +1,7 @@
 // Form definitions shared by the website, the composer and the submission route. No server-only
 // imports: this module is bundled for the browser too.
+import { englishText, type TextKey } from './interface-text/english'
+import { fill } from './interface-text/fill'
 export type PublicFormField = {
   name: string
   label: string
@@ -18,17 +20,23 @@ export type PublicForm = {
   successMessage: string
   redirect?: string | null
 }
-export const contactForm: PublicForm = {
+// Interface phrases in the visitor's language (src/lib/interface-text); English by default.
+type Say = (key: TextKey, values?: Record<string, string | number>) => string
+const english: Say = (key, values) => fill(englishText[key].text, values)
+
+// The Contact section's built-in form, in the visitor's language.
+export const contactFormFor = (say: Say = english): PublicForm => ({
   id: 'contact',
-  submitLabel: 'Send',
-  successMessage: 'Thank you. We will reply soon.',
+  submitLabel: say('send'),
+  successMessage: say('contactThanks'),
   fields: [
-    { name: 'name', label: 'Name', type: 'text', required: true },
-    { name: 'email', label: 'Email', type: 'email', required: true },
-    { name: 'message', label: 'Message', type: 'textarea', required: true },
+    { name: 'name', label: say('name'), type: 'text', required: true },
+    { name: 'email', label: say('email'), type: 'email', required: true },
+    { name: 'message', label: say('message'), type: 'textarea', required: true },
   ],
-}
-export function publicForm(doc: Record<string, unknown>): PublicForm {
+})
+export const contactForm: PublicForm = contactFormFor()
+export function publicForm(doc: Record<string, unknown>, say: Say = english): PublicForm {
   return {
     id: Number(doc.id),
     fields: ((doc.fields as PublicFormField[]) || []).map((f) => ({
@@ -41,8 +49,8 @@ export function publicForm(doc: Record<string, unknown>): PublicForm {
       help: f.help || '',
       options: (f.options || []).map((o) => ({ label: o.label, value: o.value })),
     })),
-    submitLabel: String(doc.submitLabel || 'Send'),
-    successMessage: String(doc.successMessage || 'Thank you.'),
+    submitLabel: String(doc.submitLabel || say('send')),
+    successMessage: String(doc.successMessage || say('thanks')),
     redirect: (doc.redirect as string) || null,
   }
 }
@@ -59,33 +67,38 @@ const limits: Record<PublicFormField['type'], number> = {
   url: 2000,
 }
 // Validates raw input against the form definition; unknown keys are dropped.
-export function validateSubmission(form: PublicForm, raw: Record<string, unknown>) {
+export function validateSubmission(
+  form: PublicForm,
+  raw: Record<string, unknown>,
+  say: Say = english,
+) {
   const data: Record<string, string | boolean> = {}
   const errors: string[] = []
   for (const field of form.fields) {
     const value = raw[field.name]
     if (field.type === 'checkbox') {
       const checked = value === true || value === 'on' || value === 'true'
-      if (field.required && !checked) errors.push(`${field.label} is required.`)
+      if (field.required && !checked) errors.push(say('fieldRequired', { field: field.label }))
       data[field.name] = checked
       continue
     }
     const text = typeof value === 'string' ? value.trim() : ''
     if (!text) {
-      if (field.required) errors.push(`${field.label} is required.`)
+      if (field.required) errors.push(say('fieldRequired', { field: field.label }))
       continue
     }
-    if (text.length > limits[field.type]) errors.push(`${field.label} is too long.`)
+    const field_ = { field: field.label }
+    if (text.length > limits[field.type]) errors.push(say('fieldTooLong', field_))
     else if (field.type === 'email' && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(text))
-      errors.push(`${field.label} must be an email address.`)
+      errors.push(say('fieldEmail', field_))
     else if (field.type === 'number' && !/^-?\d+(\.\d+)?$/.test(text))
-      errors.push(`${field.label} must be a number.`)
+      errors.push(say('fieldNumber', field_))
     else if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(text))
-      errors.push(`${field.label} must be a date.`)
+      errors.push(say('fieldDate', field_))
     else if (field.type === 'url' && !/^https?:\/\/\S+$/.test(text))
-      errors.push(`${field.label} must be a web address.`)
+      errors.push(say('fieldURL', field_))
     else if (field.type === 'select' && !(field.options || []).some((o) => o.value === text))
-      errors.push(`Choose an option for ${field.label}.`)
+      errors.push(say('fieldOption', field_))
     else data[field.name] = text
   }
   return { data, errors }

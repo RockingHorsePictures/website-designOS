@@ -143,7 +143,10 @@ export async function proxy(request: NextRequest) {
     decision.kind === 'site' &&
     decision.view === 'live' &&
     !(await liveSite(request.nextUrl.origin))
-      ? NextResponse.rewrite(new URL('/api/coming-soon', request.nextUrl))
+      ? NextResponse.rewrite(
+          // In the language of the address (`/fr/…` reads in French).
+          new URL(`/api/coming-soon?locale=${decision.locale}`, request.nextUrl),
+        )
       : route(request, headers, decision)
   response.headers.set('Content-Security-Policy', policy)
   return response

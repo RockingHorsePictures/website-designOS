@@ -2,10 +2,10 @@
 // Served with 503 and Retry-After (src/app/api/coming-soon), which tells search engines the site
 // is temporarily unavailable, so pages that were indexed stay indexed. The site layout renders the
 // same page when the proxy could not check (src/public-site/layout.tsx).
-export const comingSoon = {
-  heading: 'Coming soon',
-  message: 'We’re preparing something new. Please check back soon.',
-}
+import { interfaceText } from './interface-text'
+import { defaultLocale, isLocale, rtlLocales } from './locales'
+
+const escapeHTML = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 export const comingSoonRetryAfter = 3600
 export const comingSoonStyle = {
   minHeight: '100vh',
@@ -25,19 +25,24 @@ const css = Object.entries(comingSoonStyle)
   )
   .join(';')
 
-export function comingSoonHTML() {
+// Before the first publication there is no release, so the page uses the built-in phrases.
+export function comingSoonHTML(locale: string) {
+  const language = isLocale(locale) ? locale : defaultLocale
+  const text = interfaceText(language)
+  const heading = escapeHTML(text.comingSoon)
+  const message = escapeHTML(text.comingSoonMessage)
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${language}" dir="${rtlLocales.includes(language) ? 'rtl' : 'ltr'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${comingSoon.heading}</title>
+<title>${heading}</title>
 </head>
 <body style="margin:0">
 <main id="main" style="${css}">
-<h1>${comingSoon.heading}</h1>
-<p>${comingSoon.message}</p>
+<h1>${heading}</h1>
+<p>${message}</p>
 </main>
 </body>
 </html>

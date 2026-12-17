@@ -1,6 +1,15 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { enterSite, siteCMS, siteView, siteLocale, localeContext, requireLocale } from '@/lib/site'
+import {
+  enterSite,
+  siteCMS,
+  siteView,
+  siteLocale,
+  localeContext,
+  requireLocale,
+  siteText,
+} from '@/lib/site'
+import { englishText } from '@/lib/interface-text/english'
 import { findContent, previewUser } from '@/lib/cms'
 import { ContentImage, ContentView } from '@/components/site/ContentView'
 import { ContentIndex, indexMetadata } from '@/components/site/ContentIndex'
@@ -14,13 +23,14 @@ import {
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import {
   breadcrumbSchema,
+  languageAlternates,
   metadataFor,
   organizationSchema,
   serializeSchema,
 } from '@/lib/search/metadata'
 import { listingOrder, querySort, sortDocs } from '@/lib/ordering'
 import { absoluteURL, contentCollections, type ContentCollection } from '@/lib/urls'
-import { localePath, sitePrefix } from '@/lib/locales'
+import { defaultLocale, localePath, sitePrefix } from '@/lib/locales'
 import { searchDocuments } from '@/lib/site-search'
 import { PageFrame } from './frame'
 
@@ -45,7 +55,7 @@ export async function homeMetadata({ params }: Route): Promise<Metadata> {
         Boolean(await previewUser()),
         await localeContext(),
       )
-    : { title: 'Coming soon', robots: { index: false, follow: false } }
+    : { title: (await siteText()).t('comingSoon'), robots: { index: false, follow: false } }
 }
 export async function HomePage({ params }: Route) {
   enterSite(await params, '/')
@@ -89,7 +99,7 @@ export async function contentMetadata({ params }: PathRoute): Promise<Metadata> 
         Boolean(await previewUser()),
         await localeContext(),
       )
-    : { title: 'Page not found', robots: { index: false } }
+    : { title: (await siteText()).t('pageNotFound'), robots: { index: false } }
 }
 export async function ContentPage({ params }: PathRoute) {
   const route = await params
@@ -125,7 +135,7 @@ export async function ContentPage({ params }: PathRoute) {
 }
 
 // Services and case studies listings.
-export const indexPage = (collection: 'services' | 'case-studies', title: string) => ({
+export const indexPage = (collection: 'services' | 'case-studies') => ({
   metadata: async ({ params }: Route) => {
     enterSite(await params, `/${collection}`)
     return indexMetadata(collection)
@@ -134,7 +144,7 @@ export const indexPage = (collection: 'services' | 'case-studies', title: string
     enterSite(await params, `/${collection}`)
     return (
       <PageFrame path={`/${collection}`}>
-        <ContentIndex collection={collection} title={title} />
+        <ContentIndex collection={collection} />
       </PageFrame>
     )
   },
@@ -149,7 +159,7 @@ export async function blogPageMetadata({ params, searchParams }: Route & PageQue
   const route = await params
   enterSite(route, '/blog')
   return blogMetadata(
-    'Blog',
+    (await siteText()).t('blog'),
     '/blog',
     await listingPage(route, searchParams),
     (await blogPosts()).length,
@@ -161,7 +171,11 @@ export async function BlogPage({ params, searchParams }: Route & PageQuery) {
   await requireLocale()
   return (
     <PageFrame path="/blog">
-      <BlogIndex title="Blog" path="/blog" page={await listingPage(route, searchParams)} />
+      <BlogIndex
+        title={(await siteText()).t('blog')}
+        path="/blog"
+        page={await listingPage(route, searchParams)}
+      />
     </PageFrame>
   )
 }
@@ -173,7 +187,7 @@ export async function categoryMetadata({ params, searchParams }: CategoryRoute) 
   const route = await params
   enterSite(route, `/blog/category/${route.slug}`)
   const found = await category(route.slug)
-  if (!found) return { title: 'Page not found', robots: { index: false } }
+  if (!found) return { title: (await siteText()).t('pageNotFound'), robots: { index: false } }
   return blogMetadata(
     found.title,
     `/blog/category/${found.slug}`,
@@ -218,13 +232,14 @@ export async function teamMetadata({ params }: Route): Promise<Metadata> {
   const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
   const live = (await siteView()) === 'live' && process.env.SITE_ENV === 'production'
   const team = await people()
+  const { t } = await siteText()
   return {
-    title: { absolute: `Team | ${settings.companyName}` },
+    title: { absolute: `${t('team')} | ${settings.companyName}` },
     description: `The people at ${settings.companyName}: ${team
       .slice(0, 5)
       .map((p) => `${p.name}, ${p.role}`)
       .join('; ')}.`,
-    alternates: { canonical: absoluteURL('/team') },
+    alternates: languageAlternates('/team', await localeContext()),
     robots: { index: live && team.length > 0, follow: live },
   }
 }
@@ -233,21 +248,26 @@ export async function TeamPage({ params }: Route) {
   await requireLocale()
   const docs = await people()
   const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
+  const locale = await siteLocale()
+  const { t } = await siteText()
   const org = organizationSchema(settings)
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
       org,
-      breadcrumbSchema([
-        { name: settings.companyName, path: '/' },
-        { name: 'Team', path: '/team' },
-      ]),
+      breadcrumbSchema(
+        [
+          { name: settings.companyName, path: '/' },
+          { name: t('team'), path: '/team' },
+        ],
+        locale,
+      ),
       {
         '@type': 'AboutPage',
-        '@id': `${absoluteURL('/team')}#page`,
-        url: absoluteURL('/team'),
-        name: 'Team',
-        inLanguage: settings.language || 'en',
+        '@id': `${absoluteURL(localePath('/team', locale))}#page`,
+        url: absoluteURL(localePath('/team', locale)),
+        name: t('team'),
+        inLanguage: locale !== defaultLocale ? locale : settings.language || 'en',
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: docs.map((p, i) => ({
@@ -267,7 +287,7 @@ export async function TeamPage({ params }: Route) {
   return (
     <PageFrame path="/team">
       <section>
-        <h1>Team</h1>
+        <h1>{t('team')}</h1>
         <ul>
           {docs.map((p) => (
             <li key={p.id}>
@@ -288,9 +308,9 @@ export async function TeamPage({ params }: Route) {
 }
 
 // Search: always rendered per request (it reads the query).
-export const searchMetadata: Metadata = {
-  title: 'Search',
-  robots: { index: false, follow: true },
+export async function searchMetadata({ params }: Route): Promise<Metadata> {
+  enterSite(await params, '/search')
+  return { title: (await siteText()).t('search'), robots: { index: false, follow: true } }
 }
 export async function SearchPage({ params, searchParams }: Route & Query<{ q?: string }>) {
   enterSite(await params, '/search')
@@ -317,26 +337,27 @@ export async function SearchPage({ params, searchParams }: Route & Query<{ q?: s
       ).flat()
     : []
   const hits = searchDocuments(q, docs)
+  const { t } = await siteText()
   return (
     <PageFrame path="/search">
       <section className="search-page">
-        <h1>Search</h1>
+        <h1>{t('search')}</h1>
         <form role="search" method="get" className="site-search">
-          <label htmlFor="search-q">Search this site</label>
+          <label htmlFor="search-q">{t('searchThisSite')}</label>
           <input id="search-q" name="q" type="search" defaultValue={q} maxLength={120} />
-          <button type="submit">Search</button>
+          <button type="submit">{t('search')}</button>
         </form>
         {q && (
           <p role="status">
             {hits.length
-              ? `${hits.length} result${hits.length === 1 ? '' : 's'} for “${q}”`
-              : `No results for “${q}”.`}
+              ? t('searchResults', { query: q, count: hits.length })
+              : t('noResults', { query: q })}
           </p>
         )}
         <ol className="search-results">
           {hits.map((hit) => (
             <li key={hit.path}>
-              <p className="meta">{hit.kind}</p>
+              <p className="meta">{t(hit.kind)}</p>
               <h2>
                 <Link href={hit.path}>{hit.title}</Link>
               </h2>
@@ -363,23 +384,30 @@ export async function NotFoundPage() {
     payload.findGlobal({ slug: 'navigation' }).catch(() => null),
   ])
   const copy = (settings as { notFound?: { heading?: string; message?: string } } | null)?.notFound
+  const { t } = await siteText()
+  // The settings' English defaults stand in for an empty field in other languages, so those read
+  // the built-in phrase instead.
+  const own = (value: string | undefined, english: string) =>
+    value && (locale === 'en' || value !== english) ? value : undefined
   return (
     <PageFrame path="/">
       <section className="not-found">
-        <h1>{copy?.heading || 'Page not found'}</h1>
-        <p>{copy?.message || 'The page you were looking for has moved or no longer exists.'}</p>
+        <h1>{own(copy?.heading, englishText.pageNotFound.text) || t('pageNotFound')}</h1>
+        <p>
+          {own(copy?.message, englishText.pageNotFoundMessage.text) || t('pageNotFoundMessage')}
+        </p>
         <form
           role="search"
           method="get"
           action={`${channel}${prefix}/search`}
           className="site-search"
         >
-          <label htmlFor="not-found-q">Search this site</label>
+          <label htmlFor="not-found-q">{t('searchThisSite')}</label>
           <input id="not-found-q" name="q" type="search" maxLength={120} />
-          <button type="submit">Search</button>
+          <button type="submit">{t('search')}</button>
         </form>
-        <nav aria-label="Suggested pages">
-          <Link href="/">Home</Link>
+        <nav aria-label={t('suggestedPages')}>
+          <Link href="/">{t('home')}</Link>
           {(
             navigation as {
               primary?: { id?: string; label: string; url?: string | null }[]

@@ -9,7 +9,7 @@ import type {
 } from '@payloadcms/richtext-lexical/lexical'
 import type { Media } from '@/payload-types'
 import { SiteLink as Link } from '@/components/site/SiteLink'
-import { siteCMS } from '@/lib/site'
+import { siteCMS, siteText } from '@/lib/site'
 import { contentCollections, contentPath, imageSrc, safeLink } from '@/lib/urls'
 import { ContentImage } from './ContentImage'
 import { idOf, isContent, key, references, type LexicalNode } from '@/lib/rich-text'
@@ -26,6 +26,7 @@ export async function SiteRichText({ data }: { data?: SerializedEditorState | nu
   if (!data?.root) return null
   const { media, targets } = references(data.root as unknown as LexicalNode)
   const payload = await siteCMS()
+  const { t } = await siteText()
   const images = new Map<string, Media>()
   if (media.size)
     for (const doc of (
@@ -90,7 +91,7 @@ export async function SiteRichText({ data }: { data?: SerializedEditorState | nu
         if (!image.mimeType?.startsWith('image/'))
           return (
             <p>
-              <a href={imageSrc(image.url)}>{image.filename || 'Download'}</a>
+              <a href={imageSrc(image.url)}>{image.filename || t('download')}</a>
             </p>
           )
         return <ContentImage asset={{ image, altOverride: fields?.alt || null }} />

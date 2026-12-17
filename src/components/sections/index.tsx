@@ -10,7 +10,9 @@ import {
   type AnySection,
   type SectionProps,
 } from '@/editor/registry/schema'
-import { contactForm, type PublicForm } from '@/lib/form-definitions'
+import { contactFormFor, type PublicForm } from '@/lib/form-definitions'
+import { englishText, type TextKey } from '@/lib/interface-text/english'
+import { fill } from '@/lib/interface-text/fill'
 import { Markdown } from './Markdown'
 import { SiteForm } from './SiteForm'
 import { LiteVideo } from './LiteVideo'
@@ -85,6 +87,9 @@ export type SectionData = {
   forms: Record<number, PublicForm>
   blocks: Record<number, AnySection[]>
   locale?: string
+  // Interface phrases in the page language (src/lib/interface-text); read them with say().
+  // English when absent (the composer).
+  text?: Partial<Record<TextKey, string>>
   turnstileSiteKey?: string | null
   // This request's script nonce (src/lib/csp.ts), for scripts sections load.
   nonce?: string | null
@@ -95,6 +100,9 @@ export type SectionData = {
   // fetches without the person's session.
   privateMedia?: boolean
 }
+// An interface phrase in the page's language, for Design OS's sections and the site's own.
+export const say = (data: SectionData, key: TextKey, values?: Record<string, string | number>) =>
+  fill(data.text?.[key] ?? englishText[key].text, values)
 export const emptySectionData: SectionData = {
   media: {},
   projects: [],
@@ -321,9 +329,11 @@ export function CallToAction({ heading, body, label, href }: SectionProps<'CallT
 export function SelectedProjects({
   heading,
   projects,
+  emptyText = englishText.noCaseStudies.text,
 }: {
   heading: string
   projects: ProjectSummary[]
+  emptyText?: string
 }) {
   return (
     <section className="proof-section section-projects">
@@ -336,7 +346,7 @@ export function SelectedProjects({
           </li>
         ))}
       </ul>
-      {!projects.length && <p>No matching published case studies.</p>}
+      {!projects.length && <p>{emptyText}</p>}
     </section>
   )
 }
@@ -350,6 +360,7 @@ export const sectionRenderers: {
   SelectedProjects: ({ props, ctx }) => (
     <SelectedProjects
       heading={props.heading}
+      emptyText={say(ctx.data, 'noCaseStudies')}
       projects={pick(
         ctx.data.projects,
         props.mode,
@@ -429,7 +440,11 @@ export const sectionRenderers: {
           provider={props.provider}
           videoId={props.videoId}
           // In the composer an inline-editable heading is an element, not text.
-          title={props.title || (typeof props.heading === 'string' && props.heading) || 'Video'}
+          title={
+            props.title ||
+            (typeof props.heading === 'string' && props.heading) ||
+            say(ctx.data, 'video')
+          }
           editing={ctx.editing}
           // The link names the video, so the poster itself is decorative.
           poster={
@@ -442,7 +457,7 @@ export const sectionRenderers: {
       {props.description && <Markdown source={props.description} />}
       {props.transcript && (
         <details>
-          <summary>Transcript</summary>
+          <summary>{say(ctx.data, 'transcript')}</summary>
           <Markdown source={props.transcript} />
         </details>
       )}
@@ -601,9 +616,9 @@ export const sectionRenderers: {
       {props.form && (
         <SiteForm
           form={{
-            ...contactForm,
-            submitLabel: props.submitLabel || 'Send',
-            successMessage: props.successMessage || contactForm.successMessage,
+            ...contactFormFor((key) => say(ctx.data, key)),
+            ...(props.submitLabel && { submitLabel: props.submitLabel }),
+            ...(props.successMessage && { successMessage: props.successMessage }),
           }}
           disabled={ctx.editing}
           pagePath={ctx.pagePath}
@@ -695,7 +710,7 @@ export const sectionRenderers: {
             </li>
           ))}
         </ul>
-        {!posts.length && <p>No posts yet.</p>}
+        {!posts.length && <p>{say(ctx.data, 'noPosts')}</p>}
       </section>
     )
   },
@@ -720,12 +735,12 @@ export const sectionRenderers: {
       </section>
     )
   },
-  Embed: ({ props }) =>
+  Embed: ({ props, ctx }) =>
     props.url ? (
       <figure className={`section section-embed aspect-${props.aspect.replace(':', '-')}`}>
         <iframe
           src={props.url}
-          title={props.title || 'Embedded content'}
+          title={props.title || say(ctx.data, 'embeddedContent')}
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"
           sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"

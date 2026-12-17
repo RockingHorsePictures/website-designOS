@@ -250,11 +250,11 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Turnstile rendered explicitly, so it works after client navigation; _(#95)_
   - [ ] Consent Mode v2 with versioned, categorised consent and translated banner text;
   - [ ] human-only, allowlisted per-site and per-page script slots with CSP nonces and consent gating.
-- [ ] **i18n:**
-  - [ ] localised canonicals and hreflang on index, team and custom-canonical pages;
-  - [ ] localised breadcrumbs and IndexNow paths;
-  - [ ] an interface-strings dictionary per language (no hard-coded English UI copy);
-  - [ ] keep the language prefix after a page-password redirect.
+- [x] **i18n:** _(#97)_
+  - [x] localised canonicals and hreflang on index, team and custom-canonical pages; _(#97)_
+  - [x] localised breadcrumbs and IndexNow paths; _(#97)_
+  - [x] an interface-strings dictionary per language (no hard-coded English UI copy); _(#97)_
+  - [x] keep the language prefix after a page-password redirect. _(#97)_
 - [x] **Smaller fixes:** _(#96)_
   - [x] `siteCMS()` must throw on unsupported `where` operators and options instead of silently returning unfiltered data, and must honour `pagination:false`; _(#96)_
   - [x] unique IDs for contact and form sections; _(#96)_
