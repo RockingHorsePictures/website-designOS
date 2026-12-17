@@ -16,7 +16,8 @@ import {
 //
 // Records are the caller's: an image, a form and a reusable block it created, by ID. Lists of
 // records (projects, services, team, clients, posts) show whatever the site has.
-export type FixtureRecords = { image: number; form: number; block: number }
+// `fact`: a verified Approved Fact that can be cited, for Citation and Sources.
+export type FixtureRecords = { image: number; form: number; block: number; fact?: number | null }
 
 type Entry = { type: string; props: Record<string, unknown> }
 const image = (id: number, alt = 'A sample image') => ({ image: id, alt, decorative: false })
@@ -24,7 +25,7 @@ const words = 'A sample paragraph with **bold** text and [a link](/).'
 // Intro and Call to action take plain text, not Markdown.
 const plain = 'A sample paragraph in plain text.'
 
-function coreEntries({ image: picture, form, block }: FixtureRecords): Entry[] {
+function coreEntries({ image: picture, form, block, fact = null }: FixtureRecords): Entry[] {
   const media = image(picture)
   const link = (label: string) => ({ label, href: '/' })
   return [
@@ -159,6 +160,8 @@ function coreEntries({ image: picture, form, block }: FixtureRecords): Entry[] {
         ],
       },
     },
+    { type: 'Citation', props: { factId: fact } },
+    { type: 'Sources', props: { heading: 'Sources', items: [{ factId: fact }] } },
     { type: 'Logos', props: { heading: 'Clients', mode: 'all', order: 'default', clientIds: [] } },
     {
       type: 'FAQ',

@@ -229,12 +229,16 @@ try {
       category: 'other',
       sourceNote: 'test',
       verification: 'verified',
+      // Only a person can let a fact be cited on the website.
+      citable: true,
+      publicSource: { title: 'A public report' },
     },
     user: writeUser,
     context: { aiBridge },
     overrideAccess: false,
   })
   assert.equal(fact.verification, 'pending')
+  assert.equal(fact.citable, false, 'AI cannot make a fact citable')
   await payload.update({
     collection: 'approved-facts',
     id: fact.id,

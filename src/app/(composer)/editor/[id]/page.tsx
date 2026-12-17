@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { publicFact } from '@/lib/public-facts'
 import { cms, currentUser } from '@/lib/cms'
 import { PageComposer } from '@/editor/PageComposer'
 import { CompositionRepair } from '@/editor/CompositionRepair'
@@ -96,7 +97,7 @@ export default async function Editor({
       payload.find({
         collection: 'approved-facts',
         where: { verification: { equals: 'verified' } },
-        select: { statement: true },
+        select: { statement: true, verification: true, citable: true, publicSource: true },
         ...read,
       }),
       payload.find({ collection: 'posts', draft: true, sort: '-publishedAt', ...read }),
@@ -146,7 +147,12 @@ export default async function Editor({
     })),
     clients: clients.docs.map((c) => ({ ...c, logo: typeof c.logo === 'number' ? c.logo : null })),
     media: media.docs,
-    facts: facts.docs,
+    // Those that can be cited carry their public source, for Citation and Sources sections.
+    facts: facts.docs.map((f) => ({
+      id: f.id,
+      statement: f.statement,
+      source: publicFact(f as unknown as Record<string, unknown>)?.source ?? null,
+    })),
     contact: { email: settings.email, phone: settings.phone, address: settings.address },
     posts: posts.docs.map((p) => postSummary(p as never)),
     categories: categories.docs.map((c) => ({ id: c.id, title: c.title })),

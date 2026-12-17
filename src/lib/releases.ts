@@ -10,6 +10,7 @@ import { notifyIndexNow } from './search/indexnow'
 import { contentCollections } from './urls'
 import { releaseSearchIndex } from './site-search'
 import type { SearchIndex } from './search-index'
+import { publicFact, type PublicFact } from './public-facts'
 import { docPath, pagePaths, type PageRow } from './page-paths'
 import { defaultLocale, enabledLocales, localePath } from './locales'
 import { designosVersion, releaseFormat } from './release-format'
@@ -52,6 +53,9 @@ export type SnapshotBody = {
   // The site search index for this language, made when the release is saved (search-index.ts).
   // Optional: older releases have none, and /search builds one when it needs it.
   search?: SearchIndex
+  // Approved Facts that can be cited, as the public may see them (src/lib/public-facts.ts):
+  // never the whole record. Optional: older releases have none.
+  facts?: PublicFact[]
 }
 // Format 1 stays readable by older app versions: the main language is the top-level body, and
 // each additional language is a complete body under `translations` (fallbacks already applied).
@@ -167,6 +171,16 @@ async function captureBody(
           }
         : (clean(value) as Record<string, unknown>)
   }
+  const facts = await payload.find({
+    collection: 'approved-facts',
+    where: { verification: { equals: 'verified' }, citable: { equals: true } },
+    pagination: false,
+    depth: 0,
+    req,
+  })
+  body.facts = (facts.docs as unknown as Record<string, unknown>[])
+    .map(publicFact)
+    .filter((fact): fact is PublicFact => !!fact)
   return body
 }
 export async function captureSite(payload: Payload, req: PayloadRequest): Promise<Snapshot> {

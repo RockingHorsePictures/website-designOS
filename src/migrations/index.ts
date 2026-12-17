@@ -49,6 +49,7 @@ import * as migration_20261217_095519_theme_dark_colours from './20261217_095519
 import * as migration_20261217_104531_schedule_refresh_job from './20261217_104531_schedule_refresh_job';
 import * as migration_20261217_112306_entity_graph from './20261217_112306_entity_graph';
 import * as migration_20261217_114058_review_freshness from './20261217_114058_review_freshness';
+import * as migration_20261217_120923_citable_facts from './20261217_120923_citable_facts';
 
 export const migrations = [
   {
@@ -304,6 +305,11 @@ export const migrations = [
   {
     up: migration_20261217_114058_review_freshness.up,
     down: migration_20261217_114058_review_freshness.down,
-    name: '20261217_114058_review_freshness'
+    name: '20261217_114058_review_freshness',
+  },
+  {
+    up: migration_20261217_120923_citable_facts.up,
+    down: migration_20261217_120923_citable_facts.down,
+    name: '20261217_120923_citable_facts'
   },
 ];

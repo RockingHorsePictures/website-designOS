@@ -62,7 +62,24 @@ test('every section renders and passes accessibility checks at phone and desktop
       ],
     },
   })
-  const composition = contractFixture({ image: image.id, form: form.id, block: block.id })
+  const fact = await create('/api/approved-facts', {
+    statement: `A sample fact that can be cited (${stamp}).`,
+    category: 'other',
+    sourceNote: 'Internal note',
+    verification: 'verified',
+    citable: true,
+    publicSource: {
+      title: 'A sample report',
+      publisher: 'A Publisher',
+      url: 'https://example.com',
+    },
+  })
+  const composition = contractFixture({
+    image: image.id,
+    form: form.id,
+    block: block.id,
+    fact: fact.id,
+  })
   const page_ = await create('/api/pages', {
     title: `Contract fixture ${stamp}`,
     slug: `contract-fixture-${stamp}`,
@@ -97,6 +114,7 @@ test('every section renders and passes accessibility checks at phone and desktop
     await page.request.delete(`/api/pages/${page_.id}`, { headers })
     await page.request.delete(`/api/blocks/${block.id}`, { headers })
     await page.request.delete(`/api/forms/${form.id}`, { headers })
+    await page.request.delete(`/api/approved-facts/${fact.id}`, { headers })
     await publishWorkspace(page)
     await page.request.delete(`/api/media/${image.id}`, { headers })
   }

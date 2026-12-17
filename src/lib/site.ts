@@ -8,6 +8,7 @@ import { previewPolicy, shareCookie, verifyShareToken } from './preview-access'
 import type { Field, CollectionSlug, GlobalSlug } from 'payload'
 import { cms, currentUser } from './cms'
 import type { SnapshotBody, ReleaseCollection, ReleaseGlobal } from './releases'
+import { publicFact, type PublicFact } from './public-facts'
 import { defaultLocale, enabledLocales, isLocale, type LocaleCode } from './locales'
 import { channelRelease, findInRelease, liveFiles } from './release-cache'
 import { tokenDefaults } from '../design-system/tokens'
@@ -157,6 +158,25 @@ function populate(
   return out
 }
 // All public rendering, metadata, redirects and discovery read the selected immutable snapshot.
+// The Approved Facts this view may cite: from the release, or (signed in) the workspace now.
+export const siteFacts = cache(async (): Promise<PublicFact[]> => {
+  if ((await siteView()) === 'workspace') {
+    const found = await (
+      await cms()
+    ).find({
+      collection: 'approved-facts',
+      where: { verification: { equals: 'verified' }, citable: { equals: true } },
+      pagination: false,
+      depth: 0,
+      overrideAccess: false,
+      user: await currentUser(),
+    })
+    return (found.docs as unknown as Record<string, unknown>[])
+      .map(publicFact)
+      .filter((fact): fact is PublicFact => !!fact)
+  }
+  return (await siteBody())?.facts ?? []
+})
 export const siteCMS = cache(async () => {
   const payload = await cms()
   const locale = await siteLocale()

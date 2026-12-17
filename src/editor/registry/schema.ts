@@ -139,6 +139,13 @@ const leafSchemas = {
       )
       .max(12),
   }),
+  // Approved Facts with their public sources (src/lib/public-facts.ts): only verified facts a
+  // person has marked "Can be cited on the website" are shown.
+  Citation: section('Citation', { factId: factRef }),
+  Sources: section('Sources', {
+    heading: text,
+    items: z.array(z.object({ factId: factRef }).strict()).max(30),
+  }),
   Logos: section('Logos', { heading: text, mode, order, clientIds: z.array(id).max(48) }),
   FAQ: section('FAQ', {
     heading: text,
@@ -370,6 +377,18 @@ export const sectionMeta: {
     category: 'Proof',
     description: 'Attributed quotes. Link each to an approved fact.',
     defaults: { heading: '', items: [] },
+  },
+  Citation: {
+    label: 'Citation',
+    category: 'Proof',
+    description: 'One approved fact, quoted with its public source.',
+    defaults: { factId: null },
+  },
+  Sources: {
+    label: 'Sources',
+    category: 'Proof',
+    description: 'A list of the public sources behind approved facts.',
+    defaults: { heading: 'Sources', items: [] },
   },
   Logos: {
     label: 'Client logos',

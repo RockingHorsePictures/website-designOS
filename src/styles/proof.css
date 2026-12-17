@@ -321,6 +321,23 @@
     color: var(--color-muted);
     font-size: 0.9rem;
   }
+  /* Approved Facts with their public sources (Citation and Sources sections). */
+  .section-citation blockquote {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .section-citation figcaption,
+  .section-sources li {
+    color: var(--color-muted);
+  }
+  .section-sources ol {
+    padding-inline-start: 1.5rem;
+  }
+  .section-hint {
+    padding: var(--space-4, 1rem);
+    border: 1px dashed var(--color-border);
+    color: var(--color-muted);
+  }
   /* When the page was last updated and reviewed, and the author bios after a post. */
   .page-freshness {
     margin-block-start: var(--space-8, 2rem);

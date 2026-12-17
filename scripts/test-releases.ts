@@ -312,6 +312,22 @@ try {
       mimetype: 'image/png',
     },
   })
+  // Approved Facts reach a release only as their public projection, and only when cited.
+  const factData = {
+    category: 'other' as const,
+    verification: 'verified' as const,
+    sourceNote: `PRIVATE-SOURCE-NOTE ${stamp}`,
+    notes: `PRIVATE-NOTES ${stamp}`,
+    publicSource: { title: `Public report ${stamp}`, url: 'https://example.com/report' },
+  }
+  const citableFact = await payload.create({
+    collection: 'approved-facts',
+    data: { ...factData, statement: `Citable fact ${stamp}`, citable: true },
+  })
+  const privateFact = await payload.create({
+    collection: 'approved-facts',
+    data: { ...factData, statement: `Private fact ${stamp}`, citable: false },
+  })
   try {
     current = await payload.findGlobal({ slug: 'publication', depth: 0 })
     await changePublication(payload, admin, 'preview', releaseID(current.previewRelease))
@@ -326,6 +342,28 @@ try {
     assert(
       !snapshot.collections.pages.some((p) => p.id === template.id),
       'templates are not released',
+    )
+    assert.deepEqual(
+      snapshot.facts?.find((f) => f.id === citableFact.id),
+      {
+        id: citableFact.id,
+        statement: `Citable fact ${stamp}`,
+        source: {
+          title: `Public report ${stamp}`,
+          publisher: null,
+          url: 'https://example.com/report',
+          date: null,
+        },
+      },
+      'a citable fact is released with its public source only',
+    )
+    assert(
+      !snapshot.facts?.some((f) => f.id === privateFact.id),
+      'a fact that cannot be cited is not released',
+    )
+    assert(
+      !JSON.stringify(snapshot).includes('PRIVATE-'),
+      'source notes and internal notes are never released',
     )
     const releasedForm = snapshot.collections.forms.find((f) => f.id === deliveryForm.id)
     assert(releasedForm, 'forms are released')
@@ -642,6 +680,8 @@ try {
     await payload.delete({ collection: 'pages', id: template.id })
     await payload.delete({ collection: 'forms', id: deliveryForm.id })
     await payload.delete({ collection: 'media', id: unused.id }).catch(() => {})
+    await payload.delete({ collection: 'approved-facts', id: citableFact.id })
+    await payload.delete({ collection: 'approved-facts', id: privateFact.id })
   }
   // Code previews (Vercel Preview builds of a site) are read-only, even for administrators and
   // writes that skip access control; the product demo opts out with DESIGNOS_PREVIEW_EDITING.

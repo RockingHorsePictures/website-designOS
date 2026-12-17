@@ -9,6 +9,7 @@ import { allSections, shownSections, type Composition } from '../../editor/regis
 import { renderTime } from '../schedule'
 import { docPath } from '../page-paths'
 import { clockTime, localBusinessTypes } from '../../cms/fields/entity'
+import { citationSchema, type PublicFact } from '../public-facts'
 
 export type SearchDoc = Page | CaseStudy | Service | Post
 // Language context for a page: the current language and every language the site publishes.
@@ -345,6 +346,8 @@ export function sectionSchemas(
 export type SchemaExtras = {
   media?: Record<number, string>
   organisation?: OrganisationDetails
+  // The Approved Facts the page cites in its Citation and Sources sections, as shown.
+  citations?: PublicFact[]
 }
 // The image the page leads with: its lead image (Hero media), or else its first section's when
 // that is a Hero.
@@ -430,6 +433,7 @@ export function schemaFor(
       ...(doc.updatedAt ? { dateModified: doc.updatedAt } : {}),
       ...(doc.seo?.topic ? { about: { '@type': 'Thing', name: doc.seo.topic } } : {}),
       ...(lead ? { primaryImageOfPage: lead } : {}),
+      ...(extra.citations?.length ? { citation: extra.citations.map(citationSchema) } : {}),
       // A person's signed-off review (never set by AI: src/cms/fields/shared.ts).
       ...(doc.lastReviewed && doc.reviewedBy && typeof doc.reviewedBy === 'object'
         ? {

@@ -17,6 +17,7 @@ import {
 import { contactFormFor, type PublicForm } from '@/lib/form-definitions'
 import { englishText, type TextKey } from '@/lib/interface-text/english'
 import { fill } from '@/lib/interface-text/fill'
+import type { PublicFact, PublicSource } from '@/lib/public-facts'
 import { Markdown } from './Markdown'
 import { SiteForm } from './SiteForm'
 import { LiteVideo } from './LiteVideo'
@@ -90,6 +91,8 @@ export type SectionData = {
   posts: PostSummary[]
   forms: Record<number, PublicForm>
   blocks: Record<number, AnySection[]>
+  // Approved Facts that can be cited, by id (src/lib/public-facts.ts).
+  facts?: Record<number, PublicFact>
   locale?: string
   // Interface phrases in the page language (src/lib/interface-text); read them with say().
   // English when absent (the composer).
@@ -514,6 +517,44 @@ export const sectionRenderers: {
       ))}
     </section>
   ),
+  Citation: ({ props, ctx }) => {
+    const fact = props.factId ? ctx.data.facts?.[props.factId] : null
+    if (!fact)
+      return ctx.editing ? (
+        <p className="section-hint">Choose a verified fact that can be cited.</p>
+      ) : null
+    return (
+      <figure className="section section-citation">
+        <blockquote>
+          <p>{fact.statement}</p>
+        </blockquote>
+        <figcaption>
+          <SourceLine source={fact.source} ctx={ctx} />
+        </figcaption>
+      </figure>
+    )
+  },
+  Sources: ({ props, ctx }) => {
+    const facts = props.items
+      .map((item) => (item.factId ? ctx.data.facts?.[item.factId] : null))
+      .filter((fact): fact is PublicFact => !!fact)
+    if (!facts.length)
+      return ctx.editing ? (
+        <p className="section-hint">Add verified facts that can be cited.</p>
+      ) : null
+    return (
+      <section className="section section-sources">
+        <Heading level={2}>{props.heading}</Heading>
+        <ol>
+          {facts.map((fact) => (
+            <li key={fact.id}>
+              <SourceLine source={fact.source} ctx={ctx} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  },
   Logos: ({ props, ctx }) => (
     <section className="section section-logos">
       <Heading level={2}>{props.heading}</Heading>
@@ -804,6 +845,27 @@ export function rendererFor(type: string): Render | null {
     (Object.hasOwn(sectionRenderers, type)
       ? (sectionRenderers[type as keyof typeof sectionRenderers] as Render)
       : siteRenderers[type]) ?? null
+  )
+}
+// A public source as readers expect it: the work, then who published it and when.
+function SourceLine({ source, ctx }: { source: PublicSource; ctx: SectionContext }) {
+  const date = source.date ? (ctx.formatDate?.(source.date) ?? source.date) : null
+  return (
+    <>
+      <cite>
+        {source.url ? (
+          <a href={source.url} rel="external noopener">
+            {source.title}
+          </a>
+        ) : (
+          source.title
+        )}
+      </cite>
+      {[source.publisher, date]
+        .filter(Boolean)
+        .map((part) => `, ${part}`)
+        .join('')}
+    </>
   )
 }
 export function SectionView({ section, ctx }: { section: AnySection; ctx: SectionContext }) {
