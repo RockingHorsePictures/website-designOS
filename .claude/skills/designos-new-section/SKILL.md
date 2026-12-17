@@ -7,10 +7,21 @@ description: Create or change an editable page section in a Design OS site — a
 
 Design first, then expose the smallest useful editable API. Read `docs/SECTIONS.md` for the full contract.
 
-**A website's bespoke section goes in `src/site/sections/`** (docs/SECTIONS.md, "A site's own sections"). Design OS updates never touch that folder:
+**A website's bespoke section goes in `src/site/sections/`** (docs/SECTIONS.md, "A site's own sections"). Design OS updates never touch that folder. Start it with:
 
-- its shape goes in `schemas.ts` with `defineSectionSchema`;
-- its fields, renderer and loader go in `index.ts` with `defineSection`, in the same order.
+```sh
+npm run section:new -- ProcessTimeline --category Proof --description "The steps of working with us." [--island]
+```
+
+This writes `src/site/sections/ProcessTimeline/`:
+
+- `schema.ts`: the stored shape, with empty `defaults` and a filled-in `example` for tests and AI tools;
+- `index.tsx`: composer fields and renderer;
+- `ProcessTimeline.module.css`;
+- `ProcessTimeline.test.ts`;
+- with `--island`, `Island.tsx` and `Interactive.tsx`: interactive code that loads only when the section nears the screen, and only on pages that use it.
+
+It also registers the section in `schemas.ts` and `index.ts`. Then replace the starter `heading` and `body` props with the design's own. Keep the `example` filled in and fitting the schema (`checkSiteSection` refuses one that doesn't).
 
 The steps below apply to it in the same way, except where they name Design OS's files. Its data comes from its own `load`, and its records can live in a `src/site/collections.ts` collection.
 

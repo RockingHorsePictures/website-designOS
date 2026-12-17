@@ -36,6 +36,9 @@ export type SiteSectionSchema<
   schema: S
   // Starting values: neutral and empty, never copy.
   defaults: z.input<z.ZodObject<S>>
+  // Sample props, filled in, for tests, the contract fixture page and AI tools (the section
+  // catalog lists them). Never shown to visitors. Must fit the schema.
+  example?: z.input<z.ZodObject<S>>
 }
 
 export function defineSectionSchema<T extends string, S extends z.ZodRawShape>(
@@ -62,5 +65,11 @@ export function checkSiteSection(definition: SiteSectionSchema, taken: Set<strin
   if (!defaults.success)
     throw new Error(
       `${where}: its defaults don't fit its schema (${defaults.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}).`,
+    )
+  if (definition.example === undefined) return
+  const example = z.object(definition.schema).strict().safeParse(definition.example)
+  if (!example.success)
+    throw new Error(
+      `${where}: its example doesn't fit its schema (${example.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}).`,
     )
 }
