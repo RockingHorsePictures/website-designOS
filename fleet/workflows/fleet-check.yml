@@ -1,0 +1,42 @@
+# Checks every site every 10 minutes (GitHub may start scheduled runs a few minutes late).
+# Problems open an issue labelled "fleet" (GitHub emails you); fixed problems close it.
+name: Fleet check
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: fleet-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node check.mjs
+        env:
+          FLEET_PRIVATE_KEY: ${{ secrets.FLEET_PRIVATE_KEY }}
+          # Reads the sites' repositories (pull requests, deployments).
+          FLEET_GITHUB_TOKEN: ${{ secrets.FLEET_GITHUB_TOKEN }}
+          # Opens and closes issues in this repository.
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save the status page when it changed
+        run: |
+          git config user.name 'design-os-fleet'
+          git config user.email 'design-os-fleet@users.noreply.github.com'
+          git add STATUS.md keys.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m 'Fleet status'
+            git push
+          fi
