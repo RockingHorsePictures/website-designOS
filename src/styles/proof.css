@@ -529,10 +529,90 @@
   .motion-ready .motion[data-motion='slide']:not(.is-in) {
     transform: translateX(-2rem);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .motion-ready .motion:not(.is-in) {
+  /* One part after another: the section stays, its parts arrive in turn (up to 9 steps). */
+  .motion-ready .motion[data-motion='stagger']:not(.is-in) {
+    opacity: 1;
+  }
+  .motion-ready .motion[data-motion='stagger'] [data-motion-item] {
+    transition:
+      opacity var(--duration-normal, 240ms) ease,
+      transform var(--duration-slow, 0.7s) var(--ease-enter, cubic-bezier(0.2, 0.7, 0.2, 1));
+    transition-delay: calc(var(--motion-index, 0) * 90ms);
+  }
+  .motion-ready .motion[data-motion='stagger']:not(.is-in) [data-motion-item] {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  /* Rise with scrolling: tied to the scroll position where the browser supports scroll-driven
+     animations (animation-timeline), otherwise a rise as the section arrives. */
+  .motion-ready .motion[data-motion='scroll']:not(.is-in) {
+    transform: translateY(2rem);
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .motion-ready .motion[data-motion='scroll'],
+      .motion-ready .motion[data-motion='scroll']:not(.is-in) {
+        opacity: 1;
+        transform: none;
+        transition: none;
+        animation: designos-scroll-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 30%;
+      }
+    }
+  }
+  @keyframes designos-scroll-in {
+    from {
+      opacity: 0;
+      transform: translateY(3rem);
+    }
+    to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .motion-ready .motion:not(.is-in),
+    .motion-ready .motion:not(.is-in) [data-motion-item] {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Page transitions (siteLayout.pageTransition): the old page leaves quickly, the new one
+     arrives more gently. A site can name its own and style it the same way in styles.css. */
+  ::view-transition-old(.fade),
+  ::view-transition-old(.rise) {
+    animation: var(--duration-fast, 120ms) var(--ease-exit, ease-in) both designos-fade-out;
+  }
+  ::view-transition-new(.fade) {
+    animation: var(--duration-normal, 240ms) var(--ease-enter, ease-out) both designos-fade-in;
+  }
+  ::view-transition-new(.rise) {
+    animation: var(--duration-slow, 0.7s) var(--ease-enter, ease-out) var(--duration-fast, 120ms)
+      both designos-rise-in;
+  }
+  @keyframes designos-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes designos-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes designos-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
     }
   }
 

@@ -31,6 +31,23 @@ export type SiteLayout = {
   Footer?: ComponentType<SiteChromeProps>
   beforeMain?: ComponentType<SiteChromeProps>
   afterMain?: ComponentType<SiteChromeProps>
+  // How the main content changes when a visitor follows a link to another page (a view
+  // transition; browsers without them simply change the page). Design OS styles 'fade' and
+  // 'rise'; any other name is a class the site styles itself in styles.css, with
+  // ::view-transition-old(.name) and ::view-transition-new(.name). Off by default; reduced
+  // motion turns it off. docs/SECTIONS.md, "Motion".
+  pageTransition?: string
+}
+
+// The page transition's class, if the site has a valid one.
+export function pageTransitionOf(layout: Pick<SiteLayout, 'pageTransition'>): string | null {
+  const name = layout.pageTransition
+  if (!name || name === 'none') return null
+  if (!/^[a-z][a-z0-9-]{0,39}$/.test(name))
+    throw new Error(
+      `src/site/layout.tsx: pageTransition "${name}" must be a lower-case class name (letters, digits and hyphens).`,
+    )
+  return name
 }
 
 // The Payload configuration without Design OS's own `release` flag.

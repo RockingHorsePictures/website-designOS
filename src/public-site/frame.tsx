@@ -1,9 +1,10 @@
 import { siteCMS, siteView, siteLocale, siteLocales, siteText } from '@/lib/site'
 import { siteLayout } from '@/site/layout'
 import { DefaultFooter, DefaultHeader } from '@/components/site/SiteFrame'
-import type { SiteChromeProps } from '@/lib/site-registry'
 import { localeLabel, localePath } from '@/lib/locales'
 import { offersDark } from '@/design-system/tokens'
+import { pageTransitionOf, type SiteChromeProps } from '@/lib/site-registry'
+import { ViewTransition } from 'react'
 
 // The site's header, footer and the regions around the main content: Design OS's unless
 // src/site/layout.tsx replaces them. Each page renders it with its own address, so the language
@@ -37,11 +38,20 @@ export async function PageFrame({ path, children }: { path: string; children: Re
   const Header = siteLayout.Header ?? DefaultHeader
   const Footer = siteLayout.Footer ?? DefaultFooter
   const { beforeMain: BeforeMain, afterMain: AfterMain } = siteLayout
+  const transition = pageTransitionOf(siteLayout)
+  const main = <main id="main">{children}</main>
   return (
     <>
       <Header {...chrome} />
       {BeforeMain && <BeforeMain {...chrome} />}
-      <main id="main">{children}</main>
+      {transition ? (
+        // Keyed by page, so each navigation is an exit and an enter.
+        <ViewTransition key={path} enter={transition} exit={transition} default="none">
+          {main}
+        </ViewTransition>
+      ) : (
+        main
+      )}
       {AfterMain && <AfterMain {...chrome} />}
       <Footer {...chrome} />
     </>

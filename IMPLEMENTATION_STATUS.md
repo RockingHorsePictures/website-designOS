@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: motion toolkit
+
+Branch `feature/1.0-phase6-motion`, stacked on #107.
+
+- **Before:**
+  - there were four entrance presets, revealed by an IntersectionObserver;
+  - there was no shared way to check reduced motion in a component;
+  - pages changed without transitions;
+  - nothing stopped a heavy animation library from landing in every page's first-load JavaScript.
+- **Presets:**
+  - "One part after another" (`stagger`): the section stays and its parts arrive in turn. The parts are the section's children, or what the renderer marks `data-motion-item`, up to 9 steps 90ms apart.
+  - "Rise with scrolling" (`scroll`): tied to the scroll position with `animation-timeline: view()` where supported, otherwise an ordinary rise.
+  - Editors see clearer names for every preset.
+- **`useReducedMotion()`** (`src/lib/use-reduced-motion.ts`): it follows `prefers-reduced-motion` as it changes, and answers `true` on the server and during hydration.
+- **Page transitions:**
+  - `siteLayout.pageTransition` (`'fade'`, `'rise'` or the site's own class, checked) wraps the main content in React's `<ViewTransition>`, keyed by page;
+  - the old page leaves quickly and the new one arrives on the motion tokens;
+  - reduced motion turns them off, and they're off by default.
+- **Heavy libraries off the critical path:**
+  - a lint rule refuses GSAP, Motion and Framer Motion, Three.js and React Three Fiber, Lenis and Lottie anywhere but an island's `Interactive.tsx` or a `*.lazy.tsx` file;
+  - SECTIONS "Motion" documents the pattern (`WhenVisible`, the still version first, `transform` and `opacity` only, pausing off screen) and its budget (under about 80 kB compressed per lazy chunk, no change to first-load JavaScript, no layout shift).
+- **Docs:** SECTIONS "Motion", contract rule 14, EDITOR_GUIDE.
+- **Verified:**
+  - `tests/unit/page-transition.test.ts`: page transition names, off by default and checked; the schema accepts the new presets and refuses unknown ones;
+  - `tests/e2e/motion.spec.ts`:
+    - stagger parts are numbered and hidden until the section arrives, then shown with 90ms steps;
+    - the scroll preset runs `designos-scroll-in` on a view timeline, hidden below the screen and shown when centred;
+    - with reduced motion everything is visible and the scroll animation is off;
+  - the lint rule refuses `gsap` in an ordinary file and allows it in `Interactive.tsx` and `*.lazy.tsx`;
+  - with `pageTransition: 'rise'` set temporarily (since reverted), following a menu link started a view transition with the main content carrying the `rise` class, and the rules were in the page's styles;
+  - full e2e suite on a fresh database: 150 passed, 1 phone-only skip; 388 unit tests; typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 6: global chrome
 
 Branch `feature/1.0-phase6-chrome`, stacked on #106.
