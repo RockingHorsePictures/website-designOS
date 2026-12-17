@@ -9,6 +9,12 @@ import { tokenDefaults, validColor, type TokenName } from '../../design-system/t
 import { tokenInfo } from '../../design-system/contrast'
 import { listingOrderOptions, orderedCollections } from '../../lib/ordering'
 import { fontOptions, weightOptions, typographyDefaults } from '../../design-system/typography'
+import {
+  allowedHosts,
+  hostProblem,
+  scriptProblem,
+  type ScriptSettings,
+} from '../../lib/site-scripts'
 
 const publicAccess = { read: () => true, update: authenticated }
 // A link in a menu: a one-line description is optional, for menus whose design shows one.
@@ -336,6 +342,88 @@ export const SiteSettings: GlobalConfig = {
               validate: (v: unknown) =>
                 !v || (typeof v === 'string' && safeLink(v)) || 'Use a page path or https link.',
             },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Scripts',
+      admin: {
+        initCollapsed: true,
+        description:
+          'Third-party scripts such as analytics, chat or booking widgets. Administrators only. Each loads from a host on the list below, and only after visitors allow its kind of cookies, unless it is necessary for the site to work.',
+      },
+      fields: [
+        {
+          name: 'scriptHosts',
+          type: 'array',
+          label: 'Allowed hosts',
+          labels: { singular: 'Host', plural: 'Hosts' },
+          // Which outside code runs on every visitor's browser: administrators only, never AI.
+          access: { create: adminField, update: adminField },
+          admin: {
+            description:
+              'Scripts may load only from these addresses, and the scripts they load must come from here too.',
+          },
+          fields: [
+            {
+              name: 'origin',
+              type: 'text',
+              required: true,
+              label: 'Host',
+              admin: { placeholder: 'https://widget.example.com' },
+              validate: (value: unknown) => hostProblem(value) ?? true,
+            },
+          ],
+        },
+        {
+          name: 'scripts',
+          type: 'array',
+          labels: { singular: 'Script', plural: 'Scripts' },
+          access: { create: adminField, update: adminField },
+          fields: [
+            { name: 'label', type: 'text', required: true, label: 'Name' },
+            {
+              name: 'src',
+              type: 'text',
+              required: true,
+              label: 'Script address',
+              admin: { placeholder: 'https://widget.example.com/embed.js' },
+              validate: (value: unknown, { data }: { data?: Partial<ScriptSettings> }) =>
+                scriptProblem(value, allowedHosts(data)) ?? true,
+            },
+            {
+              name: 'category',
+              type: 'select',
+              required: true,
+              defaultValue: 'marketing',
+              label: 'Kind',
+              options: [
+                { label: 'Analytics (asks visitors first)', value: 'analytics' },
+                { label: 'Marketing (asks visitors first)', value: 'marketing' },
+                { label: 'Necessary (always runs; no cookies for tracking)', value: 'necessary' },
+              ],
+            },
+            {
+              name: 'strategy',
+              type: 'select',
+              defaultValue: 'afterInteractive',
+              label: 'Load',
+              options: [
+                { label: 'Once the page is ready', value: 'afterInteractive' },
+                { label: 'When the browser is idle', value: 'lazyOnload' },
+              ],
+            },
+            {
+              name: 'pages',
+              type: 'relationship',
+              relationTo: 'pages',
+              hasMany: true,
+              label: 'Only on these pages',
+              admin: { description: 'Leave empty to load it on every page.' },
+            },
+            { name: 'enabled', type: 'checkbox', defaultValue: true, label: 'On' },
           ],
         },
       ],

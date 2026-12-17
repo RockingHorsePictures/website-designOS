@@ -6,20 +6,23 @@
 // service in a new category), returning visitors are asked again; changing the banner's wording,
 // or removing a service, does not ask again.
 
+import { scriptConsentItems, type ScriptSettings } from './site-scripts'
+
 export type ConsentCategory = 'analytics' | 'marketing'
 export const consentCategories: ConsentCategory[] = ['analytics', 'marketing']
 
 // A service that needs consent, as `<category>:<service>`, e.g. `analytics:ga4`.
 export type ConsentItem = `${ConsentCategory}:${string}`
 
-type ConsentSettings = { analytics?: { provider?: string | null } | null }
+type ConsentSettings = { analytics?: { provider?: string | null } | null } & ScriptSettings
 
-// The services on this site that need a visitor's consent. Cookie-free analytics (Vercel,
-// Plausible, Fathom, Umami) set no cookies and need none.
+// The services on this site that need a visitor's consent: Google Analytics and the script slots
+// outside Necessary (src/lib/site-scripts.ts). Cookie-free analytics (Vercel, Plausible, Fathom,
+// Umami) set no cookies and need none.
 export function consentItems(settings: ConsentSettings | null | undefined): ConsentItem[] {
   const items: ConsentItem[] = []
   if (settings?.analytics?.provider === 'ga4') items.push('analytics:ga4')
-  return items
+  return [...items, ...scriptConsentItems(settings)]
 }
 export const consentCategoriesOf = (items: ConsentItem[]) =>
   consentCategories.filter((c) => items.some((item) => item.startsWith(`${c}:`)))

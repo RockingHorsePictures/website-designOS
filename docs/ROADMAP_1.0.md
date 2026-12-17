@@ -246,10 +246,10 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] serve released fonts directly. _(pinned to the release and CDN-cacheable in #92; awaiting a check on a hosted site)_
 - [x] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold. _(#93)_
 - [x] **Video:** lite click-to-play embeds with posters. _(#94)_
-- [ ] **Third-party scripts:**
+- [x] **Third-party scripts:** _(#95, #98, #99)_
   - [x] Turnstile rendered explicitly, so it works after client navigation; _(#95)_
   - [x] Consent Mode v2 with versioned, categorised consent and translated banner text; _(#98)_
-  - [ ] human-only, allowlisted per-site and per-page script slots with CSP nonces and consent gating.
+  - [x] human-only, allowlisted per-site and per-page script slots with CSP nonces and consent gating. _(#99)_
 - [x] **i18n:** _(#97)_
   - [x] localised canonicals and hreflang on index, team and custom-canonical pages; _(#97)_
   - [x] localised breadcrumbs and IndexNow paths; _(#97)_

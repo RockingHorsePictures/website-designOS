@@ -26,7 +26,9 @@ import {
   Announcement,
   ConsentBanner,
   MotionObserver,
+  SiteScripts,
 } from '@/components/site/SiteChrome'
+import { allowedHosts, siteWideScripts } from '@/lib/site-scripts'
 import { consentItems } from '@/lib/consent'
 
 // The public site's root layout, for Live (src/app/(site), cached at the CDN) and for Preview,
@@ -130,6 +132,9 @@ export async function SiteLayout({
   const analytics = settings.analytics
   const tracking = view === 'live' && analytics?.provider && analytics.provider !== 'none'
   const consent = consentItems(settings)
+  // Script slots run on Live and Preview, not in workspace previews of unsaved work.
+  const scripts = view === 'workspace' ? [] : siteWideScripts(settings)
+  const scriptHosts = allowedHosts(settings)
   return (
     <html
       lang={locale === defaultLocale ? settings.language || locale : locale}
@@ -144,6 +149,7 @@ export async function SiteLayout({
             content={liveScriptSources({
               analytics: tracking ? analytics : null,
               turnstile: Boolean(process.env.TURNSTILE_SITE_KEY),
+              scriptHosts: settings.scripts?.length ? scriptHosts : [],
               development: process.env.NODE_ENV === 'development',
             })}
           />
@@ -192,6 +198,7 @@ export async function SiteLayout({
               consentItems={consent}
             />
           )}
+          {scripts.length > 0 && <SiteScripts scripts={scripts} items={consent} nonce={nonce} />}
           {/* Shown in Preview too, so the wording can be checked before it goes Live. */}
           {consent.length > 0 && (
             <ConsentBanner

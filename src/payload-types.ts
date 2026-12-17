@@ -2508,6 +2508,29 @@ export interface SiteSetting {
     policyURL?: string | null;
   };
   /**
+   * Scripts may load only from these addresses, and the scripts they load must come from here too.
+   */
+  scriptHosts?:
+    | {
+        origin: string;
+        id?: string | null;
+      }[]
+    | null;
+  scripts?:
+    | {
+        label: string;
+        src: string;
+        category: 'analytics' | 'marketing' | 'necessary';
+        strategy?: ('afterInteractive' | 'lazyOnload') | null;
+        /**
+         * Leave empty to load it on every page.
+         */
+        pages?: (number | Page)[] | null;
+        enabled?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Older enquiries are removed automatically. Keep them only as long as you need them; say so in your privacy policy.
    */
   enquiryRetention?: ('3' | '6' | '12' | '24' | '36' | 'keep') | null;
@@ -2846,6 +2869,23 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         message?: T;
         policyURL?: T;
+      };
+  scriptHosts?:
+    | T
+    | {
+        origin?: T;
+        id?: T;
+      };
+  scripts?:
+    | T
+    | {
+        label?: T;
+        src?: T;
+        category?: T;
+        strategy?: T;
+        pages?: T;
+        enabled?: T;
+        id?: T;
       };
   enquiryRetention?: T;
   enquiryRetentionFrom?: T;

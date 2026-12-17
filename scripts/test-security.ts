@@ -2559,8 +2559,112 @@ try {
     )
   }
 
+  // 28. Script slots (src/lib/site-scripts.ts): only administrators choose the outside code that
+  //     runs in visitors' browsers; editors' changes to them are ignored and AI is refused; a
+  //     script must load from a host on the allowlist.
+  {
+    const admin28 = await person('admin')
+    const editor28 = await person('editor')
+    const ai28 = await person('ai')
+    const as = (user: unknown) => ({ user: user as never, overrideAccess: false })
+    const before = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+    const scripts = (doc: unknown) =>
+      ((doc as { scripts?: { src?: string }[] }).scripts || []).map((s) => s.src)
+    const hosts = [{ origin: 'https://widget.example.com' }]
+    const widget = {
+      label: 'Widget',
+      src: 'https://widget.example.com/w.js',
+      category: 'marketing',
+    }
+    try {
+      await payload.updateGlobal({
+        slug: 'site-settings',
+        data: { scriptHosts: hosts, scripts: [widget] } as never,
+        ...as(admin28),
+      })
+      assert.deepEqual(
+        scripts(await payload.findGlobal({ slug: 'site-settings', depth: 0 })),
+        [widget.src],
+        'administrators add scripts',
+      )
+      // An editor's change to scripts or hosts is not saved.
+      await payload.updateGlobal({
+        slug: 'site-settings',
+        data: {
+          scriptHosts: [...hosts, { origin: 'https://evil.example.net' }],
+          scripts: [{ ...widget, src: 'https://evil.example.net/x.js' }],
+        } as never,
+        ...as(editor28),
+      })
+      const afterEditor = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+      assert.deepEqual(scripts(afterEditor), [widget.src], 'editors cannot change scripts')
+      assert.equal((afterEditor.scriptHosts || []).length, 1, 'editors cannot add hosts')
+      // AI never writes settings directly (it uses the bridge, which offers no such field).
+      assert.notEqual(
+        await payload
+          .updateGlobal({
+            slug: 'site-settings',
+            data: { scripts: [] } as never,
+            ...as(ai28),
+          })
+          .then(
+            () => 'allowed',
+            () => 'refused',
+          ),
+        'allowed',
+        'AI cannot change scripts',
+      )
+      assert.deepEqual(scripts(await payload.findGlobal({ slug: 'site-settings', depth: 0 })), [
+        widget.src,
+      ])
+      // Off the allowlist, plain http and inline code are refused.
+      for (const src of [
+        'https://evil.example.net/x.js',
+        'http://widget.example.com/w.js',
+        'javascript:alert(1)',
+      ])
+        assert.equal(
+          await payload
+            .updateGlobal({
+              slug: 'site-settings',
+              data: { scriptHosts: hosts, scripts: [{ ...widget, src }] } as never,
+              ...as(admin28),
+            })
+            .then(
+              () => 'allowed',
+              (error: { status?: number }) => error.status,
+            ),
+          400,
+          `refused: ${src}`,
+        )
+      assert.equal(
+        await payload
+          .updateGlobal({
+            slug: 'site-settings',
+            data: { scriptHosts: [{ origin: 'https://widget.example.com/path' }] } as never,
+            ...as(admin28),
+          })
+          .then(
+            () => 'allowed',
+            (error: { status?: number }) => error.status,
+          ),
+        400,
+        'hosts are origins only',
+      )
+    } finally {
+      await payload.updateGlobal({
+        slug: 'site-settings',
+        data: {
+          scriptHosts: before.scriptHosts ?? [],
+          scripts: before.scripts ?? [],
+        } as never,
+        overrideAccess: true,
+      })
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run. The activity log records people only, with readable before and after. Preview comments are for signed-in people only, never AI, and only authors or administrators delete them.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run. The activity log records people only, with readable before and after. Preview comments are for signed-in people only, never AI, and only authors or administrators delete them. Only administrators choose scripts, each from an allowed https host.',
   )
 } catch (error) {
   console.error(error)
