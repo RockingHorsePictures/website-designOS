@@ -29,7 +29,8 @@ export function awaitingSecondStep(request: NextRequest) {
 // address and whether it depends on the visitor. Pure, so tests can cover every case.
 export type SiteRoute =
   | { kind: 'api' }
-  | { kind: 'pass'; locale: string }
+  // `path`: served from this address instead (a language's copy of a root file).
+  | { kind: 'pass'; locale: string; path?: string }
   | { kind: 'not-found' }
   | { kind: 'redirect'; to: string }
   | {
@@ -65,6 +66,10 @@ export function siteRoute(url: URL, cookieNames: string[]): SiteRoute {
   }
   // Files at the root (robots.txt, sitemap.xml, llms.txt) are routes of their own; page slugs
   // never contain a dot. The blog feed is part of the site.
+  // llms.txt and llms-full.txt exist in each published language: /fr/llms.txt is /llms.txt in
+  // French (src/lib/llms-data.ts).
+  if (!preview && locale !== defaultLocale && (rest === '/llms.txt' || rest === '/llms-full.txt'))
+    return { kind: 'pass', locale, path: rest }
   if (!preview && rest !== '/blog/feed.xml' && /\.[^/]*$/.test(rest))
     return { kind: 'pass', locale }
   const view = workspace ? 'workspace' : preview ? 'preview' : 'live'
@@ -206,6 +211,11 @@ function route(
       'x-designos-locale',
       decision.kind === 'pass' && decision.locale ? decision.locale : defaultLocale,
     )
+    if (decision.kind === 'pass' && decision.path) {
+      const url = request.nextUrl.clone()
+      url.pathname = decision.path
+      return NextResponse.rewrite(url, { request: { headers } })
+    }
     return NextResponse.next({ request: { headers } })
   }
   headers.set('x-designos-locale', decision.locale)
