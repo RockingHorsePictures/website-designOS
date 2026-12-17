@@ -1,5 +1,6 @@
 import { CodePreviewBanner } from '@/components/site/CodePreviewBanner'
 import { EditBar } from '@/components/site/EditBar'
+import '@/styles/layers.css'
 import '@/styles/code-preview.css'
 import { enterSite, siteCMS, siteView, siteSnapshot, siteLocale, siteText } from '@/lib/site'
 import '@/styles/proof.css'
@@ -8,7 +9,14 @@ import '@/styles/typography.css'
 // The site's own styles come after Design OS's (src/site/styles.css).
 import '@/site/styles.css'
 import { previewUser } from '@/lib/cms'
-import { tokenDefaults, tokenStyle, validColor } from '@/design-system/tokens'
+import {
+  darkTokenDefaults,
+  offersDark,
+  schemeOf,
+  themeCSS,
+  tokenDefaults,
+  validColor,
+} from '@/design-system/tokens'
 import type { Metadata, Viewport } from 'next'
 import { typographyStyle } from '@/design-system/typography'
 import { CustomFonts } from '@/design-system/CustomFonts'
@@ -64,24 +72,34 @@ export async function generateSiteMetadata({ params }: { params: SiteParams }): 
 }
 
 // The browser's interface colour (address bar on phones) follows the theme's page colour, and
-// built-in controls (scrollbars, form fields) match a light or dark page.
+// built-in controls (scrollbars, form fields) match a light or dark page; with dark colours, each
+// follows the device's setting.
 export async function generateSiteViewport({ params }: { params: SiteParams }): Promise<Viewport> {
   enterSite(await params)
-  const theme = (await (await siteCMS()).findGlobal({ slug: 'theme' })) as { canvas?: unknown }
+  const theme = (await (await siteCMS()).findGlobal({ slug: 'theme' })) as {
+    canvas?: unknown
+    colorModes?: unknown
+    dark?: { canvas?: unknown }
+  }
   const canvas = validColor(theme.canvas) ? theme.canvas : tokenDefaults.canvas
+  if (offersDark(theme)) {
+    const dark = validColor(theme.dark?.canvas) ? theme.dark.canvas : darkTokenDefaults.canvas
+    return {
+      width: 'device-width',
+      initialScale: 1,
+      themeColor: [
+        { media: '(prefers-color-scheme: light)', color: canvas },
+        { media: '(prefers-color-scheme: dark)', color: dark },
+      ],
+      colorScheme: 'light dark',
+    }
+  }
   return {
     width: 'device-width',
     initialScale: 1,
     themeColor: canvas,
-    colorScheme: luminance(canvas) < 0.4 ? 'dark' : 'light',
+    colorScheme: schemeOf(canvas),
   }
-}
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 async function exitPreview() {
@@ -143,6 +161,13 @@ export async function SiteLayout({
       {/* A root layout (App Router), though outside src/app. */}
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
+        {/* The theme's tokens (src/design-system/tokens.ts): validated values only. */}
+        <style dangerouslySetInnerHTML={{ __html: themeCSS(theme) }} />
+        {/* The visitor's light or dark choice, applied before the page paints. */}
+        {/* Synchronous on purpose: it must run before the first paint, or a visitor who chose the
+            other mode sees the page flash. It is tiny and same-origin. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        {offersDark(theme) && <script src="/designos/color-mode.js" nonce={nonce} />}
         {cached && (
           <meta
             httpEquiv="Content-Security-Policy"
@@ -155,7 +180,7 @@ export async function SiteLayout({
           />
         )}
       </head>
-      <body className="site-typography" style={{ ...tokenStyle(theme), ...typographyStyle(theme) }}>
+      <body className="site-typography" style={typographyStyle(theme)}>
         <CustomFonts theme={theme} />
         <InterfaceTextProvider
           text={Object.fromEntries(clientTextKeys.map((key) => [key, text[key]]))}

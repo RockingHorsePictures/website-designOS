@@ -1,79 +1,81 @@
 /* Images chosen in the composer (MediaImage): a crop keeps the focal point in view, and an image
    with a separate phone image switches to that image's focal point at phone widths. */
-.dos-art {
-  --dos-focal: var(--dos-focal-main, 50% 50%);
-}
-@media (max-width: 767px) {
+@layer designos.base {
   .dos-art {
-    --dos-focal: var(--dos-focal-phone, var(--dos-focal-main, 50% 50%));
+    --dos-focal: var(--dos-focal-main, 50% 50%);
   }
-}
-/* ImageBox: a box of a fixed shape that its image fills. */
-.dos-imagebox {
-  position: relative;
-  overflow: hidden;
-}
-.dos-imagebox > img,
-.dos-imagebox > picture,
-.dos-imagebox > picture > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
+  @media (max-width: 767px) {
+    .dos-art {
+      --dos-focal: var(--dos-focal-phone, var(--dos-focal-main, 50% 50%));
+    }
+  }
+  /* ImageBox: a box of a fixed shape that its image fills. */
+  .dos-imagebox {
+    position: relative;
+    overflow: hidden;
+  }
+  .dos-imagebox > img,
+  .dos-imagebox > picture,
+  .dos-imagebox > picture > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 
-/* A video before it plays (LiteVideo): the poster, or a plain panel, with a play button. */
-.dos-video,
-.dos-video-player {
-  display: block;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border: 0;
-  overflow: hidden;
-}
-.dos-video > img,
-.dos-video > picture,
-.dos-video > picture > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.dos-video-plain {
-  display: grid;
-  place-items: center;
-  padding: 1rem 1rem 5rem;
-  background: var(--color-text, #1a1a1a);
-  color: var(--color-canvas, #fff);
-  text-decoration: none;
-}
-.dos-video-play {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: 4.5rem;
-  height: 4.5rem;
-  margin: -2.25rem 0 0 -2.25rem;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 0.7);
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
-}
-.dos-video-plain .dos-video-play {
-  inset: auto auto 1rem 50%;
-  margin: 0 0 0 -2.25rem;
-}
-.dos-video-play::after {
-  content: '';
-  position: absolute;
-  inset: 50% auto auto 54%;
-  translate: -50% -50%;
-  border-style: solid;
-  border-width: 0.8rem 0 0.8rem 1.3rem;
-  border-color: transparent transparent transparent #fff;
-}
-.dos-video:hover .dos-video-play,
-.dos-video:focus-visible .dos-video-play {
-  background: rgb(0 0 0 / 0.9);
-}
-.dos-video:focus-visible {
-  outline: 3px solid var(--color-accent, currentColor);
-  outline-offset: 3px;
+  /* A video before it plays (LiteVideo): the poster, or a plain panel, with a play button. */
+  .dos-video,
+  .dos-video-player {
+    display: block;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    overflow: hidden;
+  }
+  .dos-video > img,
+  .dos-video > picture,
+  .dos-video > picture > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .dos-video-plain {
+    display: grid;
+    place-items: center;
+    padding: 1rem 1rem 5rem;
+    background: var(--color-text, #1a1a1a);
+    color: var(--color-canvas, #fff);
+    text-decoration: none;
+  }
+  .dos-video-play {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: -2.25rem 0 0 -2.25rem;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.7);
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+  }
+  .dos-video-plain .dos-video-play {
+    inset: auto auto 1rem 50%;
+    margin: 0 0 0 -2.25rem;
+  }
+  .dos-video-play::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 54%;
+    translate: -50% -50%;
+    border-style: solid;
+    border-width: 0.8rem 0 0.8rem 1.3rem;
+    border-color: transparent transparent transparent #fff;
+  }
+  .dos-video:hover .dos-video-play,
+  .dos-video:focus-visible .dos-video-play {
+    background: rgb(0 0 0 / 0.9);
+  }
+  .dos-video:focus-visible {
+    outline: 3px solid var(--color-accent, currentColor);
+    outline-offset: 3px;
+  }
 }

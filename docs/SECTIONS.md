@@ -184,6 +184,46 @@ The rules:
 - **Everything else works at any depth:** versions and upcasting, repair, locks (locking a container locks everything inside it), activity, quality checks, search text, media references and the AI catalog, which lists each container's `slots`.
 - **Headings.** A nested section renders with heading level 2, like any section. A container that gives each panel a heading of its own should account for that.
 
+## Tokens
+
+A design's measurements live in code as CSS custom properties, so sections and site CSS share one scale:
+
+| Group      | Properties                                    | Design OS's defaults                    |
+| ---------- | --------------------------------------------- | --------------------------------------- |
+| Type scale | `--text-xs` … `--text-4xl`                    | 0.75rem to a fluid `clamp()` up to 4rem |
+| Spacing    | `--space-1` … `--space-9`                     | 0.25rem to 6rem                         |
+| Radius     | `--radius-none`, `-sm`, `-md`, `-lg`, `-full` | 0 to 9999px                             |
+| Shadow     | `--shadow-none`, `-sm`, `-md`, `-lg`          | neutral greys                           |
+| Duration   | `--duration-fast`, `-normal`, `-slow`         | 120ms, 240ms, 700ms                     |
+| Easing     | `--ease-standard`, `-enter`, `-exit`          | cubic-bezier curves                     |
+
+Change or add steps in `src/site/tokens.ts`; names and values are checked (plain CSS values only):
+
+```ts
+export const siteTokens: SiteTokens = {
+  scale: {
+    text: { '4xl': 'clamp(3rem, 2rem + 5vw, 6rem)', '5xl': 'clamp(4rem, 3rem + 6vw, 8rem)' },
+    radius: { md: '0' },
+    ease: { enter: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+  },
+  // The colours Theme → Colours starts from on a new site (editors can change them).
+  colors: { light: { accent: '#1d4ed8' }, dark: { canvas: '#0b1020' } },
+}
+```
+
+Rules:
+
+- **Colours:**
+  - stay the eight semantic `--color-*` tokens that editors set in Theme → Colours, checked for contrast;
+  - when Theme → Colour modes is "Light and dark", the dark set applies under `prefers-color-scheme: dark`, or when the visitor's switch chooses it (`html[data-color-mode]`);
+  - render `ColorModeToggle` from `@/components/site/ColorModeToggle` in a bespoke header when its `darkMode` prop is true;
+  - never hard-code a colour that has to change with the mode.
+- **Layers:**
+  - Design OS's public CSS is in `@layer designos.tokens, designos.base`;
+  - `src/site/styles.css` and section CSS modules stay unlayered, so they win over Design OS's styles whatever their specificity;
+  - don't put site CSS in a Design OS layer.
+- **Motion:** entrance presets use `--duration-slow` and `--ease-enter`, so changing those retimes them.
+
 ## Appearance
 
 Every section has an optional `appearance`:

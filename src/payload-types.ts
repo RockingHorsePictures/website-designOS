@@ -2618,6 +2618,44 @@ export interface Theme {
    * Text on buttons and other accent-coloured areas.
    */
   inverse: string;
+  /**
+   * With dark colours, each visitor's device setting chooses light or dark, and a switch on the site lets them change it for their browser.
+   */
+  colorModes: 'light' | 'light-dark';
+  dark?: {
+    /**
+     * The page background.
+     */
+    canvas?: string | null;
+    /**
+     * Cards, boxes and alternate sections.
+     */
+    surface?: string | null;
+    /**
+     * Body text and headings.
+     */
+    text?: string | null;
+    /**
+     * Captions, dates and small print.
+     */
+    muted?: string | null;
+    /**
+     * Links, buttons and the keyboard focus outline.
+     */
+    accent?: string | null;
+    /**
+     * Subtle tints: tags, selected items.
+     */
+    highlight?: string | null;
+    /**
+     * Borders of form fields and cards, dividers.
+     */
+    border?: string | null;
+    /**
+     * Text on buttons and other accent-coloured areas.
+     */
+    inverse?: string | null;
+  };
   bodyFont: 'system-sans' | 'system-serif' | 'system-mono' | 'inter' | 'source-sans-3' | 'lora' | 'custom';
   /**
    * Select the regular, bold and italic files from one font family, or its variable font file. You can create and upload a font here.
@@ -2933,6 +2971,19 @@ export interface ThemeSelect<T extends boolean = true> {
   highlight?: T;
   border?: T;
   inverse?: T;
+  colorModes?: T;
+  dark?:
+    | T
+    | {
+        canvas?: T;
+        surface?: T;
+        text?: T;
+        muted?: T;
+        accent?: T;
+        highlight?: T;
+        border?: T;
+        inverse?: T;
+      };
   bodyFont?: T;
   bodyFontFiles?: T;
   headingFont?: T;

@@ -1,0 +1,4 @@
+/* Design OS's cascade layers, declared first so their order is fixed: the theme's tokens, then the
+   base styles. A site's own styles (src/site/styles.css, section CSS modules) stay outside any
+   layer, so they win over Design OS's whatever their specificity. */
+@layer designos.tokens, designos.base;

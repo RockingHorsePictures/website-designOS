@@ -179,6 +179,45 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: tokens, dark colours and cascade layers
+
+Branch `feature/1.0-phase6-tokens`, stacked on #105.
+
+- **Before:**
+  - only the eight colour tokens existed, applied as an inline style on `<body>`;
+  - sizes, spacing, radius, shadow and motion were literals scattered through CSS;
+  - there was no dark mode;
+  - Design OS's CSS and a site's competed on specificity and order.
+- **Scale tokens** (`src/design-system/scale.ts`):
+  - the groups: type scale, spacing, radius, shadow, durations and easings, as `--text-*`, `--space-*`, `--radius-*`, `--shadow-*`, `--duration-*` and `--ease-*`;
+  - a site changes or adds steps in `src/site/tokens.ts`, a new site registry. Step names and values are checked, so a value can't break out of its declaration or the stylesheet;
+  - the entrance presets now use `--duration-slow` and `--ease-enter`, with unchanged default values.
+- **Dark colours** (owner decision: follow the device, plus a remembered switch; editors choose whether a site offers it):
+  - **Theme:** Theme → Dark colours has **Colour modes** (Light only, or Light and dark), eight dark colours with neutral defaults, and their own contrast check.
+  - **Public site:** it gets one generated token stylesheet (`themeCSS`), replacing the inline body style. The dark set applies under `prefers-color-scheme: dark` unless the visitor chose light, and whenever they chose dark.
+  - **Switch and first paint:** `ColorModeToggle` (an `aria-pressed` button, labelled with the new translated phrase "Dark mode" in all 26 languages) remembers the choice. `public/designos/color-mode.js` applies it before the first paint, with the request's nonce on Preview and as a same-origin file on Live.
+  - **Browser colours:** the viewport's `theme-color` and `color-scheme` follow both modes.
+  - **Headers:** chrome gets `darkMode`. The default header shows the switch.
+  - **Starting colours:** a site can set them, light and dark, in `src/site/tokens.ts`.
+  - **Site health:** when a site offers dark colours, it checks their contrast too, marking each pair "(dark)".
+- **Layers.** `src/styles/layers.css` fixes `@layer designos.tokens, designos.base`. The core public CSS (proof, media, typography) is in `designos.base`. Site CSS stays unlayered and wins over Design OS's whatever its specificity.
+- **Migration:** an expand-only migration adds `color_modes` (default `light`) and the dark columns (with defaults) to the theme and its versions.
+- **Verified:**
+  - `tests/unit/tokens.test.ts`:
+    - the stylesheet, its layer and dark rules;
+    - invalid colours fall back to defaults;
+    - both default palettes pass every contrast pair;
+    - scale overrides, with unsafe names and values refused;
+    - inline tokens for the composer.
+  - `tests/e2e/dark-mode.spec.ts`:
+    - the Theme screen sets the colour modes and shows the dark colours and their contrast check;
+    - on Live, a dark device gets the dark background with the switch pressed and `color-scheme: dark`;
+    - switching to light is applied again before paint after a reload;
+    - a light phone can switch to dark;
+    - a light-only site ignores the device and has no switch or script;
+    - screenshots checked.
+  - Full e2e suite on a fresh database: 147 passed, 1 phone-only skip. Every database suite passes, migrations included. 384 unit tests; typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 6: containers, nested up to three deep
 
 Branch `feature/1.0-phase6-nesting`, stacked on #104.

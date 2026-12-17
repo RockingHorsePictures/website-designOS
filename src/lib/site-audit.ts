@@ -6,6 +6,7 @@ import { type ContentCollection } from './urls'
 import { navigationLinks } from './navigation'
 import type { Navigation } from '../payload-types'
 import { contrastChecks } from '../design-system/contrast'
+import { darkTokenDefaults, offersDark } from '../design-system/tokens'
 import { enabledLocales, localeLabel } from './locales'
 import { builtinPhrases, reviewedLanguages, type InterfaceTextOverrides } from './interface-text'
 import { docPath } from './page-paths'
@@ -211,14 +212,26 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       `${missingAlt.length} image(s) have no description and are not marked decorative.`,
       '/admin/collections/media',
     )
-  if (input.theme)
-    for (const check of contrastChecks(input.theme).filter((c) => !c.pass))
-      add(
-        'warning',
-        'Theme',
-        `${check.use}: contrast ${check.ratio.toFixed(1)}:1 is below ${check.min}:1, so some visitors will struggle to read it.`,
-        '/admin/globals/theme',
-      )
+  if (input.theme) {
+    // The dark colours too, when the site offers them.
+    const sets = [{ label: '', checks: contrastChecks(input.theme) }]
+    if (offersDark(input.theme))
+      sets.push({
+        label: ' (dark)',
+        checks: contrastChecks(
+          (input.theme.dark as Record<string, unknown> | undefined) ?? {},
+          darkTokenDefaults,
+        ),
+      })
+    for (const { label, checks } of sets)
+      for (const check of checks.filter((c) => !c.pass))
+        add(
+          'warning',
+          'Theme',
+          `${check.use}${label}: contrast ${check.ratio.toFixed(1)}:1 is below ${check.min}:1, so some visitors will struggle to read it.`,
+          '/admin/globals/theme',
+        )
+  }
   const counts = { blocker: 0, warning: 0, recommendation: 0 }
   for (const f of findings) counts[f.level]++
   const order = { blocker: 0, warning: 1, recommendation: 2 }

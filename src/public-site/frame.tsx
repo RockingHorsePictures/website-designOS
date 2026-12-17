@@ -3,15 +3,17 @@ import { siteLayout } from '@/site/layout'
 import { DefaultFooter, DefaultHeader } from '@/components/site/SiteFrame'
 import type { SiteChromeProps } from '@/lib/site-registry'
 import { localeLabel, localePath } from '@/lib/locales'
+import { offersDark } from '@/design-system/tokens'
 
 // The site's header, footer and the regions around the main content: Design OS's unless
 // src/site/layout.tsx replaces them. Each page renders it with its own address, so the language
 // links lead to this page in each language without reading the request.
 export async function PageFrame({ path, children }: { path: string; children: React.ReactNode }) {
   const payload = await siteCMS()
-  const [settings, navigation, view, locale, locales, { text }] = await Promise.all([
+  const [settings, navigation, theme, view, locale, locales, { text }] = await Promise.all([
     payload.findGlobal({ slug: 'site-settings' }),
     payload.findGlobal({ slug: 'navigation' }),
+    payload.findGlobal({ slug: 'theme' }),
     siteView(),
     siteLocale(),
     siteLocales(),
@@ -23,6 +25,7 @@ export async function PageFrame({ path, children }: { path: string; children: Re
     navigation,
     locale,
     text,
+    darkMode: offersDark(theme),
     languages: locales.map((code) => ({
       code,
       label: localeLabel(code),

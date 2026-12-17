@@ -24,6 +24,11 @@ export const englishText = {
   dismissAnnouncement: { text: 'Dismiss announcement', group: 'chrome' },
   breadcrumb: { text: 'Breadcrumb', group: 'chrome', note: 'Read by screen readers.' },
   home: { text: 'Home', group: 'chrome' },
+  darkMode: {
+    text: 'Dark mode',
+    group: 'chrome',
+    note: 'The switch between light and dark colours.',
+  },
 
   services: { text: 'Services', group: 'lists' },
   caseStudies: { text: 'Case studies', group: 'lists' },
@@ -147,6 +152,7 @@ export const clientTextKeys = (Object.keys(englishText) as TextKey[]).filter(
     [
       'playVideo',
       'dismissAnnouncement',
+      'darkMode',
       'announcement',
       'errorHeading',
       'errorMessage',

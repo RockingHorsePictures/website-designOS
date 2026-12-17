@@ -1,21 +1,25 @@
 'use client'
 import { useFormFields } from '@payloadcms/ui'
 import { contrastChecks } from '../design-system/contrast'
-import { tokenDefaults, type TokenName } from '../design-system/tokens'
+import { darkTokenDefaults, tokenDefaults, type TokenName } from '../design-system/tokens'
 
 const names = Object.keys(tokenDefaults) as TokenName[]
 
 // Live contrast of the colour pairs the site uses (src/design-system/contrast.ts), under
-// Theme → Colours. Updates as colours change, before saving.
-export function ContrastCheck() {
+// Theme → Colours (and under the dark colours, with `group: 'dark'`). Updates as colours change,
+// before saving.
+export function ContrastCheck({ group }: { group?: 'dark' }) {
   const values = useFormFields(([fields]) =>
-    Object.fromEntries(names.map((name) => [name, fields[name]?.value])),
+    Object.fromEntries(
+      names.map((name) => [name, fields[group ? `${group}.${name}` : name]?.value]),
+    ),
   )
-  const checks = contrastChecks(values)
+  const checks = contrastChecks(values, group === 'dark' ? darkTokenDefaults : tokenDefaults)
+  const title = group ? `dos-contrast-title-${group}` : 'dos-contrast-title'
   const low = checks.filter((check) => !check.pass).length
   return (
-    <section className="dos-contrast" aria-labelledby="dos-contrast-title">
-      <h3 id="dos-contrast-title">Contrast check</h3>
+    <section className="dos-contrast" aria-labelledby={title}>
+      <h3 id={title}>{group ? 'Contrast check (dark)' : 'Contrast check'}</h3>
       <p className="dos-contrast__summary" role="status">
         {low
           ? `${low} ${low === 1 ? 'pair is' : 'pairs are'} too low for some visitors to read. Darken the text or lighten the background until each shows Pass.`
