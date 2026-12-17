@@ -42,11 +42,16 @@ import { restrictAPIKeySignIn } from './src/cms/auth/api-key-guard'
 import { requireSecondFactor } from './src/lib/auth/two-factor'
 import { requireAIBridge } from './src/cms/ai-bridge'
 import { applySiteSecret } from './src/lib/site-secret'
+import { guardPreviewDatabase } from './src/lib/database-identity.mjs'
 import { siteCollections } from './src/site/collections'
 import { siteGlobals } from './src/site/globals'
 import { withoutReleaseFlag } from './src/lib/site-registry'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
+// A code preview checks it is not on the live database before anything reads or writes it: again
+// at start, not only at build, so a preview whose database connection changed after it was built,
+// or one on a database with no record of the live site, stops here.
+await guardPreviewDatabase()
 // PAYLOAD_SECRET from the environment, or the one kept in this site's database.
 await applySiteSecret()
 if (!process.env.PAYLOAD_SECRET || process.env.PAYLOAD_SECRET.length < 32)

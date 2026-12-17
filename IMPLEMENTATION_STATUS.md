@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 9: the preview database check runs at start too, and fails closed
+
+Branch `feature/1.0-phase9-preview-guard`, stacked on #130.
+
+- **At start as well as at build:** a hosted code preview checks its database in `payload.config.ts` before anything reads or writes it, including the site secret. Before, it was checked only at build, so a preview whose database connection changed after it was built (a redeploy with different settings) was not checked again.
+- **Fails closed:** a preview whose database holds no record of the live site cannot prove it is a copy, so it stops too. It says to redeploy Production once, or to deploy it first if the site has never been published.
+  - Production records its database server at every build since 0.4.2, and Neon's preview branches copy that record.
+  - The Design OS product repository is the one exception: its demo runs on a shared demo database that Production never records.
+  - A preview that cannot reach its database does not start either.
+- The check moved to `src/lib/database-identity.mjs`, so the app can use it. `scripts/database-identity.mjs` re-exports it for the build scripts.
+- **Docs:** DEPLOY (the safety net now covers start and a missing record).
+- **Verified:**
+  - Unit: the live database, a copy, no record, no table, the product's demo, an unreachable database, and no check outside previews.
+  - `test:preview-guard` (new, in both CI jobs) against a real database: no record stops; the live database stops; a copy starts; an unreachable database does not start.
+  - In the running app, built and started as a hosted preview: with no record every page answered 500 and the log gave the explanation; with a copy's record the admin answered 200.
+  - 560 unit tests. Integration, security, migrations and content check pass on a fresh database (p173). Full browser suite: 169 passed, 1 skipped (p173). Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 8: skills and docs agree with the contract
 
 Branch `feature/1.0-phase8-skills-docs`, stacked on #129.

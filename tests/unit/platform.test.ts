@@ -259,6 +259,43 @@ describe('preview database check', () => {
       databaseFingerprint('postgres://u:p@ep-other-456-pooler.eu-west-2.aws.neon.tech/db'),
     ).not.toBe(live)
   })
+
+  it('stops a preview on the live database, or on one with no record of it, and nothing else', async () => {
+    const { databaseFingerprint, previewDatabaseProblem, guardPreviewDatabase } =
+      await import('../../scripts/database-identity.mjs')
+    const live = 'postgres://u:p@ep-live-1-pooler.eu-west-2.aws.neon.tech/db'
+    const branch = 'postgres://u:p@ep-branch-2-pooler.eu-west-2.aws.neon.tech/db'
+    const holding = (fingerprint: string | null) => ({
+      query: async () => ({ rows: fingerprint ? [{ fingerprint }] : [] }),
+    })
+    const noTable = {
+      query: async () => {
+        throw Object.assign(new Error('missing'), { code: '42P01' })
+      },
+    }
+    const site = { VERCEL_GIT_REPO_OWNER: 'acme', VERCEL_GIT_REPO_SLUG: 'site' }
+    const product = {
+      VERCEL_GIT_REPO_OWNER: 'RockingHorsePictures',
+      VERCEL_GIT_REPO_SLUG: 'website-designOS',
+    }
+    const record = databaseFingerprint(live)
+    expect(await previewDatabaseProblem(live, holding(record), site)).toBe('live')
+    expect(await previewDatabaseProblem(branch, holding(record), site)).toBeNull()
+    expect(await previewDatabaseProblem(branch, holding(null), site)).toBe('unproven')
+    expect(await previewDatabaseProblem(branch, noTable, site)).toBe('unproven')
+    // The product's own demo database is shared on purpose and never recorded by production.
+    expect(await previewDatabaseProblem(branch, noTable, product)).toBeNull()
+    expect(await previewDatabaseProblem(live, holding(record), product)).toBe('live')
+    const failing = { query: async () => Promise.reject(new Error('connection refused')) }
+    await expect(previewDatabaseProblem(branch, failing, site)).rejects.toThrow(
+      'connection refused',
+    )
+    // Outside hosted previews nothing is checked (and no connection is made).
+    await expect(
+      guardPreviewDatabase({ VERCEL_ENV: 'production', DATABASE_URL: live }),
+    ).resolves.toBeUndefined()
+    await expect(guardPreviewDatabase({ DATABASE_URL: live })).resolves.toBeUndefined()
+  })
 })
 
 describe('listing order', () => {

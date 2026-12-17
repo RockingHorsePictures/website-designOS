@@ -31,11 +31,13 @@ if (vercel === 'preview' && process.env.DATABASE_ENV !== 'preview') {
 }
 const databaseURL = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL
 if (vercel === 'preview' && databaseURL) {
-  const { isProductionDatabase, withDatabase } = await import('./database-identity.mjs')
-  if (await withDatabase(databaseURL, (client) => isProductionDatabase(databaseURL, client))) {
-    console.error(
-      '\nThis code preview is connected to your live database, so it has stopped before changing anything. In Vercel → Storage → your Neon database → Projects → ⋮ → Update Project Connection, tick Preview under "Create Database Branch For Deployment", save, then redeploy this preview. (Or remove DESIGNOS_PREVIEW_DATA from the Preview environment.) Your live site is not affected.\n',
-    )
+  const { previewDatabaseProblem, previewDatabaseMessages, withDatabase } =
+    await import('./database-identity.mjs')
+  const problem = await withDatabase(databaseURL, (client) =>
+    previewDatabaseProblem(databaseURL, client),
+  )
+  if (problem) {
+    console.error(`\n${previewDatabaseMessages[problem]}\n`)
     process.exit(1)
   }
 }
