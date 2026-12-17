@@ -65,7 +65,7 @@ test('scripts run from allowed hosts, where chosen, after consent', async ({ pag
     // Live pages may load from the allowed host.
     await expect(visitor.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
       'content',
-      new RegExp(`script-src 'self' ${host.replace(/\./g, '\\.')}`),
+      new RegExp(`script-src 'self' ${host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
     )
     // The booking script runs only on its page, and before any answer (Necessary).
     await visitor.goto(`/${slug}`)
