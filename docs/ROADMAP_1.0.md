@@ -321,8 +321,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [x] **Scheduled audits and alerts.** _(#122: daily at 05:00 UTC through the existing scheduler; alerts on Overview and in the bell for editors and admins)_
   - [x] Scheduled Site health and crawl via cron, with history and trends on Overview.
   - [x] Alerts for facts due for review, broken links (with one-click redirect suggestions), missing alt text, thin pages and unanswered questions.
-- [ ] **Measurement:**
-  - [ ] Search Console and Bing Webmaster connections (queries, coverage, question and keyword gaps);
+- [x] **Measurement:** _(#123, #124)_
+  - [x] Search Console and Bing Webmaster connections (queries, coverage, question and keyword gaps); _(#124: service account and API key in hosting, fetched daily, gaps with "Add to Search Strategy"; awaiting a check against real accounts)_
   - [x] Core Web Vitals from real users (Speed Insights or `useReportWebVitals`); _(#123: `useReportWebVitals` to the site's own endpoint, on Overview)_
   - [x] AI-referral tracking (referrer and UTM filters for chatgpt.com, perplexity.ai, claude.ai, copilot and gemini) in the analytics summary. _(#123)_
 - [ ] **AI fix batch.** `/designos-audit` and an in-admin "Optimise" action apply safe fixes as one named, reviewable draft batch. The owner reviews it, undoes or keeps items, then runs Save to Preview → Publish.

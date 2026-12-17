@@ -30,5 +30,7 @@ export const SiteHealthRuns: CollectionConfig = {
     // Every alert (src/lib/health-alerts.ts), and how many weren't in the previous run.
     { name: 'alerts', type: 'json', required: true },
     { name: 'newAlerts', type: 'number', required: true },
+    // Search Console and Bing data from this run (src/lib/search-run.ts).
+    { name: 'search', type: 'json' },
   ],
 }

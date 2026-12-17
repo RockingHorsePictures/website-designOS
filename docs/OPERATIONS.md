@@ -31,6 +31,16 @@ Payload versions recover previous content edits. Restore and review a version, t
   - Scheduling again replaces it.
 - **What people see:** the status bar shows the schedule with **Cancel scheduled publish**. If the time passes by more than 5 minutes and the job hasn't run, the bar says the scheduler may not be set up. If a scheduled publish didn't happen, the bar says why for three days. The audit log keeps every step.
 - **Older document schedules:** scheduled document changes, from older versions, only update the workspace. They never release the site.
+- **Search data:** the daily check also fetches Google Search Console and Bing Webmaster Tools, once they're connected in hosting (both optional, read-only). Overview → **Search** then shows clicks and impressions, top searches, indexing and the searches no page serves yet.
+  - **Google:**
+    1. In Google Cloud, enable the _Google Search Console API_, create a service account and download a JSON key.
+    2. Put the whole key in `GOOGLE_SEARCH_CONSOLE_CREDENTIALS` (as is, or base64).
+    3. In Search Console → Settings → Users and permissions, add the service account's email with **Restricted** permission.
+    4. If the property is a domain property, set `GOOGLE_SEARCH_CONSOLE_PROPERTY=sc-domain:example.com`. Otherwise it is the site's address with a trailing slash.
+    - Each day the check asks Google about up to 20 pages, oldest first (Google allows 2,000 a day).
+  - **Bing:** in Bing Webmaster Tools → Settings → API access, create an API key and put it in `BING_WEBMASTER_API_KEY`. Set `BING_WEBMASTER_SITE` only if the verified site isn't the site's address.
+  - **When something is wrong:** if Google or Bing refuses, Overview says what to do (for example, which email to add to Search Console). The rest of the check still runs.
+  - **Never shown:** the keys never appear on Overview or in any response.
 - **Visits and page speed:** Live measures page speed and visits from AI assistants by itself (`/api/measure`, no cookies, no consent needed), shown on Overview. Turn it off in Site Settings → Analytics & cookies. Counts are kept 400 days; the daily check removes older ones.
 - **Daily Site health check:** every day at 05:00 UTC the same scheduler runs the Site health check (`src/lib/health-runs.ts`). It checks the workspace, crawls Live as visitors see it (up to 100 pages within a minute), and keeps the result for about 13 months as history and trends on Overview. New alerts reach editors and administrators in the bell. Editors and administrators can also run it by hand from Overview, at most once a minute. Until something runs the jobs, Overview says no checks have run yet.
 - **Scheduled sections:** a section can show only from or until a moment. Each time Live changes, a job is queued for every future start or end in it (the soonest 50, within a year). That job renders the cached Live pages again then. Without a scheduler they catch up within the hour, at Live's hourly regeneration.

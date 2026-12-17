@@ -1443,6 +1443,15 @@ export interface SiteHealthRun {
     | boolean
     | null;
   newAlerts: number;
+  search?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2353,6 +2362,7 @@ export interface SiteHealthRunsSelect<T extends boolean = true> {
   crawl?: T;
   alerts?: T;
   newAlerts?: T;
+  search?: T;
   updatedAt?: T;
   createdAt?: T;
 }

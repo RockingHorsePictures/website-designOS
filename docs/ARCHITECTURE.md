@@ -158,6 +158,27 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
   - New alerts appear in the bell for editors and administrators (`src/lib/notifications.ts`).
 - **Run now:** `POST /api/site-health/runs` (editors and administrators, at most once a minute). History is at `GET /api/site-health/history`.
 
+## Search data
+
+Google Search Console and Bing Webmaster Tools are fetched by the daily Site health run (`src/lib/search-run.ts`) and stored with it (`site-health-runs.search`):
+
+- **Connections** (`src/lib/search-console.ts`, owner decision 2026-12-17):
+  - **Google:** a service account. The run signs an RS256 assertion with its key and exchanges it at Google's token endpoint for a read-only `webmasters.readonly` token. There is no sign-in screen or OAuth app.
+  - **Bing:** an API key.
+  - Both are configured only in hosting, and neither key is ever returned to the browser.
+- **Fetched** for the last 28 settled days (Search Console lags about two days):
+  - Google totals, top 100 searches and pages, and sitemaps (errors, warnings, addresses);
+  - URL Inspection for up to 20 indexable pages a day, never-inspected first, then the oldest, with earlier results kept;
+  - Bing's searches and pages, summed from its daily rows, and its latest crawl day.
+  - A refusal is stored as a plain sentence saying what to fix, and the rest of the run continues.
+- **Gaps** (`src/lib/search-data.ts`, pure), from searches with at least 10 impressions on either engine, with brand searches (the company name) left out:
+  - questions no page answers (`answers` from `src/lib/strategy-check.ts`) that the Search Strategy doesn't list;
+  - other searches where the site averages past position 10 that aren't yet a strategy topic.
+- **Shown** on Overview → **Search** (`src/editor/SearchPerformance.tsx`, from `GET /api/search-data`, signed in, not AI): connections and what to fix, totals, top searches, indexing, and the gaps.
+  - **Add to Search Strategy** (`POST /api/search-data/strategy`, people who can edit) adds the line to _Questions clients ask_ or _Topics to be known for_ as that person. Nothing is added automatically.
+  - Site health then tracks an added question like any other.
+- **Local testing:** `SEARCH_DATA_STUB_ORIGIN` points the clients at stand-ins outside production (`npm run test:search` passes its own).
+
 ## Visits and page speed
 
 First-party measurement on Live (`src/lib/measure.ts`, pure; `src/lib/measure-store.ts`, storage):

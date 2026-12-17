@@ -179,6 +179,27 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: Search Console and Bing on Overview
+
+Branch `feature/1.0-phase7-search`, stacked on #123.
+
+- **Before:** search performance lived only in Google's and Bing's own tools, and nothing linked what people search for to the Search Strategy.
+- **Connections** (owner decisions 2026-12-17), both set in hosting and read-only:
+  - Google Search Console through a service account (`GOOGLE_SEARCH_CONSOLE_CREDENTIALS`, its email added as a Restricted user);
+  - Bing Webmaster Tools through an API key (`BING_WEBMASTER_API_KEY`).
+  - Keys are never shown or returned.
+- **Daily fetch** with the Site health run (`src/lib/search-run.ts`), stored on the run:
+  - Google totals, top searches and pages, sitemaps, and URL Inspection for up to 20 pages a day, rotating;
+  - Bing searches, pages and its latest crawl.
+  - A refusal is stored as what to fix, for example which email to add in Search Console.
+- **Gaps:** questions people search that no page answers, and searches where the site appears past the first page. Brand searches and what the Search Strategy already lists are left out.
+- **Overview → Search:** connections (with how to connect), totals, top searches, indexing (pages Google hasn't indexed), and gaps.
+  - **Add to Search Strategy** adds a gap to Questions clients ask or Topics to be known for, as the person. Nothing is added automatically.
+- **Also:** the "Visits and page speed" panel gets the same heading style as Site health. The heading was uppercased by the dashboard's `h2` rule.
+- **Migration** (expand-only): `site_health_runs.search`.
+- **Awaiting:** a check against a real Search Console property and Bing site. That needs the owner's service account and API key.
+- **Verified:** 508 unit tests, including `tests/unit/search-data.test.ts` (9: gaps, merging both engines, strategy and brand exclusions, question detection, the settled window, Bing dates and sums, inspection rotation, key parsing, and an RS256 assertion verified with the public key). `npm run test:search` (new, in CI) runs the daily check on a fresh database against stand-in Google and Bing servers that verify the assertion's signature and the API key. It covers: totals, searches, pages, sitemaps, inspections and Bing's crawl stored; gaps found across both engines; inspections rotating and kept; refusals explained while the check still runs; nothing fetched when not connected; and Add to Search Strategy adding a line once, as an editor, after which the gap clears. New browser test for the not-connected state, the guidance and the route's checks; no key appears in responses. In the running app against a stand-in at desktop, mobile and dark: the daily check filled Search, and Add to Search Strategy added a topic. Full browser suite on a fresh database (p154): 168 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p153). Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: page speed and visits from AI assistants
 
 Branch `feature/1.0-phase7-measure`, stacked on #122.
