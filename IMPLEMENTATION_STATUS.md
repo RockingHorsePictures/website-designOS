@@ -179,6 +179,39 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 8: a long-lived local bridge, and images from a URL
+
+Branch `feature/1.0-phase8-bridge-serve`, stacked on #127.
+
+- **Long-lived local bridge:**
+  - **Before:** every MCP call to the `local` environment (and the older installer database profiles) started the CMS afresh, about 2 seconds each.
+  - **Now:**
+    - The MCP server keeps one `scripts/ai-client.ts serve` process per environment. It signs in once and answers one JSON request per line, in order.
+    - Measured on a test database: the first read took 2.4 s, the next ones 17–24 ms.
+    - Before every request it checks the AI account still exists with the same scope, so revoking it stops the next request.
+    - It restarts when the site's code or env files change (it never runs old collection rules), stops after 10 idle minutes or a request over 3 minutes, and stops with the server.
+    - `live` is unchanged (HTTPS).
+- **Images from a URL:** `cms_upload_image` and `ai:request` uploads take `url` instead of `file`.
+  - The image is downloaded on the developer's computer, never by the website's server, uploaded like a file, then removed.
+  - Only `https://` on public addresses is accepted, each redirect checked: not this computer, private networks, link-local or cloud metadata addresses.
+  - At most 20 MB (live uploads still stop at 4 MB). Only JPEG, PNG, WebP or AVIF, judged by the file's bytes, so SVG, GIF and web pages are refused with a clear reason.
+- **Refactor:** env file loading moved into `scripts/ai-env.mjs`, shared by the CLI and the MCP server. Tests can point it, and the connection file, at temporary ones (`DESIGNOS_ENV_DIR`, `DESIGNOS_AI_CONNECTION_FILE`), so they never touch the folder's own `.env`.
+- **Docs:** AI_CONNECTION (images from a web address), AI_TOOLKIT (the long-lived bridge, `cms_upload_image`), ARCHITECTURE.
+- **Verified:**
+  - 544 unit tests, 13 of them new:
+    - `mcp-bridges.test.ts` (7, with a stand-in bridge): one process answering in order; replaced when the site changes; refusals passed on; start-up failures explained; slow requests stopped; crashes answered; idle bridges stopped.
+    - `fetch-image.test.ts` (6): image types by their bytes; public versus private addresses (IPv4, IPv6, mapped, metadata); clean file names; redirects re-checked; logins, other schemes, SVG, oversize, 404 and offline refused.
+  - **`npm run test:ai-serve`** (new, in CI), on a fresh database:
+    - the bridge signs in once and answers requests in order, including context, health and errors;
+    - through the MCP server, the first local read took 2.4 s and the next 24 and 17 ms;
+    - an image uploads through the bridge, and unsafe image addresses come back as tool errors;
+    - a revoked account is refused on the next request;
+    - the bridge exits when the MCP server closes.
+  - The CLI refuses a private image address before reaching any database.
+  - All the AI database suites, security, the migration check and the content check passed on a fresh database (p165).
+  - The AI-connection browser test passed against the running app (p163). No app code changed since #127's full browser run (169 passed, 1 skipped).
+  - Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 8: AI reads, describe_collection and batches
 
 Branch `feature/1.0-phase8-bridge-reads`, stacked on #126.

@@ -5,12 +5,23 @@
 // read-only Production rules apply unchanged. Credentials never enter tool results.
 // Register: see docs/AI_TOOLKIT.md (`.mcp.json` is included for Claude Code).
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
 import { findMissing, removeOldReads, saveIfLarge } from './mcp-results.mjs'
+import { databaseEnvironments, envFiles, envLabels, envPath } from './ai-env.mjs'
+import { bridgePool } from './mcp-bridges.mjs'
+import { downloadImage } from './fetch-image.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -60,7 +71,52 @@ const clip = (text) =>
   text.length > LIMIT
     ? `${text.slice(0, LIMIT)}\n… [truncated ${text.length - LIMIT} characters; narrow the request or read the saved file]`
     : text
+// A long-lived bridge per local database profile (local, installer-preview-db, production), so
+// each call isn't a cold start (scripts/mcp-bridges.mjs). Restarted when the site's code or env
+// files change. Live goes over HTTPS and needs none.
+function codeVersion() {
+  let newest = 0
+  const walk = (at) => {
+    let info
+    try {
+      info = statSync(at)
+    } catch {
+      return
+    }
+    if (info.isDirectory()) for (const name of readdirSync(at)) walk(path.join(at, name))
+    else newest = Math.max(newest, info.mtimeMs)
+  }
+  for (const at of ['payload.config.ts', 'src', ...Object.keys(envFiles).map(envPath)]) walk(at)
+  return newest
+}
+const bridges = bridgePool({
+  version: codeVersion,
+  start(environment) {
+    const found = databaseEnvironments()
+    if (found.error) throw new Error(found.error)
+    if (!found.environments[environment])
+      throw new Error(`Choose one of: ${['live', ...Object.keys(found.environments)].join(', ')}.`)
+    return spawn(process.execPath, [tsx, 'scripts/ai-client.ts', 'serve'], {
+      cwd: root,
+      windowsHide: true,
+      env: {
+        ...process.env,
+        ...found.environments[environment],
+        DB_PUSH: 'false',
+        DESIGNOS_AI_PROFILE: envLabels[environment],
+      },
+    })
+  },
+})
+
 async function bridge(command, environment, request) {
+  // Local database profiles answer from a long-lived bridge; live, and the rest, from the CLI.
+  if (environment && environment !== 'live' && ['request', 'health'].includes(command))
+    return JSON.stringify(
+      { [environment]: await bridges.call(environment, command, request) },
+      null,
+      2,
+    )
   let file
   if (request) {
     mkdirSync('.designos/tmp', { recursive: true })
@@ -334,38 +390,51 @@ const tools = [
   {
     name: 'cms_upload_image',
     description:
-      'Upload an image file from inside this website folder into the media library with its description (alt text).',
+      'Upload an image into the media library with its description (alt text): a file inside this website folder, or an https:// address (downloaded on this computer; JPEG, PNG, WebP or AVIF only).',
     inputSchema: {
       type: 'object',
       properties: {
         environment: env(true),
         file: { type: 'string', description: 'Path relative to the website folder.' },
+        url: {
+          type: 'string',
+          description:
+            'Instead of file: the https:// address of the image itself (not the page it is on).',
+        },
         alt: { type: 'string', description: 'What the image shows, for people who cannot see it.' },
         decorative: { type: 'boolean' },
         caption: { type: 'string' },
         ...why,
       },
-      required: ['environment', 'file', 'rationale'],
+      required: ['environment', 'rationale'],
     },
     call: async ({
       environment,
       file,
+      url,
       alt = '',
       decorative = false,
       caption,
       rationale,
       batchId = sessionBatch,
       batchName,
-    }) =>
-      bridge('request', environment, {
-        action: 'upload',
-        collection: 'media',
-        file,
-        rationale,
-        batchId,
-        ...(batchName ? { batchName } : {}),
-        data: { alt, decorative, ...(caption ? { caption } : {}) },
-      }),
+    }) => {
+      if (Boolean(file) === Boolean(url)) throw new Error('Give either file or url.')
+      const image = url ? await downloadImage(url) : undefined
+      try {
+        return await bridge('request', environment, {
+          action: 'upload',
+          collection: 'media',
+          file: image?.file ?? file,
+          rationale,
+          batchId,
+          ...(batchName ? { batchName } : {}),
+          data: { alt, decorative, ...(caption ? { caption } : {}) },
+        })
+      } finally {
+        if (image) rmSync(image.folder, { recursive: true, force: true })
+      }
+    },
   },
   {
     name: 'list_sections',
@@ -477,7 +546,12 @@ const tools = [
 const protocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\n')
 const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version
-createInterface({ input: process.stdin }).on('line', async (line) => {
+const requests = createInterface({ input: process.stdin })
+// When the client goes, the long-lived bridges finish what they were doing and stop.
+requests.on('close', () => {
+  bridges.stopAll()
+})
+requests.on('line', async (line) => {
   if (!line.trim()) return
   let message
   try {

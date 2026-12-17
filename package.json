@@ -54,6 +54,7 @@
     "test:optimise": "tsx scripts/test-optimise.ts",
     "test:ai-live": "tsx scripts/test-ai-live.ts",
     "test:ai-bridge": "tsx scripts/test-ai-bridge.ts",
+    "test:ai-serve": "tsx scripts/test-ai-serve.ts",
     "test:security": "tsx scripts/test-security.ts",
     "test:storage": "tsx scripts/test-storage.ts",
     "audit": "tsx scripts/audit.ts",
