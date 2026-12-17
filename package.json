@@ -57,6 +57,7 @@
     "test:ai-bridge": "tsx scripts/test-ai-bridge.ts",
     "test:ai-serve": "tsx scripts/test-ai-serve.ts",
     "test:preview-guard": "tsx scripts/test-preview-guard.ts",
+    "test:error-log": "tsx scripts/test-error-log.ts",
     "screenshot": "tsx scripts/screenshot.ts",
     "test:security": "tsx scripts/test-security.ts",
     "test:storage": "tsx scripts/test-storage.ts",

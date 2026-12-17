@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 9: server errors on Overview, in the bell and optionally in Sentry
+
+Branch `feature/1.0-phase9-errors`, stacked on #132. Owner decision 2026-12-17: an in-app log, with optional Sentry.
+
+- **Recording (`src/instrumentation.ts`):** Next's `onRequestError` records every server error in the site's database (`designos_errors`, an additive migration). That covers a page that fails to render, an API route that throws, and a form or button action that fails.
+  - Errors are grouped by fault: numbers, ids and email addresses in the message are masked, so one fault is one row with a count, a first and last seen time, its path and route.
+  - Kept: the error's type, message (up to 500 characters), the first 12 lines of its stack, and the path without its query. Nothing about the visitor is kept: no headers, cookies, query strings or addresses.
+  - Recording gives up after a few seconds and never throws, so it can't change what the visitor sees.
+- **Sentry:** with `SENTRY_DSN`, each error is also sent to Sentry as an event, with the same details and the commit as its release.
+- **Overview → Server errors**, for editors and administrators:
+  - It lists the last 7 days' groups, open ones first.
+  - **Mark fixed** takes a group out of the open list. If the error happens again, the group comes back, marked as having returned.
+  - The bell announces new errors and fixed ones that came back, to editors and administrators.
+  - `/api/errors` (list and Mark fixed) is for editors and administrators only, with an origin check.
+- **Retention:** the daily check removes groups not seen for 90 days.
+- **Docs:** OPERATIONS (Server errors), `.env.example`.
+- **Verified:**
+  - Unit tests: the report keeps nothing about the visitor; grouping; the Sentry envelope; `onRequestError` never throws and runs only on Node.
+  - `npm run test:error-log` on a fresh database:
+    - grouping and counts;
+    - Mark fixed, and the group coming back;
+    - notifications for editors and administrators, but not contributors;
+    - 90-day removal;
+    - reporting writes to the log.
+  - A new browser test at desktop and mobile:
+    - visitors get 403 from `/api/errors`;
+    - an editor sees the group with where and how often it happened;
+    - the bell announces it;
+    - Mark fixed is stored.
+  - In the running app, a genuine server error went through Next's `onRequestError` into the log, and repeats were counted in one group. It came from `/api/quality` answering malformed JSON with a 500 instead of a 400, an existing bug. The panel was screenshotted at desktop and mobile.
+  - Full browser suite on a fresh database (p178): 171 passed, 2 skipped (the fleet status test needs the test fleet key).
+
 ## Unreleased — 1.0 Phase 9: signed status, the fleet and uptime checks
 
 Branch `feature/1.0-phase9-status`, stacked on #131. Owner decisions 2026-12-17: a registry repository with scheduled Actions, and uptime checked by it every 10 minutes.

@@ -601,9 +601,10 @@ body {
   border: 1px solid var(--dos-border);
   border-radius: 6px;
 }
-/* Site health and Visits and page speed share the panel look. */
+/* Site health, Visits and page speed, and Server errors share the panel look. */
 .dos-site-health,
-.dos-measure {
+.dos-measure,
+.dos-errors {
   background: var(--dos-surface);
   border: 1px solid var(--dos-border);
   border-radius: 14px;
@@ -611,12 +612,14 @@ body {
   margin-block: 24px;
 }
 .dos-site-health h2,
-.dos-measure h2 {
+.dos-measure h2,
+.dos-errors h2 {
   margin-top: 0;
   font-size: 22px;
 }
 .dos-site-health p,
-.dos-measure p {
+.dos-measure p,
+.dos-errors p {
   color: var(--dos-muted);
   max-width: 80ch;
 }
@@ -2541,6 +2544,40 @@ html[data-theme='dark'] .dos-serp__title {
 }
 .dos-site-health .dos-health-alerts__note {
   font-size: 13px;
+}
+
+/* Server errors (src/editor/ServerErrors.tsx) */
+.dos-errors .dos-errors__stat {
+  margin-top: 12px;
+  color: var(--dos-text, var(--theme-text));
+}
+.dos-errors .dos-errors__stat strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.dos-errors__list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.dos-errors__list li {
+  border-top: 1px solid var(--dos-border);
+  padding-block: 12px;
+}
+.dos-errors__list p {
+  margin: 0 0 6px;
+}
+.dos-errors .dos-errors__message {
+  color: var(--dos-text, var(--theme-text));
+  overflow-wrap: anywhere;
+}
+.dos-errors__meta {
+  font-size: 13px;
+  color: var(--dos-muted, var(--theme-elevation-600));
+  overflow-wrap: anywhere;
+}
+.dos-errors__fixed .dos-errors__message {
+  opacity: 0.7;
 }
 
 /* Visits and page speed (src/editor/Measurements.tsx) */
