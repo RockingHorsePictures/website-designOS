@@ -2191,3 +2191,119 @@ html[data-theme='dark'] .dos-serp__title {
   display: block;
   margin-block: 0.5rem;
 }
+
+/* Page check (src/editor/QualityPanel.tsx) and Site health's page scores. The band shows as a
+   coloured edge; the number keeps the text colour so it reads in light and dark. */
+.dos-quality {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  justify-items: start;
+  padding-block: 8px 24px;
+}
+.dos-quality > p {
+  margin: 0;
+  color: var(--dos-muted);
+  max-width: 80ch;
+}
+.dos-quality h3 {
+  margin: 0;
+}
+.dos-quality [aria-live] {
+  width: 100%;
+}
+.dos-quality pre {
+  overflow-wrap: anywhere;
+}
+.dos-score {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+  width: 100%;
+  max-width: 720px;
+}
+.dos-score__item {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--dos-border);
+  border-top: 4px solid var(--dos-border);
+  border-radius: 10px;
+  background: var(--dos-surface);
+}
+.dos-score dt {
+  font-size: 12px;
+  color: var(--dos-muted);
+}
+.dos-score abbr {
+  text-decoration: none;
+  font-size: 11px;
+}
+.dos-score dd {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.dos-score dd span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dos-muted);
+}
+.dos-score--good {
+  border-top-color: #12b76a;
+}
+.dos-score--fair {
+  border-top-color: #f79009;
+}
+.dos-score--poor {
+  border-top-color: #f04438;
+}
+.dos-quality__level h4 {
+  margin: 12px 0 4px;
+}
+.dos-quality__level ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.dos-quality__level li {
+  margin-block: 6px;
+}
+.dos-area {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--dos-border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dos-muted);
+}
+.dos-fix {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dos-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.dos-page-scores table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.dos-page-scores th,
+.dos-page-scores td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dos-border);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.dos-page-scores thead th {
+  color: var(--dos-muted);
+  font-weight: 600;
+}
+.dos-table-scroll {
+  overflow-x: auto;
+}

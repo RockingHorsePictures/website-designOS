@@ -9,12 +9,22 @@ import { contrastChecks } from '../design-system/contrast'
 import { darkTokenDefaults, offersDark } from '../design-system/tokens'
 import { defaultLocale, enabledLocales, localeLabel } from './locales'
 import { pageText, unansweredQuestions, type PageText, type Strategy } from './strategy-check'
+import { fixHref, pageScore, type PageScore } from './page-score'
 import { builtinPhrases, reviewedLanguages, type InterfaceTextOverrides } from './interface-text'
 import { docPath } from './page-paths'
 
 // Whole-site checks over the editable workspace: what an owner can fix in the CMS without AI.
 // The same report feeds the admin Overview, the audit CLI and the AI tools.
-export type SiteFinding = Finding & { target: string; admin?: string }
+// `fix` opens the record at the finding's field, or the composer (src/lib/page-score.ts).
+export type SiteFinding = Finding & { target: string; admin?: string; fix?: string }
+// Each record's page check score, for the site-wide view.
+export type PageReport = PageScore & {
+  target: string
+  admin: string
+  findings: number
+  // Blockers, warnings and suggestions on this record.
+  counts: Record<Finding['level'], number>
+}
 export type SiteAuditInput = {
   documents: Record<ContentCollection, Record<string, unknown>[]>
   navigation: Pick<Navigation, 'primary' | 'secondary' | 'footer'>
@@ -35,6 +45,8 @@ export type SiteAudit = {
   score: number
   counts: Record<Finding['level'], number>
   findings: SiteFinding[]
+  // Every record in the site, lowest score first.
+  pages: PageReport[]
 }
 
 function linksIn(composition: Composition): string[] {
@@ -65,7 +77,8 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
   const descriptions = new Map<string, string[]>()
   const outgoing: { from: string; admin: string; href: string }[] = []
   // What each indexable record says and asks, for the questions clients ask.
-  const pages: PageText[] = []
+  const texts: PageText[] = []
+  const pages: PageReport[] = []
   const labels: Record<ContentCollection, string> = {
     pages: 'Page',
     services: 'Service',
@@ -82,13 +95,17 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       const target = `${labels[collection]}: ${doc.title}`
       const admin = `/admin/collections/${collection}/${doc.id}`
       paths.set(path, target)
-      for (const f of auditContent(doc as Parameters<typeof auditContent>[0], {
+      const own = auditContent(doc as Parameters<typeof auditContent>[0], {
         media,
         strategy: input.searchProfile as Strategy,
         lang: defaultLocale,
-      }))
-        findings.push({ ...f, target, admin })
-      if (!(doc.seo as { noindex?: boolean } | null)?.noindex) pages.push(pageText(doc))
+      })
+      for (const f of own)
+        findings.push({ ...f, target, admin, fix: fixHref(admin, f.field, collection) })
+      const levels = { blocker: 0, warning: 0, recommendation: 0 }
+      for (const f of own) levels[f.level]++
+      pages.push({ ...pageScore(own), target, admin, findings: own.length, counts: levels })
+      if (!(doc.seo as { noindex?: boolean } | null)?.noindex) texts.push(pageText(doc))
       const seo = (doc.seo || {}) as { title?: string; description?: string; noindex?: boolean }
       if (!seo.noindex) {
         const title = (seo.title || String(doc.title)).trim().toLowerCase()
@@ -212,7 +229,7 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       'AI answer engines are blocked, so assistants such as ChatGPT search, Perplexity and Claude cannot cite the site.',
       profileAdmin,
     )
-  const unanswered = unansweredQuestions(pages, input.searchProfile as Strategy, defaultLocale)
+  const unanswered = unansweredQuestions(texts, input.searchProfile as Strategy, defaultLocale)
   if (unanswered.length)
     add(
       'recommendation',
@@ -262,5 +279,6 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
     score: Math.max(0, 100 - counts.blocker * 20 - counts.warning * 4 - counts.recommendation),
     counts,
     findings,
+    pages: pages.sort((a, b) => a.score - b.score || a.target.localeCompare(b.target)),
   }
 }

@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: page scores and links to each fix
+
+Branch `feature/1.0-phase7-score`, stacked on #118.
+
+- **Before:**
+  - the page check listed findings with no score and no way to reach the field;
+  - empty "Blockers" headings showed;
+  - the panel overflowed on phones;
+  - Site health had one site score and linked only to the record.
+- **Scoring** (`src/lib/page-score.ts`, pure): each finding belongs to **Search (SEO)**, **Answers (AEO)** or **Trust (GEO)**.
+  - **Answers:** `seo.questions`, and Key answer, FAQ, Comparison and Summary sections.
+  - **Trust:** evidence, Citation and Sources sections, prohibited claims, and words to use.
+  - **Search:** everything else.
+  - **Points:** from 100, a blocker costs 25, a warning 10 and a suggestion 4, overall and in its own area.
+- **Page check panel:**
+  - an overall score card with the three area scores;
+  - findings grouped as Must fix, Should fix and Suggestions, with empty groups left out, each tagged with its area;
+  - **Go to field** opens the tab holding the field (Payload renders only the open tab), scrolls to it and focuses it. Section findings on pages link to the composer.
+- **Site health:**
+  - each record finding links to its field with `?fix=<path>`, which the sidebar's page links read on load;
+  - a **Pages by score** table lists every record, lowest first, with area scores and counts;
+  - `SiteAudit.pages` also reaches AI through `site_health`.
+- **Styles:**
+  - score bands show as a coloured edge; numbers keep the text colour in light and dark;
+  - the panel no longer overflows on phones (the structured-data preview's long URLs had widened it);
+  - the score table scrolls inside a labelled, focusable region.
+- **Verified:** 448 unit tests, including `tests/unit/page-score.test.ts`; `tests/e2e/page-score.spec.ts` at desktop and mobile (score card, Go to field across tabs, the site-wide table, and the Site health link opening the field); full browser suite on a fresh database (p137): 163 passed, 1 skipped; every database suite plus the content check on a fresh database (p138) passed; the panel and table checked by eye at desktop, mobile and in dark mode; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: the page check uses Search Strategy
 
 Branch `feature/1.0-phase7-strategy`, stacked on #117.

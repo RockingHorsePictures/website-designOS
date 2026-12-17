@@ -256,8 +256,14 @@ For example, lock **Background** to keep it white while leaving Accent editable.
 
 ## Search and visibility
 
-- **Overview → Site health** checks the whole site: missing search details, broken internal links, pages nothing links to, duplicate titles, images without descriptions, figures without evidence and missing company details. Each finding links to the fix.
-- Each page's **Search & quality** tab has **Check this page** and shows its structured data. As you type a **Search title** or **Search description**, it counts the characters and says whether the length is good: aim for 30–60 for a title and 120–160 for a description. **Search result preview** shows roughly how the page will look in results, using the page title, company name and summary wherever you leave a field empty.
+- **Overview → Site health** checks the whole site: missing search details, broken internal links, pages nothing links to, duplicate titles, images without descriptions, figures without evidence and missing company details. **Go to field** opens the record at the field to change; for sections, **Open in the composer**. **Pages by score** lists every page, worst first, with its scores.
+- Each page's **Search & quality** tab has **Check this page** and shows its structured data. The check scores the page out of 100 overall and for three things:
+  - **Search (SEO):** titles, descriptions, headings, links and images.
+  - **Answers (AEO):** questions answered plainly enough for search and AI assistants to quote.
+  - **Trust (GEO):** claims backed by approved facts, in your own words.
+
+  A must-fix costs 25 points, a should-fix 10 and a suggestion 4. Each finding has **Go to field**, which opens the tab and the field to change. As you type a **Search title** or **Search description**, it counts the characters and says whether the length is good: aim for 30–60 for a title and 120–160 for a description. **Search result preview** shows roughly how the page will look in results, using the page title, company name and summary wherever you leave a field empty.
+
 - **Search Strategy** describes your business, your clients, what the site should do, and your voice and the claims never to make. Each field says what to write. People and your AI use it to plan pages; none of it appears on the site. It also has three crawler choices: search engines (Google, Bing), AI answer engines that read and cite your pages (ChatGPT search, Perplexity, Claude and others), and AI model-training crawlers (off by default). These choices take effect with your next published release.
 - **Check this page** and **Site health** use what you write there:
   - **Claims never to make:** a page that uses one gets a warning.

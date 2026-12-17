@@ -4,11 +4,33 @@ import type { DefaultCellComponentProps } from 'payload'
 import { useEffect, useState } from 'react'
 import { publicationEvent } from './publication-event'
 import { previewHref, useRecordState } from './record-state'
+import { goToField } from './go-to-field'
 
 // Per-page awareness (src/lib/site-state.ts): on edit screens, where this page is in Preview and
 // on Live; in lists, which records changed since Live.
 
 export function PageLinks() {
+  const { id } = useDocumentInfo()
+  return (
+    <>
+      <FixFromAddress />
+      {id ? <Links /> : null}
+    </>
+  )
+}
+
+// Site health links to a finding's field with `?fix=<field path>` (src/lib/page-score.ts).
+function FixFromAddress() {
+  useEffect(() => {
+    const path = new URLSearchParams(window.location.search).get('fix')
+    if (!path) return
+    const timer = setTimeout(() => void goToField(path), 300)
+    return () => clearTimeout(timer)
+  }, [])
+  return null
+}
+
+function Links() {
   const { id, collectionSlug, savedDocumentData } = useDocumentInfo()
   const locale = useLocale()
   const record = useRecordState(
@@ -17,7 +39,6 @@ export function PageLinks() {
     locale?.code,
     String(savedDocumentData?.updatedAt ?? ''),
   )
-  if (!id) return null
   const composer =
     collectionSlug === 'pages'
       ? `/editor/${id}${locale?.code ? `?locale=${locale.code}` : ''}`
