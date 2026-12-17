@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 8: AI reads, describe_collection and batches
+
+Branch `feature/1.0-phase8-bridge-reads`, stacked on #126.
+
+- **Reads** (`read`, `cms_read`):
+  - **Before:** always 100 records a page, every field, ids only for related records, in the default order.
+  - **Now:**
+    - They take `limit` (1–100), `select` (field names, with `id` and `updatedAt` always returned), `sort` and `depth` (0–3), and say `totalDocs` and `hasNextPage`.
+    - In the MCP server, a result over 40,000 characters is saved to `.designos/tmp/` (removed after a day) and summarised with each record's id, title and `updatedAt`. Before, it was cut off at 150,000.
+- **`describe`** (`describe_collection`):
+  - A JSON Schema of a collection's or global's fields, built from the CMS's own config, so the site's bespoke collections are described like the built-in ones.
+  - Each field says whether the AI may set it (`x-ai-writable`, from the field's own access rules: never sign-offs or approvals), whether a person can lock it, whether it is translated, and which collection an id points to.
+  - With an `id`, it also gives each field's approval or lock. A locked field is not writable.
+  - With no target, it lists what can be described. It works while AI edits are off.
+- **`batch`** (`cms_batch`):
+  - Up to 25 creates and updates in one transaction under the content lock. If one is refused (a lock, a newer edit, an invalid field), none is saved, and the error names the operation.
+  - Each is checked and logged as a single write would be, in the batch, with its own rationale if it has one.
+  - A retry with the same `requestId` applies nothing twice.
+- **Docs:** AI_CONNECTION, AI_TOOLKIT, ARCHITECTURE and the `designos-content` skill (describe unfamiliar collections first; one task's related changes in one batch).
+- **Verified:**
+  - 531 unit tests, including `tests/unit/mcp-results.test.ts` (6): large reads saved and summarised; old saved reads removed; missing ids found in pages of 100; collections that could not be checked named.
+  - **`npm run test:ai-bridge`** (new, in CI), on a fresh database, covers:
+    - **Reads:** `limit`, `sort`, `select` and `totalDocs`/`hasNextPage`, and each bad option refused.
+    - **Describe:** what can be described (not accounts); `verification` and `citable` not writable by AI; `statement` writable; lockable fields; a locked field's state, and that it is not writable; pages and globals; works while AI edits are off.
+    - **Batch:**
+      - three operations logged in one batch, each with its rationale and request id;
+      - a retry applies nothing twice;
+      - a stale or locked operation rolls back the others and is named in the error;
+      - 0, 26, upload and unreachable-target operations refused;
+      - a missing rationale and read-only mode refused.
+  - The browser test (`ai-live.spec.ts`) runs `describe_collection`, `cms_batch` and `cms_read` with `select`, `sort` and `limit` through the MCP server against the running app.
+  - Full browser suite on a fresh database (p163): 169 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p164).
+  - Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 8: AI bridge fixes
 
 Branch `feature/1.0-phase8-bridge-fixes`, stacked on #125. Each audit finding was checked against the code first.
