@@ -34,6 +34,8 @@ export type AIChange = {
   undone_by: string | null
   rationale: string | null
   batch_id: string | null
+  // The batch's name, when the task gave one (Optimise, or an AI connection's batchName).
+  batch_name?: string | null
 }
 // Logged values come back from jsonb with their object keys reordered, so values are compared
 // with keys sorted (and a missing value counts as null).
@@ -71,20 +73,33 @@ const id = (value: string) => (/^\d+$/.test(value) ? Number(value) : value)
 
 export type ListedAIChange = Omit<AIChange, 'before' | 'after'> & { diff: ActivityChange[] }
 
-// The changes, newest first: since a time (the last Preview), or a page of all of them.
+// Names a batch of AI changes (the first name given is kept).
+export async function nameAIBatch(payload: Payload, id: string, name: string) {
+  await db(payload).execute(
+    sql`INSERT INTO designos_ai_batches (id, name) VALUES (${id}, ${name.slice(0, 120)})
+      ON CONFLICT (id) DO NOTHING`,
+  )
+}
+
+// The changes, newest first: since a time (the last Preview), or a page of all of them, or of one
+// batch.
 export async function listAIChanges(
   payload: Payload,
   since: string | null,
   limit = 50,
   before?: number,
+  batch?: string,
 ): Promise<ListedAIChange[]> {
   const conditions = [sql`true`]
-  if (since) conditions.push(sql`at > ${since}`)
-  if (before) conditions.push(sql`id < ${before}`)
+  if (since) conditions.push(sql`c.at > ${since}`)
+  if (before) conditions.push(sql`c.id < ${before}`)
+  if (batch) conditions.push(sql`c.batch_id = ${batch}`)
   const { rows } = await db(payload).execute(
-    sql`SELECT id, at, actor, action, collection, global, doc_id, title, locale, fields, before,
-      after, undone_at, undone_by, rationale, batch_id FROM designos_ai_changes
-      WHERE ${sql.join(conditions, sql` AND `)} ORDER BY at DESC, id DESC LIMIT ${limit}`,
+    sql`SELECT c.id, c.at, c.actor, c.action, c.collection, c.global, c.doc_id, c.title, c.locale,
+      c.fields, c.before, c.after, c.undone_at, c.undone_by, c.rationale, c.batch_id,
+      b.name AS batch_name FROM designos_ai_changes c
+      LEFT JOIN designos_ai_batches b ON b.id = c.batch_id
+      WHERE ${sql.join(conditions, sql` AND `)} ORDER BY c.at DESC, c.id DESC LIMIT ${limit}`,
   )
   return (rows as AIChange[]).map(({ before: was, after: now, ...change }) => {
     const fields = change.global

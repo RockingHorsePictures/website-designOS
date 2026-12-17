@@ -72,6 +72,7 @@ jobs:
       - run: npm run test:health
       - run: npm run test:measure
       - run: npm run test:search
+      - run: npm run test:optimise
       - run: npm run test:security
       - run: npm run test:storage
       - run: npm run test:migrations
@@ -129,6 +130,7 @@ jobs:
       - run: npm run test:health
       - run: npm run test:measure
       - run: npm run test:search
+      - run: npm run test:optimise
       - run: npm run test:security
       - run: npm run test:storage
       - run: npm run test:migrations

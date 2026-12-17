@@ -47,7 +47,15 @@ export async function AIChangesView({
                 only what the AI changed and keeps anything a person changed since. Undoing
                 something the AI added removes it, so you&rsquo;ll be asked first.
               </p>
-              <AIChanges kinds={kinds} />
+              <AIChanges
+                kinds={kinds}
+                batch={
+                  typeof searchParams?.batch === 'string' &&
+                  /^[A-Za-z0-9_-]{1,100}$/.test(searchParams.batch)
+                    ? searchParams.batch
+                    : undefined
+                }
+              />
             </>
           ) : (
             <p>Only editors and administrators can review changes by AI.</p>

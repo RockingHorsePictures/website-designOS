@@ -158,6 +158,28 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
   - New alerts appear in the bell for editors and administrators (`src/lib/notifications.ts`).
 - **Run now:** `POST /api/site-health/runs` (editors and administrators, at most once a minute). History is at `GET /api/site-health/history`.
 
+## Optimise
+
+Overview → **Optimise** (`src/editor/Optimise.tsx`, `/api/optimise`, administrators and editors) makes safe fixes with the site's runtime AI, as one named batch of drafts. Owner decisions, 2026-12-17:
+
+- **Planning** (`src/lib/optimise.ts`, pure, no AI) reads what the site audit reads, as the person. It plans, most useful first:
+  - image descriptions for images that have none (not decorative ones);
+  - search descriptions and titles outside 50–170 and 25–65 characters, or repeated;
+  - FAQ answers on the page closest to each question clients ask that no page answers;
+  - related links for services, case studies and posts that have none. Pages are left alone.
+  - It covers indexable records only: not demo, template, private or excluded.
+- **Running** (`src/lib/ai/optimise-run.ts`): a run is a row in `designos_optimise_runs` holding its plan. The page asks for one fix at a time (`action: step`), so a run fits any host's time limit and shows progress.
+  - A short lease stops two tabs doing the same fix. Only one run is under way at a time.
+  - Each fix re-checks the record first, and skips what a person has already fixed. It then asks for suggestions (`src/lib/ai/suggest.ts`, the same checks as the Suggest buttons) and accepts them through the AI change log as the suggestions AI account, with `expectedUpdatedAt`.
+  - FAQ answers must cite an Approved Fact and match a question clients ask.
+  - Image descriptions use the automatic-description call and are marked "Written by AI: check it".
+  - **Up to 25** stops at 25 fixes; **everything** stops at 500.
+  - When the AI's daily limit or spend cap is reached, the run pauses on that fix and continues when asked. If the AI service fails, it pauses too.
+- **Reviewing:** every change carries the run's `batchId` and name (`designos_ai_batches`), and a rationale saying what was wrong.
+  - **Changes by AI** shows the name, and `/admin/ai-changes?batch=<id>` lists just that batch, with **Undo all** and per-change Undo.
+  - Nothing is published: the person saves a Preview and publishes.
+- **Named batches** are open to the AI connection too: `batchName` on a live write (with a `batchId`) names its batch. `/designos-audit` applies its fixes this way.
+
 ## Search data
 
 Google Search Console and Bing Webmaster Tools are fetched by the daily Site health run (`src/lib/search-run.ts`) and stored with it (`site-health-runs.search`):

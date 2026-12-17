@@ -49,11 +49,12 @@ To change a record, **read it first** and send its `updatedAt` as `expectedUpdat
   "expectedUpdatedAt": "2026-10-01T15:04:05.123Z",
   "data": { "summary": "New summary" },
   "rationale": "Shortened the summary to one sentence, as the owner asked.",
-  "batchId": "summaries-2026-10-01"
+  "batchId": "summaries-2026-10-01",
+  "batchName": "Shorter summaries, 1 Oct"
 }
 ```
 
-Every write needs a **`rationale`**: one sentence saying why, which the owner reads in **Changes by AI** (writes without one are refused). Give every write of one task the same **`batchId`** (1–100 letters, digits, `-` or `_`), so the owner sees the task together and can **Undo all** of it. The MCP tools use one batch per session unless you pass your own; with `npm run ai:request`, set `DESIGNOS_BATCH_ID` for a task's requests. A write without a batch is a batch of its own.
+Every write needs a **`rationale`**: one sentence saying why, which the owner reads in **Changes by AI** (writes without one are refused). Give every write of one task the same **`batchId`** (1–100 letters, digits, `-` or `_`), so the owner sees the task together and can **Undo all** of it. The MCP tools use one batch per session unless you pass your own; with `npm run ai:request`, set `DESIGNOS_BATCH_ID` for a task's requests. A write without a batch is a batch of its own. Optionally give the batch a **`batchName`** (up to 120 characters, with a `batchId`), which the owner sees instead of the id. With `npm run ai:request`, set `DESIGNOS_BATCH_NAME`.
 
 If someone saved the record after you read it, the write is refused. Read it again and reapply only your change, so a person's edit is never overwritten. Globals (`"global": "site-settings"`) work the same way.
 

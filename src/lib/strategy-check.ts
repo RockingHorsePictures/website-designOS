@@ -62,9 +62,9 @@ const filler = new Set(
     'en',
   ),
 )
-const keyTerms = (text: string, lang: string) =>
+export const keyTerms = (text: string, lang: string) =>
   new Set(terms(text, lang).filter((t) => !filler.has(t) && t.length > 1))
-const overlap = (wanted: Set<string>, found: Set<string>) =>
+export const overlap = (wanted: Set<string>, found: Set<string>) =>
   wanted.size ? [...wanted].filter((t) => found.has(t)).length / wanted.size : 1
 
 // The questions a page asks visibly: FAQ items, Key answers and headings that are questions.

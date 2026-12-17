@@ -113,6 +113,8 @@ export async function liveCall(command, requestFile) {
   // One task's writes can share a batch (shown and undone together in Changes by AI).
   if (input.action !== 'read' && process.env.DESIGNOS_BATCH_ID)
     input.batchId ||= process.env.DESIGNOS_BATCH_ID
+  if (input.action !== 'read' && input.batchId && process.env.DESIGNOS_BATCH_NAME)
+    input.batchName ||= process.env.DESIGNOS_BATCH_NAME
   if (input.action === 'upload') {
     const root = process.cwd()
     const file = path.resolve(root, String(input.file || ''))

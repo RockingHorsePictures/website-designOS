@@ -325,7 +325,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Search Console and Bing Webmaster connections (queries, coverage, question and keyword gaps); _(#124: service account and API key in hosting, fetched daily, gaps with "Add to Search Strategy"; awaiting a check against real accounts)_
   - [x] Core Web Vitals from real users (Speed Insights or `useReportWebVitals`); _(#123: `useReportWebVitals` to the site's own endpoint, on Overview)_
   - [x] AI-referral tracking (referrer and UTM filters for chatgpt.com, perplexity.ai, claude.ai, copilot and gemini) in the analytics summary. _(#123)_
-- [ ] **AI fix batch.** `/designos-audit` and an in-admin "Optimise" action apply safe fixes as one named, reviewable draft batch. The owner reviews it, undoes or keeps items, then runs Save to Preview → Publish.
+- [x] **AI fix batch.** `/designos-audit` and an in-admin "Optimise" action apply safe fixes as one named, reviewable draft batch. The owner reviews it, undoes or keeps items, then runs Save to Preview → Publish. _(#125: Overview → Optimise for admins and editors, up to 25 or everything; `batchName` for the AI connection and `/designos-audit`; Changes by AI filters a batch. Awaiting a check against the real Anthropic API)_
 
 ## Phase 8: AI that can work across the whole site
 

@@ -42,6 +42,8 @@ Present the summary and the Fix-now list in chat, with the path to the plan.
 ## 4. Apply (only if the owner asks)
 
 - Write via `cms_write` to `live` (the live site's workspace, while the owner allows AI edits) or otherwise `local`; if neither is possible, give the owner the exact change. Changes land as workspace drafts; the owner reviews them, then uses Save to Preview and Publish to Live. You cannot publish, approve or delete, and must not try.
+- Apply the fixes as **one named batch**: the same `batchId` (e.g. `audit-2026-12-17`) and `batchName` (e.g. "Audit fixes, 17 Dec") on every write, with a one-sentence `rationale` each. The owner then reviews the batch in **Changes by AI**, keeps or undoes each change (or **Undo all**), and publishes. Tell the owner the batch name and link them to `/admin/ai-changes?batch=<batchId>`.
+- For routine fixes (image descriptions, search titles and descriptions, FAQ answers from Approved Facts, related links), the owner can also use **Overview → Optimise**, which makes them with the site's own AI in the same kind of batch.
 - Run `designos_context` first and skip locked fields; list them for the owner to unlock if needed.
 - Factual copy must come from verified Approved Facts or the owner. Mark any AI-drafted claim and leave `claimsReviewed` for a person.
 - Validate compositions with `validate_composition` before writing.

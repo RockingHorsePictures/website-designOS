@@ -66,7 +66,11 @@ export type SuggestArgs = {
   targetLocale?: unknown
 }
 
-async function load(payload: Payload, user: TypedUser, args: SuggestArgs): Promise<SuggestInput> {
+export async function loadSuggestInput(
+  payload: Payload,
+  user: TypedUser,
+  args: SuggestArgs,
+): Promise<SuggestInput> {
   if (!canSuggest(user))
     throw new APIError('Administrators, editors and contributors can use suggestions.', 403)
   const { collection, kind } = args
@@ -170,7 +174,7 @@ export async function suggest(
   user: TypedUser,
   args: SuggestArgs,
 ): Promise<Suggested> {
-  const input = await load(payload, user, args)
+  const input = await loadSuggestInput(payload, user, args)
   const asked = await askForSuggestions(payload, requestFor(input))
   if (asked.status !== 'ok') return asked
   if (asked.result.refused) return { status: 'ok', suggestions: [], facts: [], refused: true }
@@ -182,13 +186,15 @@ export async function suggest(
 
 // Accepting: the suggestion is checked again against the record as it is now, then written as a
 // draft by the suggestions AI account, refused if anyone saved the record since it was loaded.
+// Optimise passes its batch and its own rationale.
 export async function acceptSuggestion(
   payload: Payload,
   person: TypedUser,
   args: SuggestArgs & { suggestion: unknown; expectedUpdatedAt: unknown },
+  batch?: { batchId: string; batchName: string; rationale: string },
 ) {
   const given = (args.suggestion ?? {}) as Partial<Suggestion>
-  const input = await load(payload, person, {
+  const input = await loadSuggestInput(payload, person, {
     ...args,
     kind: given.kind,
     targetLocale: given.kind === 'translate' ? given.locale : undefined,
@@ -218,7 +224,8 @@ export async function acceptSuggestion(
       locale: checked.locale,
       expectedUpdatedAt: typeof args.expectedUpdatedAt === 'string' ? args.expectedUpdatedAt : '',
       requestId: randomUUID(),
-      rationale: rationaleFor(checked, String(person.name || person.email)),
+      rationale: batch?.rationale ?? rationaleFor(checked, String(person.name || person.email)),
+      ...(batch ? { batchId: batch.batchId, batchName: batch.batchName } : {}),
     },
     { readOnly: false, live: true },
   )) as { updatedAt?: string }

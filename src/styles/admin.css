@@ -2693,3 +2693,57 @@ html[data-theme='dark'] .dos-serp__title {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Optimise (src/editor/Optimise.tsx) */
+.dos-optimise__plan,
+.dos-optimise__done {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.dos-optimise__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.dos-optimise .dos-optimise__note {
+  font-size: 13px;
+}
+.dos-optimise__block {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dos-border);
+}
+.dos-optimise .dos-optimise__review {
+  margin-top: 14px;
+}
+.dos-optimise__progress {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: 8px;
+  margin: 8px 0;
+  accent-color: var(--dos-accent);
+}
+.dos-optimise .dos-optimise__done li {
+  margin-block: 6px;
+}
+.dos-optimise__done small {
+  display: block;
+  color: var(--dos-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.dos-optimise__status {
+  font-size: 12px;
+  font-weight: 650;
+}
+.dos-optimise__status--fixed {
+  color: var(--dos-c-success, var(--dos-accent));
+}
+.dos-optimise__status--failed {
+  color: var(--dos-c-danger);
+}
+.dos-ai-batch__filter {
+  font-size: 14px;
+}

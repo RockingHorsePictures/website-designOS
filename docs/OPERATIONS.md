@@ -31,6 +31,7 @@ Payload versions recover previous content edits. Restore and review a version, t
   - Scheduling again replaces it.
 - **What people see:** the status bar shows the schedule with **Cancel scheduled publish**. If the time passes by more than 5 minutes and the job hasn't run, the bar says the scheduler may not be set up. If a scheduled publish didn't happen, the bar says why for three days. The audit log keeps every step.
 - **Older document schedules:** scheduled document changes, from older versions, only update the workspace. They never release the site.
+- **Optimise:** Overview → Optimise needs the runtime AI (`AI_ENABLED`, see AI above). Each fix is one AI request within the daily call limit and the spend caps. A run pauses when a cap is reached and continues on **Continue**. Runs are kept in `designos_optimise_runs`; their changes are in Changes by AI like any AI change.
 - **Search data:** the daily check also fetches Google Search Console and Bing Webmaster Tools, once they're connected in hosting (both optional, read-only). Overview → **Search** then shows clicks and impressions, top searches, indexing and the searches no page serves yet.
   - **Google:**
     1. In Google Cloud, enable the _Google Search Console API_, create a service account and download a JSON key.

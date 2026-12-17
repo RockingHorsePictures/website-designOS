@@ -179,6 +179,39 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: Optimise, safe AI fixes in one named batch
+
+Branch `feature/1.0-phase7-optimise`, stacked on #124.
+
+- **Before:**
+  - The AI could only fix one field at a time, through the Suggest buttons.
+  - `/designos-audit` wrote its fixes in an unnamed batch.
+  - Changes by AI couldn't show one batch on its own.
+- **Overview → Optimise** (administrators and editors; owner decisions 2026-12-17):
+  - It lists what it can fix: image descriptions, search titles and descriptions, FAQ answers for the questions clients ask, and related links.
+  - **Fix up to 25** or **Fix everything**. The page asks for one fix at a time and shows progress, with Stop.
+  - It pauses at the AI's daily limit or spend cap, then continues on **Continue**.
+  - The fixes are drafts in one named batch ("Optimise, 17 Dec 2026"), with a link to review the batch in Changes by AI: keep or undo each, or **Undo all**. Then Save to Preview → Publish. It never publishes.
+- **Safety:**
+  - Each fix re-checks the record and skips what a person has fixed since the run started.
+  - FAQ answers must cite an Approved Fact and match a question clients ask.
+  - Writes go through the AI change log as the suggestions AI account, so AI field rules, locks and `expectedUpdatedAt` apply.
+  - Image descriptions are marked "Written by AI: check it".
+  - One run at a time, and a lease stops two tabs doing the same fix.
+- **Named batches for the AI connection:**
+  - `batchName` on live writes (MCP `cms_write`/`cms_upload_image`, `DESIGNOS_BATCH_NAME` for `npm run ai:request`).
+  - `/designos-audit` now applies its fixes as one named batch.
+  - `/admin/ai-changes?batch=<id>` lists one batch.
+- **Migration** (expand-only): `designos_ai_batches`, `designos_optimise_runs`.
+- **Awaiting:** a run against the real Anthropic API, which needs the owner's key.
+- **Verified:**
+  - 519 unit tests, including `tests/unit/optimise.test.ts` (11): what is planned and in which order; records left out; FAQ questions given to the closest page; matching suggested questions; skipping what a person has fixed since; batch names and rationales.
+  - `npm run test:optimise` (new, in CI) runs on a fresh database against a stand-in for Anthropic's API. It covers: the plan; a 25-fix run; one run at a time; two steps at once (one waits); then everything left; the image description marked as AI-written; search title and description; at most 3 related links; only the question clients ask, answered from an Approved Fact; every change in one named batch by the suggestions account with Optimise's rationale; no Preview or release made; undoing one change; pausing at the daily limit, then Continue and Stop; and `batchName` on an AI connection write (refused without a `batchId`).
+  - New browser test: Optimise without AI, the route's checks, and Changes by AI filtered to one batch.
+  - In the running app against a stand-in AI, at desktop, mobile, light and dark: ready, under way with progress, paused at the daily limit, Continue, the finished run with its fixes, and the batch in Changes by AI.
+  - Full browser suite on a fresh database (p157): 169 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p156).
+  - Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: Search Console and Bing on Overview
 
 Branch `feature/1.0-phase7-search`, stacked on #123.
