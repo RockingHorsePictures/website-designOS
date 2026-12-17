@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { authenticated } from '../access'
+import { areaServedField } from '../fields/entity'
 import {
   baseFields,
   editorialConfig,
@@ -108,7 +109,26 @@ export const Services: CollectionConfig = {
             ...evidenceFields,
           ],
         },
-        { label: 'Search & quality', fields: [searchFields, qa] },
+        {
+          label: 'Search & quality',
+          fields: [
+            {
+              name: 'serviceType',
+              label: 'Kind of service',
+              type: 'text',
+              localized: true,
+              admin: {
+                description:
+                  'What search engines should call it, such as "Brand identity design" or "Commercial video production".',
+              },
+            },
+            areaServedField(
+              'Places this service is offered. Leave empty to use the organisation’s.',
+            ),
+            searchFields,
+            qa,
+          ],
+        },
       ],
     },
   ],

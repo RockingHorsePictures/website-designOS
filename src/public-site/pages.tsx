@@ -27,6 +27,7 @@ import {
   languageAlternates,
   metadataFor,
   organizationSchema,
+  personId,
   serializeSchema,
 } from '@/lib/search/metadata'
 import { listingOrder, querySort, sortDocs } from '@/lib/ordering'
@@ -290,6 +291,7 @@ export async function TeamPage({ params }: Route) {
             position: i + 1,
             item: {
               '@type': 'Person',
+              ...(p.slug ? { '@id': personId(p.slug) } : {}),
               name: p.name,
               jobTitle: p.role,
               ...(p.slug ? { url: absoluteURL(localePath(`/team/${p.slug}`, locale)) } : {}),
@@ -361,6 +363,11 @@ export async function PersonPage({ params }: PersonRoute) {
   const url = absoluteURL(localePath(path, locale))
   const org = organizationSchema(settings)
   const links = (found.links ?? []).filter((l) => l.url && safeLink(l.url))
+  const portraitImage = found.portrait?.image
+  const portrait =
+    portraitImage && typeof portraitImage === 'object' && portraitImage.url
+      ? absoluteURL(portraitImage.url)
+      : null
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -381,9 +388,12 @@ export async function PersonPage({ params }: PersonRoute) {
         inLanguage: locale !== defaultLocale ? locale : settings.language || 'en',
         mainEntity: {
           '@type': 'Person',
-          '@id': `${url}#person`,
+          // The same person in every language, and wherever posts and the organisation name them.
+          '@id': personId(route.slug),
+          url,
           name: found.name,
           jobTitle: found.role,
+          ...(portrait ? { image: portrait } : {}),
           ...(found.bio ? { description: found.bio } : {}),
           worksFor: { '@id': org['@id'] },
           ...(links.some((l) => /^https?:/i.test(l.url!))

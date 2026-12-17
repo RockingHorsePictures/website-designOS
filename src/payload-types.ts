@@ -529,6 +529,19 @@ export interface Service {
   evidence?: (number | ApprovedFact)[] | null;
   aiAssisted?: boolean | null;
   claimsReviewed?: boolean | null;
+  /**
+   * What search engines should call it, such as "Brand identity design" or "Commercial video production".
+   */
+  serviceType?: string | null;
+  /**
+   * Places this service is offered. Leave empty to use the organisation’s.
+   */
+  areaServed?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
   seo?: {
     /**
      * Defaults to the page title and company name.
@@ -1860,6 +1873,13 @@ export interface ServicesSelect<T extends boolean = true> {
   evidence?: T;
   aiAssisted?: T;
   claimsReviewed?: T;
+  serviceType?: T;
+  areaServed?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
   seo?:
     | T
     | {
@@ -2421,6 +2441,19 @@ export interface SiteSetting {
    */
   address?: string | null;
   /**
+   * The address in parts, so search engines and maps read it correctly. Visitors see the address above.
+   */
+  postalAddress?: {
+    streetAddress?: string | null;
+    locality?: string | null;
+    region?: string | null;
+    postalCode?: string | null;
+    /**
+     * Two letters, such as GB, US or FR.
+     */
+    country?: string | null;
+  };
+  /**
    * Website language, for example en-GB.
    */
   language?: string | null;
@@ -2436,6 +2469,52 @@ export interface SiteSetting {
         | 'SportsOrganization'
         | 'PerformingGroup'
       )
+    | null;
+  geo?: {
+    latitude?: number | null;
+    longitude?: number | null;
+  };
+  /**
+   * One row per set of days with the same hours.
+   */
+  openingHours?:
+    | {
+        days: ('Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday')[];
+        opens: string;
+        closes: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * People who founded the organisation, from Team.
+   */
+  founders?: (number | TeamMember)[] | null;
+  /**
+   * Subjects the organisation is expert in. Published services are added for you.
+   */
+  knowsAbout?:
+    | {
+        topic: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Places the organisation serves, such as a city, region or country.
+   */
+  areaServed?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Pages elsewhere about the organisation, such as Wikidata, a company register or a professional directory. Social links are included already.
+   */
+  profiles?:
+    | {
+        url: string;
+        id?: string | null;
+      }[]
     | null;
   footerText?: string | null;
   socialLinks?:
@@ -2868,8 +2947,50 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   address?: T;
+  postalAddress?:
+    | T
+    | {
+        streetAddress?: T;
+        locality?: T;
+        region?: T;
+        postalCode?: T;
+        country?: T;
+      };
   language?: T;
   organizationType?: T;
+  geo?:
+    | T
+    | {
+        latitude?: T;
+        longitude?: T;
+      };
+  openingHours?:
+    | T
+    | {
+        days?: T;
+        opens?: T;
+        closes?: T;
+        id?: T;
+      };
+  founders?: T;
+  knowsAbout?:
+    | T
+    | {
+        topic?: T;
+        id?: T;
+      };
+  areaServed?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  profiles?:
+    | T
+    | {
+        url?: T;
+        id?: T;
+      };
   footerText?: T;
   socialLinks?:
     | T

@@ -8,6 +8,7 @@ import { interfaceText, translator, type TextKey, type Translate } from '../inte
 import { allSections, shownSections, type Composition } from '../../editor/registry/schema'
 import { renderTime } from '../schedule'
 import { docPath } from '../page-paths'
+import { clockTime, localBusinessTypes } from '../../cms/fields/entity'
 
 export type SearchDoc = Page | CaseStudy | Service | Post
 // Language context for a page: the current language and every language the site publishes.
@@ -154,9 +155,87 @@ export function imageSchema(media: Media) {
       }
     : undefined
 }
-export function organizationSchema(settings: SiteSetting) {
+// A person's identity across the site: their team page in the main language, so every language,
+// post and the organisation point at the same person.
+export const personId = (slug: string) => `${absoluteURL(`/team/${slug}`)}#person`
+export type PersonSummary = { id: number; name: string; slug?: string | null }
+// What the home page adds to the organisation's entry (src/lib/search/organisation.ts).
+export type OrganisationDetails = {
+  founders: PersonSummary[]
+  employees: PersonSummary[]
+  services: string[]
+}
+const personRef = (p: PersonSummary) => ({
+  '@type': 'Person',
+  ...(p.slug ? { '@id': personId(p.slug), url: absoluteURL(`/team/${p.slug}`) } : {}),
+  name: p.name,
+})
+const unique = (values: (string | null | undefined)[]) => [
+  ...new Set(values.map((v) => v?.trim()).filter((v): v is string => Boolean(v))),
+]
+const placeNames = (rows: { name?: string | null }[] | null | undefined) =>
+  unique((rows ?? []).map((r) => r.name))
+const httpsOnly = (url: string | null | undefined) => (url && /^https?:/.test(url) ? url : null)
+// The address in parts when any is set (Site settings → Address for search engines), else as
+// visitors see it.
+function postalAddress(settings: SiteSetting) {
+  const p = settings.postalAddress
+  const parts = {
+    streetAddress: p?.streetAddress?.trim(),
+    addressLocality: p?.locality?.trim(),
+    addressRegion: p?.region?.trim(),
+    postalCode: p?.postalCode?.trim(),
+    addressCountry: p?.country?.trim(),
+  }
+  if (Object.values(parts).some(Boolean))
+    return {
+      '@type': 'PostalAddress',
+      ...Object.fromEntries(Object.entries(parts).filter(([, v]) => v)),
+    }
+  return settings.address?.trim()
+    ? {
+        '@type': 'PostalAddress',
+        streetAddress: settings.address.trim().replace(/\s*\n\s*/g, ', '),
+      }
+    : null
+}
+// A local business's map position and opening hours (Site settings → Local business details).
+function localBusiness(settings: SiteSetting) {
+  if (!localBusinessTypes.includes(settings.organizationType ?? '')) return {}
+  const { latitude, longitude } = settings.geo ?? {}
+  const hours = (settings.openingHours ?? []).filter(
+    (h) => h.days?.length && clockTime(h.opens) === true && clockTime(h.closes) === true,
+  )
+  return {
+    ...(typeof latitude === 'number' && typeof longitude === 'number'
+      ? { geo: { '@type': 'GeoCoordinates', latitude, longitude } }
+      : {}),
+    ...(hours.length
+      ? {
+          openingHoursSpecification: hours.map((h) => ({
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: h.days,
+            opens: h.opens,
+            closes: h.closes,
+          })),
+        }
+      : {}),
+  }
+}
+// The organisation. Every page names it; the home page adds its people and expertise (`details`).
+export function organizationSchema(settings: SiteSetting, details?: OrganisationDetails) {
   const origin = absoluteURL('/')
   const logo = mediaURL(settings.logo)
+  const address = postalAddress(settings)
+  const areaServed = placeNames(settings.areaServed)
+  const sameAs = unique([
+    ...(settings.socialLinks ?? []).map((s) => httpsOnly(s.url)),
+    ...(settings.profiles ?? []).map((p) => httpsOnly(p.url)),
+  ])
+  const knowsAbout = unique([
+    ...(settings.knowsAbout ?? []).map((k) => k.topic),
+    ...(details?.services ?? []),
+  ])
   return {
     '@type': settings.organizationType || 'Organization',
     '@id': `${origin}#organization`,
@@ -166,14 +245,9 @@ export function organizationSchema(settings: SiteSetting) {
     ...(logo ? { logo: { '@type': 'ImageObject', url: logo } } : {}),
     ...(settings.email ? { email: settings.email } : {}),
     ...(settings.phone ? { telephone: settings.phone } : {}),
-    ...(settings.address
-      ? {
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: settings.address.trim().replace(/\s*\n\s*/g, ', '),
-          },
-        }
-      : {}),
+    ...(address ? { address } : {}),
+    ...localBusiness(settings),
+    ...(areaServed.length ? { areaServed } : {}),
     ...(settings.email || settings.phone
       ? {
           contactPoint: {
@@ -184,9 +258,10 @@ export function organizationSchema(settings: SiteSetting) {
           },
         }
       : {}),
-    ...(settings.socialLinks?.length
-      ? { sameAs: settings.socialLinks.map((s) => s.url).filter((u) => /^https?:/.test(u)) }
-      : {}),
+    ...(sameAs.length ? { sameAs } : {}),
+    ...(knowsAbout.length ? { knowsAbout } : {}),
+    ...(details?.founders.length ? { founder: details.founders.map(personRef) } : {}),
+    ...(details?.employees.length ? { employee: details.employees.map(personRef) } : {}),
   }
 }
 // `locale`: the page's language, so each step points at that language's address.
@@ -267,6 +342,42 @@ export function sectionSchemas(
   }
   return graph
 }
+export type SchemaExtras = {
+  media?: Record<number, string>
+  organisation?: OrganisationDetails
+}
+// The image the page leads with: its lead image (Hero media), or else its first section's when
+// that is a Hero.
+export const leadImageId = (composition: Composition | null | undefined) => {
+  const first = shownSections(composition?.content || [], renderTime())[0]
+  return first?.type === 'Hero' && typeof first.props.media.image === 'number'
+    ? first.props.media.image
+    : null
+}
+export const schemaMediaIds = (composition: Composition | null | undefined) => {
+  const lead = leadImageId(composition)
+  return [...new Set([...videoPosterIds(composition), ...(lead === null ? [] : [lead])])]
+}
+function leadImage(
+  doc: SearchDoc,
+  composition: Composition | null | undefined,
+  media: Record<number, string>,
+) {
+  const own = doc.heroMedia?.image
+  if (own && typeof own === 'object' && own.url) return imageSchema(own as Media)
+  const id = leadImageId(composition)
+  const url = id === null ? undefined : media[id]
+  return url ? { '@type': 'ImageObject', contentUrl: absoluteURL(url) } : undefined
+}
+// A service's kind and the places it is offered (the organisation's when it names none).
+function serviceDetails(doc: Service, settings: SiteSetting) {
+  const own = placeNames(doc.areaServed)
+  const areaServed = own.length ? own : placeNames(settings.areaServed)
+  return {
+    ...(doc.serviceType?.trim() ? { serviceType: doc.serviceType.trim() } : {}),
+    ...(areaServed.length ? { areaServed } : {}),
+  }
+}
 export function schemaFor(
   doc: SearchDoc,
   collection: ContentCollection,
@@ -277,17 +388,20 @@ export function schemaFor(
   t: Translate = translator(interfaceText(defaultLocale)),
   // The pages above a nested page, top first (src/lib/page-paths.ts).
   trail: { name: string; path: string }[] = [],
-  // Media URLs by ID for the composition's video posters (videoPosterIds).
-  posters: Record<number, string> = {},
+  // What the page's caller looked up: media URLs by ID for the composition's video posters and
+  // lead image (schemaMediaIds), and on the home page the organisation's people and services.
+  extra: SchemaExtras = {},
 ) {
+  const posters = extra.media ?? {}
   const origin = absoluteURL('/')
   const path = docPath(collection, doc)
   const url = absoluteURL(localePath(path, locale))
   const index = collectionIndex[collection]
   const language = locale && locale !== defaultLocale ? locale : settings.language || 'en'
   const home = collection === 'pages' && doc.slug === 'home'
+  const lead = leadImage(doc, composition, posters)
   const graph: Record<string, unknown>[] = [
-    organizationSchema(settings),
+    organizationSchema(settings, extra.organisation),
     {
       '@type': 'WebSite',
       '@id': `${origin}#website`,
@@ -315,6 +429,7 @@ export function schemaFor(
       isPartOf: { '@id': `${origin}#website` },
       ...(doc.updatedAt ? { dateModified: doc.updatedAt } : {}),
       ...(doc.seo?.topic ? { about: { '@type': 'Thing', name: doc.seo.topic } } : {}),
+      ...(lead ? { primaryImageOfPage: lead } : {}),
     },
   ]
   if (collection === 'services')
@@ -326,6 +441,7 @@ export function schemaFor(
       url,
       provider: { '@id': `${origin}#organization` },
       mainEntityOfPage: { '@id': `${url}#page` },
+      ...serviceDetails(doc as Service, settings),
     })
   if (collection === 'case-studies')
     graph.push({
@@ -362,6 +478,7 @@ export function schemaFor(
                 ? [
                     {
                       '@type': 'Person',
+                      ...(a.slug ? { '@id': personId(a.slug) } : {}),
                       name: a.name,
                       jobTitle: a.role,
                       ...(a.slug

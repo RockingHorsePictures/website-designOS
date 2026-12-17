@@ -179,6 +179,32 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: the entity graph
+
+Branch `feature/1.0-phase7-entity-graph`, stacked on #111.
+
+- **Before:**
+  - the address was a single text block;
+  - nothing described a local business's position or hours, or what a service is and where;
+  - each language's person page had its own Person `@id`, and post authors and the organisation didn't link to it;
+  - the organisation named no people or expertise;
+  - pages had no `primaryImageOfPage`, and the sitemap had no images.
+- **New fields** (`src/cms/fields/entity.ts`, migration `20261217_112306_entity_graph`, expand-only):
+  - **Site settings:** Address for search engines (street, town, region, postcode, two-letter country code); Local business details, shown for local business types (map position, opening hours by day); About the organisation (founders from Team, areas of expertise, areas served, other profiles, https only).
+  - **Services:** Kind of service and Areas served, on the Search & quality tab.
+  - Country codes, 24-hour times and profile addresses are validated.
+- **Structured data** (`src/lib/search/metadata.ts`):
+  - `personId(slug)` is one Person `@id` per person (their main-language team page), used by their page, the team list, post authors, founders and employees;
+  - PostalAddress uses the parts when any are set, and the address as written otherwise;
+  - LocalBusiness `geo` and `openingHoursSpecification` appear for local business types only;
+  - `areaServed` and `sameAs` (social links plus profiles);
+  - on the home page, `founder`, `employee` (Team, without demo people) and `knowsAbout` (expertise plus published services; `src/lib/search/organisation.ts`);
+  - a Service's `serviceType` and `areaServed` (the organisation's when it names none);
+  - WebPage `primaryImageOfPage` (the lead image, or the first section's when it is a Hero);
+  - team pages add `url` and `image`.
+- **Image sitemap:** each sitemap entry lists the images its page shows as content (lead image and section images, not decorative ones or phone versions; portraits for people), from the release.
+- **Verified:** 411 unit tests; `tests/e2e/entity-graph.spec.ts` on a production build (Live home page, service and person page); full browser suite on a fresh database (p124): 155 passed, 1 skipped; every database suite plus migrations, storage and content checks (p125) passed; the Site settings fields screenshotted at 1440 and 390px; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: IndexNow key at the root; Vimeo thumbnails
 
 Branch `feature/1.0-phase7-indexnow`, stacked on #110.

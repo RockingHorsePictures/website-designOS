@@ -10,6 +10,8 @@ export type SitemapEntry = {
   lastModified?: string
   // Language code → address of the same page in that language (hreflang).
   languages?: Record<string, string>
+  // Addresses of the images on the page (Google's image sitemap extension; at most 1,000).
+  images?: string[]
 }
 
 const xml = (value: string) =>
@@ -37,10 +39,13 @@ export function urlset(entries: SitemapEntry[]) {
             ([lang, href]) =>
               `<xhtml:link rel="alternate" hreflang="${xml(lang)}" href="${xml(href)}"/>`,
           )
-          .join('')}${lastmod(e.lastModified)}</url>`,
+          .join('')}${lastmod(e.lastModified)}${(e.images ?? [])
+          .slice(0, 1000)
+          .map((src) => `<image:image><image:loc>${xml(src)}</image:loc></image:image>`)
+          .join('')}</url>`,
     )
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`
 }
 
 export function sitemapIndex(pageURLs: string[]) {
