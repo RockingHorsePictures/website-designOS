@@ -114,9 +114,10 @@ test('an uploaded font is measured on the server and served as its release holds
           const html = await (await visitor.goto('/'))!.text()
           const [href, ...others] = fontPreloads(html)
           expect(others).toEqual([])
-          expect(href).toMatch(
-            new RegExp(`^/api/release-files/\\d+/fonts/${font.filename.replace(/\./g, '\\.')}$`),
-          )
+          // The address the release pins: /api/release-files/<release>/fonts/<name>.
+          const [release, ...rest] = href.replace('/api/release-files/', '').split('/fonts/')
+          expect(release).toMatch(/^\d+$/)
+          expect(rest).toEqual([font.filename])
           expect(html).toContain(`src:url("${href}")`)
           expect(html).toContain(
             `font-family:"DesignOS-body Fallback";src:local("Arial");size-adjust:${font.metrics.sizeAdjust}%`,
