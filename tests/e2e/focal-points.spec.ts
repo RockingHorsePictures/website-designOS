@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 
 // A focal point set in Media reaches every rendering of the image (src/lib/focal.ts), so any crop
 // keeps it in view.
-test('focal points set in Media reach the page and the composer', async ({ page }) => {
+test('focal points set in Media reach the page and the composer', async ({ page, undo }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const media = (await (await page.request.get('/api/media?limit=1&depth=0')).json()).docs[0]
@@ -39,20 +39,19 @@ test('focal points set in Media reach the page and the composer', async ({ page 
   })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await setFocal({ focalX: 20, focalY: 80 })
-    await page.goto(`/api/preview?collection=pages&id=${id}`)
-    await expect(page).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
-    await expect(page.getByRole('img', { name: 'A test image' })).toHaveCSS(
-      'object-position',
-      '20% 80%',
-    )
-    await page.goto(`/editor/${id}`)
-    await expect(
-      page.frameLocator('iframe').first().getByRole('img', { name: 'A test image' }),
-    ).toHaveCSS('object-position', '20% 80%')
-  } finally {
+  undo(async () => {
     await setFocal(original)
     await page.request.delete(`/api/pages/${id}`, { headers })
-  }
+  })
+  await setFocal({ focalX: 20, focalY: 80 })
+  await page.goto(`/api/preview?collection=pages&id=${id}`)
+  await expect(page).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
+  await expect(page.getByRole('img', { name: 'A test image' })).toHaveCSS(
+    'object-position',
+    '20% 80%',
+  )
+  await page.goto(`/editor/${id}`)
+  await expect(
+    page.frameLocator('iframe').first().getByRole('img', { name: 'A test image' }),
+  ).toHaveCSS('object-position', '20% 80%')
 })

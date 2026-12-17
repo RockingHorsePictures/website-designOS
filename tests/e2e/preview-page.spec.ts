@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 
 // Preview page saves unsaved changes, then opens the page's draft as visitors would see it, in a
 // tab of its own (src/editor/PageComposer.tsx, src/app/api/preview/route.ts).
-test('Preview page saves and opens the draft in its own tab', async ({ page, context }) => {
+test('Preview page saves and opens the draft in its own tab', async ({ page, context, undo }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = Date.now()
@@ -24,31 +24,28 @@ test('Preview page saves and opens the draft in its own tab', async ({ page, con
   })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await page.goto(`/editor/${id}`)
-    await page.frameLocator('iframe').first().getByText('Before').click()
-    const heading = page.getByRole('textbox', { name: 'Heading' })
-    await heading.fill('After preview')
-    await heading.blur()
-    await expect(page.getByTestId('composer-status')).toHaveText('Unsaved changes')
+  undo(() => page.request.delete(`/api/pages/${id}`, { headers }))
+  await page.goto(`/editor/${id}`)
+  await page.frameLocator('iframe').first().getByText('Before').click()
+  const heading = page.getByRole('textbox', { name: 'Heading' })
+  await heading.fill('After preview')
+  await heading.blur()
+  await expect(page.getByTestId('composer-status')).toHaveText('Unsaved changes')
 
-    const opened = context.waitForEvent('page')
-    await page.getByRole('button', { name: 'Preview page' }).click()
-    const tab = await opened
-    await expect(tab).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
-    await expect(tab.getByRole('heading', { name: 'After preview' })).toBeVisible()
-    await expect(page.getByTestId('composer-status')).toHaveText('Saved.')
-    await tab.close()
+  const opened = context.waitForEvent('page')
+  await page.getByRole('button', { name: 'Preview page' }).click()
+  const tab = await opened
+  await expect(tab).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
+  await expect(tab.getByRole('heading', { name: 'After preview' })).toBeVisible()
+  await expect(page.getByTestId('composer-status')).toHaveText('Saved.')
+  await tab.close()
 
-    // Translations preview in their own language.
-    const french = await page.request.get(`/api/preview?collection=pages&id=${id}&locale=fr`, {
-      maxRedirects: 0,
-    })
-    expect(french.status()).toBe(307)
-    expect(french.headers().location).toBe(`/workspace-preview/fr/${slug}`)
-  } finally {
-    await page.request.delete(`/api/pages/${id}`, { headers })
-  }
+  // Translations preview in their own language.
+  const french = await page.request.get(`/api/preview?collection=pages&id=${id}&locale=fr`, {
+    maxRedirects: 0,
+  })
+  expect(french.status()).toBe(307)
+  expect(french.headers().location).toBe(`/workspace-preview/fr/${slug}`)
 })
 
 test('reusable blocks have no Preview page button', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 
 // A setting that can't be saved is named by its section and field, in the composer and from the
@@ -18,7 +18,7 @@ const video = (videoId: string) => ({
   },
 })
 
-test('validation errors name the section and field', async ({ page }) => {
+test('validation errors name the section and field', async ({ page, undo }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = Date.now()
@@ -36,17 +36,14 @@ test('validation errors name the section and field', async ({ page }) => {
   const created = await page.request.post('/api/pages', { headers, data: page_('') })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await page.goto(`/editor/${id}`)
-    await page.frameLocator('iframe').first().getByText('Our showreel').click()
-    const link = page.getByRole('textbox', { name: /^Video link or ID/ })
-    await link.fill('not an id!')
-    await link.blur()
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByTestId('composer-status')).toHaveText(
-      'Not saved. Video section “Our showreel” › Video link or ID (paste the YouTube or Vimeo address): Enter the video ID only.',
-    )
-  } finally {
-    await page.request.delete(`/api/pages/${id}`, { headers })
-  }
+  undo(() => page.request.delete(`/api/pages/${id}`, { headers }))
+  await page.goto(`/editor/${id}`)
+  await page.frameLocator('iframe').first().getByText('Our showreel').click()
+  const link = page.getByRole('textbox', { name: /^Video link or ID/ })
+  await link.fill('not an id!')
+  await link.blur()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByTestId('composer-status')).toHaveText(
+    'Not saved. Video section “Our showreel” › Video link or ID (paste the YouTube or Vimeo address): Enter the video ID only.',
+  )
 })

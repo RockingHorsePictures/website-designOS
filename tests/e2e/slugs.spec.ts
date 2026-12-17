@@ -1,10 +1,11 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 
 // Web addresses made from titles (src/editor/SlugField.tsx, slugField in
 // src/cms/fields/shared.ts), Duplicate, and the New page dialog.
 test('a new record takes its address from the title, and Duplicate makes a valid one @mobile', async ({
   page,
+  undo,
 }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
@@ -22,19 +23,19 @@ test('a new record takes its address from the title, and Duplicate makes a valid
   await expect(page).toHaveURL(/\/admin\/collections\/services\/\d+/)
   const id = Number(page.url().match(/services\/(\d+)/)![1])
   const ids = [id]
-  try {
-    const copy = await page.request.post(`/api/services/${id}/duplicate?draft=true`, { headers })
-    expect(copy.ok(), await copy.text()).toBe(true)
-    const copied = (await copy.json()).doc as { id: number; slug: string }
-    ids.push(copied.id)
-    expect(copied.slug).toBe(`brand-${stamp}-copy`)
-  } finally {
+  undo(async () => {
     for (const one of ids) await page.request.delete(`/api/services/${one}`, { headers })
-  }
+  })
+  const copy = await page.request.post(`/api/services/${id}/duplicate?draft=true`, { headers })
+  expect(copy.ok(), await copy.text()).toBe(true)
+  const copied = (await copy.json()).doc as { id: number; slug: string }
+  ids.push(copied.id)
+  expect(copied.slug).toBe(`brand-${stamp}-copy`)
 })
 
 test('the New page dialog keeps hyphens typed in the address and makes no summary up', async ({
   page,
+  undo,
 }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
@@ -51,11 +52,8 @@ test('the New page dialog keeps hyphens typed in the address and makes no summar
   await dialog.getByRole('button', { name: 'Create and open composer' }).click()
   await expect(page).toHaveURL(/\/editor\/\d+/)
   const id = page.url().match(/editor\/(\d+)/)![1]
-  try {
-    const doc = await (await page.request.get(`/api/pages/${id}?draft=true&depth=0`)).json()
-    expect(doc.slug).toBe(`about-us-${stamp}`)
-    expect(doc.summary ?? '').toBe('')
-  } finally {
-    await page.request.delete(`/api/pages/${id}`, { headers })
-  }
+  undo(() => page.request.delete(`/api/pages/${id}`, { headers }))
+  const doc = await (await page.request.get(`/api/pages/${id}?draft=true&depth=0`)).json()
+  expect(doc.slug).toBe(`about-us-${stamp}`)
+  expect(doc.summary ?? '').toBe('')
 })

@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { resetFormLimits } from '../support/helpers'
 
 // An enquiry shows each answer under its question (src/editor/EnquiryAnswers.tsx).
-test('an enquiry shows readable answers @mobile', async ({ page }, info) => {
+test('an enquiry shows readable answers @mobile', async ({ page, undo }, info) => {
   await login(page)
   await resetFormLimits()
   const headers = { Origin: new URL(page.url()).origin }
@@ -27,24 +27,21 @@ test('an enquiry shows readable answers @mobile', async ({ page }, info) => {
   const stored = (
     await (await page.request.get(`/api/form-submissions?where[email][equals]=${email}`)).json()
   ).docs[0]
-  try {
-    expect(stored.questions.fields.map((f: { key: string }) => f.key)).toContain('budget')
-    await page.goto(`/admin/collections/form-submissions/${stored.id}`)
-    const answers = page.getByRole('region', { name: 'Answers' })
-    const answer = (question: string) =>
-      answers.getByRole('definition').filter({
-        has: page.locator(`xpath=preceding-sibling::dt[normalize-space()="${question}"]`),
-      })
-    await expect(answer('Budget')).toHaveText('Under £5k')
-    await expect(answer('I agree to be contacted')).toHaveText('Yes')
-    await expect(answers.getByRole('link', { name: email })).toHaveAttribute(
-      'href',
-      `mailto:${email}`,
-    )
-    await expect(answers.getByText('First line')).toContainText('Second line')
-    // What was stored is still there, folded away.
-    await expect(page.getByText('As received')).toBeVisible()
-  } finally {
-    await page.request.delete(`/api/form-submissions/${stored.id}`, { headers })
-  }
+  undo(() => page.request.delete(`/api/form-submissions/${stored.id}`, { headers }))
+  expect(stored.questions.fields.map((f: { key: string }) => f.key)).toContain('budget')
+  await page.goto(`/admin/collections/form-submissions/${stored.id}`)
+  const answers = page.getByRole('region', { name: 'Answers' })
+  const answer = (question: string) =>
+    answers.getByRole('definition').filter({
+      has: page.locator(`xpath=preceding-sibling::dt[normalize-space()="${question}"]`),
+    })
+  await expect(answer('Budget')).toHaveText('Under £5k')
+  await expect(answer('I agree to be contacted')).toHaveText('Yes')
+  await expect(answers.getByRole('link', { name: email })).toHaveAttribute(
+    'href',
+    `mailto:${email}`,
+  )
+  await expect(answers.getByText('First line')).toContainText('Second line')
+  // What was stored is still there, folded away.
+  await expect(page.getByText('As received')).toBeVisible()
 })

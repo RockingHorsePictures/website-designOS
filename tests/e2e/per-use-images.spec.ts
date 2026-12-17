@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import sharp from 'sharp'
 import { login } from '../support/auth'
 
@@ -9,7 +9,7 @@ const png = (width: number, height: number, background: string) =>
     .png()
     .toBuffer()
 
-test('a use of an image sets its own focal point and phone image', async ({ page }, info) => {
+test('a use of an image sets its own focal point and phone image', async ({ page, undo }, info) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = `${info.project.name}-${Date.now()}`
@@ -59,50 +59,49 @@ test('a use of an image sets its own focal point and phone image', async ({ page
   })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await page.goto(`/editor/${id}`)
-    await page.frameLocator('iframe').first().getByText('Art caption').click()
-
-    // Click the part to keep in view, then nudge it with the keyboard.
-    const focal = page.getByRole('group', { name: 'Focal point here' })
-    await expect(focal).toContainText('Using the focal point set in Media.')
-    const picker = focal.getByRole('button', { name: /^Focal point:/ })
-    const box = (await picker.boundingBox())!
-    await picker.click({ position: { x: box.width * 0.2, y: box.height * 0.8 } })
-    await expect(focal).toContainText('Set for this use.')
-    await picker.press('ArrowRight')
-    await expect(picker).toHaveAccessibleName(/^Focal point: 25% across, 80% down/)
-
-    // A different image for phones.
-    await page
-      .getByRole('group', { name: 'Image on phones (optional)' })
-      .getByRole('button', { name: 'Choose image' })
-      .click()
-    const dialog = page.getByRole('dialog', { name: 'Choose an image' })
-    await dialog.getByRole('searchbox', { name: 'Search images' }).fill(`Tall harbour ${stamp}`)
-    await dialog.getByRole('button', { name: `Tall harbour ${stamp}` }).click()
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByTestId('composer-status')).toHaveText('Saved.')
-    const stored = (await (await page.request.get(`/api/pages/${id}?draft=true&depth=0`)).json())
-      .composition.content[0].props.media
-    expect(stored).toMatchObject({ image: wide.id, phoneImage: tall.id, focal: { x: 25, y: 80 } })
-
-    // The page shows the wide image with this use's focal point, and the tall one on phones.
-    await page.goto(`/api/preview?collection=pages&id=${id}`)
-    await expect(page).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
-    const image = page.locator('picture.dos-art img')
-    await expect(image).toHaveCSS('object-position', '25% 80%')
-    await expect
-      .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
-      .toContain(`wide-${stamp}`)
-    await page.setViewportSize({ width: 390, height: 800 })
-    await page.reload()
-    await expect
-      .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
-      .toContain(`tall-${stamp}`)
-    await expect(image).toHaveCSS('object-position', '50% 50%')
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/pages/${id}`, { headers })
     for (const m of [wide, tall]) await page.request.delete(`/api/media/${m.id}`, { headers })
-  }
+  })
+  await page.goto(`/editor/${id}`)
+  await page.frameLocator('iframe').first().getByText('Art caption').click()
+
+  // Click the part to keep in view, then nudge it with the keyboard.
+  const focal = page.getByRole('group', { name: 'Focal point here' })
+  await expect(focal).toContainText('Using the focal point set in Media.')
+  const picker = focal.getByRole('button', { name: /^Focal point:/ })
+  const box = (await picker.boundingBox())!
+  await picker.click({ position: { x: box.width * 0.2, y: box.height * 0.8 } })
+  await expect(focal).toContainText('Set for this use.')
+  await picker.press('ArrowRight')
+  await expect(picker).toHaveAccessibleName(/^Focal point: 25% across, 80% down/)
+
+  // A different image for phones.
+  await page
+    .getByRole('group', { name: 'Image on phones (optional)' })
+    .getByRole('button', { name: 'Choose image' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Choose an image' })
+  await dialog.getByRole('searchbox', { name: 'Search images' }).fill(`Tall harbour ${stamp}`)
+  await dialog.getByRole('button', { name: `Tall harbour ${stamp}` }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByTestId('composer-status')).toHaveText('Saved.')
+  const stored = (await (await page.request.get(`/api/pages/${id}?draft=true&depth=0`)).json())
+    .composition.content[0].props.media
+  expect(stored).toMatchObject({ image: wide.id, phoneImage: tall.id, focal: { x: 25, y: 80 } })
+
+  // The page shows the wide image with this use's focal point, and the tall one on phones.
+  await page.goto(`/api/preview?collection=pages&id=${id}`)
+  await expect(page).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
+  const image = page.locator('picture.dos-art img')
+  await expect(image).toHaveCSS('object-position', '25% 80%')
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toContain(`wide-${stamp}`)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.reload()
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toContain(`tall-${stamp}`)
+  await expect(image).toHaveCSS('object-position', '50% 50%')
 })

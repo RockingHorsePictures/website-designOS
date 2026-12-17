@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { randomBytes } from 'node:crypto'
 import { apiSignIn, login } from '../support/auth'
 
@@ -23,7 +23,10 @@ test('a signed-in person cannot give themselves an API key', async ({ page }) =>
   expect(me.enableAPIKey).toBeFalsy()
 })
 
-test('a record shown by locked content says where, and cannot be deleted', async ({ page }) => {
+test('a record shown by locked content says where, and cannot be deleted', async ({
+  page,
+  undo,
+}) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = `lock${Date.now()}`
@@ -35,56 +38,8 @@ test('a record shown by locked content says where, and cannot be deleted', async
       })
     ).json()
   ).doc as { id: number }
-  let teamPage: { id: number } | undefined
-  try {
-    const created = await page.request.post('/api/pages', {
-      headers,
-      data: {
-        title: `${stamp} team`,
-        slug: `${stamp}-team`,
-        summary: 'Shows a team member.',
-        composition: {
-          root: { props: {} },
-          content: [
-            {
-              type: 'Team',
-              props: {
-                id: 'team',
-                heading: 'Team',
-                mode: 'manual',
-                order: 'default',
-                memberIds: [member.id],
-                limit: 24,
-              },
-            },
-          ],
-        },
-      },
-    })
-    expect(created.ok(), await created.text()).toBe(true)
-    teamPage = (await created.json()).doc as { id: number }
-    const protection = `/api/protection?collection=pages&id=${teamPage!.id}`
-    const lock = async (state: string) => {
-      const { updatedAt } = await (await page.request.get(protection)).json()
-      const res = await page.request.post(protection, {
-        headers,
-        data: { field: 'composition', state, updatedAt },
-      })
-      expect(res.ok(), await res.text()).toBe(true)
-    }
-    await lock('locked')
-
-    await page.goto(`/admin/collections/team-members/${member.id}`)
-    const note = page.getByRole('note').filter({ hasText: 'Shown by locked content' })
-    await expect(note).toBeVisible()
-    await expect(note.getByRole('link', { name: `${stamp} team (Composition)` })).toHaveAttribute(
-      'href',
-      `/admin/collections/pages/${teamPage!.id}`,
-    )
-    const refused = await page.request.delete(`/api/team-members/${member.id}`, { headers })
-    expect(await refused.text()).toContain('shown by locked content')
-    await lock('default')
-  } finally {
+  let teamPage: { id: number } | undefined = undefined
+  undo(async () => {
     // Clean up even when a check fails, so later tests see the demo content only.
     if (teamPage) {
       const res = await page.request.get(`/api/protection?collection=pages&id=${teamPage.id}`)
@@ -99,10 +54,57 @@ test('a record shown by locked content says where, and cannot be deleted', async
     expect((await page.request.delete(`/api/team-members/${member.id}`, { headers })).ok()).toBe(
       true,
     )
+  })
+  const created = await page.request.post('/api/pages', {
+    headers,
+    data: {
+      title: `${stamp} team`,
+      slug: `${stamp}-team`,
+      summary: 'Shows a team member.',
+      composition: {
+        root: { props: {} },
+        content: [
+          {
+            type: 'Team',
+            props: {
+              id: 'team',
+              heading: 'Team',
+              mode: 'manual',
+              order: 'default',
+              memberIds: [member.id],
+              limit: 24,
+            },
+          },
+        ],
+      },
+    },
+  })
+  expect(created.ok(), await created.text()).toBe(true)
+  teamPage = (await created.json()).doc as { id: number }
+  const protection = `/api/protection?collection=pages&id=${teamPage!.id}`
+  const lock = async (state: string) => {
+    const { updatedAt } = await (await page.request.get(protection)).json()
+    const res = await page.request.post(protection, {
+      headers,
+      data: { field: 'composition', state, updatedAt },
+    })
+    expect(res.ok(), await res.text()).toBe(true)
   }
+  await lock('locked')
+
+  await page.goto(`/admin/collections/team-members/${member.id}`)
+  const note = page.getByRole('note').filter({ hasText: 'Shown by locked content' })
+  await expect(note).toBeVisible()
+  await expect(note.getByRole('link', { name: `${stamp} team (Composition)` })).toHaveAttribute(
+    'href',
+    `/admin/collections/pages/${teamPage!.id}`,
+  )
+  const refused = await page.request.delete(`/api/team-members/${member.id}`, { headers })
+  expect(await refused.text()).toContain('shown by locked content')
+  await lock('default')
 })
 
-test('email and password changes work right after signing in', async ({ page, browser }) => {
+test('email and password changes work right after signing in', async ({ page, browser, undo }) => {
   await login(page)
   const request = page.request
   const base = new URL(page.url()).origin
@@ -116,24 +118,23 @@ test('email and password changes work right after signing in', async ({ page, br
   expect(made.ok(), await made.text()).toBe(true)
   const { doc } = await made.json()
   const own = await browser.newContext({ baseURL: base })
-  try {
-    await apiSignIn(own.request, email, password)
-    // Signed in moments ago, so both changes are allowed (scripts/test-security.ts checks that an
-    // older sign-in is refused).
-    const next = randomBytes(18).toString('base64url')
-    const changed = await own.request.patch(`/api/users/${doc.id}`, {
-      headers,
-      data: { password: next, email: `moved-${email}` },
-    })
-    expect(changed.ok(), await changed.text()).toBe(true)
-    const again = await own.request.post('/api/users/login', {
-      data: { email: `moved-${email}`, password: next },
-    })
-    expect(again.ok(), await again.text()).toBe(true)
-  } finally {
+  undo(async () => {
     await own.close()
     await request.delete(`/api/users/${doc.id}`, { headers })
-  }
+  })
+  await apiSignIn(own.request, email, password)
+  // Signed in moments ago, so both changes are allowed (scripts/test-security.ts checks that an
+  // older sign-in is refused).
+  const next = randomBytes(18).toString('base64url')
+  const changed = await own.request.patch(`/api/users/${doc.id}`, {
+    headers,
+    data: { password: next, email: `moved-${email}` },
+  })
+  expect(changed.ok(), await changed.text()).toBe(true)
+  const again = await own.request.post('/api/users/login', {
+    data: { email: `moved-${email}`, password: next },
+  })
+  expect(again.ok(), await again.text()).toBe(true)
 })
 
 test('a wrong password and an unknown address get the same answer', async ({ request }) => {
@@ -161,7 +162,7 @@ test('security.txt is served only with a contact, and GraphQL is off', async ({ 
   expect(await graphql.text()).not.toContain('__typename')
 })
 
-test('visitors cannot load an image no release shows', async ({ page, playwright }) => {
+test('visitors cannot load an image no release shows', async ({ page, playwright, undo }) => {
   await login(page)
   const request = page.request
   const pixel = Buffer.from(
@@ -176,20 +177,14 @@ test('visitors cannot load an image no release shows', async ({ page, playwright
   })
   expect(upload.ok(), await upload.text()).toBe(true)
   const { doc } = await upload.json()
-  try {
-    expect((await request.get(`/api/media/file/${doc.filename}`)).status()).toBe(200)
-    const visitor = await playwright.request.newContext({
-      baseURL: test.info().project.use.baseURL,
-    })
-    try {
-      expect((await visitor.get(`/api/media/file/${doc.filename}`)).status()).toBe(403)
-      expect([403, 404]).toContain((await visitor.get(`/api/media/${doc.id}`)).status())
-    } finally {
-      await visitor.dispose()
-    }
-  } finally {
-    await request.delete(`/api/media/${doc.id}`)
-  }
+  undo(() => request.delete(`/api/media/${doc.id}`))
+  expect((await request.get(`/api/media/file/${doc.filename}`)).status()).toBe(200)
+  const visitor = await playwright.request.newContext({
+    baseURL: test.info().project.use.baseURL,
+  })
+  undo(() => visitor.dispose())
+  expect((await visitor.get(`/api/media/file/${doc.filename}`)).status()).toBe(403)
+  expect([403, 404]).toContain((await visitor.get(`/api/media/${doc.id}`)).status())
 })
 
 test('pages run only approved scripts, with no policy violations', async ({ page }) => {
@@ -265,7 +260,11 @@ test('public pages have no inline scripts, and Next.js scripts carry integrity h
   }
 })
 
-test('a password found in data breaches is refused when changing it', async ({ page, browser }) => {
+test('a password found in data breaches is refused when changing it', async ({
+  page,
+  browser,
+  undo,
+}) => {
   // Uses the real Have I Been Pwned range API, as the site does; skipped if it cannot be reached.
   const reachable = await fetch('https://api.pwnedpasswords.com/range/5BAA6', {
     signal: AbortSignal.timeout(5000),
@@ -292,32 +291,28 @@ test('a password found in data breaches is refused when changing it', async ({ p
   expect(weak.status()).toBe(400)
   expect(await weak.text()).toContain('data breach')
   const context = await browser.newContext({ baseURL: base })
-  try {
-    await apiSignIn(context.request, email, password)
-    const person = await context.newPage()
-    await person.goto('/admin/account')
-    await person.getByRole('button', { name: 'Change Password' }).click()
-    await person.getByLabel('New Password').pressSequentially('password1234')
-    // Save once the admin has checked the typed form (saving mid-check is refused by the admin).
-    const checked = person.waitForResponse(
-      (r) => r.request().method() === 'POST' && r.url().endsWith('/admin/account'),
-    )
-    await person.getByLabel('Confirm Password').pressSequentially('password1234')
-    await checked
-    await person.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(person.getByText(/appeared in a data breach/).first()).toBeVisible()
-    // The password did not change.
-    const again = await browser.newContext({ baseURL: base })
-    try {
-      const old = await again.request.post('/api/users/login', { data: { email, password } })
-      expect(old.ok()).toBe(true)
-    } finally {
-      await again.close()
-    }
-  } finally {
+  undo(async () => {
     await context.close()
     await page.request.delete(`/api/users/${doc.id}`, { headers })
-  }
+  })
+  await apiSignIn(context.request, email, password)
+  const person = await context.newPage()
+  await person.goto('/admin/account')
+  await person.getByRole('button', { name: 'Change Password' }).click()
+  await person.getByLabel('New Password').pressSequentially('password1234')
+  // Save once the admin has checked the typed form (saving mid-check is refused by the admin).
+  const checked = person.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/admin/account'),
+  )
+  await person.getByLabel('Confirm Password').pressSequentially('password1234')
+  await checked
+  await person.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(person.getByText(/appeared in a data breach/).first()).toBeVisible()
+  // The password did not change.
+  const again = await browser.newContext({ baseURL: base })
+  undo(() => again.close())
+  const old = await again.request.post('/api/users/login', { data: { email, password } })
+  expect(old.ok()).toBe(true)
 })
 
 // Payload's job-schedule state (src/cms/job-stats.ts): moving a last run ahead would stop scheduled
@@ -326,6 +321,7 @@ test('a password found in data breaches is refused when changing it', async ({ p
 test('nobody changes the job schedule through the API, and only administrators read it', async ({
   page,
   browser,
+  undo,
 }) => {
   await login(page)
   const base = new URL(page.url()).origin
@@ -344,12 +340,11 @@ test('nobody changes the job schedule through the API, and only administrators r
   expect(made.ok(), await made.text()).toBe(true)
   const { doc } = await made.json()
   const editor = await browser.newContext({ baseURL: base })
-  try {
-    await apiSignIn(editor.request, email, password)
-    expect((await editor.request.get(stats, { headers })).status()).toBe(403)
-    expect((await editor.request.post(stats, { headers, data: change })).status()).toBe(403)
-  } finally {
+  undo(async () => {
     await editor.close()
     await page.request.delete(`/api/users/${doc.id}`, { headers })
-  }
+  })
+  await apiSignIn(editor.request, email, password)
+  expect((await editor.request.get(stats, { headers })).status()).toBe(403)
+  expect((await editor.request.post(stats, { headers, data: change })).status()).toBe(403)
 })

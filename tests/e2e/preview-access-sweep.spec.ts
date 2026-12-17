@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { type APIRequestContext } from '@playwright/test'
+import { expect, test } from '../support/test'
 import sharp from 'sharp'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
@@ -7,7 +8,7 @@ import { publishWorkspace } from '../support/helpers'
 // try: the page, its files, the workspace view, the CMS API, forged and malformed share links. A
 // valid share link opens Preview and nothing more. (Share-link creation, revoking and expiry are
 // covered in publishing.spec.ts and tests/unit/preview-access.test.ts.)
-test('Preview stays private to visitors, whatever they send', async ({ page, browser }) => {
+test('Preview stays private to visitors, whatever they send', async ({ page, browser, undo }) => {
   await login(page)
   const base = new URL(page.url()).origin
   const headers = { Origin: base }
@@ -142,29 +143,25 @@ test('Preview stays private to visitors, whatever they send', async ({ page, bro
   }
   // A malformed link in the address is dropped from it and grants nothing.
   const malformed = await browser.newContext({ baseURL: base })
-  try {
-    const answer = await malformed.request.get(`/preview/${slug}?share=${expires}.${epoch}.forged`)
-    expect(new URL(answer.url()).pathname).toBe('/preview-access')
-    expect(new URL(answer.url()).search).not.toContain('forged')
-    await shutOut(malformed.request, 'malformed link in the address')
-  } finally {
-    await malformed.close()
-  }
+  undo(() => malformed.close())
+  const answer = await malformed.request.get(`/preview/${slug}?share=${expires}.${epoch}.forged`)
+  expect(new URL(answer.url()).pathname).toBe('/preview-access')
+  expect(new URL(answer.url()).search).not.toContain('forged')
+  await shutOut(malformed.request, 'malformed link in the address')
 
   // A real share link opens Preview, its files, and nothing else.
   const guest = await browser.newContext({ baseURL: base })
-  try {
-    const landed = await guest.request.get(`/preview?share=${token}`)
-    expect(new URL(landed.url()).search).toBe('')
-    const previewPage = await guest.request.get(`/preview/${slug}`)
-    expect(await previewPage.text()).toContain(marker)
-    expect(previewPage.headers()['cache-control']).toContain('no-store')
-    expect((await guest.request.get(file)).status()).toBe(200)
-    await expectNoWorkspace(guest.request, 'valid share link')
-  } finally {
+  undo(async () => {
     await guest.close()
     await page.request.delete(`/api/pages/${pageDoc.id}`, { headers })
     await page.request.delete(`/api/media/${media.id}`, { headers })
     await publishWorkspace(page)
-  }
+  })
+  const landed = await guest.request.get(`/preview?share=${token}`)
+  expect(new URL(landed.url()).search).toBe('')
+  const previewPage = await guest.request.get(`/preview/${slug}`)
+  expect(await previewPage.text()).toContain(marker)
+  expect(previewPage.headers()['cache-control']).toContain('no-store')
+  expect((await guest.request.get(file)).status()).toBe(200)
+  await expectNoWorkspace(guest.request, 'valid share link')
 })

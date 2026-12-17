@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../support/test'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
 
@@ -35,6 +35,7 @@ window.turnstile = {
 test('Turnstile renders on forms reached by client navigation and renews after a failed send', async ({
   page,
   browser,
+  undo,
 }) => {
   test.skip(!process.env.TURNSTILE_SITE_KEY, 'Start the server with TURNSTILE_SITE_KEY set.')
   await login(page)
@@ -78,63 +79,59 @@ test('Turnstile renders on forms reached by client navigation and renews after a
       },
     ]),
   ]
-  try {
-    await publishWorkspace(page)
-    const visitor = await browser.newPage()
-    try {
-      await visitor.route('https://challenges.cloudflare.com/**', (route) =>
-        route.fulfill({ contentType: 'text/javascript', body: standIn }),
-      )
-      const challenges = () =>
-        visitor.evaluate(
-          () =>
-            (
-              window as unknown as {
-                challenges: { renders: number; resets: number; removes: number; keys: string[] }
-              }
-            ).challenges,
-        )
-      const answer = visitor.locator('form input[name="cf-turnstile-response"]')
-      await visitor.goto(`/${start}`)
-      // To the form, back, and to it again: Cloudflare's script loads once, on the first visit.
-      await visitor.getByRole('link', { name: 'Get in touch' }).click()
-      await expect(answer).toHaveValue('w1-answer-0')
-      await visitor.getByRole('link', { name: 'Back' }).click()
-      await expect(visitor.getByRole('heading', { name: 'Start', exact: true })).toBeVisible()
-      expect(await challenges()).toMatchObject({ renders: 1, removes: 1 })
-      await visitor.getByRole('link', { name: 'Get in touch' }).click()
-      await expect(answer).toHaveValue('w2-answer-0')
-      expect((await challenges()).keys).toEqual([
-        process.env.TURNSTILE_SITE_KEY,
-        process.env.TURNSTILE_SITE_KEY,
-      ])
-
-      // The first send fails; the second carries a new answer.
-      const sent: string[] = []
-      await visitor.route('**/api/forms/contact', async (route) => {
-        // The form posts multipart data.
-        const body = route.request().postDataBuffer()?.toString() || ''
-        sent.push(body.match(/name="cf-turnstile-response"\r\n\r\n([^\r]*)/)?.[1] || '')
-        await route.fulfill(
-          sent.length === 1
-            ? { status: 400, json: { error: 'Please try again.' } }
-            : { status: 200, json: { ok: true } },
-        )
-      })
-      await visitor.getByLabel('Name').fill('Turnstile test')
-      await visitor.getByLabel('Email').fill('turnstile@example.test')
-      await visitor.getByLabel('Message').fill('Checking the challenge.')
-      await visitor.getByRole('button', { name: 'Send' }).click()
-      await expect(visitor.locator('form').getByRole('alert')).toHaveText('Please try again.')
-      await expect(answer).toHaveValue('w2-answer-1')
-      await visitor.getByRole('button', { name: 'Send' }).click()
-      await expect(visitor.locator('.form-sent')).toHaveText('Thanks, we will be in touch.')
-      expect(sent).toEqual(['w2-answer-0', 'w2-answer-1'])
-    } finally {
-      await visitor.close()
-    }
-  } finally {
+  undo(async () => {
     for (const id of ids) await page.request.delete(`/api/pages/${id}`, { headers })
     await publishWorkspace(page)
-  }
+  })
+  await publishWorkspace(page)
+  const visitor = await browser.newPage()
+  undo(() => visitor.close())
+  await visitor.route('https://challenges.cloudflare.com/**', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: standIn }),
+  )
+  const challenges = () =>
+    visitor.evaluate(
+      () =>
+        (
+          window as unknown as {
+            challenges: { renders: number; resets: number; removes: number; keys: string[] }
+          }
+        ).challenges,
+    )
+  const answer = visitor.locator('form input[name="cf-turnstile-response"]')
+  await visitor.goto(`/${start}`)
+  // To the form, back, and to it again: Cloudflare's script loads once, on the first visit.
+  await visitor.getByRole('link', { name: 'Get in touch' }).click()
+  await expect(answer).toHaveValue('w1-answer-0')
+  await visitor.getByRole('link', { name: 'Back' }).click()
+  await expect(visitor.getByRole('heading', { name: 'Start', exact: true })).toBeVisible()
+  expect(await challenges()).toMatchObject({ renders: 1, removes: 1 })
+  await visitor.getByRole('link', { name: 'Get in touch' }).click()
+  await expect(answer).toHaveValue('w2-answer-0')
+  expect((await challenges()).keys).toEqual([
+    process.env.TURNSTILE_SITE_KEY,
+    process.env.TURNSTILE_SITE_KEY,
+  ])
+
+  // The first send fails; the second carries a new answer.
+  const sent: string[] = []
+  await visitor.route('**/api/forms/contact', async (route) => {
+    // The form posts multipart data.
+    const body = route.request().postDataBuffer()?.toString() || ''
+    sent.push(body.match(/name="cf-turnstile-response"\r\n\r\n([^\r]*)/)?.[1] || '')
+    await route.fulfill(
+      sent.length === 1
+        ? { status: 400, json: { error: 'Please try again.' } }
+        : { status: 200, json: { ok: true } },
+    )
+  })
+  await visitor.getByLabel('Name').fill('Turnstile test')
+  await visitor.getByLabel('Email').fill('turnstile@example.test')
+  await visitor.getByLabel('Message').fill('Checking the challenge.')
+  await visitor.getByRole('button', { name: 'Send' }).click()
+  await expect(visitor.locator('form').getByRole('alert')).toHaveText('Please try again.')
+  await expect(answer).toHaveValue('w2-answer-1')
+  await visitor.getByRole('button', { name: 'Send' }).click()
+  await expect(visitor.locator('.form-sent')).toHaveText('Thanks, we will be in touch.')
+  expect(sent).toEqual(['w2-answer-0', 'w2-answer-1'])
 })

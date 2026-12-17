@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import sharp from 'sharp'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
@@ -24,7 +24,7 @@ const link = (label: string, fields: Record<string, unknown>) => ({
   children: [text(label)],
 })
 
-test('rich text shows images and links to other content, as released', async ({ page }) => {
+test('rich text shows images and links to other content, as released', async ({ page, undo }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = `rich-${Date.now()}`
@@ -104,35 +104,34 @@ test('rich text shows images and links to other content, as released', async ({ 
       },
     },
   })
-  try {
-    await publishWorkspace(page)
-    for (const prefix of ['', '/preview']) {
-      await page.goto(`${prefix}/blog/${stamp}`)
-      const main = page.locator('main')
-      await expect(main.getByRole('link', { name: 'the target page' })).toHaveAttribute(
-        'href',
-        `${prefix}/${stamp}-target`,
-      )
-      await expect(main.getByText('a draft page')).toBeVisible()
-      await expect(main.getByRole('link', { name: 'a draft page' })).toHaveCount(0)
-      await expect(main.getByRole('link', { name: 'an external site' })).toHaveAttribute(
-        'href',
-        'https://example.com/',
-      )
-      const image = main.locator('figure img')
-      await expect(image).toHaveCount(1)
-      await expect(image).toHaveAttribute('alt', media.alt || '')
-      // Loaded lazily: scroll to it, then it loads.
-      await image.scrollIntoViewIfNeeded()
-      await expect
-        .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
-        .toBeGreaterThan(0)
-      await expect(main).not.toContainText('unknown node')
-    }
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/posts/${post}`, { headers })
     for (const id of [target, draft]) await page.request.delete(`/api/pages/${id}`, { headers })
     await publishWorkspace(page)
     await page.request.delete(`/api/media/${media.id}`, { headers })
+  })
+  await publishWorkspace(page)
+  for (const prefix of ['', '/preview']) {
+    await page.goto(`${prefix}/blog/${stamp}`)
+    const main = page.locator('main')
+    await expect(main.getByRole('link', { name: 'the target page' })).toHaveAttribute(
+      'href',
+      `${prefix}/${stamp}-target`,
+    )
+    await expect(main.getByText('a draft page')).toBeVisible()
+    await expect(main.getByRole('link', { name: 'a draft page' })).toHaveCount(0)
+    await expect(main.getByRole('link', { name: 'an external site' })).toHaveAttribute(
+      'href',
+      'https://example.com/',
+    )
+    const image = main.locator('figure img')
+    await expect(image).toHaveCount(1)
+    await expect(image).toHaveAttribute('alt', media.alt || '')
+    // Loaded lazily: scroll to it, then it loads.
+    await image.scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+      .toBeGreaterThan(0)
+    await expect(main).not.toContainText('unknown node')
   }
 })

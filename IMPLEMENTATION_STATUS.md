@@ -179,6 +179,24 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: cleanup after browser tests
+
+- **`tests/support/test.ts`:** Playwright's `test` plus an `undo` fixture. A test registers how to put each change back as soon as it makes it.
+  - After the test, pass or fail, the steps run newest first.
+  - A step that fails doesn't stop the others, and the test then fails with every error.
+  - The fixture depends on `page`, so the page and its request context are still open while cleanup runs.
+- **Converted:** 109 inline `try … finally` restores in 85 browser, contract and performance tests. A one-off converter (TypeScript's parser) converted only blocks where moving the cleanup to the end can't change what the test checks: a `finally` that ended the test, or one that only closed a page or context.
+- **Kept inline (20):**
+  - restores the test then checks: a deleted page must return 404, Live restored must return 200, a theme helper scoped to one check;
+  - database clients, pages and child processes scoped to one loop or helper.
+  - docs/TESTING.md says when each applies.
+- **Flaky test fixed:** `dark-mode.spec.ts` failed 2 runs in 4 before this change. A click made before the admin was ready could be replayed later and close the "Dark colours" section again. It now opens the section only while it is closed, until it stays open and its menu opens. It then passed 8 times in a row.
+- **Verified:**
+  - Full browser suite: 183 passed, 2 skipped. The one failure was the dark-mode flake above.
+  - A scratch test that fails, with a cleanup step that also fails: both errors were reported, the other cleanup still ran, and the record was gone afterwards.
+  - tsc and lint clean.
+- **Still flaky:** the admin list's drag-to-reorder test (`ordering.spec.ts`) failed once in about five runs. CI's single retry covers it.
+
 ## Unreleased — 1.0 Phase 10: contract tests
 
 - **Separated from the starter.** Contract tests now live in `tests/contract/` (`npm run test:contract`; also run by `npm run test:e2e`).

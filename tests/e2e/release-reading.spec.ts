@@ -1,4 +1,5 @@
-import { expect, test, type Browser } from '@playwright/test'
+import { type Browser } from '@playwright/test'
+import { expect, test } from '../support/test'
 import pg from 'pg'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
@@ -12,6 +13,7 @@ import { publishWorkspace } from '../support/helpers'
 test('a newer, partly invalid or unreadable Live release never takes the site down', async ({
   page,
   browser,
+  undo,
 }) => {
   test.setTimeout(120_000)
   await login(page)
@@ -44,73 +46,7 @@ test('a newer, partly invalid or unreadable Live release never takes the site do
   const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
   await db.connect()
   const crafted: number[] = []
-  try {
-    const { rows } = await db.query('SELECT * FROM site_releases WHERE id = $1', [original])
-    const release = rows[0] as Record<string, unknown> & { snapshot: Record<string, unknown> }
-    const format = Number(release.format_version)
-    const copied = Object.keys(release).filter(
-      (c) => !['id', 'label', 'snapshot', 'format_version', 'created_at', 'updated_at'].includes(c),
-    )
-    const save = async (label: string, formatVersion: number, snapshot: unknown) => {
-      const columns = ['label', 'format_version', 'snapshot', ...copied]
-      const values = [
-        label,
-        formatVersion,
-        JSON.stringify(snapshot),
-        ...copied.map((c) => release[c]),
-      ]
-      const inserted = await db.query(
-        `INSERT INTO site_releases (${columns.map((c) => `"${c}"`).join(', ')})
-         VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`,
-        values,
-      )
-      crafted.push(inserted.rows[0].id)
-      return inserted.rows[0].id as number
-    }
-    const goLive = async (id: number) => {
-      const restored = await page.request.post('/api/publication', {
-        headers,
-        data: { action: 'restore', expected: (await publication()).live, release: id },
-      })
-      expect(restored.ok(), await restored.text()).toBe(true)
-    }
-    const visit = async (b: Browser, path: string) => {
-      const visitor = await b.newPage()
-      try {
-        const response = await visitor.goto(path)
-        return { status: response!.status(), html: await visitor.content() }
-      } finally {
-        await visitor.close()
-      }
-    }
-
-    // A newer format with the same shape is served as this one.
-    await goLive(await save(`Newer format ${stamp}`, format + 1, release.snapshot))
-    let shown = await visit(browser, `/${slug}`)
-    expect(shown.status).toBe(200)
-    expect(shown.html).toContain('Kept section')
-    expect(shown.html).toContain('Broken section')
-
-    // One section's saved props no longer fit: the page shows without it.
-    const broken = structuredClone(release.snapshot) as {
-      collections: { pages: { slug: string; composition: { content: { props: object }[] } }[] }
-    }
-    const saved = broken.collections.pages.find((p) => p.slug === slug)!
-    saved.composition.content[1].props = { id: 'broken', heading: 42, width: 'enormous' }
-    await goLive(await save(`Invalid section ${stamp}`, format, broken))
-    shown = await visit(browser, `/${slug}`)
-    expect(shown.status).toBe(200)
-    expect(shown.html).toContain('Kept section')
-    expect(shown.html).not.toContain('Broken section')
-
-    // Unreadable: no published content, and no server error.
-    await goLive(await save(`Unreadable ${stamp}`, format + 1, { pages: 'not a release' }))
-    for (const path of ['/', `/${slug}`, '/sitemap.xml', '/llms.txt']) {
-      const answer = await visit(browser, path)
-      expect(answer.status, path).toBeLessThan(500)
-      expect(answer.html, path).not.toContain('Kept section')
-    }
-  } finally {
+  undo(async () => {
     const live = (await publication()).live
     if (live !== original)
       await page.request.post('/api/publication', {
@@ -120,5 +56,70 @@ test('a newer, partly invalid or unreadable Live release never takes the site do
     if (crafted.length) await db.query('DELETE FROM site_releases WHERE id = ANY($1)', [crafted])
     await db.end()
     await page.request.delete(`/api/pages/${pageID}`, { headers })
+  })
+  const { rows } = await db.query('SELECT * FROM site_releases WHERE id = $1', [original])
+  const release = rows[0] as Record<string, unknown> & { snapshot: Record<string, unknown> }
+  const format = Number(release.format_version)
+  const copied = Object.keys(release).filter(
+    (c) => !['id', 'label', 'snapshot', 'format_version', 'created_at', 'updated_at'].includes(c),
+  )
+  const save = async (label: string, formatVersion: number, snapshot: unknown) => {
+    const columns = ['label', 'format_version', 'snapshot', ...copied]
+    const values = [
+      label,
+      formatVersion,
+      JSON.stringify(snapshot),
+      ...copied.map((c) => release[c]),
+    ]
+    const inserted = await db.query(
+      `INSERT INTO site_releases (${columns.map((c) => `"${c}"`).join(', ')})
+       VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`,
+      values,
+    )
+    crafted.push(inserted.rows[0].id)
+    return inserted.rows[0].id as number
+  }
+  const goLive = async (id: number) => {
+    const restored = await page.request.post('/api/publication', {
+      headers,
+      data: { action: 'restore', expected: (await publication()).live, release: id },
+    })
+    expect(restored.ok(), await restored.text()).toBe(true)
+  }
+  const visit = async (b: Browser, path: string) => {
+    const visitor = await b.newPage()
+    try {
+      const response = await visitor.goto(path)
+      return { status: response!.status(), html: await visitor.content() }
+    } finally {
+      await visitor.close()
+    }
+  }
+
+  // A newer format with the same shape is served as this one.
+  await goLive(await save(`Newer format ${stamp}`, format + 1, release.snapshot))
+  let shown = await visit(browser, `/${slug}`)
+  expect(shown.status).toBe(200)
+  expect(shown.html).toContain('Kept section')
+  expect(shown.html).toContain('Broken section')
+
+  // One section's saved props no longer fit: the page shows without it.
+  const broken = structuredClone(release.snapshot) as {
+    collections: { pages: { slug: string; composition: { content: { props: object }[] } }[] }
+  }
+  const saved = broken.collections.pages.find((p) => p.slug === slug)!
+  saved.composition.content[1].props = { id: 'broken', heading: 42, width: 'enormous' }
+  await goLive(await save(`Invalid section ${stamp}`, format, broken))
+  shown = await visit(browser, `/${slug}`)
+  expect(shown.status).toBe(200)
+  expect(shown.html).toContain('Kept section')
+  expect(shown.html).not.toContain('Broken section')
+
+  // Unreadable: no published content, and no server error.
+  await goLive(await save(`Unreadable ${stamp}`, format + 1, { pages: 'not a release' }))
+  for (const path of ['/', `/${slug}`, '/sitemap.xml', '/llms.txt']) {
+    const answer = await visit(browser, path)
+    expect(answer.status, path).toBeLessThan(500)
+    expect(answer.html, path).not.toContain('Kept section')
   }
 })

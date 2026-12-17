@@ -1,11 +1,11 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
 
 // Nested pages (src/lib/page-paths.ts): a page under another lives at the parent's address plus
 // its own, with breadcrumbs through its parents; asked for anywhere else, it sends visitors to
 // where it is.
-test('a page under another lives at its parent’s address', async ({ page }) => {
+test('a page under another lives at its parent’s address', async ({ page, undo }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = `nest-${Date.now()}`
@@ -26,49 +26,48 @@ test('a page under another lives at its parent’s address', async ({ page }) =>
     parent: parent.id,
   })
   expect(child.path).toBe(`${stamp}-about/${stamp}-team`)
-  try {
-    await publishWorkspace(page)
-    for (const prefix of ['', '/preview']) {
-      await page.goto(`${prefix}/${stamp}-about/${stamp}-team`)
-      const main = page.locator('main')
-      await expect(main.getByRole('heading', { level: 1 })).toHaveText(`Team ${stamp}`)
-      const crumbs = main.getByRole('navigation', { name: 'Breadcrumb' })
-      await expect(crumbs.getByRole('link', { name: `About ${stamp}` })).toHaveAttribute(
-        'href',
-        `${prefix}/${stamp}-about`,
-      )
-      await expect(crumbs.locator('[aria-current="page"]')).toHaveText(`Team ${stamp}`)
-      // Its canonical address is the nested one.
-      if (!prefix)
-        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-          'href',
-          new RegExp(`/${stamp}-about/${stamp}-team$`),
-        )
-      // The bare address, or a wrong parent, goes to where the page is.
-      for (const wrong of [`/${stamp}-team`, `/somewhere/${stamp}-team`]) {
-        await page.goto(`${prefix}${wrong}`)
-        await expect(page).toHaveURL(new RegExp(`${prefix}/${stamp}-about/${stamp}-team$`))
-      }
-    }
-    // Structured data names the parent in the trail.
-    await page.goto(`/${stamp}-about/${stamp}-team`)
-    const graph = (
-      await page
-        .locator('script[type="application/ld+json"]')
-        .evaluateAll((nodes) => nodes.map((n) => JSON.parse(n.textContent || '{}')))
-    ).flatMap((s: { '@graph'?: unknown[] }) => s['@graph'] ?? [])
-    const trail = graph.find((n) => (n as { '@type': string })['@type'] === 'BreadcrumbList') as {
-      itemListElement: { name: string }[]
-    }
-    expect(trail.itemListElement.map((i) => i.name).slice(-2)).toEqual([
-      `About ${stamp}`,
-      `Team ${stamp}`,
-    ])
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/pages/${child.id}`, { headers })
     await page.request.delete(`/api/pages/${parent.id}`, { headers })
     await publishWorkspace(page)
+  })
+  await publishWorkspace(page)
+  for (const prefix of ['', '/preview']) {
+    await page.goto(`${prefix}/${stamp}-about/${stamp}-team`)
+    const main = page.locator('main')
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(`Team ${stamp}`)
+    const crumbs = main.getByRole('navigation', { name: 'Breadcrumb' })
+    await expect(crumbs.getByRole('link', { name: `About ${stamp}` })).toHaveAttribute(
+      'href',
+      `${prefix}/${stamp}-about`,
+    )
+    await expect(crumbs.locator('[aria-current="page"]')).toHaveText(`Team ${stamp}`)
+    // Its canonical address is the nested one.
+    if (!prefix)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`/${stamp}-about/${stamp}-team$`),
+      )
+    // The bare address, or a wrong parent, goes to where the page is.
+    for (const wrong of [`/${stamp}-team`, `/somewhere/${stamp}-team`]) {
+      await page.goto(`${prefix}${wrong}`)
+      await expect(page).toHaveURL(new RegExp(`${prefix}/${stamp}-about/${stamp}-team$`))
+    }
   }
+  // Structured data names the parent in the trail.
+  await page.goto(`/${stamp}-about/${stamp}-team`)
+  const graph = (
+    await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((nodes) => nodes.map((n) => JSON.parse(n.textContent || '{}')))
+  ).flatMap((s: { '@graph'?: unknown[] }) => s['@graph'] ?? [])
+  const trail = graph.find((n) => (n as { '@type': string })['@type'] === 'BreadcrumbList') as {
+    itemListElement: { name: string }[]
+  }
+  expect(trail.itemListElement.map((i) => i.name).slice(-2)).toEqual([
+    `About ${stamp}`,
+    `Team ${stamp}`,
+  ])
 })
 
 test('choosing a parent page @mobile', async ({ page }, info) => {

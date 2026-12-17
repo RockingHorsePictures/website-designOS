@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 
 // The composer follows the admin theme (Payload's payload-theme cookie, or the system setting when
@@ -19,6 +20,7 @@ const colours = async (page: Page) => {
 test('the composer follows the admin theme and the preview keeps the site colours', async ({
   page,
   context,
+  undo,
 }) => {
   await login(page)
   const origin = new URL(page.url()).origin
@@ -42,28 +44,27 @@ test('the composer follows the admin theme and the preview keeps the site colour
   const id: number = (await created.json()).doc.id
   const light = { page: 'rgb(246, 248, 252)', panel: 'rgb(255, 255, 255)' }
   const dark = { page: 'rgb(15, 17, 21)', panel: 'rgb(24, 26, 31)' }
-  try {
-    // Chosen in the admin: Dark.
-    await context.addCookies([{ name: 'payload-theme', value: 'dark', url: origin }])
-    await page.goto(`/editor/${id}`)
-    const chosenDark = await colours(page)
-    expect(chosenDark).toMatchObject(dark)
-    // Chosen: Light, even on a system set to dark.
-    await page.emulateMedia({ colorScheme: 'dark' })
-    await context.addCookies([{ name: 'payload-theme', value: 'light', url: origin }])
-    await page.goto(`/editor/${id}`)
-    const chosenLight = await colours(page)
-    expect(chosenLight).toMatchObject(light)
-    // Automatic: follows the system.
-    await context.clearCookies({ name: 'payload-theme' })
-    await page.goto(`/editor/${id}`)
-    const automatic = await colours(page)
-    expect(automatic).toMatchObject(dark)
-    // The preview frame never takes the composer's dark colours.
-    expect(chosenDark.frame).toBe(chosenLight.frame)
-    expect(automatic.frame).toBe(chosenLight.frame)
-  } finally {
+  undo(async () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.request.delete(`/api/pages/${id}`, { headers })
-  }
+  })
+  // Chosen in the admin: Dark.
+  await context.addCookies([{ name: 'payload-theme', value: 'dark', url: origin }])
+  await page.goto(`/editor/${id}`)
+  const chosenDark = await colours(page)
+  expect(chosenDark).toMatchObject(dark)
+  // Chosen: Light, even on a system set to dark.
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await context.addCookies([{ name: 'payload-theme', value: 'light', url: origin }])
+  await page.goto(`/editor/${id}`)
+  const chosenLight = await colours(page)
+  expect(chosenLight).toMatchObject(light)
+  // Automatic: follows the system.
+  await context.clearCookies({ name: 'payload-theme' })
+  await page.goto(`/editor/${id}`)
+  const automatic = await colours(page)
+  expect(automatic).toMatchObject(dark)
+  // The preview frame never takes the composer's dark colours.
+  expect(chosenDark.frame).toBe(chosenLight.frame)
+  expect(automatic.frame).toBe(chosenLight.frame)
 })

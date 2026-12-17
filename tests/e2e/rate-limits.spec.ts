@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { type APIRequestContext } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { randomBytes } from 'node:crypto'
 import pg from 'pg'
 import { login } from '../support/auth'
@@ -112,7 +113,7 @@ test('measurement beacons: 120 a minute per visitor', async ({ page }) => {
   expect((await beacon()).status()).toBe(429)
 })
 
-test('two-step codes: limited per person and per address', async ({ page, browser }) => {
+test('two-step codes: limited per person and per address', async ({ page, browser, undo }) => {
   await login(page)
   const base = new URL(page.url()).origin
   const headers = { Origin: base }
@@ -125,19 +126,18 @@ test('two-step codes: limited per person and per address', async ({ page, browse
   expect(made.ok(), await made.text()).toBe(true)
   const { doc } = await made.json()
   const person = await browser.newContext({ baseURL: base })
-  try {
-    const signIn = await person.request.post('/api/users/login', { data: { email, password } })
-    expect(signIn.ok(), await signIn.text()).toBe(true)
-    const code = () => person.request.post('/api/users/two-factor', { data: { code: '000000' } })
-    expect((await code()).status()).not.toBe(429)
-    await fill('two-factor', 1000)
-    expect((await code()).status()).toBe(429)
-    await clear(['two-factor'])
-    expect((await code()).status()).not.toBe(429)
-    await fill('two-factor-ip', 1000)
-    expect((await code()).status()).toBe(429)
-  } finally {
+  undo(async () => {
     await person.close()
     await page.request.delete(`/api/users/${doc.id}`, { headers })
-  }
+  })
+  const signIn = await person.request.post('/api/users/login', { data: { email, password } })
+  expect(signIn.ok(), await signIn.text()).toBe(true)
+  const code = () => person.request.post('/api/users/two-factor', { data: { code: '000000' } })
+  expect((await code()).status()).not.toBe(429)
+  await fill('two-factor', 1000)
+  expect((await code()).status()).toBe(429)
+  await clear(['two-factor'])
+  expect((await code()).status()).not.toBe(429)
+  await fill('two-factor-ip', 1000)
+  expect((await code()).status()).toBe(429)
 })

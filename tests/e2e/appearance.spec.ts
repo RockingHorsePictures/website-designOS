@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
 
@@ -8,6 +8,7 @@ import { publishWorkspace } from '../support/helpers'
 test('sections take a tone, spacing and screens from the composer', async ({
   page,
   browser,
+  undo,
 }, testInfo) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
@@ -41,57 +42,56 @@ test('sections take a tone, spacing and screens from the composer', async ({
   })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await page.goto(`/editor/${id}`)
-    const preview = page.frameLocator('iframe').first()
-    // Both screen-limited sections stay visible to edit, marked.
-    await expect(preview.locator('#phones')).toHaveClass(/editing-show-small/)
-    await expect(preview.locator('#larger')).toBeVisible()
-    await preview.getByRole('heading', { name: 'Toned' }).click()
-    const background = page.getByRole('combobox', { name: 'Background' })
-    // Puck keeps each option's value JSON-encoded in the page.
-    await expect(background).toHaveValue(/"contrast"/)
-    await page.getByRole('combobox', { name: 'Spacing' }).selectOption({ label: 'Spacious' })
-    await expect(page.getByRole('combobox', { name: 'Show on' })).toBeVisible()
-    await page.screenshot({ path: testInfo.outputPath('composer.png') })
-    await expect(preview.locator('#toned')).toHaveClass(/spacing-spacious/)
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByTestId('composer-status')).toHaveText('Saved.')
-    const stored = await (await page.request.get(`/api/pages/${id}?draft=true&depth=0`)).json()
-    expect(stored.composition.content[0].props.appearance).toEqual({
-      tone: 'contrast',
-      spacing: 'spacious',
-    })
-
-    await publishWorkspace(page)
-    for (const [width, shown, hidden] of [
-      [1440, '#larger', '#phones'],
-      [390, '#phones', '#larger'],
-    ] as const) {
-      const visitor = await browser.newPage({ viewport: { width, height: 900 } })
-      await visitor.goto(`/appearance-${stamp}`)
-      await expect(visitor.locator(shown)).toBeVisible()
-      await expect(visitor.locator(hidden)).toBeHidden()
-      const toned = visitor.locator('#toned')
-      await expect(toned).toHaveClass('section-anchor tone-contrast spacing-spacious')
-      // Inverted: the theme's text colour is the background, and the heading takes the page
-      // background colour.
-      const colours = await toned.evaluate((el) => {
-        const root = getComputedStyle(document.body)
-        return {
-          background: getComputedStyle(el).backgroundColor,
-          heading: getComputedStyle(el.querySelector('h2')!).color,
-          text: root.color,
-          page: getComputedStyle(document.querySelector('main') ?? document.body).backgroundColor,
-        }
-      })
-      expect(colours.background).toBe(colours.text)
-      expect(colours.heading).not.toBe(colours.text)
-      await visitor.screenshot({ path: testInfo.outputPath(`site-${width}.png`), fullPage: true })
-      await visitor.close()
-    }
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/pages/${id}`, { headers })
     await publishWorkspace(page)
+  })
+  await page.goto(`/editor/${id}`)
+  const preview = page.frameLocator('iframe').first()
+  // Both screen-limited sections stay visible to edit, marked.
+  await expect(preview.locator('#phones')).toHaveClass(/editing-show-small/)
+  await expect(preview.locator('#larger')).toBeVisible()
+  await preview.getByRole('heading', { name: 'Toned' }).click()
+  const background = page.getByRole('combobox', { name: 'Background' })
+  // Puck keeps each option's value JSON-encoded in the page.
+  await expect(background).toHaveValue(/"contrast"/)
+  await page.getByRole('combobox', { name: 'Spacing' }).selectOption({ label: 'Spacious' })
+  await expect(page.getByRole('combobox', { name: 'Show on' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('composer.png') })
+  await expect(preview.locator('#toned')).toHaveClass(/spacing-spacious/)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByTestId('composer-status')).toHaveText('Saved.')
+  const stored = await (await page.request.get(`/api/pages/${id}?draft=true&depth=0`)).json()
+  expect(stored.composition.content[0].props.appearance).toEqual({
+    tone: 'contrast',
+    spacing: 'spacious',
+  })
+
+  await publishWorkspace(page)
+  for (const [width, shown, hidden] of [
+    [1440, '#larger', '#phones'],
+    [390, '#phones', '#larger'],
+  ] as const) {
+    const visitor = await browser.newPage({ viewport: { width, height: 900 } })
+    await visitor.goto(`/appearance-${stamp}`)
+    await expect(visitor.locator(shown)).toBeVisible()
+    await expect(visitor.locator(hidden)).toBeHidden()
+    const toned = visitor.locator('#toned')
+    await expect(toned).toHaveClass('section-anchor tone-contrast spacing-spacious')
+    // Inverted: the theme's text colour is the background, and the heading takes the page
+    // background colour.
+    const colours = await toned.evaluate((el) => {
+      const root = getComputedStyle(document.body)
+      return {
+        background: getComputedStyle(el).backgroundColor,
+        heading: getComputedStyle(el.querySelector('h2')!).color,
+        text: root.color,
+        page: getComputedStyle(document.querySelector('main') ?? document.body).backgroundColor,
+      }
+    })
+    expect(colours.background).toBe(colours.text)
+    expect(colours.heading).not.toBe(colours.text)
+    await visitor.screenshot({ path: testInfo.outputPath(`site-${width}.png`), fullPage: true })
+    await visitor.close()
   }
 })

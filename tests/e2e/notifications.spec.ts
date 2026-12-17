@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { resetFormLimits } from '../support/helpers'
 
@@ -6,6 +6,7 @@ import { resetFormLimits } from '../support/helpers'
 // shows as new, opening the bell marks everything seen, and each item links to its record.
 test('a new enquiry appears under the bell and opening it marks it seen @mobile', async ({
   page,
+  undo,
 }) => {
   await resetFormLimits()
   await login(page)
@@ -22,24 +23,23 @@ test('a new enquiry appears under the bell and opening it marks it seen @mobile'
   const enquiry = (
     await (await page.request.get(`/api/form-submissions?where[email][equals]=${email}`)).json()
   ).docs[0] as { id: number }
-  try {
-    await page.goto('/admin')
-    const bell = page.getByRole('button', { name: /^Notifications, \d+ new$/ })
-    await expect(bell).toBeVisible()
-    await bell.click()
-    const panel = page.getByRole('region', { name: 'Notifications' })
-    const item = panel.getByRole('link', { name: new RegExp(`New enquiry from ${name}`) })
-    await expect(item).toBeVisible()
-    await expect(item).toContainText('New')
-    await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible()
-    await item.click()
-    await expect(page).toHaveURL(new RegExp(`/admin/collections/form-submissions/${enquiry.id}$`))
-    // Seen: after a reload, nothing is new.
-    await page.reload()
-    await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible()
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/form-submissions/${enquiry.id}`, {
       headers: { Origin: origin },
     })
-  }
+  })
+  await page.goto('/admin')
+  const bell = page.getByRole('button', { name: /^Notifications, \d+ new$/ })
+  await expect(bell).toBeVisible()
+  await bell.click()
+  const panel = page.getByRole('region', { name: 'Notifications' })
+  const item = panel.getByRole('link', { name: new RegExp(`New enquiry from ${name}`) })
+  await expect(item).toBeVisible()
+  await expect(item).toContainText('New')
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible()
+  await item.click()
+  await expect(page).toHaveURL(new RegExp(`/admin/collections/form-submissions/${enquiry.id}$`))
+  // Seen: after a reload, nothing is new.
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible()
 })

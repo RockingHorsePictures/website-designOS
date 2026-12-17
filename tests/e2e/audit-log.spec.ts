@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { randomBytes } from 'node:crypto'
 import { apiSignIn, login, seedEmail } from '../support/auth'
 
@@ -7,6 +7,7 @@ type Entry = { action: string; summary: string; actorEmail?: string | null }
 test('the audit log records sign-ins, approvals and deletions, for administrators only', async ({
   page,
   browser,
+  undo,
 }) => {
   await login(page)
   const base = new URL(page.url()).origin
@@ -26,14 +27,11 @@ test('the audit log records sign-ins, approvals and deletions, for administrator
   // A refused sign-in, for an address nobody has.
   const stranger = `nobody-${Date.now()}@example.test`
   const anonymous = await browser.newContext({ baseURL: base })
-  try {
-    const refused = await anonymous.request.post('/api/users/login', {
-      data: { email: stranger, password: 'not-the-password-123' },
-    })
-    expect(refused.status()).toBe(401)
-  } finally {
-    await anonymous.close()
-  }
+  undo(() => anonymous.close())
+  const refused = await anonymous.request.post('/api/users/login', {
+    data: { email: stranger, password: 'not-the-password-123' },
+  })
+  expect(refused.status()).toBe(401)
   expect((await log('sign-in-refused')).some((e) => e.summary.includes(stranger))).toBe(true)
 
   // An approval and its removal through the approvals API, then deleting the page.
@@ -78,12 +76,9 @@ test('the audit log records sign-ins, approvals and deletions, for administrator
   expect(editor.ok(), await editor.text()).toBe(true)
   const editorID = (await editor.json()).doc.id
   const context = await browser.newContext({ baseURL: base })
-  try {
-    await apiSignIn(context.request, email, password)
-    expect((await context.request.get('/api/audit-log')).status()).toBe(403)
-  } finally {
-    await context.close()
-  }
+  undo(() => context.close())
+  await apiSignIn(context.request, email, password)
+  expect((await context.request.get('/api/audit-log')).status()).toBe(403)
   const forged = await page.request.post('/api/audit-log', {
     headers,
     data: { action: 'deleted', summary: 'forged' },
