@@ -28,6 +28,7 @@
     "check:fonts": "tsx scripts/generate-fonts.ts --check",
     "migrate": "payload migrate",
     "test:releases": "tsx scripts/test-releases.ts",
+    "test:publishing": "tsx scripts/test-publishing.ts",
     "test:ordering": "tsx scripts/test-ordering.ts",
     "test:transfer": "tsx scripts/test-content-transfer.ts",
     "content:export": "tsx scripts/content-export.ts",

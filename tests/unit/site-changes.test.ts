@@ -18,6 +18,12 @@ describe('compareSnapshots', () => {
     expect(compareSnapshots(a, b)).toEqual([])
   })
 
+  it('lists a translated field, not the bookkeeping of when each language changed', () => {
+    const a = site([{ id: 1, title: 'Home', slug: 'home', languageEdits: { en: '1' } }])
+    const b = site([{ id: 1, title: 'Welcome', slug: 'home', languageEdits: { en: '2' } }])
+    expect(compareSnapshots(a, b)[0].fields.map((f) => f.field)).toEqual(['title'])
+  })
+
   it('names added, changed and removed records with the fields that changed', () => {
     const before = site([
       { id: 1, title: 'Home', slug: 'home' },

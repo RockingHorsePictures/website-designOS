@@ -16,8 +16,17 @@ export type RecordChange = {
   locales: string[]
 }
 
-// Bookkeeping that changes on every save without changing what visitors see.
-const ignored = new Set(['updatedAt', 'createdAt', '_status', 'id', 'sizes', 'prefix'])
+// Bookkeeping that changes on every save without changing what visitors see. `languageEdits`
+// (when each language last changed) moves only with a translated field, which is listed itself.
+const ignored = new Set([
+  'updatedAt',
+  'createdAt',
+  '_status',
+  'id',
+  'sizes',
+  'prefix',
+  'languageEdits',
+])
 // Never shown as values: page passwords are stored as hashes inside releases, and a custom
 // order is an internal key (a reorder is reported as a change of Position).
 const hidden = new Set(['pagePassword', '_order'])

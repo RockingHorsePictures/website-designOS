@@ -391,7 +391,7 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
    - [x] Undo safety; _(#26 and #81: `test:ai-live` and the AI-live browser test)_
    - [x] suggestion budgets; _(#121: `test:ai-suggest`)_
    - [x] provider-down fallback. _(#139: uploads, descriptions, suggestions and Optimise, with what a failed call costs)_
-5. [ ] **Publishing suite:** the three-state status across every collection and global, diff accuracy, rollback, scheduled whole-site publish, the per-section invalid-prop fallback, and release-format upcasting.
+5. [x] **Publishing suite:** the three-state status across every collection and global, diff accuracy, rollback, scheduled whole-site publish, the per-section invalid-prop fallback, and release-format upcasting. _(#140: `test:publishing` takes a change in every collection and global a release carries through Edits, Preview, Live and a rollback, each naming only its field. It found page edits also listing a hidden `languageEdits` field. A Live release in a newer format, with an invalid section, or unreadable is served without a server error (`release-reading.spec.ts`). Already covered: scheduled publish (#45), rollback in the UI (#43), section repair (#24) and upcasting (#33).)_
 6. [ ] **Visual regression:** Playwright screenshots of the fixture and record templates at 3 widths.
 7. [ ] **Lighthouse CI budgets:** LCP under 2.5 s, CLS under 0.1, TBT under 200 ms, JS under about 150 kB per page, fonts preloaded.
 8. [ ] **Load test:** a k6 or autocannon smoke test against a cached Live page and the forms endpoint.

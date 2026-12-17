@@ -179,6 +179,35 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: publishing suite
+
+- **Found and fixed: page edits listed a field nobody changed.** "What changed" listed `languageEdits` for every edited page and block. That hidden field records when each language last changed, so an owner saw a change they hadn't made, beside the real one. It is now left out of comparisons like the other save bookkeeping (`src/lib/site-changes.ts`), with a unit test.
+- **Every collection and global through the publishing path** (`npm run test:publishing`, in both CI jobs):
+  - The test makes a record in each collection a release carries, each used by released content, and changes one field in it and in each global.
+  - **Edits:** each change is listed with exactly its field, its old and new value, and nothing else.
+  - **Preview:** after Save to Preview, the Preview has every change and Live has none.
+  - **Live:** after Publish, Live has every change.
+  - **Rollback:** after Restore, Live has the earlier values and each record shows as changed since Live.
+  - The test also checks that a release carries only the crawler settings of the search strategy, never the private strategy.
+  - Its list of cases must match the release lists, so a collection or global added to releases without a case fails the test.
+  - It leaves the site as it found it, and passes a second time on the same database.
+- **A Live release this version didn't write never takes the site down** (`tests/e2e/release-reading.spec.ts`). The test saves crafted releases and puts each on Live with Restore:
+  - a newer format with the same shape is served;
+  - a section whose saved props no longer fit is left out while the rest of the page shows;
+  - an unreadable release shows no published content on `/`, a page, `/sitemap.xml` or `/llms.txt`, with no server error.
+- **Already covered, and cited in the roadmap:**
+  - scheduled whole-site publish (`scheduled-publish.spec.ts`, #45);
+  - rollback from release history in the UI (`release-history.spec.ts`, #43);
+  - repairing an invalid composition section by section (`composition-repair.spec.ts`, #24);
+  - release-format upcasting (`section-versions.test.ts`, #33).
+- **Mutation checks:** each made a test fail.
+  - Listing `languageEdits` again: "pages: only summary changed".
+  - Accepting any snapshot as readable: an unreadable Live release gave a 500.
+- **Verified:**
+  - units: 107 files, 601 tests; tsc and lint clean;
+  - `test:releases`, `test:publishing` and `test:integration`, run in CI order on a fresh database;
+  - the full browser suite (see the PR).
+
 ## Unreleased — 1.0 Phase 10: AI suite
 
 - **Found and fixed:**
