@@ -7,7 +7,7 @@ import {
 } from 'node:crypto'
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import { createLocalReq, type Payload } from 'payload'
-import { purposeKey } from '../keys'
+import { purposeKey, readKeys } from '../keys'
 import { siteOrigin } from '../urls'
 import { base32Encode, codeStep, newTOTPSecret, otpauthURL } from './totp'
 
@@ -34,19 +34,33 @@ export function seal(text: string) {
     .join('.')
 }
 
-export function unseal(sealed: string) {
+// Opens a sealed secret with the current key, or one kept from before the site secret was rotated
+// (src/lib/keys.ts readKeys). `stale` means it should be sealed again with the current key. Null
+// when no key opens it.
+export function openSealed(sealed: string): { text: string; stale: boolean } | null {
   const [version, iv, body, tag] = sealed.split('.')
-  if (version !== 'v1' || !iv || !body || !tag) throw new Error('Unreadable two-step secret.')
-  const decipher = createDecipheriv(
-    'aes-256-gcm',
-    purposeKey('two-factor-secret'),
-    Buffer.from(iv, 'base64url'),
-  )
-  decipher.setAuthTag(Buffer.from(tag, 'base64url'))
-  return Buffer.concat([
-    decipher.update(Buffer.from(body, 'base64url')),
-    decipher.final(),
-  ]).toString('utf8')
+  if (version !== 'v1' || !iv || !body || !tag) return null
+  const keys = readKeys('two-factor-secret')
+  for (const [i, key] of keys.entries()) {
+    try {
+      const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'))
+      decipher.setAuthTag(Buffer.from(tag, 'base64url'))
+      const text = Buffer.concat([
+        decipher.update(Buffer.from(body, 'base64url')),
+        decipher.final(),
+      ]).toString('utf8')
+      return { text, stale: i > 0 }
+    } catch {
+      // Not this key.
+    }
+  }
+  return null
+}
+
+export function unseal(sealed: string) {
+  const opened = openSealed(sealed)
+  if (!opened) throw new Error('Unreadable two-step secret.')
+  return opened.text
 }
 
 // The session marker: a cookie naming the Payload session (sid) that completed the second step,
@@ -143,7 +157,14 @@ export async function enrolled(payload: Payload, id: number | string) {
 export async function setupDetails(payload: Payload, id: number | string) {
   let user = await stored(payload, id)
   if (!user || user.totpEnabledAt) return null
-  if (!user.totpPending) {
+  // Started before the site secret changed and no key opens it: start again (nothing was set up).
+  if (user.totpPending && !openSealed(user.totpPending)) {
+    await db(payload).execute(
+      sql`UPDATE users SET totp_pending = NULL WHERE id = ${id} AND totp_pending = ${user.totpPending}`,
+    )
+    user = await stored(payload, id)
+  }
+  if (!user?.totpPending) {
     await db(payload).execute(
       sql`UPDATE users SET totp_pending = ${seal(newTOTPSecret())} WHERE id = ${id} AND totp_pending IS NULL`,
     )
@@ -155,17 +176,19 @@ export async function setupDetails(payload: Payload, id: number | string) {
 
 // One-time recovery codes: ten of them, shown once, stored only as keyed hashes.
 const normalizeRecovery = (code: string) => code.toUpperCase().replace(/[^A-Z2-7]/g, '')
-const recoveryHash = (code: string) =>
-  createHmac('sha256', purposeKey('two-factor-recovery'))
-    .update(normalizeRecovery(code))
-    .digest('base64url')
+const recoveryHash = (code: string, key = purposeKey('two-factor-recovery')) =>
+  createHmac('sha256', key).update(normalizeRecovery(code)).digest('base64url')
+// The hashes a code may be stored under: made with the current key or one kept from before a
+// rotation (src/lib/keys.ts readKeys).
+const recoveryHashes = (code: string) =>
+  readKeys('two-factor-recovery').map((key) => recoveryHash(code, key))
 
 export function newRecoveryCodes() {
   const codes = Array.from({ length: 10 }, () => {
     const text = base32Encode(randomBytes(7)).slice(0, 10).toLowerCase()
     return `${text.slice(0, 5)}-${text.slice(5)}`
   })
-  return { codes, hashes: codes.map(recoveryHash) }
+  return { codes, hashes: codes.map((code) => recoveryHash(code)) }
 }
 
 export async function replaceRecoveryCodes(payload: Payload, id: number | string) {
@@ -181,6 +204,13 @@ const wrong = {
   status: 400,
   error: 'That code is not right. Try the newest one.',
 }
+// The site secret changed and the earlier one was not kept (docs/OPERATIONS.md#secrets).
+const unreadable = {
+  ok: false as const,
+  status: 409,
+  error:
+    'Your two-step sign-in can’t be checked since the site’s secret was changed. Ask an administrator to reset your two-step sign-in.',
+}
 
 // Checks a code (or a recovery code) for a person's session. Each code and recovery code counts
 // once: the database update that accepts it is also the check that nobody used it first.
@@ -194,26 +224,31 @@ export async function checkSecondFactor(
   const code = typeof input.code === 'string' ? input.code : ''
   if (user.totpEnabledAt && user.totpSecret) {
     if (typeof input.recoveryCode === 'string' && input.recoveryCode.trim()) {
-      const hash = recoveryHash(input.recoveryCode)
+      const hashes = sql`ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(recoveryHashes(input.recoveryCode))}::jsonb))`
       const { rows } = await db(payload).execute(
-        sql`UPDATE users SET totp_recovery_codes = totp_recovery_codes - ${hash}::text
-            WHERE id = ${id} AND totp_recovery_codes @> ${JSON.stringify([hash])}::jsonb RETURNING id`,
+        sql`UPDATE users SET totp_recovery_codes = totp_recovery_codes - ${hashes}
+            WHERE id = ${id} AND totp_recovery_codes ?| ${hashes} RETURNING id`,
       )
       return rows.length
         ? { ok: true }
         : { ok: false, status: 400, error: 'That recovery code is not right or was used before.' }
     }
-    const step = codeStep(unseal(user.totpSecret), code, user.totpLastStep ?? 0)
+    const secret = openSealed(user.totpSecret)
+    if (!secret) return unreadable
+    const step = codeStep(secret.text, code, user.totpLastStep ?? 0)
     if (step === null) return wrong
+    // Sealed before the site secret was rotated: seal it again with the current key.
+    const resealed = secret.stale ? seal(secret.text) : user.totpSecret
     const { rows } = await db(payload).execute(
-      sql`UPDATE users SET totp_last_step = ${step}
-          WHERE id = ${id} AND (totp_last_step IS NULL OR totp_last_step < ${step}) RETURNING id`,
+      sql`UPDATE users SET totp_last_step = ${step}, totp_secret = ${resealed}
+          WHERE id = ${id} AND totp_secret = ${user.totpSecret}
+            AND (totp_last_step IS NULL OR totp_last_step < ${step}) RETURNING id`,
     )
     return rows.length ? { ok: true } : wrong
   }
-  if (!user.totpPending)
-    return { ok: false, status: 400, error: 'Reload the page to start setting up.' }
-  const step = codeStep(unseal(user.totpPending), code)
+  const pending = user.totpPending && openSealed(user.totpPending)
+  if (!pending) return { ok: false, status: 400, error: 'Reload the page to start setting up.' }
+  const step = codeStep(pending.text, code)
   if (step === null) return wrong
   const { codes, hashes } = newRecoveryCodes()
   const { rows } = await db(payload).execute(

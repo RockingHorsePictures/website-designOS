@@ -179,6 +179,44 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — Rotating the site secret no longer locks everyone out of two-step sign-in
+
+- **The problem (found by the Phase 10 rotation check).** Rotating the site secret as `docs/OPERATIONS.md` described would have locked everyone with two-step sign-in out, administrators included:
+  - Each authenticator secret is sealed with a key derived from the site secret, and so are recovery-code hashes.
+  - After a rotation, the code check threw a server error, and recovery codes no longer matched.
+  - No administrator could sign in to reset anyone.
+  - Code previews were affected the same way: they copy the live database but sign with their own derived secret, so nobody could complete two-step sign-in there.
+- **The fix:**
+  - **Reading keys.** `readKeys` in `src/lib/keys.ts` reads with the current secret first, then with any earlier one kept for reading:
+    - `PAYLOAD_SECRET_PREVIOUS`, for an explicit secret;
+    - the stored `payload-previous` row, which `src/lib/site-secret.ts` loads;
+    - the live site's secret, in a code preview.
+
+    Earlier secrets never sign anything, so sessions, share links, page-password cookies and the AI connection still stop working, as a rotation should.
+
+  - **Re-sealing.** An authenticator secret opened with an earlier key is sealed again with the current key at that person's next sign-in. The update that does it is guarded, so a code still counts once.
+  - **When no key opens it:**
+    - a clear message tells the person to ask an administrator, instead of a server error;
+    - someone part-way through setup simply starts again.
+  - **Command-line reset.** `npm run users:reset-two-factor -- --email …` resets one person's two-step sign-in with the database address, for a site where nobody can sign in. It ends their sessions and is an audit-log alert.
+  - **Docs.** The rotation in `docs/OPERATIONS.md` now keeps the previous secret, and explains when to make new recovery codes and remove the previous secret. `.env.example` and `docs/ARCHITECTURE.md` are updated too.
+
+- **Verified:**
+  - `test:security` section 29:
+    - rotating without the previous secret gives the clear refusal, and an unfinished setup restarts;
+    - with the previous secret, codes and recovery codes work, the secret is sealed again, and recovery codes still count once;
+    - old share links and session markers stop working;
+    - after re-sealing, codes work with the new secret alone;
+    - recovery codes need the previous secret until new ones are made;
+    - the stored-secret rotation SQL and the code-preview case load the right earlier secrets.
+  - With `readKeys` limited to the current key (the old behaviour), section 29 fails.
+  - In the running app, on a fresh database:
+    - rotated to a new secret with the previous one kept, the seeded editor signed in with two-step, and the stored secret was sealed again;
+    - restarted with the new secret alone, they still signed in;
+    - rotated again without keeping it, the sign-in page showed the new message (screenshots at 1440 and 390 px);
+    - after `npm run users:reset-two-factor`, sign-in led to setting up two-step sign-in again, and the audit log recorded an alert.
+  - Full browser suite on a fresh database (p191): 183 passed, 1 skipped. 591 unit tests, typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 10: security suite, part 2 (XSS, Google sign-in, webhooks, rate limits, Preview)
 
 - **XSS** (`tests/e2e/xss.spec.ts`):

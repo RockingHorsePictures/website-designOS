@@ -61,6 +61,7 @@
     "test:backup": "tsx scripts/test-backup.ts",
     "backup:keys": "tsx scripts/backup-keys.ts",
     "backup:restore": "tsx scripts/backup-restore.ts",
+    "users:reset-two-factor": "tsx scripts/reset-two-factor.ts",
     "screenshot": "tsx scripts/screenshot.ts",
     "test:security": "tsx scripts/test-security.ts",
     "test:access": "tsx scripts/test-access-matrix.ts",

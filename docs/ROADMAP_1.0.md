@@ -371,7 +371,7 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
    - [ ] Render old release formats.
    - [ ] Assert that `migrate:create` reports no schema changes.
 2. [ ] **Contract tests, separated from the starter demo content.** Current e2e tests assert demo strings, so they break on every real site. Use a fixture page with all sections and variants, plus axe with `wcag22aa` tags at 390 and 1440 px, keyboard order and reduced motion. A unit test fails if a registered section is missing from the fixture. Sites keep the contract tests and may delete the starter tests.
-3. [ ] **Security suite:**
+3. [x] **Security suite:** _(#136–#138)_
    - [x] a role × collection × operation access matrix generated from the config (admin, editor, AI, anonymous), including AI rules and human-only fields; _(#136: every role, collection, global and field with its own rule, against a reviewed snapshot, plus invariants. It found that anyone signed in could stop scheduled jobs; fixed there.)_
    - [x] the API-key regression; _(#5: `test:security` and the browser test, both in CI)_
    - [x] an origin-check sweep over every POST route; _(#136: finds every route that changes something, in the code and against the running app)_
@@ -380,7 +380,7 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
    - [x] webhook signatures and replay; _(#137: the bytes sent, checked with the documented receiver recipe)_
    - [x] rate limits; _(#137: enquiries, page passwords (counted atomically under 25 parallel tries), AI connection requests, measurement and two-step codes; sign-in in `test:security`)_
    - [x] `/preview` access; _(#137: pages, files, the workspace view, the CMS API and forged, altered or malformed share links)_
-   - [ ] secret rotation.
+   - [x] secret rotation. _(#138: rotating as documented locked everyone out of two-step sign-in; the previous secret is now kept for reading only, secrets are sealed again at sign-in, and a command-line reset covers a lost secret. Checked in `test:security` and in the running app)_
 4. [ ] **AI suite:**
    - [ ] an MCP stdio harness covering every tool, timeouts and `isError`;
    - [ ] live multipart upload;

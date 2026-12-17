@@ -2663,8 +2663,152 @@ try {
     }
   }
 
+  // 29. Rotating the site secret (docs/OPERATIONS.md#secrets): what it signs stops working, but
+  //     nobody is locked out of two-step sign-in. Authenticator secrets are sealed and recovery
+  //     codes keyed with keys derived from it, so the previous secret is kept for reading only
+  //     (PAYLOAD_SECRET_PREVIOUS, or the stored 'payload-previous'), and each secret is sealed again
+  //     with the new key at its owner's next sign-in.
+  {
+    const factor = await import('../src/lib/auth/two-factor')
+    const { totp, currentStep } = await import('../src/lib/auth/totp')
+    const shares = await import('../src/lib/preview-access')
+    const original = {
+      secret: process.env.PAYLOAD_SECRET,
+      previous: process.env.PAYLOAD_SECRET_PREVIOUS,
+      earlier: process.env.DESIGNOS_EARLIER_SECRETS,
+    }
+    const secretA = original.secret!
+    const secretB = randomBytes(48).toString('base64url')
+    const editor29 = await person('editor')
+    const pending29 = await person('editor')
+    const check = (input: Record<string, string>) =>
+      factor.checkSecondFactor(payload, editor29.id, input)
+    // Each check below uses a fresh step: forget the last one used.
+    const anyStep = async () =>
+      db.execute(sql`UPDATE users SET totp_last_step = NULL WHERE id = ${editor29.id}`)
+    const sealedSecret = async () =>
+      (
+        (await db.execute(sql`SELECT totp_secret AS s FROM users WHERE id = ${editor29.id}`))
+          .rows[0] as { s: string }
+      ).s
+    try {
+      const setup = (await factor.setupDetails(payload, editor29.id))!
+      const enrolled = await check({ code: totp(setup.secret, currentStep()) })
+      assert.equal(enrolled.ok, true)
+      const recovery = (enrolled as { recoveryCodes: string[] }).recoveryCodes
+      const pendingSetup = (await factor.setupDetails(payload, pending29.id))!
+      const share = shares.makeShareToken(0, 1).token
+      const sealedBefore = await sealedSecret()
+
+      // Rotated without keeping the previous secret: a clear refusal, never a server error.
+      process.env.PAYLOAD_SECRET = secretB
+      delete process.env.PAYLOAD_SECRET_PREVIOUS
+      delete process.env.DESIGNOS_EARLIER_SECRETS
+      await anyStep()
+      const refused = await check({ code: totp(setup.secret, currentStep()) })
+      assert.equal(refused.ok, false)
+      assert.equal((refused as { status: number }).status, 409)
+      assert.match((refused as { error: string }).error, /ask an administrator/i)
+      assert.equal((await check({ recoveryCode: recovery[0] })).ok, false)
+      // Someone part-way through setting up simply starts again with a new secret.
+      const restarted = (await factor.setupDetails(payload, pending29.id))!
+      assert.notEqual(restarted.secret, pendingSetup.secret, 'an unreadable setup starts again')
+
+      // With the previous secret kept, codes and recovery codes still work...
+      process.env.PAYLOAD_SECRET_PREVIOUS = secretA
+      await anyStep()
+      assert.equal((await check({ code: totp(setup.secret, currentStep()) })).ok, true)
+      assert.notEqual(await sealedSecret(), sealedBefore, 'sealed again with the new key')
+      assert.equal((await check({ recoveryCode: recovery[0] })).ok, true)
+      assert.equal((await check({ recoveryCode: recovery[0] })).ok, false, 'still counts once')
+      // ...but what the old secret signed does not.
+      assert.equal(shares.verifyShareToken(share, 0), null, 'old share links stop working')
+      assert.notEqual(
+        factor.markerValue('sid', editor29.id),
+        (() => {
+          process.env.PAYLOAD_SECRET = secretA
+          const old = factor.markerValue('sid', editor29.id)
+          process.env.PAYLOAD_SECRET = secretB
+          return old
+        })(),
+        'sessions completed with the old secret must sign in again',
+      )
+
+      // Once sealed again, the previous secret is no longer needed for codes.
+      delete process.env.PAYLOAD_SECRET_PREVIOUS
+      await anyStep()
+      assert.equal((await check({ code: totp(setup.secret, currentStep()) })).ok, true)
+      assert.equal(
+        factor.openSealed(await sealedSecret())?.stale,
+        false,
+        'opens with the current key alone',
+      )
+      // Recovery codes are keyed hashes and cannot be redone without the codes themselves: they
+      // need the previous secret (or new codes).
+      assert.equal((await check({ recoveryCode: recovery[1] })).ok, false)
+      process.env.PAYLOAD_SECRET_PREVIOUS = secretA
+      assert.equal((await check({ recoveryCode: recovery[1] })).ok, true)
+      const fresh = await factor.replaceRecoveryCodes(payload, editor29.id)
+      delete process.env.PAYLOAD_SECRET_PREVIOUS
+      assert.equal((await check({ recoveryCode: fresh[0] })).ok, true, 'new codes need nothing old')
+
+      // A stored secret: the loader offers the stored previous one for reading, and a code preview
+      // reads with the live site's own (its copy of the database was sealed with it).
+      const url = process.env.DATABASE_URL!
+      const scratchName = `${stamp}_rotate`
+      const admin = new pg.Client({ connectionString: url })
+      await admin.connect()
+      try {
+        await admin.query(`CREATE DATABASE ${scratchName}`)
+        const target = new URL(url)
+        target.pathname = `/${scratchName}`
+        const live: Record<string, string | undefined> = { DATABASE_URL: target.href }
+        await siteSecret.applySiteSecret(live)
+        assert.deepEqual(JSON.parse(live.DESIGNOS_EARLIER_SECRETS!), [], 'nothing earlier yet')
+        const scratch = new pg.Client({ connectionString: target.href })
+        await scratch.connect()
+        try {
+          // The documented rotation: keep the current value as the previous one, then replace it.
+          await scratch.query(
+            `INSERT INTO designos_secrets (name, value) SELECT 'payload-previous', value FROM designos_secrets WHERE name = 'payload'
+             ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value`,
+          )
+          await scratch.query(
+            `UPDATE designos_secrets SET value = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') WHERE name = 'payload'`,
+          )
+        } finally {
+          await scratch.end()
+        }
+        const rotated: Record<string, string | undefined> = { DATABASE_URL: target.href }
+        await siteSecret.applySiteSecret(rotated)
+        assert.notEqual(rotated.PAYLOAD_SECRET, live.PAYLOAD_SECRET, 'rotated')
+        assert.deepEqual(JSON.parse(rotated.DESIGNOS_EARLIER_SECRETS!), [live.PAYLOAD_SECRET])
+        const preview: Record<string, string | undefined> = {
+          DATABASE_URL: target.href,
+          VERCEL_ENV: 'preview',
+        }
+        await siteSecret.applySiteSecret(preview)
+        assert.deepEqual(JSON.parse(preview.DESIGNOS_EARLIER_SECRETS!), [
+          rotated.PAYLOAD_SECRET,
+          live.PAYLOAD_SECRET,
+        ])
+      } finally {
+        await admin.query(`DROP DATABASE IF EXISTS ${scratchName} WITH (FORCE)`)
+        await admin.end()
+      }
+    } finally {
+      process.env.PAYLOAD_SECRET = original.secret
+      for (const [name, value] of [
+        ['PAYLOAD_SECRET_PREVIOUS', original.previous],
+        ['DESIGNOS_EARLIER_SECRETS', original.earlier],
+      ] as const)
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run. The activity log records people only, with readable before and after. Preview comments are for signed-in people only, never AI, and only authors or administrators delete them. Only administrators choose scripts, each from an allowed https host.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run. The activity log records people only, with readable before and after. Preview comments are for signed-in people only, never AI, and only authors or administrators delete them. Only administrators choose scripts, each from an allowed https host. Rotating the site secret ends what it signed but locks nobody out of two-step sign-in: the previous secret is kept for reading, and secrets are sealed again with the new key.',
   )
 } catch (error) {
   console.error(error)

@@ -136,21 +136,35 @@ If the only administrator has lost both their phone and their recovery codes, so
 
 ## Secrets
 
-**The site secret (`PAYLOAD_SECRET`)** signs sessions. It also encrypts and indexes the AI connection's key, and every purpose-specific key is derived from it with HKDF (`src/lib/keys.ts`): page-password cookies, Google sign-in state, Preview share links, the AI key while connecting, and throttling hashes. It comes from one of two places:
+**The site secret (`PAYLOAD_SECRET`)** signs sessions. It also encrypts and indexes the AI connection's key, and every purpose-specific key is derived from it with HKDF (`src/lib/keys.ts`): page-password cookies, Google sign-in state, Preview share links, the AI key while connecting, throttling hashes, and the encryption of two-step secrets and recovery codes. It comes from one of two places:
 
 - **An explicit `PAYLOAD_SECRET`** (installer sites and local development set one per environment). This always wins.
 - **Otherwise, the site's own database** (table `designos_secrets`, `src/lib/site-secret.ts`). The first start creates it: a new site gets 64 random bytes. A site created before 1.0, which derived its secret from the database address, keeps that same value, so updating signs nobody out. From then on, changing the database password or address has no effect. A code preview (a copy of the database) signs with its own secret derived from the stored one, so nothing it signs is accepted by the live site.
 
+**Keep the previous secret when you rotate.** Two-step sign-in stores each person's authenticator secret encrypted, and their recovery codes as keyed hashes, with keys derived from the site secret. The previous secret is kept for reading those only: it signs nothing, so everything it signed still stops working. Each authenticator secret is encrypted again with the new key at its owner's next sign-in (`src/lib/keys.ts` `readKeys`). Without the previous secret, nobody with two-step sign-in can sign in.
+
 **Rotate the site secret** if it may have been exposed:
 
-1. Explicit secret: set a new `PAYLOAD_SECRET` (32+ random characters) in the hosting settings for Production. Stored secret: in the database console run `UPDATE designos_secrets SET value = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') WHERE name = 'payload';`.
+1. Explicit secret: in the hosting settings for Production, set `PAYLOAD_SECRET_PREVIOUS` to the current value, then set a new `PAYLOAD_SECRET` (32+ random characters). Stored secret: in the database console, keep the current value and then replace it:
+
+   ```sql
+   INSERT INTO designos_secrets (name, value) SELECT 'payload-previous', value FROM designos_secrets WHERE name = 'payload'
+     ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value;
+   UPDATE designos_secrets SET value = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') WHERE name = 'payload';
+   ```
+
 2. Redeploy, so every running instance picks it up.
 3. Expect these effects:
-   - everyone is signed out;
+   - everyone is signed out. Two-step sign-in keeps working, so people sign in as usual;
    - the AI connection must be connected again (`npm run ai:connect -- live <site>`);
    - visitors re-enter page passwords;
    - Preview share links stop working, so make new ones;
    - sign-ins and AI connection requests that were in progress must be started again.
+4. If the secret may have been exposed, ask everyone to choose **Make new recovery codes** on their account. Recovery codes are keyed hashes and can't be redone without the codes, so old ones work only while the previous secret is kept. Once everyone has signed in and made new codes, remove the previous secret (`PAYLOAD_SECRET_PREVIOUS`, or the `payload-previous` row).
+
+**If the previous secret was lost**, people see "Your two-step sign-in can't be checked since the site's secret was changed". An administrator who can still sign in, for example with Google, chooses **Reset two-step sign-in** on each account. If nobody can, run `npm run users:reset-two-factor -- --email person@example.com` with the site's database address (as for `npm run backup:restore`). It resets that person's two-step sign-in and ends their sessions, so they set it up again at their next sign-in. The audit log records it as an alert.
+
+A code preview reads with the live site's stored secret as well as its own, since its copy of the database was encrypted with it. It still signs only with its own secret.
 
 **Rotate database credentials** (Neon) whenever you need to. With a stored or explicit site secret, nothing else changes. `CRON_SECRET`, if you haven't set one, is derived from the database address and changes with it, so set it explicitly if a scheduler uses it.
 
