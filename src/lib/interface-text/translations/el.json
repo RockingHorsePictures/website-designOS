@@ -91,5 +91,9 @@
   "newerPost": "Νεότερη ανάρτηση",
   "olderPost": "Παλαιότερη ανάρτηση",
   "morePosts": "Περισσότερες αναρτήσεις",
-  "postsBy": "Αναρτήσεις από {name}"
+  "postsBy": "Αναρτήσεις από {name}",
+  "lastUpdated": "Τελευταία ενημέρωση {date}",
+  "reviewedBy": "Ελέγχθηκε από {name} στις {date}",
+  "aboutAuthor": "Σχετικά με τον συντάκτη",
+  "aboutAuthors": "Σχετικά με τους συντάκτες"
 }

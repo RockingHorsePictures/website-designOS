@@ -179,6 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: E-E-A-T and freshness
+
+Branch `feature/1.0-phase7-eeat`, stacked on #112.
+
+- **Before:** posts showed their publish date only. Nothing showed or told search engines when content was last updated or who reviewed it, and authors' bios were only on their own pages.
+- **Last updated:** an end-of-article line (`.page-freshness`, `src/lib/freshness.ts`), shown:
+  - on services and case studies;
+  - on posts changed after the day they were published;
+  - on pages that turn on **Show "Last updated" on the page** (owner decision, 2026-12-17).
+- **Reviews:**
+  - `lastReviewed` and `reviewedBy` (a Team member) sit beside `claimsReviewed` on every content collection, with the same people-only access (`signOffField`), so AI and contributors can't set them;
+  - an AI or contributor change to the content clears them (`src/cms/approvals.ts`), and setting or clearing one is written to the activity log;
+  - visitors see "Reviewed by _name_ on _date_", linked to the person's page;
+  - WebPage gets `lastReviewed` and `reviewedBy` (the person's `@id`).
+- **Author bios:** an **About the author(s)** section after a post shows each author's name, role and bio.
+- **Text:** four interface phrases, in English and the 25 built-in languages, and editable.
+- **Migration:** `20261217_114058_review_freshness` (expand-only).
+- **Verified:** 416 unit tests; `tests/e2e/freshness.spec.ts` on a production build; full browser suite on a fresh database (p126): 154 passed, 1 skipped, with the 2 foundation failures caused by a leftover Team member from a screenshot script and passing once it was removed; every database suite plus migrations, storage and content checks (p127) passed, with `test:ai` now checking AI cannot record a review; the service, post and admin fields screenshotted at 1440 and 390px; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: the entity graph
 
 Branch `feature/1.0-phase7-entity-graph`, stacked on #111.

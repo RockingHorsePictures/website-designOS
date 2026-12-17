@@ -91,5 +91,9 @@
   "newerPost": "Post níos nuaí",
   "olderPost": "Post níos sine",
   "morePosts": "Tuilleadh postálacha",
-  "postsBy": "Postálacha le {name}"
+  "postsBy": "Postálacha le {name}",
+  "lastUpdated": "Nuashonraithe go deireanach {date}",
+  "reviewedBy": "Athbhreithnithe ag {name} ar {date}",
+  "aboutAuthor": "Faoin údar",
+  "aboutAuthors": "Faoi na húdair"
 }

@@ -91,5 +91,9 @@
   "newerPost": "新しい記事",
   "olderPost": "古い記事",
   "morePosts": "その他の記事",
-  "postsBy": "{name}の記事"
+  "postsBy": "{name}の記事",
+  "lastUpdated": "最終更新日 {date}",
+  "reviewedBy": "{name}が{date}に確認",
+  "aboutAuthor": "著者について",
+  "aboutAuthors": "著者について"
 }

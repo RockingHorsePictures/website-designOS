@@ -91,5 +91,9 @@
   "newerPost": "Более новая запись",
   "olderPost": "Более старая запись",
   "morePosts": "Другие записи",
-  "postsBy": "Записи автора: {name}"
+  "postsBy": "Записи автора: {name}",
+  "lastUpdated": "Последнее обновление: {date}",
+  "reviewedBy": "Проверено: {name}, {date}",
+  "aboutAuthor": "Об авторе",
+  "aboutAuthors": "Об авторах"
 }

@@ -91,5 +91,9 @@
   "newerPost": "פוסט חדש יותר",
   "olderPost": "פוסט ישן יותר",
   "morePosts": "פוסטים נוספים",
-  "postsBy": "פוסטים מאת {name}"
+  "postsBy": "פוסטים מאת {name}",
+  "lastUpdated": "עודכן לאחרונה {date}",
+  "reviewedBy": "נבדק על ידי {name} ב-{date}",
+  "aboutAuthor": "על הכותב",
+  "aboutAuthors": "על הכותבים"
 }

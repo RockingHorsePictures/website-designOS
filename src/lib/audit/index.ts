@@ -135,6 +135,21 @@ export function auditRecords(collection: CollectionConfig): CollectionConfig {
               },
               req,
             )
+          if (
+            'lastReviewed' in doc &&
+            (doc.lastReviewed ?? null) !== (previousDoc.lastReviewed ?? null)
+          )
+            await audit(
+              req.payload,
+              {
+                action: doc.lastReviewed ? 'approved' : 'unlocked',
+                summary: doc.lastReviewed
+                  ? `Marked ${named(doc, doc.id)} as reviewed on ${String(doc.lastReviewed).slice(0, 10)}`
+                  : `Cleared the review of ${named(doc, doc.id)}`,
+                target,
+              },
+              req,
+            )
           if (collection.slug === 'approved-facts' && doc.verification !== previousDoc.verification)
             await audit(
               req.payload,

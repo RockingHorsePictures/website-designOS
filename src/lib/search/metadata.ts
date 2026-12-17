@@ -430,6 +430,17 @@ export function schemaFor(
       ...(doc.updatedAt ? { dateModified: doc.updatedAt } : {}),
       ...(doc.seo?.topic ? { about: { '@type': 'Thing', name: doc.seo.topic } } : {}),
       ...(lead ? { primaryImageOfPage: lead } : {}),
+      // A person's signed-off review (never set by AI: src/cms/fields/shared.ts).
+      ...(doc.lastReviewed && doc.reviewedBy && typeof doc.reviewedBy === 'object'
+        ? {
+            lastReviewed: doc.lastReviewed,
+            reviewedBy: personRef({
+              id: doc.reviewedBy.id,
+              name: doc.reviewedBy.name,
+              slug: doc.reviewedBy.slug,
+            }),
+          }
+        : {}),
     },
   ]
   if (collection === 'services')

@@ -91,5 +91,9 @@
   "newerPost": "Article plus récent",
   "olderPost": "Article plus ancien",
   "morePosts": "Plus d’articles",
-  "postsBy": "Articles de {name}"
+  "postsBy": "Articles de {name}",
+  "lastUpdated": "Dernière mise à jour : {date}",
+  "reviewedBy": "Relu par {name} le {date}",
+  "aboutAuthor": "À propos de l’auteur",
+  "aboutAuthors": "À propos des auteurs"
 }

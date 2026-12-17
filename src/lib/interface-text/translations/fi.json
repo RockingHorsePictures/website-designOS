@@ -91,5 +91,9 @@
   "newerPost": "Uudempi kirjoitus",
   "olderPost": "Vanhempi kirjoitus",
   "morePosts": "Lisää kirjoituksia",
-  "postsBy": "Kirjoittanut {name}"
+  "postsBy": "Kirjoittanut {name}",
+  "lastUpdated": "Päivitetty viimeksi {date}",
+  "reviewedBy": "Tarkistanut {name} {date}",
+  "aboutAuthor": "Tietoa kirjoittajasta",
+  "aboutAuthors": "Tietoa kirjoittajista"
 }

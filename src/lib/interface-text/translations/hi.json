@@ -91,5 +91,9 @@
   "newerPost": "नई पोस्ट",
   "olderPost": "पुरानी पोस्ट",
   "morePosts": "और पोस्ट",
-  "postsBy": "{name} की पोस्ट"
+  "postsBy": "{name} की पोस्ट",
+  "lastUpdated": "अंतिम अपडेट {date}",
+  "reviewedBy": "{name} द्वारा {date} को समीक्षा की गई",
+  "aboutAuthor": "लेखक के बारे में",
+  "aboutAuthors": "लेखकों के बारे में"
 }

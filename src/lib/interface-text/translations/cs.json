@@ -91,5 +91,9 @@
   "newerPost": "Novější příspěvek",
   "olderPost": "Starší příspěvek",
   "morePosts": "Další příspěvky",
-  "postsBy": "Příspěvky od {name}"
+  "postsBy": "Příspěvky od {name}",
+  "lastUpdated": "Naposledy aktualizováno {date}",
+  "reviewedBy": "Zkontroloval(a) {name} dne {date}",
+  "aboutAuthor": "O autorovi",
+  "aboutAuthors": "O autorech"
 }

@@ -91,5 +91,9 @@
   "newerPost": "Daha yeni yazı",
   "olderPost": "Daha eski yazı",
   "morePosts": "Diğer yazılar",
-  "postsBy": "{name} yazıları"
+  "postsBy": "{name} yazıları",
+  "lastUpdated": "Son güncelleme: {date}",
+  "reviewedBy": "{name} tarafından {date} tarihinde incelendi",
+  "aboutAuthor": "Yazar hakkında",
+  "aboutAuthors": "Yazarlar hakkında"
 }

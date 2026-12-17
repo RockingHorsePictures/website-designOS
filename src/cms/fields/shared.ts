@@ -259,6 +259,29 @@ export const evidenceFields: Field[] = [
     defaultValue: false,
     access: { create: signOffField, update: signOffField },
   },
+  // A person's review, shown to visitors ("Reviewed by … on …") and to search engines
+  // (lastReviewed, reviewedBy). Only people who can sign off set it, never AI; an AI or
+  // contributor change to the content clears it (src/cms/approvals.ts).
+  {
+    type: 'row',
+    fields: [
+      {
+        name: 'lastReviewed',
+        label: 'Reviewed on',
+        type: 'date',
+        access: { create: signOffField, update: signOffField },
+        admin: { width: '50%', date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' } },
+      },
+      {
+        name: 'reviewedBy',
+        label: 'Reviewed by',
+        type: 'relationship',
+        relationTo: 'team-members',
+        access: { create: signOffField, update: signOffField },
+        admin: { width: '50%', description: 'The person, from Team, who checked this content.' },
+      },
+    ],
+  },
 ]
 export function editorialConfig(
   slug: ContentCollection,
