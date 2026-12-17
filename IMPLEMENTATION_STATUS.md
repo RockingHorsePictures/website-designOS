@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: videos load their player only when played
+
+Branch `feature/1.0-phase5-video`, stacked on #93.
+
+- **Before:** every Video section embedded the YouTube or Vimeo player as the page loaded. That fetched the service's scripts on each visit, and the section's `poster` field was never shown.
+- **Now** (`LiteVideo`, `src/components/sections/LiteVideo.tsx`) the section is, until played, a link to the video on YouTube or Vimeo:
+  - It is named "Play video: <title>" and shows the poster chosen in the composer, which is decorative because the link names the video. Without a poster it shows a plain panel with the title.
+  - Pressing it, by click or keyboard, replaces it with the player. The player starts playing and takes focus.
+  - Nothing is fetched from the video service before then.
+  - Without JavaScript, the link opens the video on the service.
+  - In the composer a click selects the section, as before.
+- **Verified:**
+  - New `video.spec.ts`, with the services stood in for so no outside request is made:
+    - nothing is requested from YouTube or Vimeo, and no player is on the page, until play;
+    - the poster link has the right address and a loaded decorative image;
+    - clicking loads only the Vimeo player, with `dnt=1&autoplay=1`, and focuses it;
+    - the panel without a poster plays from the keyboard (YouTube, `youtube-nocookie.com`);
+    - without JavaScript, the link leads to the video.
+  - The section-library accessibility check and the composer's video-link test still pass.
+  - Full e2e suite: 126 passed, 1 phone-only skip. 316 unit tests pass; typecheck and lint pass.
+  - Desktop and phone screenshots checked.
+
 ## Unreleased — 1.0 Phase 5: entrance animations only below the screen
 
 Branch `feature/1.0-phase5-motion`, stacked on #92.
