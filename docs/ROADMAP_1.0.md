@@ -352,11 +352,11 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 ## Phase 9: Fleet operations
 
-- [x] A fleet view: a GitHub App or registry listing every site with its version, update-PR status, health, last deploy and last backup, and urgent security-update dispatch. _(#132: a private registry repository with scheduled Actions, owner decision 2026-12-17; last backup shows once backups ship)_
+- [x] A fleet view: a GitHub App or registry listing every site with its version, update-PR status, health, last deploy and last backup, and urgent security-update dispatch. _(#132: a private registry repository with scheduled Actions, owner decision 2026-12-17; last backup from #134)_
 - [x] A signed version and health endpoint per site. _(#132)_
 - [x] Error reporting (Sentry, or `instrumentation.ts` with a log drain). _(#133: `instrumentation.ts` records to the site's database, shown on Overview and in the bell, with optional Sentry; owner decision 2026-12-17)_
 - [x] Uptime checks. _(#132: the fleet workflow every 10 minutes, owner decision 2026-12-17)_
-- [ ] Automated, encrypted database and media backups, with a documented and rehearsed restore drill.
+- [x] Automated, encrypted database and media backups, with a documented and rehearsed restore drill. _(#134: nightly, to a separate private Blob store, encrypted to the owner's offline key, 30 daily + 12 monthly; owner decision 2026-12-17. The owner sets up the store and key.)_
 - [ ] Installer sites get per-PR preview databases (no shared preview DB).
 - [x] The identity guard runs at runtime as well as at build, and fails closed when no record exists on hosted previews. _(#131)_
 

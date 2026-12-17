@@ -12,9 +12,9 @@ Use deployment protection for hosted previews. Never disable it to simplify test
 
 ## Recovery plan
 
-Before a production launch, enable managed PostgreSQL point-in-time recovery with the chosen provider and confirm the retention period meets company requirements. Recommended baseline: 7-day PITR plus daily encrypted logical backups retained for 30 days, stored separately from the live account. This policy is a launch prerequisite, not a claim that external backups have already been configured.
+Before a production launch, enable managed PostgreSQL point-in-time recovery with the chosen provider and confirm the retention period meets company requirements. Recommended baseline: 7-day PITR plus daily encrypted logical backups retained for 30 days, stored separately from the live account. Design OS makes those daily backups itself once they are set up (see Backups below). This policy is a launch prerequisite, not a claim that backups have already been configured.
 
-Blob paths are `<random folder>/<filename>`; the folder is the record's `_objectKey`, and files stored before 1.0 sit at the top level. To find a file, look up its record (or, for a deleted record, the release that shows it). Back up media objects and their metadata to a separate versioned bucket/store on a daily schedule; retain deleted/replaced assets for at least 30 days. A database restore alone does not restore deleted Blob objects. Restrict destructive storage permissions to administrators.
+Blob paths are `<random folder>/<filename>`; the folder is the record's `_objectKey`, and files stored before 1.0 sit at the top level. To find a file, look up its record (or, for a deleted record, the release that shows it). The nightly backup copies media files to the backup store and keeps them, including files later deleted from the site (see Backups below); their metadata is in the database backup. A database restore alone does not restore deleted Blob objects: copy them back from the backup store. Restrict destructive storage permissions to administrators.
 
 To recover: restore database and media into a new isolated environment, apply any forward migrations required by the selected code revision, run admin/public/media smoke tests, then change environment bindings under a maintenance window. Keep the original resources intact until validation completes.
 
@@ -153,6 +153,54 @@ If the only administrator has lost both their phone and their recovery codes, so
    - sign-ins and AI connection requests that were in progress must be started again.
 
 **Rotate database credentials** (Neon) whenever you need to. With a stored or explicit site secret, nothing else changes. `CRON_SECRET`, if you haven't set one, is derived from the database address and changes with it, so set it explicitly if a scheduler uses it.
+
+## Backups
+
+Every night at 03:30 UTC the site backs itself up into a separate, private Vercel Blob store (`src/lib/backup/`; owner decision 2026-12-17). The jobs scheduler runs it (see Scheduled publishing above), like the daily Site health check.
+
+- **What is backed up:**
+  - **The whole database.** It is taken from one consistent snapshot, compressed, and encrypted to your public key, as `db/daily/<date>.dosbk`. The first backup of each month is also kept as `db/monthly/<month>.dosbk`.
+  - **Media files** from the site's own Blob store that aren't copied yet, under `media/`. Up to 500 a night, so a large library catches up over a few nights.
+- **What is kept:** the newest 30 daily and 12 monthly database backups; older ones are removed. Media copies are kept, including files later deleted from the site.
+- **Who can read them:**
+  - **The site can't.** It holds only the public key, so it can write backups but not read them.
+  - **The private key stays with you, offline.** Anyone with the backup store alone can't read them.
+  - **Without the private key no backup can be restored.** Keep two copies, for example in a password manager and on an encrypted drive.
+- **Status:** the site's status (`/api/status`) reports the last good backup and whether the latest one failed, and the fleet opens an issue when there has been none for two days.
+
+**To set up:**
+
+1. Run `npm run backup:keys` on your own computer. It writes the private key to `designos-backup-private-key.txt`, readable only by you and never printed, and prints the public key. Move the private-key file somewhere safe and offline.
+2. In Vercel, create a new Blob store with **Private** access, for this site's backups only. Don't connect it to the project, because that would replace the site's own `BLOB_READ_WRITE_TOKEN`. Copy its read-write token.
+3. In the site's Production environment, set:
+   - `DESIGNOS_BACKUP_BLOB_TOKEN` to that token (a secret);
+   - `DESIGNOS_BACKUP_PUBLIC_KEY` to the public key.
+
+   Then redeploy.
+
+4. The next night's run makes the first backup. To check it sooner, an administrator can run the jobs (`/api/payload-jobs/run?allQueues=true`) after 03:30 UTC.
+
+**Restore drill.** Do this after setting up, and then every few months. It restores into a new database and never touches the live site.
+
+1. Make a new, empty database, for example a Neon branch with no data, or a new Neon database.
+2. Set `DATABASE_URL` to it, then run `npm run migrate`. Use the Design OS version the backup was made with, or a later one: the drill says if it needs a later one.
+3. Check the backup opens:
+
+   ```
+   DESIGNOS_BACKUP_BLOB_TOKEN=<backup store token> npm run backup:restore -- --key-file <private key file> --check
+   ```
+
+   It opens the newest daily backup. To choose one, add `--from db/daily/2026-12-18.dosbk`, or use `--file <a downloaded copy>`.
+
+4. Restore it: run the same command without `--check`.
+
+The drill refuses:
+
+- a database that holds the live site's record;
+- a database that already has content;
+- a backup that was changed, cut off, or encrypted to another key.
+
+Everything is restored in one transaction, so a failed restore leaves the database as it was. To recover for real, point a new deployment at the restored database. Copy the media back from the backup store's `media/` folder to the same paths in the site's Blob store.
 
 ## Server errors
 

@@ -3,6 +3,7 @@ import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import { cms } from '@/lib/cms'
 import { designosVersion } from '@/lib/release-format'
 import { latestRun } from '@/lib/health-runs'
+import { backupConfig, latestBackup } from '@/lib/backup/run'
 import { channelRelease } from '@/lib/release-cache'
 import { migrations } from '@/migrations'
 import {
@@ -56,6 +57,8 @@ export async function GET(request: Request) {
   })
   const run = await safely(() => latestRun(payload!))
   const live = await safely(async () => Boolean((await channelRelease(payload!, 'live'))?.snapshot))
+  const lastBackup = await safely(() => latestBackup(payload!))
+  const backups = backupConfig()
   const status: FleetStatus = {
     format: 'design-os-status-v1',
     site: origin,
@@ -74,6 +77,15 @@ export async function GET(request: Request) {
       : null,
     live: Boolean(live),
     health: run ? { at: run.at, score: run.score, counts: run.counts } : null,
+    backup: {
+      at: lastBackup?.lastGood ?? null,
+      problem:
+        'problem' in backups
+          ? backups.problem
+          : lastBackup && !lastBackup.ok
+            ? `The latest backup failed: ${lastBackup.error}`
+            : null,
+    },
     publicKey: publicKeyText(key),
   }
   const body = JSON.stringify(status)

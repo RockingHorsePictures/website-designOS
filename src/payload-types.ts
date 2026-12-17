@@ -242,6 +242,7 @@ export interface Config {
       publishSite: TaskPublishSite;
       refreshLive: TaskRefreshLive;
       checkSiteHealth: TaskCheckSiteHealth;
+      backupSite: TaskBackupSite;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -1524,7 +1525,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'publishSite' | 'refreshLive' | 'checkSiteHealth' | 'schedulePublish';
+        taskSlug: 'inline' | 'publishSite' | 'refreshLive' | 'checkSiteHealth' | 'backupSite' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -1557,7 +1558,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'publishSite' | 'refreshLive' | 'checkSiteHealth' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'publishSite' | 'refreshLive' | 'checkSiteHealth' | 'backupSite' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -3382,6 +3383,16 @@ export interface TaskRefreshLive {
  * via the `definition` "TaskCheckSiteHealth".
  */
 export interface TaskCheckSiteHealth {
+  input?: unknown;
+  output: {
+    run: number;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskBackupSite".
+ */
+export interface TaskBackupSite {
   input?: unknown;
   output: {
     run: number;

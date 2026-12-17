@@ -179,6 +179,46 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 9: nightly encrypted backups and a restore drill
+
+Branch `feature/1.0-phase9-backups`, stacked on #133. Owner decision 2026-12-17: a separate Blob store, encrypted to a key the owner keeps offline, with 30 dailies and 12 monthlies.
+
+- **Every night at 03:30 UTC** a job (`src/lib/backup/`) does three things:
+  - **Dumps the whole database** from one consistent snapshot, as JSON lines. It needs no `pg_dump`, so it runs in a hosted function.
+  - **Compresses and encrypts the dump** to the owner's public key: one-off X25519 key agreement, HKDF-SHA256, then AES-256-GCM in 64 KiB segments, each checked before it is released (the STREAM construction, as in age). A changed, reordered or cut-off file is refused.
+  - **Stores it in a private Blob store** separate from the site's own (`DESIGNOS_BACKUP_BLOB_TOKEN`), with new media from the site's store copied alongside.
+- **Retention:** the newest 30 dailies and 12 monthlies are kept. Media copies are kept.
+- **Only the owner can read backups.** The site holds only the public key (`DESIGNOS_BACKUP_PUBLIC_KEY`). `npm run backup:keys` writes the private key to a file only the owner can read; it is never printed.
+- **Status:** each run is recorded in `designos_backup_runs` (an additive migration). The site's signed status reports the last good backup, and whether backups are off or the latest failed, with the reason. The fleet turns that into an issue.
+- **Restore drill** (`npm run backup:restore`):
+  - Run it after `npm run migrate` on a new, empty database. It opens a backup (the newest, a named one, or a downloaded file) and restores it.
+  - It runs in one transaction. Foreign keys are set aside while loading and put back after, which also checks the backup is consistent. Counters continue after the restored rows. Row counts are checked against the backup.
+  - It refuses a database that holds the live site's record or already has content.
+  - `--check` only opens and counts a backup.
+- **Docs:** OPERATIONS → Backups (set-up in four steps, and the drill), `.env.example`, and the fleet README.
+- **Verified:**
+  - **Unit tests:**
+    - encryption round-trips at every chunk and segment size;
+    - a changed file, a file cut between segments, a foreign file and the wrong key are all refused, and the wrong key releases nothing;
+    - retention;
+    - the settings;
+    - media copying.
+  - **`npm run test:backup`** on a fresh database, also in CI. It makes and migrates a second database. It checks:
+    - a run stores an encrypted dump and new media, and keeps 30 dailies and 12 monthlies;
+    - runs are recorded, including a failed one with its reason;
+    - the drill opens a backup and refuses a changed one or the wrong key;
+    - the drill restores **every row of every table exactly** (166 tables, compared by count and content hash);
+    - the drill refuses a database with content;
+    - the nightly job runs through Payload's job queue.
+  - **A bug found and fixed while checking in the running app:** Payload stores job names in a database enum, so the new job needs its name added by the migration.
+  - **In the running app:**
+    - the app's own scheduler ran the queued job and wrote the daily and monthly backups;
+    - the fleet check read the last backup from the signed status, with no backup problem;
+    - `npm run backup:restore` restored it into a new database.
+  - **A restored copy served Live identically** to the original (same responses for `/`, `/blog`, `/sitemap.xml`, `/llms.txt`), and people signed in to its admin with two-factor.
+  - Full browser suite on a fresh database (p184), with the test fleet key: 172 passed, 1 skipped.
+  - Every affected database suite (integration, migrations, health, error log, backups) and the content check passed on a fresh database (p185). 577 unit tests, the fleet tests, typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 9: server errors on Overview, in the bell and optionally in Sentry
 
 Branch `feature/1.0-phase9-errors`, stacked on #132. Owner decision 2026-12-17: an in-app log, with optional Sentry.
