@@ -1,6 +1,5 @@
 import type { CollectionBeforeChangeHook } from 'payload'
-import { aiProvider } from '../../lib/ai/runtime'
-import { reserveAICall } from '../../lib/ai/budget'
+import { describeImage } from '../../lib/ai/spend'
 import { isAI } from '../access'
 
 export const altSources = ['manual', 'ai-draft', 'decorative', 'needs-review'] as const
@@ -51,14 +50,15 @@ export const mediaDescription: CollectionBeforeChangeHook = async ({ data, origi
   if (req.file && !data.alt && !req.context.skipAI) {
     data.altSource = 'needs-review'
     try {
-      if (!(await reserveAICall(req.payload))) return data
       if (req.file.data.length > 8_000_000) return data
-      // Uploads remain successful even when the provider is unavailable.
-      const result = await aiProvider().suggestAltText({
+      // Uploads remain successful when the provider is unavailable or a limit is reached.
+      const described = await describeImage(req.payload, {
         image: { base64: req.file.data.toString('base64'), mimeType: req.file.mimetype },
         context: data.context || data.caption || '',
         approvedFacts: [],
       })
+      if (described.status !== 'ok') return data
+      const result = described.result
       if (result.text) {
         data.alt = result.text
         data.altSource = 'ai-draft'

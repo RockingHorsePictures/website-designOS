@@ -1,7 +1,6 @@
 import { cms, currentUser } from '@/lib/cms'
-import { aiProvider } from '@/lib/ai/runtime'
 import { readStoredFile } from '@/cms/storage/exists'
-import { reserveAICall } from '@/lib/ai/budget'
+import { describeImage } from '@/lib/ai/spend'
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser()
   if (!user) return Response.json({ error: 'Sign in first.' }, { status: 401 })
@@ -24,12 +23,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ text: '', reason: 'Decorative images use an empty description.' })
   if (!media.filename || !media.mimeType?.startsWith('image/'))
     return Response.json({ error: 'No image available.' }, { status: 400 })
-  // Spend the daily budget only once the request can actually reach the provider.
-  if (!(await reserveAICall(payload)))
-    return Response.json(
-      { error: 'Daily automatic-description limit reached. You can still edit manually.' },
-      { status: 429 },
-    )
   try {
     // Straight from storage: with Blob, the record's address is the site's own file route, which
     // the server cannot fetch with the person's session.
@@ -39,12 +32,32 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         { error: 'Use an image under 8 MB for automatic descriptions.' },
         { status: 400 },
       )
-    const result = await aiProvider().suggestAltText({
+    // The limits are spent only once the request can actually reach the provider.
+    const described = await describeImage(payload, {
       image: { base64: bytes.toString('base64'), mimeType: media.mimeType },
       context: media.context || media.caption || '',
       approvedFacts: [],
     })
-    return Response.json(result)
+    if (described.status === 'limit')
+      return Response.json(
+        { error: 'Daily automatic-description limit reached. You can still edit manually.' },
+        { status: 429 },
+      )
+    if (described.status === 'budget')
+      return Response.json(
+        {
+          error:
+            'The AI budget for today or this month has been used, so automatic descriptions are paused. You can still edit manually.',
+        },
+        { status: 429 },
+      )
+    if (described.status !== 'ok')
+      return Response.json({
+        text: '',
+        reason: 'Automatic descriptions are disabled. Enter a description manually.',
+      })
+    const { text, needsReview, reason } = described.result
+    return Response.json({ text, needsReview, reason })
   } catch {
     return Response.json(
       { error: 'Automatic description unavailable. Manual descriptions are still available.' },

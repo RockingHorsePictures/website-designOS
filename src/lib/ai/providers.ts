@@ -21,8 +21,28 @@ export type AltTextInput = {
   context: string
   approvedFacts: Evidence[]
 }
-export type AltTextResult = { text: string; needsReview: boolean; reason?: string }
+// What a call used: the model that answered, its cost in millionths of a dollar, and tokens.
+export type AIUsage = { model: string; cost: number; tokens: number }
+export type AltTextResult = {
+  text: string
+  needsReview: boolean
+  reason?: string
+  usage?: AIUsage
+}
+// A failed call. `charged` says whether it may still have been billed; `usage`, when known.
+export class AIProviderError extends Error {
+  constructor(
+    message: string,
+    readonly charged: boolean,
+    readonly usage?: AIUsage,
+  ) {
+    super(message)
+  }
+}
 export interface AIProvider {
+  // The most one image description can cost (millionths of a dollar); 0 when the provider
+  // doesn't report spend, so only the call limit applies.
+  readonly altTextCost?: number
   suggestAltText(input: AltTextInput): Promise<AltTextResult>
   recommend(input: {
     title: string

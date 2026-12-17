@@ -179,6 +179,29 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: runtime AI through Anthropic, with spend caps
+
+Branch `feature/1.0-phase7-runtime-ai`, stacked on #119.
+
+- **Before:**
+  - runtime AI (automatic image descriptions) needed an owner's own HTTPS service, and no direct provider existed;
+  - the only limit was a count of calls a day.
+- **Anthropic provider** (`AI_PROVIDER=anthropic`, `src/lib/ai/anthropic.ts`, `@anthropic-ai/sdk` 1.22.0, pinned):
+  - `AI_MODEL`, default `claude-opus-5-5` (owner decision);
+  - structured output `{text, reason}` at low effort;
+  - fixed instructions first, with a cache breakpoint;
+  - refusal fallback (`fallbacks: "default"`) on models that support it.
+  - **Refusals:** an empty suggestion for a person to write.
+  - **Errors:** an API error isn't charged, while a malformed answer is.
+  - **Cost:** a fallback is costed at the dearer of the two models.
+  - **Alternative:** the HTTPS contract still works when `AI_PROVIDER` is blank.
+- **Spend caps** (`AI_DAILY_BUDGET_USD`, `AI_MONTHLY_BUDGET_USD`, default $2 and $20, owner decision) on the existing atomic `ai_usage` counter. The column is numeric, so there's no migration.
+  - **Accounting:** the most a call can cost is held against both caps, then settled to its cost in millionths of a dollar (`src/lib/ai/pricing.ts`). Tokens are recorded per day and month.
+  - **At a cap:** AI pauses; manual editing is unaffected.
+  - **Call limit:** `AI_DAILY_LIMIT` still applies.
+  - **Callers:** both the upload hook and the regenerate route go through `describeImage` (`src/lib/ai/spend.ts`).
+- **Verified:** 458 unit tests, including `tests/unit/runtime-ai.test.ts` (prices, caps, provider choice, and the request sent through the SDK with a mock fetch: structured output, low effort, cache breakpoint, fallbacks, refusals, error charging). `npm run test:ai-budget` (new, in CI) on a fresh database: caps, settling, the month cap leaving the day untouched, 20 concurrent reservations with one allowed, and a full description through a stand-in Anthropic endpoint, then pausing at the cap without a call. In the running app, with the provider pointed at a stand-in API: an upload gets an AI draft description and Regenerate returns a suggestion, both sent as `claude-opus-5-5` with fallbacks. Full browser suite on a fresh database (p141): 163 passed, 1 skipped. Every database suite and the content check on a fresh database (p140) passed. `npm audit --audit-level=high` clean; typecheck, lint and prettier clean. No call to Anthropic's real API was made.
+
 ## Unreleased — 1.0 Phase 7: page scores and links to each fix
 
 Branch `feature/1.0-phase7-score`, stacked on #118.
