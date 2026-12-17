@@ -39,11 +39,27 @@ export class AIProviderError extends Error {
     super(message)
   }
 }
+// One request for suggestions (src/lib/ai/suggest.ts): the instructions for this kind, the record
+// and its context as text, and the JSON schema the answer must follow.
+export type SuggestRequest = {
+  kind: string
+  instructions: string
+  context: string
+  schema: Record<string, unknown>
+  maxOutput: number
+  effort: 'low' | 'medium'
+}
+// `data` is the answer as parsed JSON (checked by the caller); `refused` when the AI declined.
+export type SuggestResult = { data: unknown; refused?: boolean; usage?: AIUsage }
 export interface AIProvider {
   // The most one image description can cost (millionths of a dollar); 0 when the provider
   // doesn't report spend, so only the call limit applies.
   readonly altTextCost?: number
+  // The most one request for suggestions can cost, for its size (millionths of a dollar).
+  suggestCost?(request: Pick<SuggestRequest, 'instructions' | 'context' | 'maxOutput'>): number
   suggestAltText(input: AltTextInput): Promise<AltTextResult>
+  // Suggestions for a record; absent when the provider has none (AI off).
+  suggest?(request: SuggestRequest): Promise<SuggestResult>
   recommend(input: {
     title: string
     content: string

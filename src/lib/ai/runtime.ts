@@ -1,10 +1,18 @@
-import type { AIProvider, AltTextInput, AltTextResult, Recommendation } from './providers'
+import type {
+  AIProvider,
+  AltTextInput,
+  AltTextResult,
+  Recommendation,
+  SuggestRequest,
+  SuggestResult,
+} from './providers'
 import { DisabledAIProvider } from './providers'
 import { AnthropicAIProvider } from './anthropic'
 
-// The HTTPS contract (docs/ARCHITECTURE.md): any service that answers POST /alt-text.
+// The HTTPS contract (docs/ARCHITECTURE.md): any service that answers POST /alt-text and
+// POST /suggest.
 class HTTPAIProvider implements AIProvider {
-  private async call(operation: string, input: unknown) {
+  private async call(operation: string, input: unknown, timeout = 15000) {
     const base = process.env.AI_BASE_URL
     if (!base?.startsWith('https://')) throw new Error('AI provider must use HTTPS.')
     const response = await fetch(`${base.replace(/\/$/, '')}/${operation}`, {
@@ -13,7 +21,7 @@ class HTTPAIProvider implements AIProvider {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${process.env.AI_API_KEY}`,
       },
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeout),
       body: JSON.stringify({
         model: process.env.AI_MODEL,
         input,
@@ -36,6 +44,13 @@ class HTTPAIProvider implements AIProvider {
           ? result.reason
           : 'Review this AI suggestion before using it.',
     }
+  }
+  // Answers { data } following the request's JSON schema; the caller checks it.
+  async suggest(request: SuggestRequest): Promise<SuggestResult> {
+    const result = await this.call('suggest', request, 60000)
+    if (!result || typeof result !== 'object' || !('data' in result))
+      throw new Error('Invalid suggestions response.')
+    return { data: result.data, refused: result.refused === true }
   }
   async recommend(): Promise<Recommendation[]> {
     return []
