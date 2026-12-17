@@ -739,6 +739,10 @@ export interface TeamMember {
   id: number;
   _order?: string | null;
   name: string;
+  /**
+   * Made from the name unless you change it. Lowercase letters, numbers and hyphens.
+   */
+  slug: string;
   role: string;
   portrait?: {
     image?: (number | null) | Media;
@@ -1880,6 +1884,7 @@ export interface ServicesSelect<T extends boolean = true> {
 export interface TeamMembersSelect<T extends boolean = true> {
   _order?: T;
   name?: T;
+  slug?: T;
   role?: T;
   portrait?:
     | T

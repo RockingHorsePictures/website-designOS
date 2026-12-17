@@ -40,6 +40,11 @@ export const englishText = {
   pageOf: { text: 'Page {page} of {pages}', group: 'lists' },
 
   relatedPosts: { text: 'Related posts', group: 'content' },
+  readingTime: { text: '{minutes} min read', group: 'content', note: 'On blog posts.' },
+  newerPost: { text: 'Newer post', group: 'content' },
+  olderPost: { text: 'Older post', group: 'content' },
+  morePosts: { text: 'More posts', group: 'content', note: 'Read by screen readers.' },
+  postsBy: { text: 'Posts by {name}', group: 'content', note: 'On a team member’s page.' },
   relatedServices: { text: 'Related services', group: 'content' },
   relatedCaseStudies: { text: 'Related case studies', group: 'content' },
   capabilities: { text: 'Capabilities', group: 'content', note: 'On service pages.' },

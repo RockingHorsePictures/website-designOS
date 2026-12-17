@@ -8,6 +8,7 @@ import {
   searchFields,
   videoFields,
   linkFields,
+  slugFieldFrom,
 } from '../fields/shared'
 
 const qa: import('payload').Field = {
@@ -128,6 +129,8 @@ export const TeamMembers: CollectionConfig = {
   },
   fields: [
     { name: 'name', type: 'text', required: true },
+    // Their author page: /team/<address>.
+    slugFieldFrom('name'),
     { name: 'role', type: 'text', required: true, localized: true },
     imageFields('portrait'),
     imageFields('alternatePortrait'),

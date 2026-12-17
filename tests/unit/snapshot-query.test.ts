@@ -46,9 +46,9 @@ describe('released content queries', () => {
     ])
       expect(() => ids(where)).toThrow(UnsupportedQuery)
     expect(() => checkOptions({ collection: 'pages', locale: 'fr' })).toThrow(/"locale" option/)
-    expect(() => checkOptions({ collection: 'pages', select: { title: true } })).toThrow(
-      UnsupportedQuery,
-    )
+    // `select` only narrows workspace reads: released documents come whole (more fields, never
+    // fewer), so it is accepted.
+    expect(() => checkOptions({ collection: 'pages', select: { title: true } })).not.toThrow()
     expect(() => checkOptions({ collection: 'pages', limit: -1 })).toThrow(/limit/)
     expect(() =>
       checkOptions({ collection: 'pages', draft: true, overrideAccess: false, depth: 1 }),

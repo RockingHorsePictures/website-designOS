@@ -84,5 +84,10 @@
   "marketing": "Marknadsföring",
   "marketingHelp": "Används för att mäta och anpassa annonser.",
   "privacyPolicy": "Integritetspolicy",
-  "cookieSettings": "Cookieinställningar"
+  "cookieSettings": "Cookieinställningar",
+  "readingTime": "{minutes} min läsning",
+  "newerPost": "Nyare inlägg",
+  "olderPost": "Äldre inlägg",
+  "morePosts": "Fler inlägg",
+  "postsBy": "Inlägg av {name}"
 }

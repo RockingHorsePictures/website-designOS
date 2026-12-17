@@ -84,5 +84,10 @@
   "marketing": "मार्केटिंग",
   "marketingHelp": "विज्ञापनों को मापने और व्यक्तिगत बनाने के लिए उपयोग की जाती हैं।",
   "privacyPolicy": "गोपनीयता नीति",
-  "cookieSettings": "कुकी सेटिंग्स"
+  "cookieSettings": "कुकी सेटिंग्स",
+  "readingTime": "{minutes} मिनट में पढ़ें",
+  "newerPost": "नई पोस्ट",
+  "olderPost": "पुरानी पोस्ट",
+  "morePosts": "और पोस्ट",
+  "postsBy": "{name} की पोस्ट"
 }

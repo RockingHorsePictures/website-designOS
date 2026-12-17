@@ -166,9 +166,9 @@ export const siteStatusField: Field = {
     },
   },
 }
-// The web address. Left empty, it is made from the title (and follows the title as it is typed
+// The web address. Left empty, it is made from the title (or, for people, the name) (and follows the title as it is typed
 // on a new record, src/editor/SlugField.tsx); Duplicate gives the copy the next free address.
-export const slugField: Field = {
+export const slugFieldFrom = (source: 'title' | 'name'): Field => ({
   name: 'slug',
   label: 'Web address',
   type: 'text',
@@ -176,9 +176,8 @@ export const slugField: Field = {
   unique: true,
   index: true,
   admin: {
-    description:
-      'Made from the title unless you change it. Lowercase letters, numbers and hyphens.',
-    components: { Field: '/src/editor/SlugField#SlugField' },
+    description: `Made from the ${source} unless you change it. Lowercase letters, numbers and hyphens.`,
+    components: { Field: { path: '/src/editor/SlugField#SlugField', clientProps: { source } } },
   },
   // Empty is allowed here because the hook below fills it in before saving.
   validate: (v: unknown) =>
@@ -190,7 +189,7 @@ export const slugField: Field = {
       async ({ value, data, req, collection, originalDoc }) => {
         if (typeof value === 'string' && value.trim()) return value.trim()
         if (!collection) return value
-        const title = data?.title ?? originalDoc?.title
+        const title = data?.[source] ?? originalDoc?.[source]
         return uniqueSlug(
           req,
           collection.slug as CollectionSlug,
@@ -210,7 +209,8 @@ export const slugField: Field = {
           : undefined,
     ],
   },
-}
+})
+export const slugField = slugFieldFrom('title')
 export const baseFields: Field[] = [
   siteStatusField,
   {

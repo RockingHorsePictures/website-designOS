@@ -84,5 +84,10 @@
   "marketing": "Маркетингові",
   "marketingHelp": "Використовуються для вимірювання та персоналізації реклами.",
   "privacyPolicy": "Політика конфіденційності",
-  "cookieSettings": "Налаштування файлів cookie"
+  "cookieSettings": "Налаштування файлів cookie",
+  "readingTime": "{minutes} хв читання",
+  "newerPost": "Новіший допис",
+  "olderPost": "Старіший допис",
+  "morePosts": "Інші дописи",
+  "postsBy": "Дописи автора: {name}"
 }

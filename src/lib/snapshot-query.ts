@@ -18,7 +18,9 @@ const operators = [
 type Operator = (typeof operators)[number]
 
 // Options a snapshot read accepts. `draft`, `overrideAccess` and `user` matter only to the
-// workspace and are ignored here: a release holds exactly what was released.
+// workspace and are ignored here: a release holds exactly what was released. `select` narrows
+// database reads in the workspace; a release is already in memory, so its documents come whole
+// (callers may get more fields than they asked for, never fewer).
 export const snapshotFindOptions = new Set([
   'collection',
   'where',
@@ -27,6 +29,7 @@ export const snapshotFindOptions = new Set([
   'sort',
   'depth',
   'pagination',
+  'select',
   'draft',
   'overrideAccess',
   'user',

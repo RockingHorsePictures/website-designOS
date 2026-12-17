@@ -84,5 +84,10 @@
   "marketing": "Marketingové",
   "marketingHelp": "Slouží k měření a personalizaci reklamy.",
   "privacyPolicy": "Zásady ochrany osobních údajů",
-  "cookieSettings": "Nastavení souborů cookie"
+  "cookieSettings": "Nastavení souborů cookie",
+  "readingTime": "{minutes} min čtení",
+  "newerPost": "Novější příspěvek",
+  "olderPost": "Starší příspěvek",
+  "morePosts": "Další příspěvky",
+  "postsBy": "Příspěvky od {name}"
 }

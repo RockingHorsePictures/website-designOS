@@ -84,5 +84,10 @@
   "marketing": "Marketing",
   "marketingHelp": "Servent à mesurer et à personnaliser la publicité.",
   "privacyPolicy": "Politique de confidentialité",
-  "cookieSettings": "Paramètres des cookies"
+  "cookieSettings": "Paramètres des cookies",
+  "readingTime": "{minutes} min de lecture",
+  "newerPost": "Article plus récent",
+  "olderPost": "Article plus ancien",
+  "morePosts": "Plus d’articles",
+  "postsBy": "Articles de {name}"
 }

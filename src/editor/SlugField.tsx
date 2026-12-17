@@ -9,7 +9,9 @@ import { slugify } from '../lib/slugs'
 // renaming never breaks a link.
 export const SlugField: TextFieldClientComponent = (props) => {
   const { id } = useDocumentInfo()
-  const title = useFormFields(([fields]) => fields.title?.value)
+  // The field the address is made from: the title, or a person's name.
+  const source = (props as { source?: string }).source ?? 'title'
+  const title = useFormFields(([fields]) => fields[source]?.value)
   const { value, setValue } = useField<string>({ path: props.path })
   const made = useRef('')
   useEffect(() => {

@@ -124,6 +124,7 @@ for (let n = 1; n <= 6; n++) {
       collection: 'team-members',
       data: {
         name: `Demo person ${n}`,
+        slug: `demo-person-${n}`,
         role: 'Example role',
         bio: 'Demo team record for testing variable team counts.',
         active: true,

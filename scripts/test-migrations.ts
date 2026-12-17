@@ -73,8 +73,50 @@ try {
     (await pendingMigrations(first, [...files, next])).map((f: { name: string }) => f.name),
     [next.name],
   )
+
+  // 4. Team members' addresses (team_slugs) are made from their names when the column arrives:
+  // accents dropped, repeats made unique, an empty result given one, and nothing else changed.
+  // Replayed inside a transaction that is rolled back.
+  await first.query('BEGIN')
+  try {
+    await first.query('DROP INDEX "team_members_slug_idx"')
+    await first.query('ALTER TABLE "team_members" DROP COLUMN "slug"')
+    const people = ['José Álvarez', 'José Alvarez', '!!!']
+    const ids: number[] = []
+    for (const name of people)
+      ids.push(
+        (
+          await first.query(
+            `INSERT INTO "team_members" (name, updated_at, created_at) VALUES ($1, now(), now()) RETURNING id`,
+            [name],
+          )
+        ).rows[0].id,
+      )
+    const { drizzle } = await import('drizzle-orm/node-postgres')
+    const { up } = await import('../src/migrations/20261217_075207_team_slugs')
+    await up({ db: drizzle(first) } as never)
+    const { rows } = await first.query(
+      'SELECT id, name, slug FROM "team_members" WHERE id = ANY($1) ORDER BY id',
+      [ids],
+    )
+    assert.deepEqual(
+      rows.map((r) => r.slug),
+      ['jose-alvarez', `jose-alvarez-${ids[1]}`, `person-${ids[2]}`],
+    )
+    assert.deepEqual(
+      rows.map((r) => r.name),
+      people,
+    )
+    // Unique from now on.
+    await assert.rejects(
+      first.query('UPDATE "team_members" SET slug = $1 WHERE id = $2', ['jose-alvarez', ids[2]]),
+    )
+  } finally {
+    await first.query('ROLLBACK')
+  }
+
   console.log(
-    'PASS: migrations are expand-only or declared destructive; one deployment migrates at a time, a waiting one times out clearly, and a failure releases the lock; pending migrations are found.',
+    'PASS: migrations are expand-only or declared destructive; one deployment migrates at a time, a waiting one times out clearly, and a failure releases the lock; pending migrations are found; team members get unique addresses from their names.',
   )
 } finally {
   await first.end()
