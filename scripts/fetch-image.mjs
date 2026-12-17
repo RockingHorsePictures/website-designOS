@@ -92,6 +92,7 @@ async function checkAddress(url, lookup) {
 // path must be inside the folder (a link cannot point outside it), the file is read once from the
 // handle it was checked on, and its type comes from its bytes; the name gets the matching
 // extension.
+/** @param {unknown} file @param {{ root?: string, maxBytes?: number, tooLarge?: string }} [options] */
 export function readLocalImage(
   file,
   { root = process.cwd(), maxBytes = 20 * 1024 * 1024, tooLarge } = {},
