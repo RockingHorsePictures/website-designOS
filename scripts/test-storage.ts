@@ -84,6 +84,8 @@ const { changePublication, releaseID } = await import('../src/lib/releases')
 const { readStoredFile, storedFileExists } = await import('../src/cms/storage/exists')
 const { exportContent } = await import('../src/lib/content-transfer/export')
 const { fileKey } = await import('../src/lib/content-transfer/bundle')
+const { preparedRelease, liveFiles } = await import('../src/lib/release-cache')
+const { releaseFileResponse } = await import('../src/lib/release-assets')
 const payload = await getPayload({ config })
 const uploads = payload.config.collections.filter((c) => c.upload).map((c) => c.slug)
 assert(uploads.includes('media') && uploads.includes('fonts'))
@@ -103,9 +105,25 @@ const pixel = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 )
-const png = (name: string) => ({ data: pixel, name, size: pixel.length, mimetype: 'image/png' })
+// A different 1×1 picture, for a file the workspace stores later under the same name.
+const otherPixel = await (
+  await import('sharp')
+)
+  .default({ create: { width: 1, height: 1, channels: 3, background: '#ff0000' } })
+  .png()
+  .toBuffer()
+const png = (name: string, data = pixel) => ({
+  data,
+  name,
+  size: data.length,
+  mimetype: 'image/png',
+})
 const media = payload.collections.media.config
-const serve = async (filename: string) => {
+// A file as staff or a visitor gets it: through Payload's file route, or pinned to a release
+// (/api/release-files/<release>/…), as the site's pages address released files.
+const serve = async (filename: string, { release = 0, visitor = false } = {}) => {
+  if (release)
+    return releaseFileResponse(payload, visitor ? {} : { user: admin }, release, 'media', filename)
   const req = await createLocalReq({ user: admin }, payload)
   for (const handler of media.upload.handlers || []) {
     const response = await handler(req, {
@@ -246,6 +264,52 @@ try {
   })
   try {
     assert(await visitorMayLoad(image.filename!), 'visitors may load the released file')
+    // Pages address the released file through the release: the site's file route pinned to it,
+    // or on Live straight from Blob, in the folder the release records. Never the folder itself.
+    const prepared = (await preparedRelease(payload, release.id))!
+    const shown = prepared.public.collections.media.find((m) => m.id === image.id)!
+    assert.equal(shown.url, `/api/release-files/${release.id}/media/${image.filename}`)
+    assert(!('_objectKey' in shown), 'pages never receive the folder')
+    assert.equal(
+      liveFiles(prepared).collections.media.find((m) => m.id === image.id)!.url,
+      `https://${publicHost}/${key}/${image.filename}`,
+      'Live addresses the release’s file in Blob',
+    )
+    // Edit Image (a new focal point or crop) stores the file again under the same name, in a new
+    // folder. Set up here as storage holds it afterwards (re-cropping fetches the original through
+    // the running site, which this test has not got).
+    const recropped = 'f'.repeat(32)
+    files.set(`${recropped}/${image.filename}`, {
+      data: otherPixel,
+      type: 'image/png',
+      at: new Date(),
+    })
+    await payload.db.updateOne({
+      collection: 'media',
+      id: image.id,
+      data: { _objectKey: recropped },
+    })
+    // The release's address still serves the release's file, to visitors too; the workspace
+    // (signed in, unpinned) gets the new one.
+    for (const visitor of [false, true]) {
+      const old = await serve(image.filename!, { release: release.id, visitor })
+      assert.equal(old.status, 200, 'the released file is still served')
+      assert.deepEqual(Buffer.from(await old.arrayBuffer()), pixel, 'the release’s own file')
+    }
+    assert.deepEqual(
+      Buffer.from(await (await serve(image.filename!)).arrayBuffer()),
+      otherPixel,
+      'the workspace sees its new file',
+    )
+    // A visitor cannot use a release they may not see.
+    assert.equal(
+      (await serve(image.filename!, { release: release.id + 1000, visitor: true })).status,
+      404,
+      'an address pinned to another release is refused',
+    )
+    await payload.db.updateOne({ collection: 'media', id: image.id, data: { _objectKey: key } })
+    files.delete(`${recropped}/${image.filename}`)
+
     const replaced = await payload.update({
       collection: 'media',
       id: image.id,
@@ -262,7 +326,7 @@ try {
       !(await visitorMayLoad(replaced.filename!)),
       'a released record’s new, unreleased file is private',
     )
-    const old = await serve(image.filename!)
+    const old = await serve(image.filename!, { release: release.id, visitor: true })
     assert.equal(old.status, 200, 'the released file is still served')
     assert.deepEqual(Buffer.from(await old.arrayBuffer()), pixel)
 

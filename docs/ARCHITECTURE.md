@@ -88,6 +88,18 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
   - The site serves files through `/api/<collection>/file/<name>`. Visitors may load only files that a current Live (or open Preview) release shows. A released record's newer file stays private until a release shows it.
   - The folder is looked up from the record, or from the newest release for a file only releases still show. Server features (automatic alt text, content export) read files straight from storage.
   - Files stored before random folders keep their addresses. Vimeo stores videos; the CMS stores only references/posters/accessibility context.
+- **Image addresses on the site are pinned to the release** (`releaseFiles` in `src/lib/release-cache.ts`). Font faces still load from `/api/fonts/file/<name>`; a font file is never stored again under the same name.
+  - Edit Image (a new focal point or crop) stores a file again under the same name; on hosted sites it goes into a new folder. Payload's file route (`/api/media/file/<name>`) finds the folder through the workspace record, so it would serve the new file to a release that still shows the old one.
+  - Pages therefore never receive that address for a released file:
+    - **Preview** (and Live on a site without Blob) gets `/api/release-files/<release>/<collection>/<name>`. The route serves the file from the folder that release records, to visitors who may see that release (Live for everyone, Preview with access, any release for staff). Live's files are sent `immutable`.
+    - **Live on a hosted site** gets the file's own Blob address in the release's folder (`liveFiles`), served from the Blob CDN. That reveals the folder of files Live shows, which are public anyway. A file that later leaves every release stays reachable at that address for as long as it is stored.
+  - The signed-in workspace still uses Payload's route and sees the newest file.
+  - Local development stores files without folders, so a re-crop there overwrites the file every release shows.
+- **Images on pages:**
+  - The optimizer sends AVIF or WebP.
+  - Only the opening image is preloaded: the page header's image, or else the first section's (`ctx.aboveFold`).
+  - Images blur up from a tiny placeholder stored with each upload (`src/cms/hooks/placeholder.ts`).
+  - Sharing uses a 1200×630 crop around the focal point (the `social` image size).
 - Images support editable alt text, decorative status, a per-use override, context and provenance/review status.
   - **`altSource` is decided by the media hook** (`src/cms/hooks/media.ts`), never taken from the client:
     - `manual`: written or confirmed by a person;

@@ -179,3 +179,73 @@ export async function fileInAnyRelease(
   )
   return rows.length > 0
 }
+
+// A file as a given release holds it, for addresses pinned to that release (releaseFiles in
+// src/lib/release-cache.ts): where it is stored and what it is. Null when the release does not show
+// the file or the request may not see the release: Live for everyone, Preview for people who may
+// see Preview, and any release for signed-in staff (release history).
+export async function releaseFile(
+  payload: Payload,
+  request: { user?: unknown; headers?: Headers },
+  collection: AssetCollection,
+  filename: string,
+  release: number,
+): Promise<{ folder: string; mimeType: string; live: boolean } | null> {
+  const { objectFolder } = await import('../cms/storage/exists')
+  const { preparedRelease } = await import('./release-cache')
+  const db = (payload.db as unknown as PostgresAdapter).drizzle
+  const state = (
+    await db.execute(sql`SELECT live_release_id, preview_release_id FROM publication LIMIT 1`)
+  ).rows[0] as { live_release_id: number | null; preview_release_id: number | null } | undefined
+  const live = release === state?.live_release_id
+  if (!request.user && !live) {
+    const { previewOpen } = await import('./preview-access')
+    const preview =
+      release === state?.preview_release_id &&
+      (await previewOpen(payload, request.headers?.get('cookie')))
+    if (!preview) return null
+  }
+  const snapshot = (await preparedRelease(payload, release))?.snapshot
+  if (!snapshot) return null
+  type Stored = { filename?: unknown; mimeType?: unknown }
+  for (const body of [snapshot, ...Object.values(snapshot.translations || {})])
+    for (const doc of (body?.collections[collection] || []) as (Record<string, unknown> &
+      Stored)[]) {
+      const file = [doc, ...Object.values((doc.sizes as Record<string, Stored | null>) || {})].find(
+        (stored) => stored?.filename === filename,
+      )
+      if (file)
+        return {
+          folder: objectFolder(doc),
+          mimeType: typeof file.mimeType === 'string' ? file.mimeType : 'application/octet-stream',
+          live,
+        }
+    }
+  return null
+}
+
+// Serves a file as a release holds it (/api/release-files/<release>/<collection>/<filename>).
+// Live's files may be kept for good: the address always names the same file.
+export async function releaseFileResponse(
+  payload: Payload,
+  request: { user?: unknown; headers?: Headers },
+  release: number,
+  collection: string,
+  filename: string,
+): Promise<Response> {
+  const missing = () => new Response('Not found', { status: 404 })
+  if ((collection !== 'media' && collection !== 'fonts') || !Number.isSafeInteger(release))
+    return missing()
+  const file = await releaseFile(payload, request, collection, filename, release)
+  if (!file) return missing()
+  const { readStoredFileIn } = await import('../cms/storage/exists')
+  const data = await readStoredFileIn(payload, collection, file.folder, filename).catch(() => null)
+  if (!data) return missing()
+  return new Response(new Uint8Array(data), {
+    headers: {
+      'Content-Type': file.mimeType,
+      'Content-Length': String(data.length),
+      'Cache-Control': file.live ? 'public, max-age=31536000, immutable' : 'private, no-store',
+    },
+  })
+}

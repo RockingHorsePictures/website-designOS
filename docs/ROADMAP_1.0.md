@@ -237,7 +237,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] eager-load the page-header hero; _(#91)_
   - [x] blur placeholders; _(#91)_
   - [x] an `ImageBox`/`Picture` primitive using focal points; _(#91)_
-  - [ ] serve released assets directly from Blob with long cache lifetimes;
+  - [ ] serve released assets directly from Blob with long cache lifetimes; _(images: implemented in #91 and tested against a stand-in Blob service; awaiting a check on real Blob storage)_
   - [x] a proper 1200×630 crop for Open Graph. _(#91)_
 - [ ] **Fonts:**
   - [ ] preload the active faces;

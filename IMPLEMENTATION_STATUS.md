@@ -200,17 +200,38 @@ Branch `feature/1.0-phase5-images`, stacked on rich text (#90).
   - Moving an image's focal point with **Edit Image** in Media re-crops it. That is also how an older image gets the crop (EDITOR_GUIDE).
   - Found while checking this: a focal point sent through the API as `focalX`/`focalY` alone does not re-crop. Payload re-crops only for `uploadEdits`, which the Media screen sends.
 - **Migration:** `20261216_234544_media_placeholder_social` adds the `placeholder` and `sizes_social_*` columns. It is expand-only and needs no data migration.
-- **Not in this change:** serving released files directly from Blob. That gets its own change, because it alters who can fetch a file after it leaves every release.
+- **Found and fixed: Edit Image could change what Live shows before publishing.**
+  - Edit Image (a new focal point, or Payload's crop tool) stores the file again under the same name. On hosted sites it goes into a new folder.
+  - Payload's file route (`/api/media/file/<name>`) finds the folder through the workspace record. So Live and Preview visitors got the new file at once.
+  - Before this change, only the crop tool changed a file's content, which affected originals. The new `social` crop made every focal-point move do it too. Reproduced on the local server: Live's sharing image turned from blue to orange after a focal change that was not published.
+  - **Fix:** image addresses on the site are pinned to the release (`releaseFiles` in `src/lib/release-cache.ts`).
+    - Preview, and Live without Blob, use `/api/release-files/<release>/<collection>/<name>`. That route serves the file from the folder the release records, only to people who may see that release. Live's files are sent `immutable`.
+    - Live on a hosted site uses the file's own Blob address in the release's folder (`liveFiles`), straight from the Blob CDN. This is the roadmap's "serve released assets directly from Blob".
+    - The signed-in workspace keeps Payload's route and sees the newest file.
+  - Local development stores files without folders, so a re-crop there still overwrites the file (docs/ARCHITECTURE.md).
+  - Font faces still load through `/api/fonts/file/<name>`; the Fonts item serves them directly.
+  - Next 16 refuses query strings on local image sources unless `images.localPatterns` allows them, and allowing any query string would let anyone have the optimizer process endless variants of an image. So the release is in the path, not a `?r=` query.
 - **Verified:**
-  - Typecheck and lint pass; 308 unit tests pass. New tests cover the placeholder (small, decodes to at most 16 px, none for a non-image), blur props (data images only), and sharing the crop or the original.
+  - Typecheck and lint pass; 310 unit tests pass. New tests cover:
+    - the placeholder: small, decodes to at most 16 px, none for a non-image;
+    - blur props: data images only;
+    - sharing the crop or the original;
+    - release-pinned addresses: route or Blob, sizes, translations, no folder, the stored release untouched.
+  - `test:storage` (stand-in Blob service) sets up the stored state Edit Image leaves (same names, new folder, new bytes). It then checks:
+    - the release's address still serves the release's file, to staff and visitors;
+    - the workspace gets the new file;
+    - a visitor's address pinned to a release they may not see gets 404;
+    - Live's addresses point at the release's folder in Blob.
+  - Without the fix, `test:storage` fails at "the release's own file".
   - New e2e test file `images.spec.ts`:
     - an upload has a placeholder and a 1200×630 crop, and a client cannot overwrite the placeholder;
     - on a published page with a Hero image and the same image lower down, only the Hero is preloaded and high priority, the later one is lazy, and both blur up;
     - `og:image` is the crop;
     - the optimizer returns `image/avif` or `image/webp` depending on `Accept`;
     - an image stored as before this change (placeholder and crop cleared in the database) gets both from **Edit Image** in Media → **Apply Changes** → **Save**, and the crop follows the new focal point (blue half to orange half).
-  - Full e2e suite on a fresh database: 122 passed, 1 phone-only skip.
+  - Full e2e suite on a fresh database, with the pinned addresses: 122 passed, 1 phone-only skip.
   - All database suites pass on a fresh database.
+  - **Not yet checked against real Blob storage:** Live's direct Blob addresses are covered only by the stand-in service and unit tests.
   - Also: the command palette e2e test pressed Ctrl+K before the admin had loaded, failing once in CI for #90. It now presses again until the palette opens, only while it is closed, because the shortcut also closes it. Passed twice in a row.
   - Home page screenshots at desktop and phone sizes look the same as before.
   - Nothing deployed; no real site's database touched.
