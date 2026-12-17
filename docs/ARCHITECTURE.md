@@ -219,6 +219,33 @@ First-party measurement on Live (`src/lib/measure.ts`, pure; `src/lib/measure-st
   - the 75th percentile of LCP, INP and CLS on phones and computers, rated Good / Needs improvement / Poor with a glyph and label;
   - pages whose 75th percentile isn't good, once they have at least 20 visits.
 
+## Performance budgets
+
+`npm run test:performance` (`tests/performance/lighthouse.spec.ts`, CI on Node 24 after the browser tests) measures Live on a production build. It runs Lighthouse 13.9.0 (the version the performance-auditor agent pins) on a phone with its standard simulated slow network.
+
+- **Pages:** the home page, a page with every section, a service and a post.
+- **Fonts:** the theme uses two bundled web fonts for the run.
+- **Runs:** each page is measured three times, and the middle result counts.
+- **Budgets:**
+
+  | Measure                             | Budget       |
+  | ----------------------------------- | ------------ |
+  | Largest Contentful Paint            | under 2.5 s  |
+  | Cumulative Layout Shift             | under 0.1    |
+  | Total Blocking Time                 | under 200 ms |
+  | JavaScript, compressed, all of it   | 185 KB       |
+  | JavaScript beyond React and Next.js | 40 KB        |
+  - "Beyond React and Next.js" means everything except the build's root files and React's streaming runtime (`.next/build-manifest.json`).
+  - JavaScript counts each script's compressed body, without HTTP headers.
+  - The owner set the JavaScript budgets in place of the roadmap's "about 150 kB", which React and Next.js alone (about 147 KB) leave no room for.
+
+- **Fonts:** the upright file of each font must be preloaded. An italic loads when a page has italic text.
+- **When a budget fails,** the report lists each page's largest scripts beyond React and Next.js.
+- **What reaches the browser.** Browser code must not import a module that brings large server-side data with it.
+  - Interface text for every language (`src/lib/interface-text`) once reached every visitor through the global error page. That page now takes its look from `src/lib/coming-soon-style.ts`, which has no imports.
+  - Visitors get only the phrases their page needs, already resolved, from the site layout. The composer provides English.
+  - Cloudflare Turnstile (about 30 KB) loads when a form comes near the screen or a field gets focus, not with the page.
+
 ## Hosting separation
 
 GitHub stores source and CI; Vercel runs Next/Payload; a managed PostgreSQL database stores content; Blob persists media. Each environment needs independent data, secrets and storage. `DATABASE_ENV` must match the deployment; preview refuses production-labelled data. This guard cannot detect intentionally mislabelled credentials: provisioning must supply genuinely separate resources.

@@ -179,6 +179,30 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: performance budgets
+
+- **Found and fixed:** every Live page downloaded 211 KB of JavaScript (compressed); it now downloads 176 KB.
+  - **Every language's interface text (about 32 KB) reached every visitor.** The global error page took its look from `src/lib/coming-soon.ts`, which brings the interface text for all 25 languages with it. The look now lives in `src/lib/coming-soon-style.ts`, which has no imports.
+  - **The table of every English phrase (about 2 KB) reached every visitor.** It was the fallback for phrases the page hadn't been given. The site layout already sends each page's phrases resolved, and the composer now provides English the same way (`src/app/(composer)/layout.tsx`).
+  - **Cloudflare Turnstile (about 30 KB) loaded with any page that had a form,** even one far down the page. It now loads when the form comes within 400px of the screen or a field gets focus.
+    - Checked at 1440 and 390px: no request to Cloudflare before scrolling, and the widget is shown once the form is near.
+    - The browser tests for Turnstile, forms, the composer and error pages pass.
+- **Performance budgets** (`npm run test:performance`, `tests/performance/lighthouse.spec.ts`; CI on Node 24 after the browser tests). Lighthouse 13.9.0 runs on a phone with its simulated slow network, three runs a page, against a production build.
+  - **Pages:** the home page, a page with every section, a service and a post.
+  - **Fonts:** the theme uses two bundled web fonts for the run.
+  - **Budgets:**
+    - LCP under 2.5 s, CLS under 0.1 and TBT under 200 ms.
+    - JavaScript at most 185 KB compressed in all, and 40 KB beyond React and Next.js. The owner set these in place of the roadmap's "about 150 kB": React and Next.js alone are about 147 KB.
+    - The upright file of each font is preloaded. An italic loads when a page has italic text.
+  - **Measured now** (each page):
+    - LCP about 1.06 s, CLS at most 0.011 and TBT under 10 ms;
+    - 176 KB of JavaScript, 28 KB of it beyond React and Next.js.
+  - **Report:** a failing budget lists each page's largest scripts.
+- **Mutation check:** a build with the old error-page import and no font preloads failed the budgets.
+  - Every page was at 211 KB, with 63 KB of site code.
+  - Each missing preload was named.
+- **Verified:** units 107 files, 601 tests; tsc and lint clean. The error-page unit test now renders the page inside its phrases, as the site layout does.
+
 ## Unreleased — 1.0 Phase 10: visual regression
 
 - **`tests/e2e/visual.spec.ts`** photographs Live as a visitor sees it, with motion reduced, at 390, 768 and 1440px:
