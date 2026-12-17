@@ -163,6 +163,14 @@ The version lives in `package.json`. `npm run version:set -- x.y.z` writes it ev
 
 `npm test` (`tests/unit/version.test.ts`) fails while any copy disagrees, and `npm run version:check` lists them.
 
+Review the AI crawler lists for every release. After the version changes, `tests/unit/crawlers.test.ts` fails until the review is done. To review:
+
+1. Check the vendors' pages listed in `crawlerReview.sources` (`src/lib/search/crawlers.ts`) for new, renamed or retired user agents.
+2. File each in the right group: answer engines or training. Both groups are separate from ordinary search engines, which follow the `*` group.
+3. Set `crawlerReview` to the new version and today's date.
+
+Every site's robots.txt follows these lists once it updates.
+
 `npm run release:notes` drafts the notes since the latest tag (or `-- <from> <to>`). It lists every migration the release adds, each marked as adding to the database or as **removing or changing stored data**. Destructive ones get a warning with the `DESIGNOS_CONFIRM_DESTRUCTIVE` value. A release-format change is noted too. Write the owner-facing summary at the top. Tagging, publishing a release and moving `stable` need the owner's approval.
 
 ## Release verification record
