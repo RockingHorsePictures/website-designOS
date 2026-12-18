@@ -372,9 +372,9 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
    - [ ] Assert that `migrate:create` reports no schema changes.
 2. [ ] **Contract tests, separated from the starter demo content.** Current e2e tests assert demo strings, so they break on every real site. Use a fixture page with all sections and variants, plus axe with `wcag22aa` tags at 390 and 1440 px, keyboard order and reduced motion. A unit test fails if a registered section is missing from the fixture. Sites keep the contract tests and may delete the starter tests.
 3. [ ] **Security suite:**
-   - [ ] a role × collection × operation access matrix generated from the config (admin, editor, AI, anonymous), including AI rules and human-only fields;
-   - [ ] the API-key regression;
-   - [ ] an origin-check sweep over every POST route;
+   - [x] a role × collection × operation access matrix generated from the config (admin, editor, AI, anonymous), including AI rules and human-only fields; _(#136: every role, collection, global and field with its own rule, against a reviewed snapshot, plus invariants. It found that anyone signed in could stop scheduled jobs; fixed there.)_
+   - [x] the API-key regression; _(#5: `test:security` and the browser test, both in CI)_
+   - [x] an origin-check sweep over every POST route; _(#136: finds every route that changes something, in the code and against the running app)_
    - [ ] XSS payloads through Markdown, rich text, embeds, JSON-LD and forms;
    - [ ] Google OIDC with a mock JWKS (state, nonce, `hd`, `email_verified`);
    - [ ] webhook signatures and replay;
@@ -396,7 +396,7 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
 7. [ ] **Lighthouse CI budgets:** LCP under 2.5 s, CLS under 0.1, TBT under 200 ms, JS under about 150 kB per page, fonts preloaded.
 8. [ ] **Load test:** a k6 or autocannon smoke test against a cached Live page and the forms endpoint.
 9. [ ] **E2E hygiene:**
-   - [ ] point the AI-live e2e at a temporary config directory (it currently deletes the developer's real `.designos/ai-live.json`);
+   - [x] point the AI-live e2e at a temporary config directory (it currently deletes the developer's real `.designos/ai-live.json`); _(#4; re-checked in #136 by watching `.designos` during the test)_
    - [ ] use `afterEach` cleanup instead of inline restores;
    - [ ] convert the integration scripts to a real test runner with per-case reporting.
 

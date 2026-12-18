@@ -63,6 +63,7 @@
     "backup:restore": "tsx scripts/backup-restore.ts",
     "screenshot": "tsx scripts/screenshot.ts",
     "test:security": "tsx scripts/test-security.ts",
+    "test:access": "tsx scripts/test-access-matrix.ts",
     "test:storage": "tsx scripts/test-storage.ts",
     "audit": "tsx scripts/audit.ts",
     "ai:health": "node scripts/ai.mjs health",

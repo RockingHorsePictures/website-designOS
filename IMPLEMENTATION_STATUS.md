@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: the access matrix, a cross-site request sweep, and the job schedule locked
+
+- **Access matrix** (`npm run test:access`, in CI):
+  - **What it records.** For anonymous visitors and each role (administrator, editor, contributor, reviewer, AI), what they may do with every collection, global and field that has its own access rule. It is generated from the config: 26 collections, 6 globals and 280 fields.
+  - **How it is checked.** Against a reviewed snapshot, `tests/security/access-matrix.json`. A change to access fails until the snapshot is updated (`-- --update`) and reviewed with it.
+  - **Invariants, asserted whatever the snapshot says:**
+    - visitors only read;
+    - AI never deletes, and never changes accounts, releases, the audit log or enquiries;
+    - reviewers create and delete nothing;
+    - contributors delete nothing;
+    - only people set reviews, sign-offs, citability and verification, and each of those fields has its own rule;
+    - only administrators read the audit log and the job schedule, and nobody edits either.
+- **Found by the matrix, and fixed: anyone signed in could stop scheduled jobs.**
+  - Payload adds a `payload-jobs-stats` global that records when each scheduled task last ran. By default anyone who can use the admin may read and change it, including reviewers, contributors and the AI connection (for which it was also a write outside the bridge).
+  - Moving a last run far ahead would have quietly stopped scheduled publishing, backups, health checks and retention.
+  - Verified before the fix, through the access-checked API: a reviewer, a contributor and the AI connection each overwrote it. Over HTTP, an editor could read it.
+  - The fix (`src/cms/job-stats.ts`): only administrators read it through the API, and nobody changes it there. Payload's scheduler reads and writes it through the database adapter, which ignores access, so scheduling is unaffected. In the running app, the scheduler kept recording its runs after the change.
+- **Cross-site request sweep** (`tests/e2e/origin-sweep.spec.ts`):
+  - It finds every route in `src/app` that changes something. Each must check `Origin`, or be listed with a reason. Three are listed:
+    - Payload's REST API: a cookie counts only from the origins in `csrf`;
+    - `/api/ai/connect`: no session;
+    - `/api/ai/request`: the AI key only.
+  - Against the running app, a signed-in editor's request to each route from another site is refused, and the AI route doesn't accept that cookie either.
+  - Payload's REST API ignores the cookie from another site. Creating, changing and deleting a page, site settings, and the person's own account all fail, and nothing changes.
+  - Removing one route's check makes the sweep fail.
+- **Other roadmap items checked:**
+  - The API-key regression is ticked against #5: `test:security` and a browser test, both in CI.
+  - The AI-live browser test uses a throwaway file (#4). Watching `.designos` while it ran showed no access to `ai-live.json` or `ai-local.json`.
+- **Verified:**
+  - `test:access` and `test:security` on a fresh database (p188).
+  - The matrix fails without the fix ("nobody moves the job schedule").
+  - New browser test: administrators read the job schedule but cannot change it; an editor can do neither, over HTTP.
+  - Full browser suite on a fresh database (p188): 175 passed, 1 skipped, 1 failed. The failure was the new test's first version, which assumed the seeded account was an editor (it is an administrator). It was rewritten with a real editor account and passes. 577 unit tests, typecheck, lint and prettier clean.
+
 ## Unreleased — Editor API: a request that isn't JSON gets 400, not a server error
 
 - **The bug:** three editor routes parsed the request body without a guard, so a body that wasn't JSON (or wasn't an object) from a signed-in person returned 500. With the server-error log (#133) each one also became a recorded server error. The routes:

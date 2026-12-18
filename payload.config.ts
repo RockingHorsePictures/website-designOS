@@ -47,6 +47,7 @@ import { guardPreviewDatabase } from './src/lib/database-identity.mjs'
 import { siteCollections } from './src/site/collections'
 import { siteGlobals } from './src/site/globals'
 import { withoutReleaseFlag } from './src/lib/site-registry'
+import { lockJobStats } from './src/cms/job-stats'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 // A code preview checks it is not on the live database before anything reads or writes it: again
@@ -419,4 +420,4 @@ export default buildConfig({
       }
     }
   },
-})
+}).then(lockJobStats)

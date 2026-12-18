@@ -319,3 +319,37 @@ test('a password found in data breaches is refused when changing it', async ({ p
     await page.request.delete(`/api/users/${doc.id}`, { headers })
   }
 })
+
+// Payload's job-schedule state (src/cms/job-stats.ts): moving a last run ahead would stop scheduled
+// publishing, backups and health checks, so nobody changes it through the API, and only
+// administrators read it.
+test('nobody changes the job schedule through the API, and only administrators read it', async ({
+  page,
+  browser,
+}) => {
+  await login(page)
+  const base = new URL(page.url()).origin
+  const headers = { Origin: base }
+  const stats = '/api/globals/payload-jobs-stats'
+  const change = { stats: { scheduledRuns: { queues: {} } } }
+  expect((await page.request.get(stats, { headers })).status()).toBe(200)
+  expect((await page.request.post(stats, { headers, data: change })).status()).toBe(403)
+
+  const email = `schedule-${Date.now()}@example.test`
+  const password = randomBytes(18).toString('base64url')
+  const made = await page.request.post('/api/users', {
+    headers,
+    data: { email, password, name: 'Schedule check', role: 'editor' },
+  })
+  expect(made.ok(), await made.text()).toBe(true)
+  const { doc } = await made.json()
+  const editor = await browser.newContext({ baseURL: base })
+  try {
+    await apiSignIn(editor.request, email, password)
+    expect((await editor.request.get(stats, { headers })).status()).toBe(403)
+    expect((await editor.request.post(stats, { headers, data: change })).status()).toBe(403)
+  } finally {
+    await editor.close()
+    await page.request.delete(`/api/users/${doc.id}`, { headers })
+  }
+})
