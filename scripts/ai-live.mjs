@@ -69,7 +69,7 @@ export async function connectLive(address) {
     body: JSON.stringify({ step: 'start', label }),
   })
   console.log(
-    `\nOpen this link, signed in as an administrator, and approve the connection:\n\n  ${started.approveURL}\n\nCode: ${started.code} (check it matches). Waiting up to ${started.expiresInMinutes} minutes…`,
+    `\nOpen this link, signed in as an administrator, and type the code:\n\n  ${started.approveURL}\n\nCode: ${started.code}\n\nOnly approve it if you started this yourself. Waiting up to ${started.expiresInMinutes} minutes…`,
   )
   const deadline = Date.now() + started.expiresInMinutes * 60_000
   while (Date.now() < deadline) {

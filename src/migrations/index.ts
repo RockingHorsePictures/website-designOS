@@ -15,6 +15,7 @@ import * as migration_20261215_155413_payload_3_96 from './20261215_155413_paylo
 import * as migration_20261215_170000_api_keys_ai_only from './20261215_170000_api_keys_ai_only';
 import * as migration_20261215_173540_storage_object_key from './20261215_173540_storage_object_key';
 import * as migration_20261215_180000_ai_request_ids from './20261215_180000_ai_request_ids';
+import * as migration_20261215_190000_ai_connect_requester from './20261215_190000_ai_connect_requester';
 
 export const migrations = [
   {
@@ -101,5 +102,10 @@ export const migrations = [
     up: migration_20261215_180000_ai_request_ids.up,
     down: migration_20261215_180000_ai_request_ids.down,
     name: '20261215_180000_ai_request_ids',
+  },
+  {
+    up: migration_20261215_190000_ai_connect_requester.up,
+    down: migration_20261215_190000_ai_connect_requester.down,
+    name: '20261215_190000_ai_connect_requester',
   },
 ];

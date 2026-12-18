@@ -2,7 +2,14 @@ import type { TypedUser } from 'payload'
 import { cms, currentUser } from '@/lib/cms'
 import { codePreview, codePreviewMessage } from '@/lib/code-preview'
 import { releaseID } from '@/lib/releases'
-import { aiStatus, decideConnection, disconnectAI, setAIEditing } from '@/lib/ai-live/connect'
+import {
+  aiStatus,
+  decideConnection,
+  disconnectAI,
+  pendingConnection,
+  setAIEditing,
+} from '@/lib/ai-live/connect'
+import { withinLimit } from '@/lib/rate-limit'
 import { listAIChanges, undoAIChange } from '@/lib/ai-live/changes'
 import { failure, json, sameOrigin } from '@/lib/ai-live/http'
 
@@ -65,8 +72,30 @@ export async function POST(request: Request) {
       await disconnectAI(payload)
       return json(await aiStatus(payload))
     }
-    if (body.action === 'decide')
-      return json(await decideConnection(payload, String(body.code || ''), Boolean(body.allow)))
+    // The administrator types the code their own AI tool shows; guesses are limited.
+    if (body.action === 'review' || body.action === 'decide') {
+      if (!(await withinLimit(payload, 'ai-connect-review', String(user.id), 20, 900)))
+        return json({ error: 'Too many attempts. Wait a few minutes and try again.' }, 429)
+      const pending = await pendingConnection(payload, String(body.code || ''))
+      if (!pending)
+        return json(
+          {
+            error:
+              'No connection request has that code. Check it against your AI tool, or start the connection again there (codes last 15 minutes).',
+          },
+          404,
+        )
+      if (body.action === 'review') return json(pending)
+      return json(
+        await decideConnection(
+          payload,
+          pending.code,
+          Boolean(body.allow),
+          user,
+          new URL(request.url).origin,
+        ),
+      )
+    }
     return json({ error: 'Unknown action.' }, 400)
   } catch (error) {
     return failure(error)
