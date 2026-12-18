@@ -1,6 +1,7 @@
 import { codePreview, codePreviewMessage } from '../../lib/code-preview'
 import { APIError, type CollectionConfig, type Where } from 'payload'
 import { administrator, adminField, isAI, readOnlyAI } from '../access'
+import { createHash } from 'node:crypto'
 import { withinLimit, clientIP } from '../../lib/rate-limit'
 import { mayUseAPIKey } from '../auth/api-key-guard'
 
@@ -12,12 +13,25 @@ export const passwordPolicy = () =>
     ? process.env.PASSWORD_SIGN_IN
     : 'all') as 'all' | 'admins' | 'off'
 
+// The throttle key for an account: a salted hash of the address typed, never the address itself.
+const accountKey = (email: unknown) =>
+  createHash('sha256')
+    .update(
+      `${String(email || '')
+        .trim()
+        .toLowerCase()}|${process.env.PAYLOAD_SECRET}`,
+    )
+    .digest('hex')
+    .slice(0, 32)
+
 export const Users: CollectionConfig = {
   slug: 'users',
   auth: {
     tokenExpiration: 7200,
-    maxLoginAttempts: 5,
-    lockTime: 600000,
+    // No hard lockout: five wrong guesses from anyone used to lock the account (and with it Google
+    // sign-in) for ten minutes. Password guessing is throttled per network address and per account
+    // instead (beforeOperation below), and Google sign-in is never blocked by it.
+    maxLoginAttempts: 0,
     cookies: { secure: process.env.SITE_ENV !== 'local', sameSite: 'Lax' },
     // Live-site AI connections authenticate with a key the owner approves (src/lib/ai-live).
     useAPIKey: true,
@@ -83,12 +97,30 @@ export const Users: CollectionConfig = {
             throw new APIError('Password sign-in is turned off. Use Sign in with Google.', 403)
         }
         if (http && (operation === 'login' || operation === 'forgotPassword')) {
-          const key = clientIP(req.headers)
-          // Per network address; generous enough for an office sharing one IP. Local development
-          // (test suites sign in repeatedly) uses a much higher ceiling.
-          const limit = process.env.SITE_ENV === 'local' ? 1000 : 60
-          if (!(await withinLimit(req.payload, `auth-${operation}`, key, limit, 900)))
-            throw new APIError('Too many attempts. Wait a few minutes and try again.', 429)
+          const ip = clientIP(req.headers)
+          // Local development (test suites sign in repeatedly) uses much higher ceilings.
+          const scale = process.env.SITE_ENV === 'local' ? 50 : 1
+          const busy = () =>
+            new APIError('Too many attempts. Wait a few minutes and try again.', 429)
+          // Per network address; generous enough for an office sharing one IP.
+          if (!(await withinLimit(req.payload, `auth-${operation}`, ip, 60 * scale, 900)))
+            throw busy()
+          if (operation === 'login') {
+            // Per account (whether or not it exists, so this reveals nothing): a few tries from
+            // one address, and a ceiling across all addresses that slows spread-out guessing.
+            const account = accountKey((args as { data?: { email?: string } }).data?.email)
+            if (
+              !(await withinLimit(
+                req.payload,
+                'auth-login-pair',
+                `${ip}|${account}`,
+                10 * scale,
+                900,
+              )) ||
+              !(await withinLimit(req.payload, 'auth-login-account', account, 30 * scale, 3600))
+            )
+              throw busy()
+          }
         }
         return args
       },
@@ -142,6 +174,21 @@ export const Users: CollectionConfig = {
       name: 'apiKey',
       type: 'text',
       access: { create: () => false, read: () => false, update: () => false },
+    },
+    // Retired with the hard lockout (maxLoginAttempts: 0). Kept, unused, so their columns stay:
+    // migrations only ever add.
+    {
+      name: 'loginAttempts',
+      type: 'number',
+      defaultValue: 0,
+      hidden: true,
+      access: { create: () => false, update: () => false },
+    },
+    {
+      name: 'lockUntil',
+      type: 'date',
+      hidden: true,
+      access: { create: () => false, update: () => false },
     },
     {
       name: 'aiReadOnly',

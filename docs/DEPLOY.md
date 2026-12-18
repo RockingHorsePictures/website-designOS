@@ -9,7 +9,7 @@ Click **Deploy with Vercel** in the [README](../README.md). The button installs 
 1. Copy Design OS into a new private repository in your GitHub account.
 2. Create a hosting project.
 3. Add a **Neon Postgres** database and a **Blob** store for images. Accept both when asked. In the Neon step, keep **Preview** switched on. Every proposed change to your site's code (for example an update) is built as a private test copy called a _code preview_, and this gives each one its own copy of the database, so testing never touches your live site.
-4. Ask for **DESIGNOS_SETUP_CODE**. Choose any private phrase of 8 or more characters. You'll type it once in step 3; it stops anyone else claiming your new site first.
+4. Ask for **DESIGNOS_SETUP_CODE**. Use 16 or more random characters, for example from your password manager. (If you forget, the setup page suggests one.) You'll type it once in step 3; it stops anyone else claiming your new site first, and wrong guesses are limited.
 
 The first deployment prepares the database and builds the site. Your address shows **Coming soon** until you publish.
 
@@ -36,7 +36,9 @@ Open `https://<your-site>.vercel.app/setup`. Enter the setup code, your company 
 3. In Vercel, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (Production), then redeploy (**Deployments** → latest → **Redeploy**).
 4. Optional: `GOOGLE_ALLOWED_DOMAIN=yourcompany.com` allows only your Google Workspace accounts.
 
-Only people you invite (**Overview → Invite a teammate**) can sign in; Google never creates accounts by itself. Once everyone uses Google, you can set `PASSWORD_SIGN_IN=admins` (passwords only as an administrator fallback) or `off`.
+Only people you invite (**Overview → Invite a teammate**) can sign in; Google never creates accounts by itself. Once everyone uses Google, set `PASSWORD_SIGN_IN=admins`. Passwords then work only for administrators, as a fallback if Google is unavailable. Overview reminds administrators until it is set. `off` turns passwords off entirely.
+
+Wrong passwords never lock an account. Repeated guesses are slowed instead: ten tries per account from one network, and thirty an hour across networks. Sign in with Google is never blocked by them.
 
 ## 5. Email
 
@@ -104,7 +106,7 @@ Add languages in **Site Settings → Additional languages**. Translated pages ap
 
 | Variable                                                                | When                     | Purpose                                                                                                                                      |
 | ----------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DESIGNOS_SETUP_CODE`                                                   | Required on hosted sites | Protects the one-time `/setup` page                                                                                                          |
+| `DESIGNOS_SETUP_CODE`                                                   | Required on hosted sites | Protects the one-time `/setup` page: 16+ random characters                                                                                   |
 | `DATABASE_URL`, `BLOB_STORE_ID` (or `BLOB_READ_WRITE_TOKEN`)            | Added by Vercel          | Database and image storage                                                                                                                   |
 | `DESIGNOS_PREVIEW_DATA=branch`                                          | Preview only (step 2)    | Confirms code previews use separate database copies                                                                                          |
 | `NEXT_PUBLIC_SERVER_URL`                                                | With a custom domain     | Your site's address for links, sitemaps and sign-in                                                                                          |

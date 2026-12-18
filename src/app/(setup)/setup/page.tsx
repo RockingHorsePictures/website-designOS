@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { cms } from '@/lib/cms'
 import { googleEnabled } from '@/lib/auth/google'
 import { SetupForm } from './SetupForm'
 import { codePreview, liveAddress } from '@/lib/code-preview'
 import { setupCodeRequired } from './actions'
+import { setupCodeStrong } from '@/lib/setup-code'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Set up your website', robots: { index: false, follow: false } }
@@ -26,7 +28,10 @@ export default async function Setup() {
   if ((await payload.count({ collection: 'users', overrideAccess: true })).totalDocs)
     redirect('/admin')
   const needsCode = await setupCodeRequired()
-  const configured = !needsCode || (process.env.DESIGNOS_SETUP_CODE || '').length >= 8
+  const code = process.env.DESIGNOS_SETUP_CODE || ''
+  const configured = !needsCode || setupCodeStrong(code)
+  // A fresh random code to copy, for owners who haven't chosen one (shown only before setup).
+  const suggestion = randomBytes(18).toString('base64url')
   return (
     <main className="setup">
       <div className="setup-card">
@@ -42,10 +47,14 @@ export default async function Setup() {
         ) : (
           <div className="setup-help">
             <p>
-              <strong>One step first:</strong> add an environment variable named{' '}
-              <code>DESIGNOS_SETUP_CODE</code> (any phrase of 8+ characters that only you know) in
-              your Vercel project → Settings → Environment Variables, then redeploy. It stops anyone
-              else claiming this site before you do.
+              <strong>One step first:</strong>{' '}
+              {code ? 'your setup code is too short. Change' : 'add an environment variable named'}{' '}
+              <code>DESIGNOS_SETUP_CODE</code> in your Vercel project → Settings → Environment
+              Variables to 16 or more random characters, then redeploy. It stops anyone else
+              claiming this site before you do.
+            </p>
+            <p>
+              You can use this one, made just now: <code>{suggestion}</code>
             </p>
           </div>
         )}

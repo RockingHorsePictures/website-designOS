@@ -179,6 +179,30 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: throttling instead of lockout, stronger setup
+
+Branch `feature/1.0-phase1-lockouts`, stacked on the Preview access branch.
+
+- **The gaps (confirmed).**
+  - Five wrong passwords from anyone locked an account for ten minutes. The Google callback refused locked accounts, so anyone who knew an email address could keep its owner out entirely.
+  - `/setup` accepted an 8-character code, with per-address limits only.
+- **Fix:**
+  - **No hard lockout.** `maxLoginAttempts: 0`. The `loginAttempts`/`lockUntil` columns are kept as hidden retired fields, so no column is dropped.
+  - **Throttling** over HTTP: 60 per address per 15 minutes, 10 per address and account per 15 minutes, and 30 per account per hour across addresses. The account key is a salted hash of the address typed, so unknown accounts are throttled alike.
+  - **Google sign-in** no longer checks the lock.
+  - **Overview** recommends `PASSWORD_SIGN_IN=admins` to administrators once Google is set up.
+  - **Setup code:** 16+ characters with at least 8 distinct ones (`src/lib/setup-code.ts`). A too-short code shows a fresh random suggestion. Attempts are capped at 30 an hour across all addresses as well as per address.
+  - **Deploy Button and docs** ask for 16+ random characters.
+- **Tests:**
+  - `test:security` section 11 checks the following:
+    - Six wrong passwords leave the account usable. It fails on the previous code with "This user is locked".
+    - Throttling over HTTP: ten tries per address and account; the same address can still use another account, and the account can still sign in from another address.
+    - Thirty tries an hour across addresses.
+    - Unknown accounts are throttled the same way.
+  - Unit tests for the setup-code rule.
+- **Verified locally:** all database suites on a fresh database; `migrate:create` reports no drift; 71 unit tests; production build; 24 desktop and 4 mobile Playwright tests.
+- **Not covered by an automated test:** the Google callback, which needs a Google account. The change there removes one check.
+
 ## Unreleased — 1.0 Phase 1: private Preview with share links
 
 Branch `feature/1.0-phase1-preview-access`, stacked on the AI connection branch. Owner decisions (2026-12-15): Preview is private by default, existing sites included, and share links last 7 days by default.

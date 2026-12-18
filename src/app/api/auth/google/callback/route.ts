@@ -39,8 +39,7 @@ export async function GET(request: Request) {
     if (user.role === 'ai') return back(request, 'Connection accounts cannot sign in here.')
     if (user.googleSub && user.googleSub !== identity.sub)
       return back(request, 'This account is linked to a different Google account.')
-    if (user.lockUntil && new Date(user.lockUntil) > new Date())
-      return back(request, 'This account is temporarily locked.')
+    // Password throttling never blocks Google: proving the Google account is a separate check.
     // Link the stable Google ID on first sign-in (email matched an invited user).
     if (!user.googleSub)
       await payload.db.updateOne({

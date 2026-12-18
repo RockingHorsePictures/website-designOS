@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createHmac, randomBytes } from 'node:crypto'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
-const { getPayload } = await import('payload')
+const { getPayload, createLocalReq } = await import('payload')
 const { sql } = await import('@payloadcms/db-postgres')
 const { default: config } = await import('../payload.config')
 const apiKeyMigration = await import('../src/migrations/20261215_170000_api_keys_ai_only')
@@ -482,8 +482,85 @@ try {
   await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
   await db.execute(sql`DELETE FROM designos_ai_changes WHERE actor = ${writer.email}`)
 
+  // 11. No hard lockout: wrong passwords never lock an account (which also blocked Google
+  //     sign-in). Guessing over HTTP is throttled per address, per address and account, and per
+  //     account across addresses; an unknown address is throttled the same way.
+  const password = randomBytes(18).toString('base64url')
+  const signer = await person('editor')
+  await payload.update({
+    collection: 'users',
+    id: signer.id,
+    data: { password } as never,
+    overrideAccess: true,
+  })
+  for (let i = 0; i < 6; i++)
+    await assert.rejects(
+      payload.login({ collection: 'users', data: { email: signer.email, password: 'wrong' } }),
+    )
+  const ok = await payload.login({ collection: 'users', data: { email: signer.email, password } })
+  assert.equal(ok.user?.id, signer.id, 'six wrong passwords do not lock the account')
+
+  const saved = { site: process.env.SITE_ENV, proxy: process.env.TRUSTED_PROXY }
+  process.env.SITE_ENV = 'hosted-test' // hosted limits (local development uses higher ones)
+  process.env.TRUSTED_PROXY = '1'
+  const overHTTP = async (email: string, pass: string, ip: string) => {
+    const req = await createLocalReq({}, payload)
+    req.payloadAPI = 'REST'
+    req.headers = new Headers({ 'x-real-ip': ip })
+    return payload.login({ collection: 'users', data: { email, password: pass }, req })
+  }
+  try {
+    for (let i = 0; i < 10; i++)
+      await assert.rejects(overHTTP(signer.email, 'wrong', '198.51.100.1'), /incorrect|invalid/i)
+    await assert.rejects(
+      overHTTP(signer.email, password, '198.51.100.1'),
+      /Too many attempts/,
+      'one address gets ten tries at an account',
+    )
+    const other = await person('editor')
+    await payload.update({
+      collection: 'users',
+      id: other.id,
+      data: { password } as never,
+      overrideAccess: true,
+    })
+    assert.equal(
+      (await overHTTP(other.email, password, '198.51.100.1')).user?.id,
+      other.id,
+      'the same address can still sign in to another account',
+    )
+    assert.equal(
+      (await overHTTP(signer.email, password, '198.51.100.2')).user?.id,
+      signer.id,
+      'the account can still sign in from another address',
+    )
+    for (let i = 0; i < 19; i++)
+      await assert.rejects(
+        overHTTP(signer.email, 'wrong', `203.0.113.${i + 1}`),
+        /incorrect|invalid/i,
+      )
+    await assert.rejects(
+      overHTTP(signer.email, password, '203.0.113.200'),
+      /Too many attempts/,
+      'thirty tries an hour per account, across addresses',
+    )
+    const ghost = `${stamp}-nobody@example.test`
+    for (let i = 0; i < 10; i++) await assert.rejects(overHTTP(ghost, 'wrong', '198.51.100.9'))
+    await assert.rejects(
+      overHTTP(ghost, 'wrong', '198.51.100.9'),
+      /Too many attempts/,
+      'unknown accounts are throttled alike, so throttling reveals nothing',
+    )
+  } finally {
+    if (saved.site === undefined) delete process.env.SITE_ENV
+    else process.env.SITE_ENV = saved.site
+    if (saved.proxy === undefined) delete process.env.TRUSTED_PROXY
+    else process.env.TRUSTED_PROXY = saved.proxy
+    await db.execute(sql`DELETE FROM designos_rate_limits WHERE bucket LIKE 'auth-%'`)
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts.',
   )
 } catch (error) {
   console.error(error)
