@@ -16,6 +16,16 @@ export function setupFailure(step, error, data) {
     reason = 'Vercel could not connect to your GitHub repository.'
     recovery = `Allow the Vercel GitHub app to access ${data.owner}/${data.name}: open the account-step link, choose Configure for Vercel, and add this repository under Only select repositories. Save, return here and choose Resume setup. You do not need to allow all repositories. Also check that your GitHub account can deploy to the selected Vercel team.`
     actionURL = 'https://github.com/settings/installations'
+  } else if (step === 'Give each code preview its own database') {
+    reason = 'One setting is left for you: a separate database for each code preview.'
+    recovery =
+      'Open the account-step link (your project’s Storage page in Vercel) and click your Neon database. In its left sidebar click Projects, then on your project’s row open the ⋮ menu and choose Update Project Connection. Under Create Database Branch For Deployment, tick Preview only (leave Production unticked) and click Save Changes. Return here and choose Resume setup.'
+    actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
+  } else if (step === 'Deploy the code testing environment' && /Deployment failed/.test(output)) {
+    reason = 'The code preview did not deploy.'
+    recovery =
+      'Open the Vercel project and read the preview’s build log. If it says the preview is connected to your live database, the per-preview database setting is still off: in Storage → your Neon database → Projects → ⋮ → Update Project Connection, tick Preview under Create Database Branch For Deployment and save. Your live site is not affected. Then choose Resume setup.'
+    actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
   } else if (/blocked deployment/i.test(output)) {
     reason = 'Vercel blocked deployment for the connected GitHub account.'
     recovery =

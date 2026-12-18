@@ -12,9 +12,26 @@ npx --yes --allow-remote=all --package="https://github.com/RockingHorsePictures/
 
 The flag permits downloading the installer URL for this one command (npm 12 otherwise blocks URL packages with `EALLOWREMOTE`); it does not change your npm settings. Copy the plain command, without Markdown link formatting. Each release publishes its own installer URL on the GitHub Releases page. It opens a local browser wizard. Sign in to Vercel using its browser flow. The wizard reuses a GitHub Git credential when available, or accepts a temporary GitHub token with repo/workflow permission; organisation access may need approval from that organisation. Credentials never go to a Design OS service.
 
-Choose a new site name, GitHub owner, Vercel team, local folder, data region and administrator credentials. Review the resources before starting. The installer creates a private website repository, Vercel project, separate Production and code-testing Neon databases/Blob stores, independent signing secrets, and an initial administrator and page. It migrates before deployment and verifies the editor's assigned address. The live URL shows Coming soon until you publish from /admin; /preview is the saved content Preview inside this same CMS deployment. Feature-branch Vercel deployments remain a separate code-testing environment.
+Choose a new site name, GitHub owner, Vercel team, local folder, data region and administrator credentials. Review the resources before starting. The installer creates:
 
-The wizard may pause for Neon terms or Vercel GitHub-app repository access. Complete the account step, then resume using the same folder and site details. Completed steps are recorded in ignored .designos/setup.json. It rejects arbitrary existing folders and existing provider resource names rather than adopting another site's resources. If a provider operation succeeds but its reply is lost before a checkpoint is saved, inspect the named resource in that provider before retrying; the installer stops on collisions instead of deleting or replacing it. Existing complete websites are maintained using the upgrade workflow below, not reinstalled.
+- a private website repository and a Vercel project;
+- one Neon database;
+- separate Blob stores and signing secrets for Production and code previews;
+- an initial administrator and page.
+
+Each code preview (every pull request, including update pull requests) gets its own copy of the live database: a Neon branch made for that deployment. Previews never share a database and never change live content. The installer migrates the live database before deploying, and verifies the editor's assigned address. The live URL shows Coming soon until you publish from /admin; /preview is the saved content Preview inside this same CMS deployment. Feature-branch Vercel deployments remain a separate code-testing environment.
+
+The wizard pauses once, after the first deployment, for one setting Vercel offers no command for: a database branch for each code preview.
+
+1. Open the link it shows (your project's **Storage** page).
+2. Click your Neon database, then **Projects** in its left sidebar.
+3. On your project's row, choose **⋮** → **Update Project Connection**.
+4. Under **Create Database Branch For Deployment**, tick **Preview** only, and save.
+5. Resume.
+
+If it is still off, the code preview stops before touching the database and the wizard says so; your live site is not affected. Sites made with an installer before 1.0 keep their one shared code-preview database. To switch one: in **Storage**, disconnect the `-preview` database from the project. Then connect the live database to Preview as well, with the same setting ticked. Finally, add `DESIGNOS_PREVIEW_DATA=branch` to the Preview environment variables.
+
+The wizard may also pause for Neon terms or Vercel GitHub-app repository access. Complete the account step, then resume using the same folder and site details. Completed steps are recorded in ignored .designos/setup.json. It rejects arbitrary existing folders and existing provider resource names rather than adopting another site's resources. If a provider operation succeeds but its reply is lost before a checkpoint is saved, inspect the named resource in that provider before retrying; the installer stops on collisions instead of deleting or replacing it. Existing complete websites are maintained using the upgrade workflow below, not reinstalled.
 
 Local environment files contain this site's service credentials and are ignored by Git and deployment uploads. Store the administrator password in your password manager. The installer does not configure a custom domain, transactional email, paid backup policy or a whole-site scheduler; these remain explicit launch choices. Public uploads are intended for website assets.
 
