@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: section:new and client islands
+
+Branch `feature/1.0-phase6-section-scaffold`, stacked on #102.
+
+- **Before:** a site's own section had to be written by hand in two registries, from the example in docs/SECTIONS.md. Nothing generated its files or test, and no primitive held a heavy interactive part back until it was needed.
+- **`npm run section:new -- <Type>`** (`scripts/section-new.ts`, `scripts/section-scaffold.ts`) writes `src/site/sections/<Type>/`:
+  - `schema.ts`: empty defaults and a filled-in `example`;
+  - `index.tsx`: fields and renderer, with a note on `load`;
+  - a CSS module;
+  - `<Type>.test.ts`: registered, example fits, renders example, nothing empty from defaults;
+  - with `--island`, `Island.tsx` and `Interactive.tsx`.
+- **Registration and safety:**
+  - it lists the section in `schemas.ts` and `index.ts` (after the last import, at the end of the array) and formats the files;
+  - both registries are edited in memory first, so a bad or taken name, an unknown category or an unrecognisable registry changes nothing.
+- **`example`** on `defineSectionSchema`: sample props for tests, the contract fixture page (Phase 10) and AI tools, listed by `npm run sections -- catalog` and refused by `checkSiteSection` when they don't fit the schema.
+- **`WhenVisible`** (`src/components/sections/WhenVisible.tsx`):
+  - shows server-rendered content until the box is within 200px of the screen;
+  - then renders its children (a `React.lazy` component) inside Suspense, so the content stays until the code arrives.
+  - `React.lazy` is used rather than `next/dynamic`, whose own Suspense would blank the section while loading.
+- Vitest also runs `src/site/**/*.test.{ts,tsx}`, so a site's section tests run with `npm test`.
+- **Verified:**
+  - `tests/unit/section-scaffold.test.ts`: names, files, both registry entries, a second section appended, refusals change nothing, lists in any layout, examples checked.
+  - **Running app:** a section scaffolded with `--island` and given a loader (then removed) passed typecheck, lint, its own test and every unit test, and built. In the running app:
+    - it appeared in the composer's add panel and preview;
+    - on Live, its loader read the release's services (3);
+    - below the fold its island waited, and scrolled near it fetched one chunk and became interactive;
+    - the home page never loaded that chunk.
+
 ## Unreleased — 1.0 Phase 5: site search index
 
 Branch `feature/1.0-phase5-search`, stacked on #101.

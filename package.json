@@ -52,6 +52,7 @@
     "audit": "tsx scripts/audit.ts",
     "ai:health": "node scripts/ai.mjs health",
     "sections": "tsx scripts/sections.ts",
+    "section:new": "tsx scripts/section-new.ts",
     "mcp": "node scripts/mcp.mjs",
     "vercel-build": "node scripts/vercel-build.mjs"
   },

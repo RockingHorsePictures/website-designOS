@@ -13,6 +13,8 @@ Design OS's files, and updates apply without conflicts.
 | `layout.tsx`          | Header, footer and regions around the main content      |
 | `styles.css`          | Styles loaded after Design OS's                         |
 
+Start a new section with `npm run section:new -- <Type>`: it writes the section's folder and lists it in both registries.
+
 Site migrations stay in `src/migrations/` (see docs/SECTIONS.md, "Where site code lives").
 
 If this site changed Design OS's own files (header, footer, sections, styles), docs/MOVING_TO_SRC_SITE.md

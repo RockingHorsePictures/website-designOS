@@ -88,6 +88,16 @@ A site's bespoke sections live in `src/site/sections/`, not in Design OS's regis
 - **`src/site/sections/schemas.ts`** lists its stored shape with `defineSectionSchema`. This file stays pure, because the CMS configuration and the command-line tools load it.
 - **`src/site/sections/index.ts`** adds the composer fields, the renderer and an optional loader with `defineSection`.
 
+**Start one with `npm run section:new -- <Type>`** (options: `--label`, `--category Layout|Text|Media|Records|Proof|Actions`, `--description`, `--island`). It writes `src/site/sections/<Type>/`, then lists the section in both registries, ready for the composer. The folder holds:
+
+- `schema.ts`: the shape, empty defaults and an `example`;
+- `index.tsx`: fields and renderer;
+- a CSS module;
+- a test beside it, run by `npm test`;
+- with `--island`, an interactive part (below).
+
+It refuses a name that isn't PascalCase or is already used, and then changes nothing. Replace the starter `heading` and `body` props with the section's own.
+
 ```ts
 // src/site/sections/Awards/schema.ts
 import { defineSectionSchema, idList, short } from '../../../editor/registry/define'
@@ -135,7 +145,10 @@ How the pieces fit:
   - **Loading.** Images load lazily and blur up from a tiny copy stored with each upload. Pass `preload={ctx.aboveFold}` only for the image that is likely the largest thing on screen when the page opens, as Hero does. `ctx.aboveFold` is true only for the page's first section, and only when the page header above it has no image. Preloading more than one image slows the page.
 - **Fixed words.** Words a section always shows, whatever the editor typed (a button with no label set, "Transcript", an empty-list message), come from the interface-text dictionary, so they read in the page's language: `say(ctx.data, 'transcript')` from `@/components/sections`. A placeholder fills like this: `say(ctx.data, 'playVideo', { title })`. In a client component, use `useText()` from `@/components/site/InterfaceText`; only the phrases in `clientTextKeys` reach the browser. A new phrase goes in `src/lib/interface-text/english.ts` and in every language file under `translations/` (the unit test fails until it does). Words the editor types belong in props, not here.
 
-Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17). Interactive client islands for site sections come later (Phase 6); until then, a renderer can use a `'use client'` component of its own.
+- **Example.** `example` holds filled-in sample props: never shown to visitors, but used by the section's test, the contract fixture page and AI tools (`npm run sections -- catalog` lists it). It must fit the schema.
+- **Interactive parts (client islands).** A renderer is plain React. For behaviour in the browser, use a `'use client'` component. The public site sends a client component's code only to pages that show it. Code that is large, or only needed further down the page, should wait until the section nears the screen: wrap it in `WhenVisible` from `@/components/sections/WhenVisible` with a `React.lazy` import, as `--island` writes. The server-rendered content shows (and works without JavaScript) until the code has arrived, so nothing shifts. Keep heavy libraries (carousels, 3D, animation) imported only inside the lazy file.
+
+Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17).
 
 ## A site's own collections, globals, layout and styles
 

@@ -410,6 +410,7 @@ for (const definition of siteSectionSchemas)
     description: definition.description ?? '',
     thumbnail: definition.thumbnail,
     defaults: definition.defaults,
+    ...(definition.example === undefined ? {} : { example: definition.example }),
   }
 export const sectionTypes = Object.keys(sectionSchemas) as SectionType[]
 
