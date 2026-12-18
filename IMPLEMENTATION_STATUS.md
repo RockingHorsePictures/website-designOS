@@ -179,6 +179,26 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: the update workflow's first real run, and what it found
+
+Branch `feature/1.0-phase2-old-release-updater`, stacked on the ADR branch.
+
+- **Real run on GitHub** (owner-approved, 2026-12-16). The test site was a throwaway private repository, `designos-update-test`, exported from v0.8.0, with the new workflow and update scripts copied in the way an existing site adopts them. Nothing deploys from it.
+  - Three manual runs of **Design OS updates**:
+    - `prepare` ran with only `contents: read`, checked v0.8.1's commit on Design OS's main branch, and uploaded the prepared update.
+    - `publish` (`contents`/`pull-requests: write`) opened _Update Design OS to v0.8.1_: 15 files, no conflicts, with the one undeclared core change named.
+    - A rerun with that PR still open left it alone.
+  - The repository can be deleted once reviewed.
+- **Found and fixed:**
+  - **Older releases' updaters were run with flags they don't know.** v0.8.1's updater has no `--prepare`. Handed it, it would plan, change nothing and exit successfully, so a site would silently never update. The updater now hands over only to an updater that supports it (it checks for the hand-over marker). Releases before 1.0 are applied by the site's updater, which logs that it is doing so.
+  - **`npm ci` failed in the update checks.** v0.8.1's lock file installs with npm 11 (Node 24, which site CI uses) but not npm 10 (Node 22, which the workflow used). Both update jobs now use Node 24, as does the copy offered on Overview. The current lock file installs with both, because Design OS's CI checks Node 22 and 24.
+  - **Colour codes in the PR's check output.** Checks now run with `NO_COLOR`, and any remaining terminal codes are stripped from the output.
+- **Tests:**
+  - Installer: a release whose updater predates hand-over is applied by this updater, and its prepared update is ready to publish. It fails without the fix.
+  - The failed-checks test now includes colour codes; it fails without the stripping.
+  - 32 installer tests and the workflow-copy unit test pass.
+- **Still to verify:** the hand-over itself has only run against local releases. It first runs on GitHub with the first release that includes it.
+
 ## Unreleased — 1.0 Phase 2: ADR on core as an npm package
 
 Branch `feature/1.0-phase2-core-package-adr`, stacked on the site registries branch.

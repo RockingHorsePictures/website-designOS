@@ -162,7 +162,8 @@ export function runUpdateChecks(root) {
     try {
       execSync(command, {
         cwd: root,
-        env: offlineEnv(),
+        // Plain output: it is shown in the pull request, where colour codes are noise.
+        env: { ...offlineEnv(), NO_COLOR: '1', FORCE_COLOR: '0' },
         stdio: 'pipe',
         input: '',
         maxBuffer: 64 * 1024 * 1024,
@@ -183,6 +184,8 @@ export function runUpdateChecks(root) {
   }
   return results
 }
+// Terminal colour and style codes, which some tools print even when told not to.
+const ansi = /\u001b\[[0-9;]*[A-Za-z]/g
 export function checksSection(results, runURL) {
   if (!results) return []
   const mark = (ok) => (ok ? '✅' : ok === false ? '❌' : '⏭️ not run')
@@ -194,6 +197,7 @@ export function checksSection(results, runURL) {
         `- ${mark(r.ok)} ${r.name} (\`${r.command}\`)${
           r.ok === false
             ? `\n\n  <details><summary>Output (last lines)</summary>\n\n  \`\`\`\n${r.detail
+                .replace(ansi, '')
                 .split('\n')
                 .map((line) => `  ${line}`)
                 .join('\n')}\n  \`\`\`\n  </details>\n`
@@ -447,9 +451,16 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     )
   const next = releaseFiles(tag, temp, deployButton)
   // The release's own updater does the rest, so its merge rules and fixes apply to the update that
-  // installs them. It runs from the checked download, with the same flags.
+  // installs them. It runs from the checked download, with the same flags. Updaters older than
+  // this hand-over (before 1.0) don't know its flags: they would plan, change nothing and exit
+  // as if all was well, so this updater applies those releases itself.
   const targetUpdater = path.join(temp, `source-${tag}`, 'scripts', 'upgrade.mjs')
-  if (!delegated && options.delegate !== false && existsSync(targetUpdater)) {
+  const handsOver =
+    existsSync(targetUpdater) &&
+    readFileSync(targetUpdater, 'utf8').includes('DESIGNOS_UPDATE_DELEGATED')
+  if (!delegated && options.delegate !== false && existsSync(targetUpdater) && !handsOver)
+    console.log(`${tag}'s updater predates hand-over, so this updater applies ${tag}.`)
+  if (!delegated && options.delegate !== false && handsOver) {
     const childArgs = [
       tag,
       ...args.filter((arg) => arg.startsWith('--')),
