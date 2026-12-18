@@ -51,7 +51,7 @@ test('editor saves a draft, previews it, publishes it, and changes its URL', asy
     .fill(
       'A representative page created through the actual editor for verifying the complete draft and publishing workflow.',
     )
-  await page.getByRole('button', { name: 'Save Draft', exact: false }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/collections\/pages\/\d+/)
   const id = Number(new URL(page.url()).pathname.split('/').pop())
   expect((await request.get(`/${marker}`)).status()).toBe(404)
@@ -59,15 +59,15 @@ test('editor saves a draft, previews it, publishes it, and changes its URL', asy
   await page.goto(`/api/preview?collection=pages&id=${id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Editorial ${marker}`)
   await expect(page.getByText('Authenticated draft preview')).toBeVisible()
+  // The one Save already made the new page its current version.
   await page.goto(`/admin/collections/pages/${id}`)
-  await page.getByRole('button', { name: /^Save to workspace$/ }).click()
   await expect
     .poll(async () => (await (await page.request.get(`/api/pages/${id}`)).json())._status)
     .toBe('published')
   await publishWorkspace(page)
   await expect.poll(async () => (await request.get(`/${marker}`)).status()).toBe(200)
   await page.locator('#field-slug').fill(`${marker}-renamed`)
-  await page.getByRole('button', { name: /^Save to workspace$/ }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect
     .poll(async () => (await (await page.request.get(`/api/pages/${id}`)).json()).slug)
     .toBe(`${marker}-renamed`)
@@ -142,8 +142,8 @@ test('page composer previews real sections and saves drafts without publishing',
     const preview = page.frameLocator('iframe').first()
     await preview.getByRole('heading', { name: 'Original section' }).click()
     await page.getByRole('textbox', { name: /^heading$/i }).fill('Private revised section')
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click()
-    await expect(page.getByTestId('composer-status')).toContainText('Draft saved')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByTestId('composer-status')).toContainText('Saved.')
     const live = await request.get(`/${slug}`)
     expect(await live.text()).toContain('Original section')
     expect(await live.text()).not.toContain('Private revised section')

@@ -134,7 +134,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 Owners found this confusing. There are about ten meanings of "preview" and three of "live". Implement this model everywhere: UI, labels, docs, skills and the MCP server.
 
 - [ ] **Three places, one path: Edits → Preview → Live.**
-  - [ ] **Edits:** everything saved in /admin by people or AI. Use one **Save** button. Hide Payload's draft/publish split, the "Published" status labels and per-record "Schedule publish" (it never runs on hosted sites).
+  - [x] **Edits:** everything saved in /admin by people or AI. Use one **Save** button. Hide Payload's draft/publish split, the "Published" status labels and per-record "Schedule publish" (it never runs on hosted sites). _(#40)_
   - [ ] **Preview (vN, date, by):** a frozen copy at /preview to check and share.
   - [ ] **Live (vM, date, by):** what visitors see.
 - [ ] **A persistent status bar on every admin screen,** for example: "12 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)". It has [Save to Preview], [View Preview], [Publish to Live] and [View Live], plus "What changed": a page list and field-level diff from Workspace to Preview and from Preview to Live.
@@ -147,8 +147,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [ ] **Release history.** Show version, date, author and Live/Preview markers, with "Make this the Preview" and "Restore Live to vN" (rollback). Name the record and link to it in every Save to Preview blocker, and list all blockers rather than only the first.
 - [ ] **Whole-site scheduled publishing,** using a hosted cron and an authenticated job endpoint, documented per plan.
 - [ ] **Renames:**
-  - [ ] Payload "Live Preview" → "Side-by-side view".
-  - [ ] Badge "Production workspace" → "Live site".
+  - [x] Payload "Live Preview" → "Side-by-side view". _(#40)_
+  - [x] Badge "Production workspace" → "Live site". _(#40)_
   - [ ] AI env `preview` → `installer-preview-db`, removed from default write targets.
   - [ ] Fix every doc and skill that says otherwise (designos-audit, designos-build, AI_TOOLKIT.md, START_HERE.md, AI_SITE_CONTRACT.md wording, code-preview text, composer text).
 - [ ] **Code is separate:** PR ▸ read-only "Code preview" ▸ merge. Content never moves with code. State this in one short, consistent paragraph in EDITOR_GUIDE.md and START_HERE.md, with a diagram.

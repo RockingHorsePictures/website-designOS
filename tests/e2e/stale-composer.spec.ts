@@ -42,7 +42,7 @@ test('saving Page settings keeps sections saved in the composer meanwhile', asyn
     expect(saved.ok(), await saved.text()).toBe(true)
 
     await page.locator('#field-title').fill(`Settings ${stamp} renamed`)
-    await page.getByRole('button', { name: 'Save Draft', exact: false }).click()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
     const latest = async () =>
       (await page.request.get(`/api/pages/${doc.id}?draft=true&depth=0`)).json()
     await expect.poll(async () => (await latest()).title).toBe(`Settings ${stamp} renamed`)
@@ -98,7 +98,7 @@ test('a composer save after someone else saved offers keep mine or load theirs',
     await page.getByRole('textbox', { name: /^heading$/i }).fill(to)
     await expect(status).toHaveText('Unsaved changes')
   }
-  const save = () => page.getByRole('button', { name: 'Save draft', exact: true }).click()
+  const save = () => page.getByRole('button', { name: 'Save', exact: true }).click()
   const conflict = page.getByRole('alert', { name: 'Someone else saved this' })
   // Leaving with unsaved changes asks first; the test leaves.
   page.on('dialog', (dialog) => void dialog.accept())
@@ -115,7 +115,7 @@ test('a composer save after someone else saved offers keep mine or load theirs',
     await expect(conflict).toBeVisible()
     await expect(status).toHaveText('Not saved: someone else saved a newer version.')
     await conflict.getByRole('button', { name: 'Keep mine (replace theirs)' }).click()
-    await expect(status).toHaveText('Draft saved.')
+    await expect(status).toHaveText('Saved.')
     await expect(conflict).toHaveCount(0)
     expect((await stored()).composition.content[0].props.heading).toBe('Mine')
 
@@ -139,7 +139,7 @@ test('a composer save after someone else saved offers keep mine or load theirs',
     // Saving from their version works, and leaves no backup behind.
     await edit('Theirs again', 'Final')
     await save()
-    await expect(status).toHaveText('Draft saved.')
+    await expect(status).toHaveText('Saved.')
     await page.reload()
     await expect(page.getByRole('heading', { name: /^Page composer/ })).toBeVisible()
     await expect(page.getByRole('alert', { name: 'Unsaved changes found' })).toHaveCount(0)

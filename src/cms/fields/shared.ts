@@ -163,8 +163,10 @@ export const evidenceFields: Field[] = [
 ]
 export function editorialConfig(
   slug: ContentCollection,
-): Pick<CollectionConfig, 'access' | 'versions' | 'admin' | 'hooks'> {
+): Pick<CollectionConfig, 'access' | 'versions' | 'admin' | 'hooks' | 'disableBulkEdit'> {
   return {
+    // Payload's bulk edit comes with bulk Publish and Unpublish, the split the one Save removes.
+    disableBulkEdit: true,
     access: {
       read: publishedOrAuthenticated,
       create: authenticated,
@@ -177,7 +179,16 @@ export function editorialConfig(
       description:
         'Save edits here. Use Overview → Save to Preview → Publish to Live to release the whole site.',
       group: 'Website',
-      defaultColumns: ['title', '_status', 'updatedAt'],
+      defaultColumns: ['title', 'updatedAt'],
+      // One Save (src/editor/SaveButton.tsx): no draft/publish split, status label or scheduling.
+      components: {
+        edit: {
+          PublishButton: '/src/editor/SaveButton#SaveButton',
+          SaveDraftButton: '/src/editor/SaveButton#Hidden',
+          UnpublishButton: '/src/editor/SaveButton#Hidden',
+          Status: '/src/editor/SaveButton#Hidden',
+        },
+      },
       preview: (data) => `/api/preview?collection=${slug}&id=${data.id}`,
       livePreview: {
         url: ({ data }) => `/api/preview?collection=${slug}&id=${data.id}`,

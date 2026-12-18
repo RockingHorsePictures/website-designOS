@@ -4,7 +4,6 @@ import {
   type CollectionAfterChangeHook,
   type CollectionAfterDeleteHook,
 } from 'payload'
-import { auditContent } from '../../lib/quality'
 import { contentPath, reservedSlugs, type ContentCollection } from '../../lib/urls'
 
 export const beforePublish: CollectionBeforeChangeHook = async ({
@@ -16,11 +15,9 @@ export const beforePublish: CollectionBeforeChangeHook = async ({
   const merged = { ...originalDoc, ...data }
   if (collection.slug === 'pages' && reservedSlugs.includes(merged.slug))
     throw new APIError('This URL is reserved by the application.', 400)
-  if (merged._status === 'published' && req.query?.draft !== true && req.query?.draft !== 'true') {
-    const blockers = auditContent(merged).filter((f) => f.level === 'blocker')
-    if (blockers.length) throw new APIError(blockers.map((b) => b.message).join(' '), 400)
+  // Saving never stops for content problems: Save to Preview lists them, naming each record.
+  if (merged._status === 'published' && req.query?.draft !== true && req.query?.draft !== 'true')
     if (!merged.publishedAt) data.publishedAt = new Date().toISOString()
-  }
   return data
 }
 // Search engines are notified when a release goes Live (see lib/releases.ts), not on workspace

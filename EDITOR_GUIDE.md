@@ -10,7 +10,7 @@ The dashboard shows whether your site is live and up to date, your pages, posts 
 
 Nothing you edit reaches visitors until you publish the whole site:
 
-1. Edit pages, posts, settings, colours, fonts, logos or navigation. Every screen's save button (**Save**, **Save to workspace** or **Save draft**) keeps edits private to your workspace.
+1. Edit pages, posts, settings, colours, fonts, logos or navigation. Every screen has one **Save** button (Ctrl/⌘ + S), and saved edits stay private to your workspace.
 2. On **Overview**, choose **Save to Preview**. This captures the whole saved workspace, including saved drafts, as a fixed version. Unsaved form changes are left out.
 3. Open **View Preview**. Preview is private and hidden from search engines. People signed in to your admin can see it. To show it to anyone else, use **Who can see Preview → Create share link** on Overview and send them the link. It works for 1, 7 (the default) or 30 days, until you choose **Revoke all share links**. Administrators can make Preview public instead. Later edits don't change Preview until you save another one.
 4. Choose **Publish to Live** and confirm. Exactly the version you reviewed goes live.
@@ -20,7 +20,7 @@ New sites show Coming soon until first published. Unsaved changes (including in 
 
 Two kinds of preview, both on your normal address:
 
-- **Page preview**: the **Preview / Live Preview** buttons on a page show just that page's saved draft, only to you (at `/workspace-preview`).
+- **Page preview**: the **Preview** and **Side-by-side view** buttons on a page show just that page as saved, only to you (at `/workspace-preview`).
 - **Site Preview**: the whole site as a fixed version (at `/preview`), created with **Save to Preview**. It is private, apart from people you send a share link to.
 
 ### Code previews are different
@@ -41,9 +41,9 @@ The rule of thumb:
 
 **Open page composer** (or **New page** on Overview) opens the visual editor:
 
-- Add sections from the left panel, drag to reorder, and edit each section's fields on the right. Preview at mobile, tablet and desktop sizes. Press **Save draft** (or Ctrl/⌘ + S).
+- Add sections from the left panel, drag to reorder, and edit each section's fields on the right. Preview at mobile, tablet and desktop sizes. Press **Save** (or Ctrl/⌘ + S).
 - Your website's own sections appear alongside the base set: hero, text, text and image, image, gallery, video, embed (maps, booking calendars, forms and more), feature list, steps, pricing, figures, testimonials, client logos, questions and answers, services, team, case studies, blog posts, form, call to action and contact.
-- **If someone else saved first.** When the page was saved in another window or browser after you opened it, **Save draft** does not overwrite it. Instead it offers **Keep mine (replace theirs)** or **Load theirs (discard mine)**, and your changes stay on screen until you choose.
+- **If someone else saved first.** When the page was saved in another window or browser after you opened it, **Save** does not overwrite it. Instead it offers **Keep mine (replace theirs)** or **Load theirs (discard mine)**, and your changes stay on screen until you choose.
 - **Unsaved changes are kept in this browser.** If the tab closes or the browser crashes before you save, the composer offers **Restore my changes** next time you open that page in that language. If someone saved since, you are asked again before theirs is replaced. The copy is removed when you save or choose **Discard them**, and is forgotten after a week. On a shared computer, save or discard before you leave.
 - **Page settings and the composer don't overwrite each other.** Saving Page settings that were open before a composer save keeps the newer sections (and approvals).
 - **If a page needs repair.** After an update, an import or restoring an old version, a page's sections may no longer match what the website accepts. The composer then shows what needs repair instead of opening. Each failing section is named, with the reason. **Repair** puts only the listed settings back to their starting values; **Remove this section** takes out just that one. Nothing is saved until you choose **Save and open the composer**, and every other section stays exactly as it was.

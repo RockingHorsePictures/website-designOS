@@ -179,6 +179,31 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 3: one Save
+
+Branch `feature/1.0-phase3-one-save`, stacked on the update-workflow fixes branch.
+
+- **Verified problem:** pages, posts, case studies and services offered three ways to save: **Save Draft**, **Save to workspace** (Payload's Publish, relabelled), and a menu with **Schedule Publish**. They also showed a "Status: Published" label, and the list showed a status column.
+  - None of these changed the site, because releases read each record's latest saved version.
+  - Per-record scheduling never ran on hosted sites.
+  - On a phone, **Save to workspace** was pushed off the screen (baseline screenshot).
+- **Now:**
+  - **One Save** (`src/editor/SaveButton.tsx`, also Ctrl/⌘ + S) makes the edit the record's current version, in every language, with field validation. It is ready without changes when a newer version was saved elsewhere (the composer or AI).
+  - **Hidden:** Save Draft, Unpublish, scheduling, the status label, the list's status column, and bulk Publish/Unpublish (Payload ties these to bulk edit, so `disableBulkEdit` is on for these four collections; bulk delete remains).
+  - **Content checks run at Save to Preview, not on save.** Saving no longer stops for content problems; Save to Preview already refuses blocked content. (The save-time blockers mostly duplicated field validation.) Publish dates and rename redirects work as before.
+  - **Composer:** the button says **Save**, and the status reads "Saved edits go to Preview, then Live, from Overview."
+  - **Renames:** Payload's "Live Preview" is now **Side-by-side view**. On the live site, the badge reads **Live site** instead of "Production workspace".
+  - **No schema change.** Scheduling stays configured (its job type is in the database enum) but is unreachable.
+  - EDITOR_GUIDE.md is updated.
+- **Tests:**
+  - e2e (`one-save.spec.ts`, desktop and phone):
+    - one Save, in view on a phone, and none of the old controls;
+    - a draft record is saved as current; an edit is saved with the keyboard;
+    - lists offer no bulk publish or unpublish.
+  - Existing e2e tests use the new labels.
+  - Unit: the badge wording.
+- **Verified in the running app** (production build): before and after screenshots of the page editor and list at desktop and phone sizes.
+
 ## Unreleased — 1.0 Phase 2: the update workflow's first real run, and what it found
 
 Branch `feature/1.0-phase2-old-release-updater`, stacked on the ADR branch.
