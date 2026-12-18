@@ -1,6 +1,7 @@
 import { cms, currentUser } from '@/lib/cms'
 import { auditContent, type Finding } from '@/lib/quality'
-import { compositionMedia, compositionSchema, type Composition } from '@/editor/registry/schema'
+import { compositionMedia } from '@/editor/registry/schema'
+import { readComposition } from '@/editor/registry/diagnose'
 import { contentCollections, type ContentCollection } from '@/lib/urls'
 import { schemaFor, type SearchDoc } from '@/lib/search/metadata'
 export async function POST(request: Request) {
@@ -22,8 +23,8 @@ export async function POST(request: Request) {
       overrideAccess: false,
       user,
     })
-  const parsed = 'composition' in data ? compositionSchema.safeParse(data.composition) : null
-  const composition = parsed?.success ? (parsed.data as Composition) : null
+  const composition =
+    'composition' in data && data.composition ? readComposition(data.composition).composition : null
   const ids = composition ? compositionMedia(composition) : []
   const media = ids.length
     ? (

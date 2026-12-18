@@ -2,11 +2,14 @@ import type { z } from 'zod'
 import {
   blockCompositionSchema,
   compositionSchema,
+  rootProps,
   sectionMeta,
   sectionSchemas,
+  type AnySection,
   type Composition,
   type SectionType,
 } from './schema'
+import { upcastComposition } from './versions'
 
 // Why a stored composition does not open, section by section, and the smallest repairs: the
 // composer never opens an invalid composition as empty (Save would then wipe the page). People
@@ -127,11 +130,13 @@ const contentOf = (value: unknown): unknown[] =>
   isObject(value) && Array.isArray(value.content) ? value.content : []
 
 export function diagnoseComposition(
-  value: unknown,
+  stored: unknown,
   collection: 'pages' | 'blocks' = 'pages',
 ): Diagnosis {
   // Nothing stored yet (a new page): the composer starts empty, which loses nothing.
-  if (value === null || value === undefined) return { state: 'empty' }
+  if (stored === null || stored === undefined) return { state: 'empty' }
+  // Sections saved by older versions are judged (and opened) as brought up to date.
+  const value = upcastComposition(stored)
   const whole = schemaFor(collection).safeParse(value)
   if (whole.success) return { state: 'valid', composition: whole.data as Composition }
   const content = contentOf(value)
@@ -178,8 +183,69 @@ export function diagnoseComposition(
   return { state: 'invalid', sections, structure: [...new Set(structure)], total: content.length }
 }
 
+export type SkippedSection = { index: number; type: string; problems: string[] }
+// For showing a page: every section that fits its rules, in order, brought up to date. The rest
+// are skipped and reported, so one bad section never hides the page (or the other sections of a
+// Columns section).
+export function readComposition(
+  stored: unknown,
+  collection: 'pages' | 'blocks' = 'pages',
+): { composition: Composition; skipped: SkippedSection[] } {
+  const value = upcastComposition(stored)
+  const whole = schemaFor(collection).safeParse(value)
+  if (whole.success) return { composition: whole.data as Composition, skipped: [] }
+  const root = isObject(value) && isObject(value.root) ? value.root : {}
+  const rootResult = rootProps.safeParse(isObject(root.props) ? root.props : {})
+  const content: AnySection[] = []
+  const skipped: SkippedSection[] = []
+  const ids = new Set<string>()
+  const typeOf = (s: unknown) => (isObject(s) ? String(s.type ?? 'unknown') : 'unknown')
+  // Why a section can't be shown, or null when it can.
+  const problemsOf = (section: unknown, nested: boolean): string[] | null => {
+    const { issues, message } = sectionIssues(section)
+    if (message) return [message]
+    if (issues!.length) return issues!.map(readable)
+    const s = section as { type: string; props: { id: string } }
+    if (nested && s.type === 'Columns') return ['Columns cannot hold other columns.']
+    if (collection === 'blocks' && s.type === 'GlobalBlock')
+      return ['A reusable block cannot contain another reusable block.']
+    if (ids.has(s.props.id)) return ['Another section has the same ID.']
+    return null
+  }
+  contentOf(value).forEach((section, index) => {
+    if (content.length >= 60) {
+      skipped.push({ index, type: typeOf(section), problems: ['More than 60 sections.'] })
+      return
+    }
+    let candidate = section
+    if (isObject(section) && section.type === 'Columns' && isObject(section.props)) {
+      const props = { ...section.props }
+      for (const slot of ['first', 'second', 'third'])
+        if (Array.isArray(props[slot]))
+          props[slot] = (props[slot] as unknown[]).filter((inner) => {
+            const problems = problemsOf(inner, true)
+            if (problems) skipped.push({ index, type: `${typeOf(inner)} (in Columns)`, problems })
+            else ids.add((inner as { props: { id: string } }).props.id)
+            return !problems
+          })
+      candidate = { ...section, props }
+    }
+    const problems = problemsOf(candidate, false)
+    if (problems) skipped.push({ index, type: typeOf(section), problems })
+    else {
+      content.push(candidate as AnySection)
+      ids.add((candidate as { props: { id: string } }).props.id)
+    }
+  })
+  return {
+    composition: { root: { props: rootResult.success ? rootResult.data : {} }, content },
+    skipped,
+  }
+}
+
 // Removes one section (by its position), keeping everything else exactly as stored.
-export function removeSection(value: unknown, index: number) {
+export function removeSection(stored: unknown, index: number) {
+  const value = upcastComposition(stored)
   const copy = isObject(value) ? structuredClone(value) : { root: { props: {} }, content: [] }
   const content = Array.isArray(copy.content) ? copy.content : []
   content.splice(index, 1)
@@ -187,7 +253,8 @@ export function removeSection(value: unknown, index: number) {
 }
 
 // Repairs one section in place (see repairSection); unchanged when it cannot be repaired.
-export function repairSectionAt(value: unknown, index: number) {
+export function repairSectionAt(stored: unknown, index: number) {
+  const value = upcastComposition(stored)
   const copy = isObject(value) ? structuredClone(value) : { root: { props: {} }, content: [] }
   const content = Array.isArray(copy.content) ? copy.content : []
   const fixed = repairSection(content[index])
@@ -197,7 +264,8 @@ export function repairSectionAt(value: unknown, index: number) {
 
 // The page as a whole: keeps the root settings and the list of sections, drops anything else
 // stored beside them, and gives repeated section IDs new ones. Sections are not changed or removed.
-export function repairStructure(value: unknown) {
+export function repairStructure(stored: unknown) {
+  const value = upcastComposition(stored)
   const source = isObject(value) ? structuredClone(value) : {}
   const root = isObject(source.root) ? source.root : { props: {} }
   const content = contentOf(source)

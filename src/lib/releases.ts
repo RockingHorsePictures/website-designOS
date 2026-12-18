@@ -8,6 +8,7 @@ import { collectAssets } from './release-assets'
 import { notifyIndexNow } from './search/indexnow'
 import { contentCollections, contentPath } from './urls'
 import { defaultLocale, enabledLocales } from './locales'
+import { designosVersion, releaseFormat } from './release-format'
 
 export const releaseCollections = [
   'pages',
@@ -224,7 +225,8 @@ export async function changePublication(
         collection: 'site-releases',
         data: {
           label: `Site preview — ${new Date().toISOString()}`,
-          formatVersion: 1,
+          formatVersion: releaseFormat,
+          designosVersion,
           snapshot,
           createdBy: user.email,
         },

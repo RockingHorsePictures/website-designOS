@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { authenticated } from '../access'
 import { blockCompositionSchema, emptyComposition } from '../../editor/registry/schema'
+import { prepareForSave } from '../../editor/registry/versions'
 
 // Reusable blocks: a group of sections edited once and shown on many pages (a footer call to
 // action, a trust strip, opening hours). Pages place them with the Reusable block section.
@@ -27,6 +28,8 @@ export const Blocks: CollectionConfig = {
       type: 'json',
       localized: true,
       defaultValue: emptyComposition,
+      // Saved sections are brought up to date and stamped with their version.
+      hooks: { beforeValidate: [({ value }) => prepareForSave(value)] },
       validate: (v: unknown) =>
         blockCompositionSchema.safeParse(v).success || 'Invalid section configuration.',
       admin: { components: { Field: '/src/editor/CompositionField#CompositionField' } },

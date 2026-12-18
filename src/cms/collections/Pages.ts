@@ -7,6 +7,7 @@ import {
   searchFields,
 } from '../fields/shared'
 import { compositionSchema, emptyComposition } from '../../editor/registry/schema'
+import { prepareForSave } from '../../editor/registry/versions'
 import { hashPagePassword, hashed } from '../../lib/page-access'
 
 export const Pages: CollectionConfig = {
@@ -69,6 +70,8 @@ export const Pages: CollectionConfig = {
               type: 'json',
               localized: true,
               defaultValue: emptyComposition,
+              // Saved sections are brought up to date and stamped with their version.
+              hooks: { beforeValidate: [({ value }) => prepareForSave(value)] },
               validate: (v: unknown) =>
                 compositionSchema.safeParse(v).success || 'Invalid section configuration.',
               admin: { components: { Field: '/src/editor/CompositionField#CompositionField' } },

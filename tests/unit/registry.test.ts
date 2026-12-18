@@ -41,7 +41,8 @@ describe('section registry', () => {
       expect(sectionRenderers[type], `${type} renderer`).toBeTypeOf('function')
       expect(fields[type], `${type} fields`).toBeTruthy()
       const props = Object.keys(sectionSchemas[type].shape.props.shape).filter(
-        (k) => k !== 'id' && k !== 'motion',
+        // id, motion and the stored version (_v) are not edited as section settings.
+        (k) => k !== 'id' && k !== 'motion' && k !== '_v',
       )
       expect(Object.keys(fields[type]).sort(), `${type} fields cover every prop`).toEqual(
         props.sort(),

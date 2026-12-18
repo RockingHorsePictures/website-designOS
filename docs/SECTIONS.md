@@ -64,4 +64,19 @@ Rules:
 
 ## Changing sections safely
 
-Pages already store section props. Additive, optional props are safe. Renaming or removing props, changing a `type` or repurposing a prop requires a data migration for page compositions and their versions, plus compatibility tests. Use `/designos-new-section` in Claude Code, or follow its checklist in `.claude/skills/designos-new-section/SKILL.md`.
+Pages, page versions and published releases already store section props. Additive, optional props are safe. Use `/designos-new-section` in Claude Code, or follow its checklist in `.claude/skills/designos-new-section/SKILL.md`.
+
+### Changing a section's props
+
+For any other change (renaming, removing or retyping a prop, or changing what one means), version the section in `src/editor/registry/versions.ts` instead of rewriting stored data:
+
+1. Raise the section's `version` (every section starts at 1).
+2. Give it `migrate(props, from)`, which returns the current props from props saved at version `from`. It must handle every earlier version, and may throw if it can't (the section is then left as saved).
+3. Change the schema, defaults, fields and renderer to the new shape.
+4. Test the upcast on real props saved by each earlier version (see `tests/unit/section-versions.test.ts`).
+
+Sections are upcast whenever they are read: the composer, previews, the public site from releases, quality checks, the AI bridge's validation and `npm run check:content`. Nothing is rewritten in the database. A save stores the current shape and stamps the version as `props._v`. Saved sections with no `_v` count as version 1, unless they already fit the current rules. So a change to what a prop means needs a renamed prop: a change with no change of shape can't be told apart.
+
+### When a section can't be shown
+
+A page shows every section that fits its rules. A section that doesn't (an unknown type, an invalid setting, a repeated ID) is left out and reported in the server log as `[designos] pages #<id>: skipped …`; the rest of the page still shows. Open the page in the composer to repair or remove it. Releases work the same way: one in an older format is upcast (`releaseUpcasters` in `src/lib/release-format.ts`), and one that can't be read shows no published content rather than an error. Every release records the Design OS version that made it (`designosVersion`).

@@ -14,6 +14,7 @@ import {
   type ReleaseGlobal,
 } from './releases'
 import { defaultLocale, enabledLocales, isLocale, type LocaleCode } from './locales'
+import { readReleaseSnapshot } from './release-format'
 import { tokenDefaults } from '../design-system/tokens'
 import { typographyDefaults } from '../design-system/typography'
 export const siteView = cache(async () => {
@@ -42,9 +43,9 @@ export const siteSnapshot = cache(async () => {
   const id = releaseID(view === 'preview' ? state.previewRelease : state.liveRelease)
   if (!id) return null
   const release = await payload.findByID({ collection: 'site-releases', id, depth: 0 })
-  if (release.formatVersion !== 1)
-    throw new Error('This application cannot render the published release format.')
-  return withoutStorageFolders(release.snapshot as Snapshot)
+  // Never throws: an unreadable release shows no published content rather than an error page.
+  const snapshot = readReleaseSnapshot(release)
+  return snapshot ? withoutStorageFolders(snapshot) : null
 })
 // Released uploads keep their storage folder (`_objectKey`) so their files can be served, but
 // pages never need it and it must not reach the browser.

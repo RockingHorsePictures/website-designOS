@@ -1,5 +1,6 @@
 import { cms, currentUser } from '@/lib/cms'
 import { blockCompositionSchema, compositionSchema } from '@/editor/registry/schema'
+import { prepareForSave } from '@/editor/registry/versions'
 import { defaultLocale, isLocale } from '@/lib/locales'
 
 // Saves a composer draft for a page or reusable block, in one language. Detects edits made in
@@ -15,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const collection = body.collection === 'blocks' ? 'blocks' : 'pages'
   const locale = isLocale(body.locale) ? body.locale : defaultLocale
   const parsed = (collection === 'blocks' ? blockCompositionSchema : compositionSchema).safeParse(
-    body.composition,
+    prepareForSave(body.composition),
   )
   if (!parsed.success)
     return Response.json(

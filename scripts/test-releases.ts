@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { changePublication, releaseID, type Snapshot } from '../src/lib/releases'
+import { designosVersion, releaseFormat } from '../src/lib/release-format'
 import { policyApproval } from '../src/cms/protection'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -159,6 +160,8 @@ try {
     '#123456',
     'Live snapshot must not change after edits',
   )
+  assert.equal(frozen.formatVersion, releaseFormat, 'releases record their format')
+  assert.equal(frozen.designosVersion, designosVersion, 'releases record the Design OS version')
   await changePublication(payload, admin, 'preview', preview)
   current = await payload.findGlobal({ slug: 'publication', depth: 0 })
   releases.push(releaseID(current.previewRelease)!)

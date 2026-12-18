@@ -1,15 +1,14 @@
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import Image from 'next/image'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { compositionSchema, type Composition } from '@/editor/registry/schema'
+import { readComposition } from '@/editor/registry/diagnose'
 import { cookies } from 'next/headers'
 import type { Media, Page, CaseStudy, Service, Post, SiteSetting } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
 import { siteLocale, siteView } from '@/lib/site'
-import { dateFormatter } from './Sections'
+import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
 import { contentPath, imageSrc, type ContentCollection } from '@/lib/urls'
-import { Sections } from './Sections'
 
 export function ContentImage({
   asset,
@@ -72,8 +71,10 @@ export async function ContentView({
         </article>
       )
   }
-  const parsed = 'composition' in doc ? compositionSchema.safeParse(doc.composition) : null
-  const composition = parsed?.success ? (parsed.data as Composition) : null
+  // Sections that fit their rules are shown even when another one doesn't; never a blank page.
+  const read = 'composition' in doc && doc.composition ? readComposition(doc.composition) : null
+  if (read?.skipped.length) logSkippedSections(`${collection} #${doc.id}`, read.skipped)
+  const composition = read?.composition ?? null
   const hideHeader = composition?.root.props?.pageHeader === 'hidden'
   const index = collectionIndex[collection]
   const formatDate = dateFormatter(await siteLocale())

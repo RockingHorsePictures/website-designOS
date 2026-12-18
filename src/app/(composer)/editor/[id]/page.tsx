@@ -2,8 +2,8 @@ import { redirect, notFound } from 'next/navigation'
 import { cms, currentUser } from '@/lib/cms'
 import { PageComposer } from '@/editor/PageComposer'
 import { CompositionRepair } from '@/editor/CompositionRepair'
-import { diagnoseComposition } from '@/editor/registry/diagnose'
-import { blockCompositionSchema, emptyComposition, type AnySection } from '@/editor/registry/schema'
+import { diagnoseComposition, readComposition } from '@/editor/registry/diagnose'
+import { emptyComposition, type AnySection } from '@/editor/registry/schema'
 import type { EditorData } from '@/editor/registry/config'
 import { postSummary } from '@/components/site/Sections'
 import { publicForm } from '@/lib/form-definitions'
@@ -119,11 +119,11 @@ export default async function Editor({
     blocks: blocks.docs
       .filter((b) => b.id !== id || collection !== 'blocks')
       .map((b) => {
-        const parsed = blockCompositionSchema.safeParse(b.composition)
+        // The sections the site shows for this block (any it can't show are left out).
         return {
           id: b.id,
           title: b.title,
-          content: (parsed.success ? parsed.data.content : []) as AnySection[],
+          content: readComposition(b.composition, 'blocks').composition.content as AnySection[],
         }
       }),
     locale,

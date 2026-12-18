@@ -1,4 +1,5 @@
 import { allSections, compositionSchema, type Composition } from '../editor/registry/schema'
+import { upcastComposition } from '../editor/registry/versions'
 import { parseBlocks } from './markdown'
 import { safeLink, validSlug } from './urls'
 
@@ -180,7 +181,9 @@ export function auditContent(doc: AuditDocument, options: AuditOptions = {}): Fi
   if (!validSlug(doc.slug)) add('blocker', 'slug', 'Use a valid URL slug.')
   if (!doc.summary?.trim()) add('blocker', 'summary', 'Add a visible summary.')
   const composition =
-    doc.composition === undefined ? null : compositionSchema.safeParse(doc.composition)
+    doc.composition === undefined
+      ? null
+      : compositionSchema.safeParse(upcastComposition(doc.composition))
   if (composition && !composition.success)
     add('blocker', 'composition', 'A section is unknown or its configuration is invalid.')
   const text = [doc.title, doc.summary, JSON.stringify(doc.composition || '')].join(' ')

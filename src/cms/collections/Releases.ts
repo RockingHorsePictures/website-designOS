@@ -42,6 +42,8 @@ export const Releases: CollectionConfig = {
   fields: [
     { name: 'label', type: 'text', required: true },
     { name: 'formatVersion', type: 'number', required: true, defaultValue: 1 },
+    // The Design OS version that made this release (src/lib/release-format.ts).
+    { name: 'designosVersion', type: 'text', admin: { readOnly: true } },
     {
       name: 'snapshot',
       type: 'json',
