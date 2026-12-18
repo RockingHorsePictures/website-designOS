@@ -4,6 +4,7 @@ import { defaultLocale, localePath } from '../locales'
 import { absoluteURL, contentPath, type ContentCollection } from '../urls'
 import { searchDescription, searchTitle } from './snippet'
 import { plainText } from '../markdown'
+import { interfaceText, translator, type TextKey, type Translate } from '../interface-text'
 import { allSections, type Composition } from '../../editor/registry/schema'
 
 export type SearchDoc = Page | CaseStudy | Service | Post
@@ -22,11 +23,34 @@ export function languageAlternates(path: string, locales?: LocaleContext) {
     },
   }
 }
-export const collectionIndex: Record<ContentCollection, { path: string; name: string } | null> = {
+// The canonical for a page with a "Canonical URL override". The override is one address for every
+// language, so one on this site is given in the page's language (and, when it is the page's own
+// address, keeps the language alternates). One on another site is used as it is, alone.
+export function canonicalOverride(path: string, override: string, locales?: LocaleContext) {
+  let target: URL
+  try {
+    target = new URL(override)
+  } catch {
+    return { canonical: override }
+  }
+  if (target.origin !== new URL(absoluteURL('/')).origin) return { canonical: override }
+  const targetPath = `${stripLocale(target.pathname, locales)}${target.search}`
+  if (targetPath === path) return languageAlternates(path, locales)
+  return { canonical: absoluteURL(localePath(targetPath, locales?.current || defaultLocale)) }
+}
+// An address on this site without its language prefix (`/fr/about` → `/about`).
+function stripLocale(pathname: string, locales?: LocaleContext) {
+  const first = pathname.split('/')[1]
+  return locales?.enabled.includes(first) && first !== defaultLocale
+    ? pathname.slice(first.length + 1) || '/'
+    : pathname
+}
+// Each collection's listing page, and the interface phrase that names it.
+export const collectionIndex: Record<ContentCollection, { path: string; text: TextKey } | null> = {
   pages: null,
-  services: { path: '/services', name: 'Services' },
-  'case-studies': { path: '/case-studies', name: 'Case studies' },
-  posts: { path: '/blog', name: 'Blog' },
+  services: { path: '/services', text: 'services' },
+  'case-studies': { path: '/case-studies', text: 'caseStudies' },
+  posts: { path: '/blog', text: 'blog' },
 }
 // An image's sharing address: its 1200×630 crop around the focal point when it has one (images
 // uploaded before that crop existed, or smaller than it, share their original).
@@ -88,7 +112,9 @@ export function metadataFor(
     // Complete already (searchTitle), so the layout's template is not added again.
     title: { absolute: title },
     description,
-    alternates: doc.seo?.canonical ? { canonical: doc.seo.canonical } : alternates,
+    alternates: doc.seo?.canonical
+      ? canonicalOverride(path, doc.seo.canonical, locales)
+      : alternates,
     robots: {
       index: !preview && indexable(doc, contentPath(collection, doc.slug)),
       follow: !preview,
@@ -161,14 +187,15 @@ export function organizationSchema(settings: SiteSetting) {
       : {}),
   }
 }
-export function breadcrumbSchema(items: { name: string; path: string }[]) {
+// `locale`: the page's language, so each step points at that language's address.
+export function breadcrumbSchema(items: { name: string; path: string }[], locale?: string) {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: items.map((item, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       name: item.name,
-      item: absoluteURL(item.path),
+      item: absoluteURL(localePath(item.path, locale)),
     })),
   }
 }
@@ -221,6 +248,8 @@ export function schemaFor(
   settings: SiteSetting,
   composition?: Composition | null,
   locale?: string,
+  // Interface phrases in the page language (src/lib/interface-text); English when not given.
+  t: Translate = translator(interfaceText(defaultLocale)),
 ) {
   const origin = absoluteURL('/')
   const path = contentPath(collection, doc.slug)
@@ -238,11 +267,14 @@ export function schemaFor(
       inLanguage: language,
       publisher: { '@id': `${origin}#organization` },
     },
-    breadcrumbSchema([
-      { name: settings.companyName, path: '/' },
-      ...(index ? [index] : []),
-      ...(home ? [] : [{ name: doc.title, path }]),
-    ]),
+    breadcrumbSchema(
+      [
+        { name: settings.companyName, path: '/' },
+        ...(index ? [{ name: t(index.text), path: index.path }] : []),
+        ...(home ? [] : [{ name: doc.title, path }]),
+      ],
+      locale,
+    ),
     {
       '@type': 'WebPage',
       '@id': `${url}#page`,

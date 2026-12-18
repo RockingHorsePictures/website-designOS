@@ -66,7 +66,7 @@ function MenuEntry({ item }: { item: MenuItem }) {
 }
 
 // Design OS's default header and footer. A site replaces either in src/site/layout.tsx.
-export function DefaultHeader({ settings, navigation, languages }: SiteChromeProps) {
+export function DefaultHeader({ settings, navigation, languages, text }: SiteChromeProps) {
   const logo = settings.logo && typeof settings.logo === 'object' ? settings.logo : null
   return (
     <header className="site-header">
@@ -84,7 +84,7 @@ export function DefaultHeader({ settings, navigation, languages }: SiteChromePro
           settings.companyName
         )}
       </SiteLink>
-      <nav aria-label="Main navigation">
+      <nav aria-label={text.mainNavigation}>
         <ul className="site-menu">
           {navigation.primary?.map((item) => (
             <MenuEntry key={item.id} item={item} />
@@ -92,7 +92,7 @@ export function DefaultHeader({ settings, navigation, languages }: SiteChromePro
         </ul>
       </nav>
       {languages.length > 1 && (
-        <nav aria-label="Language" className="language-switcher">
+        <nav aria-label={text.languageSwitcher} className="language-switcher">
           {languages.map((language) => (
             <a
               key={language.code}
@@ -110,11 +110,11 @@ export function DefaultHeader({ settings, navigation, languages }: SiteChromePro
   )
 }
 
-export function DefaultFooter({ settings, navigation }: SiteChromeProps) {
+export function DefaultFooter({ settings, navigation, text }: SiteChromeProps) {
   return (
     <footer className="site-footer">
       <p>{settings.footerText}</p>
-      <nav aria-label="Footer navigation">
+      <nav aria-label={text.footerNavigation}>
         {navigation.footer?.map((l) => (
           <SiteLink href={l.url} key={l.id} {...linkTarget(l)}>
             {l.label}

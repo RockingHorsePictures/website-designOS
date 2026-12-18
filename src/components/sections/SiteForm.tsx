@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { prefixed } from '@/lib/locales'
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { PublicForm } from '@/lib/form-definitions'
+import { useText } from '@/components/site/InterfaceText'
 
 // Cloudflare Turnstile's explicit API (https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/).
 type Turnstile = {
@@ -46,6 +47,7 @@ export function SiteForm({
   // The address the visitor is on, including any /preview or language prefix.
   const visible = usePathname() || pagePath
   const serverError = useSyncExternalStore(noSubscription, returnedError, () => null)
+  const t = useText()
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [error, setError] = useState('')
   const started = useRef(0)
@@ -81,11 +83,11 @@ export function SiteForm({
         body,
       })
       const result = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(result.error || 'Your message could not be sent.')
+      if (!res.ok) throw new Error(result.error || t('notSent'))
       if (result.redirect) router.push(prefixed(result.redirect, window.location.pathname))
       else setState('sent')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Your message could not be sent.')
+      setError(e instanceof Error ? e.message : t('notSent'))
       setState('error')
       // A challenge answer is accepted once: the next attempt needs a new one.
       if (widget.current) turnstile()?.reset(widget.current)
@@ -103,7 +105,7 @@ export function SiteForm({
       {locale && <input type="hidden" name="locale" value={locale} />}
       <p className="trap" aria-hidden="true">
         <label>
-          Leave this empty
+          {t('trapLabel')}
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </p>
@@ -139,7 +141,7 @@ export function SiteForm({
                 <>
                   <label htmlFor={id}>
                     {field.label}
-                    {field.required ? null : <span className="optional"> (optional)</span>}
+                    {field.required ? null : <span className="optional"> {t('optional')}</span>}
                   </label>
                   {field.type === 'textarea' ? (
                     <textarea
@@ -151,7 +153,7 @@ export function SiteForm({
                   ) : field.type === 'select' ? (
                     <select {...common} defaultValue="">
                       <option value="" disabled>
-                        {field.placeholder || 'Choose…'}
+                        {field.placeholder || t('choose')}
                       </option>
                       {(field.options || []).map((o) => (
                         <option key={o.value} value={o.value}>
@@ -199,7 +201,7 @@ export function SiteForm({
         </p>
       )}
       <button type="submit" disabled={disabled || state === 'sending'}>
-        {state === 'sending' ? 'Sending…' : form.submitLabel}
+        {state === 'sending' ? t('sending') : form.submitLabel}
       </button>
       {disabled && <p className="form-status">The form is disabled in the composer.</p>}
     </form>

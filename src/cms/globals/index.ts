@@ -4,6 +4,7 @@ import { defaultRetention, retentionOptions } from '../../lib/enquiry-retention'
 import { linkFields, linkURL, linkURLHelp, newTab } from '../fields/shared'
 import { safeLink } from '../../lib/urls'
 import { defaultLocale, localeLabel, supportedLocales } from '../../lib/locales'
+import { englishText, overrideProblem, type TextKey } from '../../lib/interface-text'
 import { tokenDefaults, validColor, type TokenName } from '../../design-system/tokens'
 import { tokenInfo } from '../../design-system/contrast'
 import { listingOrderOptions, orderedCollections } from '../../lib/ordering'
@@ -409,6 +410,46 @@ export const SiteSettings: GlobalConfig = {
             { name: 'google', label: 'Google Search Console code', type: 'text' },
             { name: 'bing', label: 'Bing Webmaster code', type: 'text' },
           ],
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Interface text',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          // { <language>: { <phrase key>: text } }: this site's replacements for Design OS's
+          // built-in interface phrases (src/lib/interface-text). One value for all languages, so
+          // one language's replacement never falls back into another.
+          name: 'interfaceText',
+          type: 'json',
+          label: false,
+          admin: { components: { Field: '/src/editor/InterfaceTextField#InterfaceTextField' } },
+          validate: (value: unknown) => {
+            if (value == null) return true
+            if (typeof value !== 'object' || Array.isArray(value)) return 'Invalid interface text.'
+            for (const [language, phrases] of Object.entries(value)) {
+              if (language === '_reviewed') {
+                if (
+                  !Array.isArray(phrases) ||
+                  phrases.some((code) => !supportedLocales.some((l) => l.code === code))
+                )
+                  return 'Invalid reviewed languages.'
+                continue
+              }
+              if (!supportedLocales.some((l) => l.code === language))
+                return `Unknown language: ${language}.`
+              if (!phrases || typeof phrases !== 'object' || Array.isArray(phrases))
+                return 'Invalid interface text.'
+              for (const [key, text] of Object.entries(phrases)) {
+                const problem = overrideProblem(key, text)
+                if (problem)
+                  return `${localeLabel(language)} · “${englishText[key as TextKey]?.text ?? key}”: ${problem}`
+              }
+            }
+            return true
+          },
         },
       ],
     },

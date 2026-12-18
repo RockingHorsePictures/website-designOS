@@ -2136,3 +2136,58 @@ html[data-theme='dark'] .dos-serp__title {
     margin-inline-start: 0;
   }
 }
+
+/* Site Settings → Interface text (src/editor/InterfaceTextField.tsx). */
+.dos-interface-text__language {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block: 0.5rem;
+}
+.dos-interface-text__group {
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 4px;
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+}
+.dos-interface-text__group legend {
+  font-weight: 600;
+  padding-inline: 0.25rem;
+}
+.dos-interface-text__row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(14rem, 1.4fr);
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding-block: 0.35rem;
+}
+.dos-interface-text__row small {
+  color: var(--theme-elevation-600);
+}
+.dos-interface-text__row input {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 3px;
+  background: var(--theme-input-bg, var(--theme-elevation-0));
+  color: var(--theme-text);
+}
+.dos-interface-text__row input::placeholder {
+  color: var(--theme-elevation-500);
+}
+.dos-interface-text__row .dos-interface-text__problem {
+  grid-column: 2;
+  color: var(--theme-error-500);
+}
+@media (max-width: 767px) {
+  .dos-interface-text__row {
+    grid-template-columns: 1fr;
+  }
+  .dos-interface-text__row .dos-interface-text__problem {
+    grid-column: 1;
+  }
+}
+.dos-interface-text__reviewed {
+  display: block;
+  margin-block: 0.5rem;
+}

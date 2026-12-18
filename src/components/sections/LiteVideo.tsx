@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useText } from '@/components/site/InterfaceText'
 
 // A video that loads its player only when someone plays it. Until then it is a link to the video
 // on YouTube or Vimeo, showing the poster chosen in the composer (or a plain panel); nothing is
@@ -18,6 +19,7 @@ export function LiteVideo({
   editing?: boolean
 }) {
   const [playing, setPlaying] = useState(false)
+  const t = useText()
   const frame = useRef<HTMLIFrameElement>(null)
   // The player takes focus, so keyboard users can control it straight away.
   useEffect(() => {
@@ -45,7 +47,7 @@ export function LiteVideo({
       href={
         provider === 'youtube' ? `https://www.youtube.com/watch?v=${id}` : `https://vimeo.com/${id}`
       }
-      aria-label={`Play video: ${title}`}
+      aria-label={t('playVideo', { title })}
       onClick={(event) => {
         event.preventDefault()
         // In the composer a click selects the section instead.

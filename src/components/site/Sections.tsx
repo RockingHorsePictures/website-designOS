@@ -1,7 +1,7 @@
 import type { DataFromCollectionSlug } from 'payload'
 import { headers } from 'next/headers'
 import { listingOrder, querySort, sortDocs, type OrderedCollection } from '@/lib/ordering'
-import { isCachedRender, siteCMS, siteLocale } from '@/lib/site'
+import { isCachedRender, siteCMS, siteLocale, siteText } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import {
   SectionView,
@@ -131,6 +131,7 @@ export async function sectionData(
       editing: false,
     }),
   ])
+  const { text, t } = await siteText()
   const media: Record<number, MediaSummary> = {}
   const postList = (posts?.docs || []).map((p) => postSummary(p as never))
   const ids = [
@@ -167,10 +168,11 @@ export async function sectionData(
     contact: { email: settings.email, phone: settings.phone, address: settings.address },
     posts: postList,
     forms: Object.fromEntries(
-      (forms?.docs || []).map((f) => [f.id, publicForm(f as never) as PublicForm]),
+      (forms?.docs || []).map((f) => [f.id, publicForm(f as never, t) as PublicForm]),
     ),
     blocks,
     locale,
+    text,
     turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
     // Cached Live pages have no nonce (src/lib/csp.ts).
     nonce: isCachedRender() ? null : (await headers()).get('x-nonce'),

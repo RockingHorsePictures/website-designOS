@@ -6,6 +6,8 @@ import { contentPath, type ContentCollection } from './urls'
 import { navigationLinks } from './navigation'
 import type { Navigation } from '../payload-types'
 import { contrastChecks } from '../design-system/contrast'
+import { enabledLocales, localeLabel } from './locales'
+import { builtinPhrases, reviewedLanguages, type InterfaceTextOverrides } from './interface-text'
 
 // Whole-site checks over the editable workspace: what an owner can fix in the CMS without AI.
 // The same report feeds the admin Overview, the audit CLI and the AI tools.
@@ -171,6 +173,20 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       'Add contact details; they appear in Contact sections and structured data.',
       settingsAdmin,
     )
+  // Design OS's translations of the fixed interface phrases are a starting point: a fluent
+  // speaker should check them once per language (Site Settings → Interface text).
+  const overrides = s.interfaceText as InterfaceTextOverrides | null | undefined
+  const reviewed = reviewedLanguages(overrides)
+  for (const language of enabledLocales(s).filter((l) => l !== 'en' && !reviewed.includes(l))) {
+    const builtin = builtinPhrases(language, overrides)
+    if (builtin.length)
+      add(
+        'recommendation',
+        'Interface text',
+        `${builtin.length} interface phrases in ${localeLabel(language)} use Design OS's built-in translation. Have a fluent speaker review them in Site Settings → Interface text and mark them reviewed.`,
+        settingsAdmin,
+      )
+  }
   const profileAdmin = '/admin/globals/search-profile'
   if (input.searchProfile.allowSearchCrawlers === false)
     add(

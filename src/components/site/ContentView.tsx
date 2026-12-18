@@ -4,10 +4,11 @@ import { readComposition } from '@/editor/registry/diagnose'
 import { cookies } from 'next/headers'
 import type { Page, CaseStudy, Service, Post, SiteSetting } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
-import { isCachedRender, siteLocale, siteView } from '@/lib/site'
+import { isCachedRender, siteLocale, siteText, siteView } from '@/lib/site'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
 import { contentPath, type ContentCollection } from '@/lib/urls'
+import { localePath } from '@/lib/locales'
 
 import { ContentImage } from './ContentImage'
 export { ContentImage }
@@ -21,6 +22,7 @@ export async function ContentView({
   settings: SiteSetting
 }) {
   const path = contentPath(collection, doc.slug)
+  const { t } = await siteText()
   // Password-protected pages show only a sign-in form until the visitor enters the password.
   if ('visibility' in doc && doc.visibility === 'password' && (await siteView()) !== 'workspace') {
     // A cached page always shows the form: visitors who have entered a password carry a cookie,
@@ -28,16 +30,20 @@ export async function ContentView({
     const granted =
       !isCachedRender() &&
       hasPageAccess(doc as never, (await cookies()).get(accessCookie(doc.id))?.value)
+    // The full address (Preview channel and language included), for browsers that send no
+    // Referer (src/lib/page-access.ts pageAccessReturn).
+    const view = await siteView()
+    const back = (view === 'preview' ? '/preview' : '') + localePath(path, await siteLocale())
     if (!granted)
       return (
         <article className="page-locked">
           <h1>{doc.title}</h1>
-          <p>This page is protected. Enter the password to continue.</p>
+          <p>{t('protectedPage')}</p>
           <form method="post" action="/api/page-access" className="site-form">
             <input type="hidden" name="id" value={doc.id} />
-            <input type="hidden" name="back" value={path} />
+            <input type="hidden" name="back" value={back} />
             <p>
-              <label htmlFor="page-password">Password</label>
+              <label htmlFor="page-password">{t('password')}</label>
               <input
                 id="page-password"
                 name="password"
@@ -46,7 +52,7 @@ export async function ContentView({
                 autoComplete="current-password"
               />
             </p>
-            <button type="submit">Continue</button>
+            <button type="submit">{t('continue')}</button>
           </form>
         </article>
       )
@@ -63,12 +69,12 @@ export async function ContentView({
   return (
     <article>
       {doc.slug !== 'home' && (
-        <nav aria-label="Breadcrumb" className="breadcrumb">
-          <Link href="/">Home</Link>
+        <nav aria-label={t('breadcrumb')} className="breadcrumb">
+          <Link href="/">{t('home')}</Link>
           {index && (
             <>
               {' / '}
-              <Link href={index.path}>{index.name}</Link>
+              <Link href={index.path}>{t(index.text)}</Link>
             </>
           )}
           {' / '}
@@ -112,7 +118,7 @@ export async function ContentView({
       )}
       {post?.related?.some((r) => typeof r === 'object') && (
         <section>
-          <h2>Related posts</h2>
+          <h2>{t('relatedPosts')}</h2>
           <ul>
             {post.related.flatMap((r) =>
               typeof r === 'object'
@@ -133,7 +139,7 @@ export async function ContentView({
       {'description' in doc && doc.description && <SiteRichText data={doc.description} />}
       {'capabilities' in doc && doc.capabilities?.length ? (
         <section>
-          <h2>Capabilities</h2>
+          <h2>{t('capabilities')}</h2>
           <ul>
             {doc.capabilities.map((c) => (
               <li key={c.id}>
@@ -147,13 +153,13 @@ export async function ContentView({
       {'gallery' in doc && doc.gallery?.map((g) => <ContentImage key={g.id} asset={g.asset} />)}
       {'results' in doc && doc.results && (
         <section>
-          <h2>Results</h2>
+          <h2>{t('results')}</h2>
           <p>{doc.results}</p>
         </section>
       )}
       {'video' in doc && doc.video?.vimeoId && (
         <section>
-          <h2>{doc.video.title || 'Video'}</h2>
+          <h2>{doc.video.title || t('video')}</h2>
           <p>{doc.video.description}</p>
           <iframe
             loading="lazy"
@@ -175,7 +181,7 @@ export async function ContentView({
       )}
       {'services' in doc && doc.services?.length ? (
         <section>
-          <h2>Related services</h2>
+          <h2>{t('relatedServices')}</h2>
           <ul>
             {doc.services.map(
               (s) =>
@@ -190,7 +196,7 @@ export async function ContentView({
       ) : null}
       {'caseStudies' in doc && doc.caseStudies?.length ? (
         <section>
-          <h2>Related case studies</h2>
+          <h2>{t('relatedCaseStudies')}</h2>
           <ul>
             {doc.caseStudies.map(
               (s) =>
@@ -207,7 +213,7 @@ export async function ContentView({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: serializeSchema(
-            schemaFor(doc, collection, settings, composition, await siteLocale()),
+            schemaFor(doc, collection, settings, composition, await siteLocale(), t),
           ),
         }}
       />

@@ -30,10 +30,15 @@ describe('Coming soon', () => {
     vi.fn(async () => Response.json({ live }, { status }))
   it('sends Live addresses to the 503 page while nothing is Live', async () => {
     vi.stubGlobal('fetch', answer(false))
-    for (const path of ['/', '/about', '/fr/blog']) {
+    // In the language of the address.
+    for (const [path, locale] of [
+      ['/', 'en'],
+      ['/about', 'en'],
+      ['/fr/blog', 'fr'],
+    ]) {
       const response = await proxy(new NextRequest(`http://localhost${path}`))
       expect(response.headers.get('x-middleware-rewrite'), path).toBe(
-        'http://localhost/api/coming-soon',
+        `http://localhost/api/coming-soon?locale=${locale}`,
       )
     }
     // Preview, admin, the API and files are unaffected.

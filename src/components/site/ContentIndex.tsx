@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { siteCMS, siteView, requireLocale } from '@/lib/site'
+import { siteCMS, siteView, requireLocale, localeContext, siteLocale, siteText } from '@/lib/site'
+import { defaultLocale, localePath } from '@/lib/locales'
 import { previewUser } from '@/lib/cms'
 import { listingOrder, querySort, sortDocs } from '@/lib/ordering'
 import { SiteLink as Link } from '@/components/site/SiteLink'
@@ -7,6 +8,7 @@ import { absoluteURL, contentPath } from '@/lib/urls'
 import {
   breadcrumbSchema,
   collectionIndex,
+  languageAlternates,
   organizationSchema,
   serializeSchema,
 } from '@/lib/search/metadata'
@@ -28,7 +30,9 @@ async function records(collection: IndexCollection) {
 }
 export async function indexMetadata(collection: IndexCollection): Promise<Metadata> {
   const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
-  const { name, path } = collectionIndex[collection]!
+  const index = collectionIndex[collection]!
+  const name = (await siteText()).t(index.text)
+  const path = index.path
   const live = (await siteView()) === 'live' && process.env.SITE_ENV === 'production'
   const docs = await records(collection)
   return {
@@ -37,18 +41,15 @@ export async function indexMetadata(collection: IndexCollection): Promise<Metada
       .slice(0, 6)
       .map((d) => d.title)
       .join(', '),
-    alternates: { canonical: absoluteURL(path) },
+    alternates: languageAlternates(path, await localeContext()),
     robots: { index: live && docs.length > 0, follow: live },
   }
 }
-export async function ContentIndex({
-  collection,
-  title,
-}: {
-  collection: IndexCollection
-  title: string
-}) {
+export async function ContentIndex({ collection }: { collection: IndexCollection }) {
   await requireLocale()
+  const locale = await siteLocale()
+  const { t } = await siteText()
+  const title = t(collectionIndex[collection]!.text)
   const docs = await records(collection)
   const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
   const { path } = collectionIndex[collection]!
@@ -56,22 +57,25 @@ export async function ContentIndex({
     '@context': 'https://schema.org',
     '@graph': [
       organizationSchema(settings),
-      breadcrumbSchema([
-        { name: settings.companyName, path: '/' },
-        { name: title, path },
-      ]),
+      breadcrumbSchema(
+        [
+          { name: settings.companyName, path: '/' },
+          { name: title, path },
+        ],
+        locale,
+      ),
       {
         '@type': 'CollectionPage',
-        '@id': `${absoluteURL(path)}#page`,
-        url: absoluteURL(path),
+        '@id': `${absoluteURL(localePath(path, locale))}#page`,
+        url: absoluteURL(localePath(path, locale)),
         name: title,
-        inLanguage: settings.language || 'en',
+        inLanguage: locale !== defaultLocale ? locale : settings.language || 'en',
         mainEntity: {
           '@type': 'ItemList',
           itemListElement: docs.map((doc, i) => ({
             '@type': 'ListItem',
             position: i + 1,
-            url: absoluteURL(contentPath(collection, doc.slug)),
+            url: absoluteURL(localePath(contentPath(collection, doc.slug), locale)),
             name: doc.title,
           })),
         },
@@ -89,7 +93,7 @@ export async function ContentIndex({
           </li>
         ))}
       </ul>
-      {!docs.length && <p>No published content yet.</p>}
+      {!docs.length && <p>{t('noContent')}</p>}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeSchema(schema) }}

@@ -3,6 +3,7 @@ import Script from 'next/script'
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { SiteLink } from './SiteLink'
+import { useText } from './InterfaceText'
 
 const store = (key: string) => ({
   get: () => {
@@ -36,6 +37,7 @@ export function Announcement({
   linkURL?: string | null
   dismissible?: boolean | null
 }) {
+  const t = useText()
   const key = `designos-announcement:${text}`
   const s = store(key)
   const dismissed = useSyncExternalStore(
@@ -45,12 +47,12 @@ export function Announcement({
   )
   if (dismissed) return null
   return (
-    <aside className="announcement" aria-label="Announcement">
+    <aside className="announcement" aria-label={t('announcement')}>
       <p>
         {text} {linkLabel && linkURL && <SiteLink href={linkURL}>{linkLabel}</SiteLink>}
       </p>
       {dismissible && (
-        <button type="button" onClick={() => s.set('1')} aria-label="Dismiss announcement">
+        <button type="button" onClick={() => s.set('1')} aria-label={t('dismissAnnouncement')}>
           ×
         </button>
       )}
@@ -87,6 +89,7 @@ type AnalyticsConfig = {
 // Loads the chosen analytics script. Cookie-free providers load straight away; Google Analytics
 // only loads after the visitor accepts, and the choice can be changed from the footer link.
 export function Analytics(config: AnalyticsConfig) {
+  const t = useText()
   const consent = store('designos-analytics-consent')
   const choice = useSyncExternalStore(subscribe, consent.get, () => 'pending')
   const needsConsent = config.provider === 'ga4'
@@ -127,17 +130,17 @@ export function Analytics(config: AnalyticsConfig) {
         </>
       )}
       {needsConsent && choice !== 'granted' && choice !== 'denied' && (
-        <aside className="consent" role="dialog" aria-label="Cookie choice" aria-live="polite">
+        <aside className="consent" role="dialog" aria-label={t('cookieChoices')} aria-live="polite">
           <p>
             {config.consentMessage}{' '}
-            {config.policyURL && <SiteLink href={config.policyURL}>Privacy policy</SiteLink>}
+            {config.policyURL && <SiteLink href={config.policyURL}>{t('privacyPolicy')}</SiteLink>}
           </p>
           <div>
             <button type="button" onClick={() => consent.set('granted')}>
-              Accept
+              {t('acceptAll')}
             </button>
             <button type="button" onClick={() => consent.set('denied')}>
-              Decline
+              {t('rejectAll')}
             </button>
           </div>
         </aside>
@@ -146,13 +149,14 @@ export function Analytics(config: AnalyticsConfig) {
   )
 }
 export function CookieSettingsLink() {
+  const t = useText()
   return (
     <button
       type="button"
       className="link-button"
       onClick={() => store('designos-analytics-consent').set('pending')}
     >
-      Cookie settings
+      {t('cookieSettings')}
     </button>
   )
 }

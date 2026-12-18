@@ -78,5 +78,12 @@ describe('the page-password form', () => {
     expect(preview.channel).toBe('preview')
     expect(preview.returnTo.pathname).toBe('/preview/about')
     expect(at('', '/team').returnTo.pathname).toBe('/team')
+    // Without a Referer, the form's own address keeps the language and the Preview channel.
+    expect(at('', '/fr/about').returnTo.pathname).toBe('/fr/about')
+    const noReferer = at('', '/preview/fr/about')
+    expect(noReferer.channel).toBe('preview')
+    expect(noReferer.returnTo.pathname).toBe('/preview/fr/about')
+    // A Referer from another site never chooses Preview, whatever the form says.
+    expect(at('https://evil.example/x', '/preview/about').channel).toBe('live')
   })
 })

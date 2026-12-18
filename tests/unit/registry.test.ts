@@ -242,5 +242,15 @@ describe('urls and releases', () => {
     expect(changedPaths(snap([a, b]), snap([a, { ...b, updatedAt: '2' }]))).toEqual(['/b'])
     expect(changedPaths(snap([a, b]), snap([a]))).toEqual(['/b'])
     expect(changedPaths(null, snap([{ ...a, demo: true }]))).toEqual([])
+    // Each published language has its own addresses.
+    const both = (docs: Record<string, unknown>[], fr: Record<string, unknown>[]) =>
+      ({ ...(snap(docs) as object), translations: { fr: snap(fr) } }) as never
+    expect(
+      changedPaths(
+        both([a, b], [a, b]),
+        both([a, { ...b, updatedAt: '2' }], [a, { ...b, updatedAt: '2' }]),
+      ),
+    ).toEqual(['/b', '/fr/b'])
+    expect(changedPaths(both([a], [a]), snap([a]))).toEqual(['/fr/a'])
   })
 })
