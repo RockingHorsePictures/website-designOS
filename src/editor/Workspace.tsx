@@ -1,5 +1,6 @@
 import { codePreview } from '../lib/code-preview'
 import { PublishingPanel } from './PublishingPanel'
+import { ReleaseHistory } from './ReleaseHistory'
 import { BuildGuide } from './BuildGuide'
 import { SiteHealth } from './SiteHealth'
 import { Dashboard } from './Dashboard'
@@ -86,6 +87,7 @@ export function WorkspaceHome() {
       {!codePreview() && (
         <div id="publishing" className="dos-reveal" style={{ ['--i' as string]: 4 }}>
           <PublishingPanel />
+          <ReleaseHistory />
         </div>
       )}
       <div className="dos-reveal" style={{ ['--i' as string]: 5 }}>
