@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: citations
+
+Branch `feature/1.0-phase7-citations`, stacked on #113.
+
+- **Before:** Approved Facts were private to the admin. Figures and testimonials could link to one, but nothing showed a source to visitors or search engines, and releases held no facts.
+- **Owner decision (2026-12-17):** a fact is public only when a person opts it in.
+  - It gets **Can be cited on the website** (people only, like verification) and a **Public source** (title, publisher, date, https web address).
+  - The title is required once the box is ticked.
+  - An AI or contributor change to the public source sends the fact back to Pending.
+- **Releases:** each release holds `facts`, the public projection (`src/lib/public-facts.ts`) of verified, citable facts: id, statement and public source only.
+  - Source notes, internal notes and links to records never enter a release.
+  - Signed-in workspace views read the same projection live (`siteFacts`).
+- **Sections:**
+  - **Citation** quotes one fact with its source.
+  - **Sources** lists the sources of chosen facts.
+  - In the composer, both offer only facts that can be cited, and show a hint while empty; on Live, an empty one shows nothing.
+  - Page check advice asks for the missing fact.
+- **Structured data:** WebPage `citation` lists each cited work as a CreativeWork (name, publisher, url, datePublished).
+- **Contract fixture:** now includes a citable fact, so both sections render on the fixture page and pass the WCAG checks.
+- **Migration:** `20261217_120923_citable_facts` (expand-only).
+- **Verified:** 420 unit tests; `tests/e2e/citations.spec.ts` and the contract fixture (now with a citable fact, WCAG 2.2 AA at 390 and 1440px) on a production build; full browser suite on a fresh database (p129): 157 passed, 1 skipped; every database suite on a fresh database (p128) passed, with `test:releases` checking that a release holds only the public projection and `test:ai` that AI cannot make a fact citable; migrations, storage and content checks (p130) passed; the Live page, the fact fields (390px) and the composer screenshotted; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: E-E-A-T and freshness
 
 Branch `feature/1.0-phase7-eeat`, stacked on #112.

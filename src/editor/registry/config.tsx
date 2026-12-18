@@ -22,6 +22,7 @@ import { siteSections } from '../../site/sections'
 import { parseVideo } from '../../lib/urls'
 import { showOptions, type Appearance } from '../../lib/appearance'
 import type { Schedule } from '../../lib/schedule'
+import type { PublicSource } from '../../lib/public-facts'
 import { ScheduleField } from '../ScheduleField'
 import {
   AnchorField,
@@ -53,7 +54,8 @@ export type EditorData = {
   team: PersonSummary[]
   clients: ClientSummary[]
   media: MediaSummary[]
-  facts: { id: number; statement: string }[]
+  // Verified facts; those that can be cited carry their public source (src/lib/public-facts.ts).
+  facts: { id: number; statement: string; source?: PublicSource | null }[]
   contact: ContactDetails
   posts: PostSummary[]
   categories: { id: number; title: string }[]
@@ -70,6 +72,12 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
     'Supporting approved fact',
     data.facts.map((f) => ({ id: f.id, label: f.statement.slice(0, 80) })),
     'None: needs evidence',
+  )
+  // Only facts that can be cited, for the sections that show them to visitors.
+  const citable = selectRecord(
+    'Approved fact (verified, can be cited)',
+    data.facts.filter((f) => f.source).map((f) => ({ id: f.id, label: f.statement.slice(0, 80) })),
+    'Choose a fact',
   )
   const media = (label = 'Image') => mediaField(label)
   return {
@@ -261,6 +269,19 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
         defaultItemProps: { quote: '', name: '', role: '', organisation: '', factId: null },
         getItemSummary: (item: Record<string, string>, i?: number) =>
           item.name || `Quote ${(i ?? 0) + 1}`,
+      },
+    },
+    Citation: { factId: citable },
+    Sources: {
+      heading,
+      items: {
+        type: 'array',
+        label: 'Sources',
+        max: 30,
+        arrayFields: { factId: citable },
+        defaultItemProps: { factId: null },
+        getItemSummary: (item: { factId?: number | null }, i?: number) =>
+          data.facts.find((f) => f.id === item.factId)?.source?.title || `Source ${(i ?? 0) + 1}`,
       },
     },
     Logos: {
@@ -557,6 +578,11 @@ export function editorSectionData(data: EditorData): SectionData {
     posts: data.posts,
     forms: Object.fromEntries(data.forms.map((f) => [Number(f.id), f])),
     blocks: Object.fromEntries(data.blocks.map((b) => [b.id, b.content])),
+    facts: Object.fromEntries(
+      data.facts.flatMap((f) =>
+        f.source ? [[f.id, { id: f.id, statement: f.statement, source: f.source }]] : [],
+      ),
+    ),
     locale: data.locale,
     site: data.site ?? {},
     // The composer shows workspace images, which may not be released yet.

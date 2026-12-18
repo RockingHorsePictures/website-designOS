@@ -302,7 +302,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Organization `founder`, `employee`, `knowsAbout` and `sameAs`;
   - [x] `primaryImageOfPage` and an image sitemap.
 - [x] **E-E-A-T and freshness:** a visible "Last updated" date, `lastReviewed` and `reviewedBy` fields, and author bios. _(#113: "Last updated" on posts, services and case studies, and on pages that turn it on, by owner decision 2026-12-17; reviews are human-only)_
-- [ ] **Citations:** Citation and Source blocks tied to Approved Facts (visible sources plus `citation` markup).
+- [x] **Citations:** Citation and Source blocks tied to Approved Facts (visible sources plus `citation` markup). _(#114: only verified facts a person marks "Can be cited on the website", with a public source; owner decision 2026-12-17)_
 - [ ] **Answer-first patterns:** "Key answer" and summary blocks, comparison tables, and Q&A structures. FAQPage stays as AEO structure, without promising rich results.
 - [ ] **llms.txt:** an `llms-full.txt` (services, FAQs, verified key facts), llms.txt per language, and a richer llms.txt.
 - [ ] **Crawlers:** review the crawler list each release (Google-Extended-style controls, Applebot-Extended, Amazonbot, and new answer engines), with a test that fails when the list is older than the release.

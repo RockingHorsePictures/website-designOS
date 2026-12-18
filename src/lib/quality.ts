@@ -114,6 +114,10 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
           `${where}: an image needs a description (alt text) or to be marked decorative.`,
         )
     }
+    if (section.type === 'Citation' && !section.props.factId)
+      add('warning', 'evidence', `${where}: choose the approved fact to cite.`)
+    if (section.type === 'Sources' && !section.props.items.some((item) => item.factId))
+      add('warning', 'evidence', `${where}: add the approved facts whose sources to list.`)
     if (section.type === 'Stats' || section.type === 'Quotes') {
       const missing = section.props.items.filter((item) => !item.factId).length
       if (missing)

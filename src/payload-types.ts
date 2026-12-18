@@ -853,6 +853,22 @@ export interface ApprovedFact {
   verification: 'pending' | 'verified' | 'rejected';
   verifiedAt?: string | null;
   reviewAt?: string | null;
+  /**
+   * Once verified, Citation and Sources sections and llms-full.txt can show this fact with its public source. Off by default; only a person can turn it on.
+   */
+  citable?: boolean | null;
+  /**
+   * Where readers can check this fact. Shown on the website when the fact can be cited.
+   */
+  publicSource?: {
+    /**
+     * The report, article or page, e.g. “Annual report 2026”.
+     */
+    title?: string | null;
+    publisher?: string | null;
+    date?: string | null;
+    url?: string | null;
+  };
   client?: (number | null) | Client;
   project?: (number | null) | CaseStudy;
   service?: (number | null) | Service;
@@ -2090,6 +2106,15 @@ export interface ApprovedFactsSelect<T extends boolean = true> {
   verification?: T;
   verifiedAt?: T;
   reviewAt?: T;
+  citable?: T;
+  publicSource?:
+    | T
+    | {
+        title?: T;
+        publisher?: T;
+        date?: T;
+        url?: T;
+      };
   client?: T;
   project?: T;
   service?: T;

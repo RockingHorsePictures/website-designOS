@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 import { administrator, authenticated, signOffField } from '../access'
+import { webAddress } from '../fields/entity'
 
 export const ApprovedFacts: CollectionConfig = {
   slug: 'approved-facts',
@@ -47,6 +48,59 @@ export const ApprovedFacts: CollectionConfig = {
     },
     { name: 'verifiedAt', type: 'date', access: { create: signOffField, update: signOffField } },
     { name: 'reviewAt', type: 'date' },
+    // What the public may see (src/lib/public-facts.ts): only verified facts a person has opted in,
+    // with this public source. Source notes and internal notes stay in the admin.
+    {
+      name: 'citable',
+      label: 'Can be cited on the website',
+      type: 'checkbox',
+      defaultValue: false,
+      access: { create: signOffField, update: signOffField },
+      admin: {
+        description:
+          'Once verified, Citation and Sources sections and llms-full.txt can show this fact with its public source. Off by default; only a person can turn it on.',
+      },
+    },
+    {
+      name: 'publicSource',
+      label: 'Public source',
+      type: 'group',
+      admin: {
+        description:
+          'Where readers can check this fact. Shown on the website when the fact can be cited.',
+      },
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+          admin: { description: 'The report, article or page, e.g. “Annual report 2026”.' },
+          validate: (value: unknown, { data }: { data: Record<string, unknown> }) =>
+            data?.citable === true && !(typeof value === 'string' && value.trim())
+              ? 'A fact that can be cited needs the title of its public source.'
+              : true,
+        },
+        {
+          type: 'row',
+          fields: [
+            { name: 'publisher', type: 'text', admin: { width: '50%' } },
+            {
+              name: 'date',
+              type: 'date',
+              admin: {
+                width: '50%',
+                date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
+              },
+            },
+          ],
+        },
+        {
+          name: 'url',
+          label: 'Web address',
+          type: 'text',
+          validate: webAddress,
+        },
+      ],
+    },
     { name: 'client', type: 'relationship', relationTo: 'clients' },
     { name: 'project', type: 'relationship', relationTo: 'case-studies' },
     { name: 'service', type: 'relationship', relationTo: 'services' },

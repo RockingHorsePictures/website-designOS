@@ -19,6 +19,8 @@ export const outlines: Record<string, string> = {
   Features: 'h/ccc',
   Stats: 'sss',
   Quotes: 'qq',
+  Citation: 'q/t',
+  Sources: 'h/t/t/t',
   Logos: 'iiii',
   FAQ: 'h/t/t/t',
   Services: 'h/ccc',

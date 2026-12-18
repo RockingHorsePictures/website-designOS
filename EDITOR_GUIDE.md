@@ -271,6 +271,14 @@ For example, lock **Background** to keep it white while leaving Accent editable.
 
 Verified facts belong in **Approved Facts & Evidence**. Warnings are advisory; publication blockers must be fixed.
 
+**Citing your facts on the website.** A fact stays private unless you choose otherwise. To let visitors and answer engines see it, open the fact and:
+
+1. Fill in its **Public source**: the title of the report, article or page, and its publisher, date and web address if it has them.
+2. Tick **Can be cited on the website**. Only a person can tick it, never your AI.
+3. Add a **Citation** section to quote the fact with its source, or a **Sources** section to list sources at the end of a page.
+
+Only verified facts with the box ticked appear, and only their statement and public source. Your source notes and internal notes never leave the admin. Search engines are told which works the page cites. If a fact goes back to **Pending**, it disappears from the website at your next Publish.
+
 Your sign-offs follow the content. If your AI changes an Approved Fact's statement, source or subject, the fact goes back to **Pending** until you verify it again. If it changes a page or record you had marked **A person has checked factual claims**, that box clears and the record is marked as including AI-assisted claims, so Site health asks for your review. A review (**Reviewed on** and **Reviewed by**) clears the same way. Your own edits keep your sign-offs.
 
 A lock also covers what the locked content shows. If a locked page shows an image, a reusable block, a form, a team member, a service, a project, a client or a fact, your AI cannot change that record and nobody can delete it until the page is unlocked. You can still edit it yourself: its record says **Shown by locked content** and links to each page that uses it, because your change appears there too. Pages and posts that locked content only links to are not frozen.

@@ -1,7 +1,9 @@
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { SiteRichText } from './SiteRichText'
 import { readComposition } from '@/editor/registry/diagnose'
-import type { Composition } from '@/editor/registry/schema'
+import { allSections, shownSections, type Composition } from '@/editor/registry/schema'
+import { renderTime } from '@/lib/schedule'
+import { citedFactIds, type PublicFact } from '@/lib/public-facts'
 import { cookies, headers } from 'next/headers'
 import type { ReactNode } from 'react'
 import { freshnessOf } from '@/lib/freshness'
@@ -10,7 +12,7 @@ import { consentItems } from '@/lib/consent'
 import { pageScripts } from '@/lib/site-scripts'
 import type { Page, CaseStudy, Service, Post, SiteSetting, TeamMember } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
-import { isCachedRender, siteCMS, siteLocale, siteText, siteView } from '@/lib/site'
+import { isCachedRender, siteCMS, siteFacts, siteLocale, siteText, siteView } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, schemaMediaIds, serializeSchema } from '@/lib/search/metadata'
@@ -62,6 +64,13 @@ async function schemaMedia(composition: Composition | null) {
     user,
   })
   return Object.fromEntries(docs.flatMap((d) => (d.url ? [[d.id, d.url]] : [])))
+}
+// The facts the page's Citation and Sources sections show, as released (src/lib/public-facts.ts).
+async function pageCitations(composition: Composition | null) {
+  const ids = citedFactIds(allSections(shownSections(composition?.content ?? [], renderTime())))
+  if (!ids.length) return []
+  const facts = new Map((await siteFacts()).map((f) => [f.id, f]))
+  return ids.map((id) => facts.get(id)).filter((f): f is PublicFact => !!f)
 }
 // A translated phrase with one part (marked \u0000) replaced by an element, such as a link.
 function withPart(text: string, part: ReactNode) {
@@ -352,6 +361,7 @@ export async function ContentView({
           __html: serializeSchema(
             schemaFor(doc, collection, settings, composition, await siteLocale(), t, trail, {
               media: await schemaMedia(composition),
+              citations: await pageCitations(composition),
               // The home page describes the organisation in full: its people and services.
               ...(collection === 'pages' && doc.slug === 'home'
                 ? { organisation: await organisationDetails(settings) }

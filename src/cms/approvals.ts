@@ -16,6 +16,7 @@ const factContent = [
   'category',
   'sourceNote',
   'sourceURL',
+  'publicSource',
   'client',
   'project',
   'service',

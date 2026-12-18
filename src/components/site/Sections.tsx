@@ -1,7 +1,8 @@
 import type { DataFromCollectionSlug } from 'payload'
 import { headers } from 'next/headers'
 import { listingOrder, querySort, sortDocs, type OrderedCollection } from '@/lib/ordering'
-import { isCachedRender, siteCMS, siteLocale, siteText } from '@/lib/site'
+import { isCachedRender, siteCMS, siteFacts, siteLocale, siteText } from '@/lib/site'
+import { citedFactIds } from '@/lib/public-facts'
 import { previewUser } from '@/lib/cms'
 import {
   SectionView,
@@ -133,6 +134,10 @@ export async function sectionData(
       editing: false,
     }),
   ])
+  const cited = new Set(citedFactIds(everything))
+  const facts = cited.size
+    ? Object.fromEntries((await siteFacts()).filter((f) => cited.has(f.id)).map((f) => [f.id, f]))
+    : {}
   const { text, t } = await siteText()
   const media: Record<number, MediaSummary> = {}
   const postList = (posts?.docs || []).map((p) => postSummary(p as never))
@@ -173,6 +178,7 @@ export async function sectionData(
       (forms?.docs || []).map((f) => [f.id, publicForm(f as never, t) as PublicForm]),
     ),
     blocks,
+    facts,
     locale,
     text,
     turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
