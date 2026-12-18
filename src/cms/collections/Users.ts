@@ -1,16 +1,12 @@
 import { codePreview, codePreviewMessage } from '../../lib/code-preview'
-import {
-  APIError,
-  AuthenticationError,
-  type CollectionConfig,
-  type Where,
-} from 'payload'
+import { APIError, AuthenticationError, type CollectionConfig, type Where } from 'payload'
 import { administrator, adminField, isAI, readOnlyAI } from '../access'
 import { createHmac } from 'node:crypto'
 import { purposeKey } from '../../lib/keys'
 import { withinLimit, clientIP } from '../../lib/rate-limit'
 import { mayUseAPIKey } from '../auth/api-key-guard'
 import { recentlySignedIn } from '../auth/recent-sign-in'
+import { breachedMessage, timesBreached } from '../../lib/auth/breached-password'
 import { twoFactorEndpoints } from '../auth/two-factor-endpoints'
 
 // PASSWORD_SIGN_IN: "all" (default), "admins" (administrators only, as a break-glass fallback
@@ -67,7 +63,7 @@ export const Users: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [
-      async ({ operation, req, args }) => {
+      async ({ operation, req, args, context }) => {
         const http = req.payloadAPI !== 'local'
         // Code previews are throwaway copies: accounts are managed on the live site.
         if (codePreview() && ['create', 'delete'].includes(operation))
@@ -156,6 +152,33 @@ export const Users: CollectionConfig = {
             throw new APIError(
               'For your safety, sign out and sign in again, then change the email address or password within 15 minutes.',
               403,
+            )
+        }
+        // A new password that appears in known data breaches is refused (Have I Been Pwned's range
+        // API; only a hash prefix leaves the server). Checked whenever a person sets a password
+        // through the API or admin, and for /setup and BOOTSTRAP_PASSWORD, which pass
+        // checkBreachedPassword. Scripts using the local API are not checked. If the service is
+        // down, the password is allowed.
+        const newPassword = (args as { data?: { password?: unknown } }).data?.password
+        if (
+          (http || context?.checkBreachedPassword) &&
+          ['create', 'update', 'resetPassword'].includes(operation) &&
+          typeof newPassword === 'string' &&
+          newPassword.length > 0
+        ) {
+          const breached = await timesBreached(newPassword)
+          if (breached === null)
+            req.payload.logger.warn(
+              'Breached-password check unavailable; the password was allowed.',
+            )
+          else if (breached > 0)
+            // The message itself is the explanation: the admin shows it as the error notice
+            // (a field-validation error would only say "invalid: password").
+            throw new APIError(
+              breachedMessage,
+              400,
+              { errors: [{ path: 'password', message: breachedMessage }] },
+              true,
             )
         }
         return args

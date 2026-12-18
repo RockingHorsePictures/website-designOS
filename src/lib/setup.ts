@@ -18,6 +18,7 @@ export async function initializeSite(
       role: 'admin',
     },
     overrideAccess: true,
+    context: { checkBreachedPassword: true },
   })
   if (!(await payload.count({ collection: 'pages' })).totalDocs)
     await payload.create({

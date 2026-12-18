@@ -897,8 +897,95 @@ try {
     await db.execute(sql`DELETE FROM designos_rate_limits WHERE bucket LIKE 'auth-%'`)
   }
 
+  // 15. New passwords found in data breaches are refused (Have I Been Pwned's range API, here a
+  //     fake one): only a five-character hash prefix is sent, scripts are not checked, and a
+  //     service that cannot be reached never blocks anyone.
+  {
+    const { createServer } = await import('node:http')
+    const { sha1Hex, breachedMessage } = await import('../src/lib/auth/breached-password')
+    const breached = 'Summer2024!'
+    const asked: string[] = []
+    const range = createServer((request, response) => {
+      const prefix = String(request.url).split('/').pop() || ''
+      asked.push(prefix)
+      const hash = sha1Hex(breached)
+      response.end(
+        prefix === hash.slice(0, 5)
+          ? `0000000000000000000000000000000000A:0\r\n${hash.slice(5)}:4242\r\n`
+          : '0000000000000000000000000000000000A:0\r\n',
+      )
+    })
+    await new Promise<void>((resolve) => range.listen(0, '127.0.0.1', resolve))
+    const savedURL = process.env.PWNED_PASSWORDS_URL
+    process.env.PWNED_PASSWORDS_URL = `http://127.0.0.1:${(range.address() as { port: number }).port}`
+    try {
+      const admin15 = await person('admin')
+      const viaAPI = async (password: string) => {
+        const req = await createLocalReq({ user: admin15 as never }, payload)
+        req.payloadAPI = 'REST'
+        req.headers = new Headers({ 'x-real-ip': '203.0.113.40' })
+        return payload.create({
+          collection: 'users',
+          overrideAccess: false,
+          req,
+          data: {
+            name: `${stamp} new`,
+            email: `${stamp}-new-${randomBytes(4).toString('hex')}@example.test`,
+            password,
+            role: 'editor',
+          } as never,
+        })
+      }
+      const refused = await viaAPI(breached).catch((e: Error) => e)
+      assert(refused instanceof Error, 'a breached password is refused')
+      assert.equal(
+        (refused as { data?: { errors?: { message: string }[] } }).data?.errors?.[0]?.message,
+        breachedMessage,
+      )
+      assert.deepEqual(asked, [sha1Hex(breached).slice(0, 5)], 'only the hash prefix is sent')
+      const fine = await viaAPI(randomBytes(18).toString('base64url'))
+      created.push(fine.id as number)
+      // Scripts creating accounts through the local API are not checked; /setup opts in.
+      const before = asked.length
+      const scripted = await payload.create({
+        collection: 'users',
+        overrideAccess: true,
+        data: {
+          name: `${stamp} script`,
+          email: `${stamp}-script@example.test`,
+          password: breached,
+          role: 'editor',
+        } as never,
+      })
+      created.push(scripted.id as number)
+      assert.equal(asked.length, before, 'local scripts are not checked')
+      await assert.rejects(
+        payload.create({
+          collection: 'users',
+          overrideAccess: true,
+          context: { checkBreachedPassword: true },
+          data: {
+            name: `${stamp} setup`,
+            email: `${stamp}-setup@example.test`,
+            password: breached,
+            role: 'admin',
+          } as never,
+        }),
+        'the /setup path is checked',
+      )
+      // The service is down: the password is allowed.
+      await new Promise<void>((resolve) => range.close(() => resolve()))
+      const offline = await viaAPI(breached)
+      created.push(offline.id as number)
+    } finally {
+      if (range.listening) range.close()
+      if (savedURL === undefined) delete process.env.PWNED_PASSWORDS_URL
+      else process.env.PWNED_PASSWORDS_URL = savedURL
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down).',
   )
 } catch (error) {
   console.error(error)
