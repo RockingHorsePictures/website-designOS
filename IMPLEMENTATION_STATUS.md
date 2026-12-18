@@ -179,6 +179,20 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: ADR on core as an npm package
+
+Branch `feature/1.0-phase2-core-package-adr`, stacked on the site registries branch.
+
+- [ADR 0001](docs/adr/0001-core-as-an-npm-package.md) evaluates publishing core as `@designos/core`. Its status is Proposed, for the owner after 1.0.
+- **Conclusion:** not for 1.0.
+  - Payload reads one migration folder, so core migrations in a package would bring back the snapshot problem, or leave each site generating untested migrations for core.
+  - Routes and the files that aren't code would still need a file updater, so sites would have two update mechanisms.
+- **Next steps the ADR lists:**
+  - keep new extension points in `src/site`;
+  - narrow `customisationRoots` now that site code has a home (an owner decision for existing sites);
+  - treat the registry types as a public API.
+- The ADR is linked from docs/ARCHITECTURE.md.
+
 ## Unreleased — 1.0 Phase 2: a site's own sections, collections, layout and styles
 
 Branch `feature/1.0-phase2-site-registries`, stacked on the core/site boundary branch.
