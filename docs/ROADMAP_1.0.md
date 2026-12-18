@@ -358,7 +358,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [ ] Uptime checks.
 - [ ] Automated, encrypted database and media backups, with a documented and rehearsed restore drill.
 - [ ] Installer sites get per-PR preview databases (no shared preview DB).
-- [ ] The identity guard runs at runtime as well as at build, and fails closed when no record exists on hosted previews.
+- [x] The identity guard runs at runtime as well as at build, and fails closed when no record exists on hosted previews. _(#131)_
 
 ## Phase 10: Testing, so we can be confident
 

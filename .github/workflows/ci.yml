@@ -69,6 +69,7 @@ jobs:
       - run: npm run test:ai-live
       - run: npm run test:ai-bridge
       - run: npm run test:ai-serve
+      - run: npm run test:preview-guard
       - run: npm run test:ai-budget
       - run: npm run test:ai-suggest
       - run: npm run test:health
@@ -129,6 +130,7 @@ jobs:
       - run: npm run test:ai-live
       - run: npm run test:ai-bridge
       - run: npm run test:ai-serve
+      - run: npm run test:preview-guard
       - run: npm run test:ai-budget
       - run: npm run test:ai-suggest
       - run: npm run test:health
