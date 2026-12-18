@@ -272,7 +272,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 ## Phase 6: Bespoke design power (so the AI produces outstanding, unique sites)
 
-- [ ] **Sections:** the `defineSection` API from Phase 2, plus `npm run section:new <Type>` _(#103)_, which scaffolds schema, fields, renderer, CSS module, test, fixture entry and catalog entry. Sections should also support:
+- [x] **Sections:** the `defineSection` API from Phase 2, plus `npm run section:new <Type>` _(#103; fixture entry #110: the `example` and `variants` put it on the contract fixture page, and its test checks that)_, which scaffolds schema, fields, renderer, CSS module, test, fixture entry and catalog entry. Sections should also support:
   - [x] async server data loaders; _(#103: `load` from Phase 2, now checked in the running app with a scaffolded section)_
   - [x] lazy client islands (`next/dynamic`), so heavy interactive sections only ship JS where used; _(#103: `WhenVisible` with `React.lazy`)_
   - [x] shared appearance options from code-defined lists (tone or background, spacing, anchor ID, visibility per breakpoint); _(#104; anchor IDs from #63)_
@@ -285,7 +285,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] View Transitions between pages (a site opts in with `pageTransition`);
   - [x] a documented, performance-budgeted pattern for GSAP or Motion, 3D and scroll effects that stays off the critical path.
 - [x] **Optional:** section-level A/B variants and scheduled sections. _(#109: scheduled sections; A/B variants deferred until after 1.0 by owner decision, 2026-12-17)_
-- [ ] **Docs:** update docs/SECTIONS.md and docs/DESIGN_HANDOFF.md, and the designos-build, designos-new-section and designos-import-design skills, to use these APIs. Include the `<collection>Id(s)` naming rule, `localized` fields, link checking for bespoke prop names, and adding every new section to the contract fixture page.
+- [x] **Docs:** _(#110, with the contract fixture page)_ update docs/SECTIONS.md and docs/DESIGN_HANDOFF.md, and the designos-build, designos-new-section and designos-import-design skills, to use these APIs. Include the `<collection>Id(s)` naming rule, `localized` fields, link checking for bespoke prop names, and adding every new section to the contract fixture page.
 
 ## Phase 7: SEO, AEO and GEO: best-in-class output, plus AI optimisation in the build and the UI
 

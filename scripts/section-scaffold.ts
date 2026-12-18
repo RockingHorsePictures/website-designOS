@@ -145,6 +145,7 @@ import { describe, expect, it } from 'vitest'
 import { emptySectionData } from '../../../components/sections'
 import { z } from '../../../editor/registry/define'
 import { sectionSchemas } from '../../../editor/registry/schema'
+import { contractFixture } from '../../../editor/registry/fixture'
 import { ${type} } from '.'
 import { ${camel}Schema } from './schema'
 
@@ -165,6 +166,11 @@ describe('${type} section', () => {
   it('renders its example, and nothing empty from its defaults', () => {
     expect(render(${camel}Schema.example)).toContain('Example heading')
     expect(render(${camel}Schema.defaults)).not.toContain('<h2')
+  })
+  // Its example, and any \`variants\`, are on the contract fixture page (tests/e2e/contract.spec.ts).
+  it('is on the contract fixture page', () => {
+    const fixture = contractFixture({ image: 1, form: 1, block: 1 })
+    expect(fixture.content.some((s) => s.type === ${json(type)})).toBe(true)
   })
 })
 `,

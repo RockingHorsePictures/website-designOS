@@ -132,7 +132,10 @@ How the pieces fit:
 
 - **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion`, `anchor` and `_v` are added for you. Give it a `description` (shown in the add panel) and, optionally, a `thumbnail`: a picture under `/public` (without one, the panel draws a plain outline). Every composer field, nested ones included, needs a human `label` ("Image position", not `mediaPosition`); `tests/unit/field-labels.test.ts` checks this for site sections too. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
 - **Changing a site section's props.** Raise `version` and give `migrate(props, from)`, as for Design OS's sections (above).
-- **Props.** `define.ts` re-exports `z` and the prop helpers Design OS uses: `text`, `short`, `href`, `mediaRef`, `linkRef`, `idList`. Name ID props after their collection (`awardIds` for `awards`) and store numbers, so content transfer remaps them.
+- **Props.** `define.ts` re-exports `z` and the prop helpers Design OS uses: `text`, `short`, `href`, `mediaRef`, `linkRef`, `idList`.
+  - **References.** Name ID props after their collection, `<singular>Id` or `<singular>Ids` (`awardIds` for `awards`), and store numbers. Content transfer remaps them by that name, and locking a page locks the records it shows through them.
+  - **Links are checked by name.** Site health and the content checks find a link that is a `linkRef` (`{ label, href }`) or a prop named `href`, and Markdown links in a prop named `body`, `intro`, `answer`, `description`, `transcript` or `quote`. Under other names (`ctaUrl`, `blurb`) unsafe or broken links go unnoticed, so use these names.
+  - **Languages.** A page keeps one composition per language, so section props are translated with the page and need nothing extra. A collection or global of the site's own that sections show marks its translatable fields `localized: true` (AI_SITE_CONTRACT.md, rule 13). `load` receives the page's `locale`.
 - **Fields.** `fields(data)` gets the composer's data, including what each site section's loader returned (`data.site.<Type>`). `src/editor/registry/fields.tsx` has Design OS's field helpers (`idPicker`, `selectRecord`, `mediaField`, `link`, `linkDestination`, `body`, `dateField`).
 - **Loading data.** `load({ find, findGlobal, locale, editing })` reads records through the `find` it is given:
   - On the public site, `find` reads the release being shown.
@@ -145,11 +148,22 @@ How the pieces fit:
   - **Loading.** Images load lazily and blur up from a tiny copy stored with each upload. Pass `preload={ctx.aboveFold}` only for the image that is likely the largest thing on screen when the page opens, as Hero does. `ctx.aboveFold` is true only for the page's first section, and only when the page header above it has no image. Preloading more than one image slows the page.
 - **Fixed words.** Words a section always shows, whatever the editor typed (a button with no label set, "Transcript", an empty-list message), come from the interface-text dictionary, so they read in the page's language: `say(ctx.data, 'transcript')` from `@/components/sections`. A placeholder fills like this: `say(ctx.data, 'playVideo', { title })`. In a client component, use `useText()` from `@/components/site/InterfaceText`; only the phrases in `clientTextKeys` reach the browser. A new phrase goes in `src/lib/interface-text/english.ts` and in every language file under `translations/` (the unit test fails until it does). Words the editor types belong in props, not here.
 
-- **Example.** `example` holds filled-in sample props: never shown to visitors, but used by the section's test, the contract fixture page and AI tools (`npm run sections -- catalog` lists it). It must fit the schema.
+- **Example and variants.** `example` holds filled-in sample props: never shown to visitors, but used by the section's test, the contract fixture page and AI tools (`npm run sections -- catalog` lists it). `variants` adds more samples for the fixture page, one per layout or option that looks different. Each must fit the schema. A site section without an `example` fails the fixture test.
 - **Containers.** A section that holds other sections (tabs, an accordion of panels, a split layout) declares `slots` (see "Containers" below) and renders each with `ctx.slot('<name>')`.
 - **Interactive parts (client islands).** A renderer is plain React. For behaviour in the browser, use a `'use client'` component. The public site sends a client component's code only to pages that show it. Code that is large, or only needed further down the page, should wait until the section nears the screen: wrap it in `WhenVisible` from `@/components/sections/WhenVisible` with a `React.lazy` import, as `--island` writes. The server-rendered content shows (and works without JavaScript) until the code has arrived, so nothing shifts. Keep heavy libraries (carousels, 3D, animation) imported only inside the lazy file.
 
 Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17).
+
+## The contract fixture page
+
+`contractFixture()` (`src/editor/registry/fixture.ts`) builds one page holding every registered section with its variants:
+
+- Design OS's sections are listed in that file.
+- A site's own come from each definition's `example` and `variants`, so `npm run section:new` puts a new section on it.
+
+Contract tests render the fixture on Live at 390 and 1440px (`tests/e2e/contract.spec.ts`). Every section must appear, nothing may run off the side of a phone, and axe must report no WCAG 2.2 AA violations. The test creates the image, form and reusable block the fixture shows. The record lists need at least one published service, team member, project, client and post.
+
+A unit test (`tests/unit/fixture.test.ts`) fails when a registered section is missing, so a section can't ship untested. A site keeps these contract tests even if it deletes the starter's demo tests.
 
 ## Containers
 

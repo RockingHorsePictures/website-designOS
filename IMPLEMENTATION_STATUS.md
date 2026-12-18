@@ -179,6 +179,31 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: the contract fixture page, and the docs for Phase 6
+
+Branch `feature/1.0-phase6-docs`, stacked on #109. It completes Phase 6.
+
+- **Before:**
+  - SECTIONS said a section's `example` was used by "the contract fixture page", but no such page existed;
+  - `section:new` had no fixture entry, so the Phase 6 Sections item stayed open;
+  - the skills predated the Phase 6 APIs.
+- **Fixture:**
+  - `contractFixture(records)` (`src/editor/registry/fixture.ts`) builds one page with every registered section: Design OS's listed with their variants (Hero layouts, Text widths, image sides, sizes, a highlighted plan, Columns with content), and each site section's `example` and new `variants`, checked against its schema like `example`;
+  - top-level sections are named `fixture-<n>`, and the image, form and reusable block are the caller's.
+- **Checks:**
+  - `tests/unit/fixture.test.ts` fails when a registered section is missing or a site section has no `example`;
+  - `tests/e2e/contract.spec.ts` creates its own image, form and block, publishes the fixture, and at 390 and 1440px checks every section is on Live, nothing runs off the side, and axe reports no WCAG 2.0, 2.1 or 2.2 A/AA violations;
+  - the test written by `section:new` now checks the new section is on the fixture page.
+- **Docs:**
+  - SECTIONS: the fixture page, example and variants, and three rules for site section props (`<singular>Id(s)` references and why, links checked only as `linkRef`/`href` and Markdown in the named text props, and languages: props per page language, site collections `localized: true`);
+  - DESIGN_HANDOFF covers the Phase 6 APIs;
+  - the designos-new-section, designos-build and designos-import-design skills use tokens, chrome parts, appearance, containers, motion, the naming and link rules, and the fixture.
+- **Verified:**
+  - fixture unit tests;
+  - the contract test passes, and its phone and desktop screenshots were checked. It found one fixture mistake, Markdown in the plain-text Intro and Call to action, since fixed;
+  - `section:new` was run for a throwaway section: its generated tests, including the fixture check, passed, and the section was removed;
+  - full browser suite on a fresh database (p119): 152 passed, 1 skipped; every database suite (p120) passed; 398 unit tests; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 6: scheduled sections
 
 Branch `feature/1.0-phase6-scheduled`, stacked on #108. The owner chose scheduled sections for 1.0 and A/B variants after it (2026-12-17).

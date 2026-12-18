@@ -277,6 +277,9 @@ export const sectionMeta: {
     description: string
     thumbnail?: string
     defaults: SectionProps<T>
+    // A site section's filled-in samples (src/editor/registry/fixture.ts).
+    example?: Record<string, unknown>
+    variants?: Record<string, unknown>[]
   }
 } = {
   Intro: {
@@ -466,6 +469,7 @@ for (const definition of siteSectionSchemas)
       ...Object.fromEntries(Object.keys(definition.slots ?? {}).map((name) => [name, []])),
     },
     ...(definition.example === undefined ? {} : { example: definition.example }),
+    ...(definition.variants?.length ? { variants: definition.variants } : {}),
   }
 export const sectionTypes = Object.keys(sectionSchemas) as SectionType[]
 

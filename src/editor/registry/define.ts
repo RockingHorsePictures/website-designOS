@@ -39,6 +39,9 @@ export type SiteSectionSchema<
   // Sample props, filled in, for tests, the contract fixture page and AI tools (the section
   // catalog lists them). Never shown to visitors. Must fit the schema.
   example?: z.input<z.ZodObject<S>>
+  // More filled-in samples for the contract fixture page: one per layout or option that looks
+  // different (src/editor/registry/fixture.ts). Each must fit the schema.
+  variants?: z.input<z.ZodObject<S>>[]
   // Slots that hold other sections, as prop name → composer label: `{ panels: 'Panels' }`.
   // Design OS adds each as a list of sections (empty by default), validated like a page's.
   // Render one with `ctx.slot('panels')`. Containers nest at most three deep.
@@ -78,10 +81,15 @@ export function checkSiteSection(definition: SiteSectionSchema, taken: Set<strin
     throw new Error(
       `${where}: its defaults don't fit its schema (${defaults.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}).`,
     )
-  if (definition.example === undefined) return
-  const example = z.object(definition.schema).strict().safeParse(definition.example)
-  if (!example.success)
-    throw new Error(
-      `${where}: its example doesn't fit its schema (${example.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}).`,
-    )
+  const samples = [
+    ...(definition.example === undefined ? [] : [['example', definition.example] as const]),
+    ...(definition.variants ?? []).map((variant, i) => [`variant ${i + 1}`, variant] as const),
+  ]
+  for (const [name, sample] of samples) {
+    const checked = z.object(definition.schema).strict().safeParse(sample)
+    if (!checked.success)
+      throw new Error(
+        `${where}: its ${name} doesn't fit its schema (${checked.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}).`,
+      )
+  }
 }
