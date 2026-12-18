@@ -14,7 +14,7 @@ import {
   writeBackup,
   type Backup,
 } from './composer-backup'
-import { defaultLocale, localeLabel } from '../lib/locales'
+import { defaultLocale, isBehind, localeLabel } from '../lib/locales'
 import { previewHref, useRecordState } from './record-state'
 import type { Theme } from '../payload-types'
 import type { MediaSummary } from '../components/sections'
@@ -68,6 +68,7 @@ export function PageComposer({
   collection = 'pages',
   locale = defaultLocale,
   languages = [defaultLocale],
+  languageEdits,
   title,
   initial,
   updatedAt,
@@ -82,6 +83,8 @@ export function PageComposer({
   collection?: 'pages' | 'blocks'
   locale?: string
   languages?: string[]
+  // When each language last changed, to mark translations behind the main language.
+  languageEdits?: Partial<Record<string, string>> | null
   title: string
   initial: Composition
   updatedAt: string
@@ -117,6 +120,7 @@ export function PageComposer({
     [data, library, theme, lockStore, allLocked],
   )
   const [version, setVersion] = useState(updatedAt)
+  const [edits, setEdits] = useState(languageEdits)
   // Where this page is in Preview and on Live; reusable blocks have no address of their own.
   const site = useRecordState(collection === 'blocks' ? undefined : collection, id, locale, version)
   const currentData = useRef<Data>(initial as Data)
@@ -188,6 +192,7 @@ export function PageComposer({
         }
         if (!res.ok) throw new Error(result.error || 'Could not save draft.')
         setVersion(result.updatedAt)
+        if (result.languageEdits) setEdits(result.languageEdits)
         saved.current = valid.data
         setConflict(null)
         setFound(null)
@@ -310,17 +315,39 @@ export function PageComposer({
       </h1>
       {languages.length > 1 && (
         <nav className="composer-languages" aria-label="Edit language">
-          {languages.map((code) => (
-            <a
-              key={code}
-              href={`/editor/${id}?${new URLSearchParams({ ...(collection === 'blocks' ? { collection } : {}), locale: code })}`}
-              aria-current={code === locale ? 'true' : undefined}
-              title={localeLabel(code)}
-            >
-              {code.toUpperCase()}
-            </a>
-          ))}
+          {languages.map((code) => {
+            const behind = isBehind(edits, code)
+            return (
+              <a
+                key={code}
+                href={`/editor/${id}?${new URLSearchParams({ ...(collection === 'blocks' ? { collection } : {}), locale: code })}`}
+                aria-current={code === locale ? 'true' : undefined}
+                className={behind ? 'is-behind' : undefined}
+                title={
+                  behind
+                    ? `${localeLabel(code)}: behind ${localeLabel(defaultLocale)}, which changed after this translation was last saved`
+                    : localeLabel(code)
+                }
+              >
+                {code.toUpperCase()}
+                {behind && (
+                  <>
+                    <span className="composer-behind-dot" aria-hidden="true" />
+                    <span className="visually-hidden"> (behind {localeLabel(defaultLocale)})</span>
+                  </>
+                )}
+              </a>
+            )
+          })}
         </nav>
+      )}
+      {isBehind(edits, locale) && (
+        <span
+          className="composer-behind"
+          title={`${localeLabel(defaultLocale)} changed after this translation was last saved.`}
+        >
+          Behind {localeLabel(defaultLocale)}
+        </span>
       )}
       {site && (
         <nav className="composer-site" aria-label="This page on the site">

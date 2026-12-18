@@ -166,7 +166,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] clear refusal messages that name the field and offer to request an unlock; _(#46)_
   - [x] upload system fields kept off the lockable list; _(#46)_
   - [x] wording fixes (delete says "approved" where it means "locked"). _(#46)_
-- [ ] **Composer:**
+- [x] **Composer:** _(#48–#58)_
   - [x] a visual media picker drawer (thumbnails, search, folders, upload in place, no 1,000-image cap); _(#48)_
   - [x] an internal link picker for pages, records and anchors; _(#49)_
   - [x] Puck rich text and inline canvas editing instead of typed Markdown (a formatting toolbar and inline headings, Markdown kept underneath by owner decision); _(#50)_
@@ -178,7 +178,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a dark-mode composer; _(#55)_
   - [x] one header bar; _(#56)_
   - [x] a "Preview page" button; _(#57)_
-  - [ ] a language indicator showing when a translation is behind the main language.
+  - [x] a language indicator showing when a translation is behind the main language. _(#58)_
 - [ ] **Media:**
   - [ ] direct browser-to-Blob uploads, or in-browser resizing, so phone photos over 4.5 MB work on Vercel;
   - [ ] state the limits;

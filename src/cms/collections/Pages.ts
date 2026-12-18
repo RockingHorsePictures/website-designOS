@@ -10,12 +10,14 @@ import { compositionSchema, emptyComposition } from '../../editor/registry/schem
 import { describeValidity } from '../../editor/registry/issues'
 import { prepareForSave } from '../../editor/registry/versions'
 import { hashPagePassword, hashed } from '../../lib/page-access'
+import { languageEditsField } from '../fields/language-edits'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
   ...editorialConfig('pages'),
   fields: [
     ...baseFields,
+    languageEditsField,
     {
       name: 'isTemplate',
       label: 'Page template',

@@ -284,6 +284,15 @@ export interface Page {
    */
   demo?: boolean | null;
   publishedAt?: string | null;
+  languageEdits?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Templates are never published. Use them to start new pages from Overview → New page.
    */
@@ -902,6 +911,15 @@ export interface Block {
     | number
     | boolean
     | null;
+  languageEdits?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   protection?:
     | {
         [k: string]: unknown;
@@ -1484,6 +1502,7 @@ export interface PagesSelect<T extends boolean = true> {
   summary?: T;
   demo?: T;
   publishedAt?: T;
+  languageEdits?: T;
   isTemplate?: T;
   visibility?: T;
   pagePassword?: T;
@@ -1599,6 +1618,7 @@ export interface CategoriesSelect<T extends boolean = true> {
 export interface BlocksSelect<T extends boolean = true> {
   title?: T;
   composition?: T;
+  languageEdits?: T;
   protection?: T;
   updatedAt?: T;
   createdAt?: T;

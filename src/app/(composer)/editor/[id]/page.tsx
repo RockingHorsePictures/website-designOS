@@ -50,6 +50,7 @@ export default async function Editor({
     .catch(() => null)) as {
     title: string
     composition?: unknown
+    languageEdits?: Partial<Record<string, string>> | null
     updatedAt: string
     protection?: Policies
   } | null
@@ -200,6 +201,7 @@ export default async function Editor({
       collection={collection}
       locale={locale}
       languages={languages}
+      languageEdits={doc.languageEdits}
       title={doc.title}
       initial={found.state === 'valid' ? found.composition : emptyComposition}
       updatedAt={doc.updatedAt}

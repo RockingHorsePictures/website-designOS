@@ -185,6 +185,26 @@ html[data-theme='dark']:not(:has(#frame-root)) {
   outline: 2px solid var(--dos-c-accent);
   outline-offset: 1px;
 }
+.composer-languages a.is-behind {
+  position: relative;
+}
+.composer-behind-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f79009;
+}
+.composer-behind {
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #93370d;
+  background: #fef0c7;
+  font-size: 13px;
+  font-weight: 600;
+}
 .composer-heading {
   margin: 0;
   min-width: 0;

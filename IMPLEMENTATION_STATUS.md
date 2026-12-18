@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: the composer marks translations behind the main language
+
+Branch `feature/1.0-phase4-translation-behind`, stacked on the Preview page branch (#57). This completes the roadmap's **Composer** list.
+
+- **Verified problem:** Payload keeps one `updatedAt` for all languages of a record, so nothing could tell that English changed after the French translation was saved.
+- **Now:**
+  - **The field.** `languageEdits` (`src/cms/fields/language-edits.ts`) is a hidden, non-localised JSON field on Pages and Blocks, e.g. `{ en: "…", fr: "…" }`.
+  - **The hook.** A `beforeChange` hook rebuilds it from the stored copy, never from the request. It stamps the language being saved only when that language's translated fields (localised fields, found by walking the collection config) actually changed, compared regardless of key order.
+  - **Every write path stamps it:** composer, admin, REST and the AI bridge.
+  - **Why not a localised date:** it would read back the English value through Payload's fallback.
+  - **`isBehind`** (`src/lib/locales.ts`): a language is behind when the main language's time is later than its own, or it has none.
+  - **In the composer:** a behind language gets a dot and "(behind English)" for screen readers. While editing it, a **Behind English** chip shows. The save route returns the new `languageEdits`, so saving the translation clears the marker at once.
+  - **Migration** `20261216_130215_language_edits`: new nullable `jsonb` columns on `pages`, `_pages_v`, `blocks` and `_blocks_v` (expand-only). Existing records have no times until next edited, so nothing is marked behind until English changes.
+- **Tests:**
+  - Unit `language-edits.test.ts`:
+    - translated keys of Pages and Blocks;
+    - stamping only on translated changes;
+    - request values ignored;
+    - `isBehind`.
+  - e2e `translation-behind.spec.ts`, with French switched on in Site Settings and restored afterwards:
+    - up to date;
+    - behind after an English change;
+    - the chip while editing French;
+    - saving French clears it;
+    - a slug-only change stamps nothing.
+  - The drift check finds no schema changes.
+- **Verified in the running app:** desktop and mobile screenshots of the marker.
+
 ## Unreleased — 1.0 Phase 4: a "Preview page" button in the composer
 
 Branch `feature/1.0-phase4-preview-button`, stacked on the one header branch (#56).

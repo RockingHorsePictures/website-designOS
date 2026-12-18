@@ -58,7 +58,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       user,
       overrideAccess: false,
     })
-    return Response.json({ updatedAt: doc.updatedAt })
+    return Response.json({
+      updatedAt: doc.updatedAt,
+      languageEdits: (doc as { languageEdits?: unknown }).languageEdits ?? null,
+    })
   } catch (error) {
     const status = (error as { status?: number }).status
     return Response.json(

@@ -3,6 +3,7 @@ import { authenticated } from '../access'
 import { blockCompositionSchema, emptyComposition } from '../../editor/registry/schema'
 import { describeValidity } from '../../editor/registry/issues'
 import { prepareForSave } from '../../editor/registry/versions'
+import { languageEditsField } from '../fields/language-edits'
 
 // Reusable blocks: a group of sections edited once and shown on many pages (a footer call to
 // action, a trust strip, opening hours). Pages place them with the Reusable block section.
@@ -34,5 +35,6 @@ export const Blocks: CollectionConfig = {
       validate: (v: unknown) => describeValidity(blockCompositionSchema.safeParse(v), v),
       admin: { components: { Field: '/src/editor/CompositionField#CompositionField' } },
     },
+    languageEditsField,
   ],
 }

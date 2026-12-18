@@ -80,3 +80,12 @@ export function prefixed(href: string, path: string) {
   const target = `${locale}${href === '/' && locale ? '' : href}`
   return `${channel}${channel && target === '/' ? '' : target}` || '/'
 }
+// A translation is behind when the main language changed after it was last saved (or it has never
+// been saved). Times come from a record's languageEdits (src/cms/fields/language-edits.ts).
+export function isBehind(edits: Partial<Record<string, string>> | null | undefined, code: string) {
+  if (code === defaultLocale) return false
+  const main = Date.parse(edits?.[defaultLocale] || '')
+  if (Number.isNaN(main)) return false
+  const own = Date.parse(edits?.[code] || '')
+  return Number.isNaN(own) || own < main
+}
