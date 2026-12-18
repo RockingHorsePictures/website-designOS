@@ -151,6 +151,8 @@ The media library accepts PNG, WebP, JPEG and AVIF (not SVG). Transparent PNG or
 
 **Images in the composer:** select a section and choose **Choose image** (or **Change image**). The whole library opens, newest first, with thumbnails. Search by description or file name, pick a folder, or choose **Show more images** to go further back. **Upload new image** adds a file and uses it straight away (into the folder you picked); give it a description in Media when you can.
 
+**Light or dark:** the composer follows the admin's theme. Change it from your account page in the admin (**Theme**: Automatic, Light or Dark); Automatic follows your computer's setting. The page preview always shows the website's own colours.
+
 **When a save is refused:** the message names the section and the setting, such as “Not saved. Video section “Our showreel” › Video link or ID: Enter the video ID only.” Fix that setting and save again. If there are more problems, the message says how many.
 
 **Adding sections:** the **Blocks** panel lists every section with a small outline of its shape and a line on what it's for. Drag one onto the page.
