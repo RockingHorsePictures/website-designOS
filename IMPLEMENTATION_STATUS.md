@@ -179,6 +179,29 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: in-app notifications
+
+Branch `feature/1.0-phase4-notifications`, stacked on the roles branch (#76). This follows the owner decision of 2026-12-16: notifications are in-app only, with no new emails.
+
+- **What it shows:** `src/lib/notifications.ts` reads what the site already records, from the last 30 days:
+  - new enquiries (not spam): editors and administrators;
+  - unlock requests: whoever can unlock;
+  - AI changes not undone: editors and administrators;
+  - publishing and approvals from the audit log: everyone.
+
+  A person's own actions are left out, and AI accounts get none. Nothing new is stored except `users.notificationsSeenAt`. Only `/api/notifications` sets it (POST, same origin, for the signed-in person); the API can't set it.
+
+- **The bell:** `src/editor/Notifications.tsx` sits in the admin header actions.
+  - It checks every minute while the tab is visible and shows a count of what's new.
+  - The panel lists up to 30 items, each linking to its record, with "New" marked until it closes. Opening it marks everything seen.
+  - Escape or a click outside closes it.
+  - On phones the workspace badge shows only its dot (its name stays for screen readers and as a tooltip), so the bell fits beside the language picker. The panel is pinned below the bell.
+- **Migration:** `20261216_173610_notifications_seen` adds one nullable column (expand-only).
+- **Tests:**
+  - Security section 23: which role sees which notification, spam left out, own actions left out, "seen" counting, the field closed to the API, nothing for AI.
+  - e2e `notifications.spec.ts`, desktop and mobile: a new enquiry shows as new, opening the bell links to it, and after a reload nothing is new.
+- **Docs:** the EDITOR_GUIDE Overview, and the contract.
+
 ## Unreleased — 1.0 Phase 4: contributor and reviewer roles
 
 Branch `feature/1.0-phase4-roles`, stacked on the guide fixes branch (#75). The roles follow the owner decision; per-collection permissions come after 1.0.

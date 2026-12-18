@@ -145,7 +145,10 @@ export default buildConfig({
         '/src/editor/SignIn#GoogleSignIn',
       ],
       beforeNavLinks: ['/src/editor/Workspace#WorkspaceNav'],
-      actions: ['/src/editor/Workspace#EnvironmentBadge'],
+      actions: [
+        '/src/editor/Notifications#NotificationBell',
+        '/src/editor/Workspace#EnvironmentBadge',
+      ],
       views: {
         // Every locked field and section, and unlock requests (src/editor/LockedContent.tsx).
         lockedContent: {

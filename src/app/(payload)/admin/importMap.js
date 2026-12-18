@@ -55,6 +55,7 @@ import { CodePreviewBanner as CodePreviewBanner_0d8f1bcfd5a5af9e0d131c2044aad87b
 import { StatusBar as StatusBar_34604bbecbbad083da1c4b0acc3bab09 } from '../../../../src/editor/StatusBar'
 import { WorkspaceIcon as WorkspaceIcon_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { WorkspaceLogo as WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
+import { NotificationBell as NotificationBell_b84b568489471002364c0f5f29a53296 } from '../../../../src/editor/Notifications'
 import { EnvironmentBadge as EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { WorkspaceHome as WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { GoogleSignIn as GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3 } from '../../../../src/editor/SignIn'
@@ -149,6 +150,7 @@ export const importMap = {
   '/src/editor/StatusBar#StatusBar': StatusBar_34604bbecbbad083da1c4b0acc3bab09,
   '/src/editor/Workspace#WorkspaceIcon': WorkspaceIcon_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/Workspace#WorkspaceLogo': WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2,
+  '/src/editor/Notifications#NotificationBell': NotificationBell_b84b568489471002364c0f5f29a53296,
   '/src/editor/Workspace#EnvironmentBadge': EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/Workspace#WorkspaceHome': WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/SignIn#GoogleSignIn': GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3,

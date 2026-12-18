@@ -453,6 +453,14 @@ export const Users: CollectionConfig = {
       access: { create: adminField, update: adminField },
     },
     {
+      // When this person last opened the notifications (src/lib/notifications.ts). Set only by
+      // /api/notifications; never shown.
+      name: 'notificationsSeenAt',
+      type: 'date',
+      admin: { hidden: true },
+      access: { create: () => false, update: () => false },
+    },
+    {
       // Google's stable account ID, linked on first Google sign-in. Never shown or editable.
       name: 'googleSub',
       type: 'text',

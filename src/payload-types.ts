@@ -1075,6 +1075,7 @@ export interface User {
    * Administrator: everything, including people and security. Editor: edits, approves and publishes. Contributor: edits; an editor approves and publishes. Reviewer: reads and approves; no edits.
    */
   role: 'admin' | 'editor' | 'contributor' | 'reviewer' | 'ai';
+  notificationsSeenAt?: string | null;
   googleSub?: string | null;
   totpSecret?: string | null;
   totpPending?: string | null;
@@ -2025,6 +2026,7 @@ export interface UsersSelect<T extends boolean = true> {
   aiConnection?: T;
   name?: T;
   role?: T;
+  notificationsSeenAt?: T;
   googleSub?: T;
   totpSecret?: T;
   totpPending?: T;
