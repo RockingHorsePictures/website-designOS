@@ -9,6 +9,7 @@ import {
   allSections,
   appearance,
   columnSlots,
+  slotsOf,
   type AnySection,
   type SectionProps,
 } from '@/editor/registry/schema'
@@ -125,8 +126,9 @@ export type SectionContext = {
   aboveFold?: boolean
   editing?: boolean
   pagePath?: string
-  // Renders a Columns slot: nested sections publicly, a drop zone in the composer.
-  slot?: (name: (typeof columnSlots)[number]) => ReactNode
+  // Renders one of a container's slots (Columns' columns, a site section's `slots`): the
+  // sections inside publicly, a drop zone in the composer.
+  slot?: (name: string) => ReactNode
   // Formats dates in the page language.
   formatDate?: (iso: string) => string
   // An anchor name for a section that has none of its own: `contact` for the page's first
@@ -808,7 +810,7 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
   const { id, motion, anchor, appearance, ...props } = section.props as typeof section.props & {
     appearance?: Appearance
   }
-  const slots = section.type === 'Columns' ? (section.props as Record<string, unknown>) : null
+  const slots = slotsOf(section.type).length ? (section.props as Record<string, unknown>) : null
   // A default anchor is for this section only, not those inside it.
   const inside = { ...ctx, anchor: undefined }
   const inner = render({

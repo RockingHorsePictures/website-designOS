@@ -33,7 +33,7 @@ The base library below exists so owners can keep building pages after launch. **
 | `Form`             | Form                  | A form built under Enquiries → Forms                                                                                                                                       |
 | `Embed`            | Embed                 | Allowlisted embeds: Google Maps, OpenStreetMap, Calendly, Cal.com, Spotify, SoundCloud, Typeform, Google Forms, Airtable, Loom, Figma, CodePen, Vimeo, YouTube (no-cookie) |
 | `GlobalBlock`      | Reusable block        | Sections from a Reusable block, edited once                                                                                                                                |
-| `Columns`          | Columns               | Two or three columns, each holding ordinary sections (one level deep)                                                                                                      |
+| `Columns`          | Columns               | Two or three columns, each holding other sections (not Columns directly; see "Containers")                                                                                 |
 
 List sections (`SelectedProjects`, `Services`, `Team`, `Logos`, `Posts`) take an optional `order`: `default` (Site Settings → Listing order), `custom`, `newest`, `oldest`, `az` or `za`. Hand-picked records (`mode: 'manual'`) keep the order they were chosen in, and `latest` means newest. Bespoke list sections should use `pick()` or `sortDocs()` from `src/lib/ordering.ts` rather than sorting by hand, so the owner's order choices keep working.
 
@@ -52,7 +52,7 @@ A section is defined in four places that a unit test (`tests/unit/registry.test.
 3. `src/components/sections/index.tsx` (or a file it imports): `sectionRenderers.<Type>`, plain React shared by the composer and the public site.
 4. Data: sections that reference records read them from `SectionData`, which is resolved from the immutable site release by `src/components/site/Sections.tsx` and from the workspace by the editor page (`src/app/(composer)/editor/[id]/page.tsx`).
 
-Compositions are translatable: each language can have its own sections (untranslated languages fall back to the main one). Columns store nested sections in their `first`, `second` and `third` props; `allSections()` walks them.
+Compositions are translatable: each language can have its own sections (untranslated languages fall back to the main one). Columns store nested sections in their `first`, `second` and `third` props, and a site's containers in their declared `slots`; `allSections()` walks them at every depth.
 
 Rules:
 
@@ -146,9 +146,43 @@ How the pieces fit:
 - **Fixed words.** Words a section always shows, whatever the editor typed (a button with no label set, "Transcript", an empty-list message), come from the interface-text dictionary, so they read in the page's language: `say(ctx.data, 'transcript')` from `@/components/sections`. A placeholder fills like this: `say(ctx.data, 'playVideo', { title })`. In a client component, use `useText()` from `@/components/site/InterfaceText`; only the phrases in `clientTextKeys` reach the browser. A new phrase goes in `src/lib/interface-text/english.ts` and in every language file under `translations/` (the unit test fails until it does). Words the editor types belong in props, not here.
 
 - **Example.** `example` holds filled-in sample props: never shown to visitors, but used by the section's test, the contract fixture page and AI tools (`npm run sections -- catalog` lists it). It must fit the schema.
+- **Containers.** A section that holds other sections (tabs, an accordion of panels, a split layout) declares `slots` (see "Containers" below) and renders each with `ctx.slot('<name>')`.
 - **Interactive parts (client islands).** A renderer is plain React. For behaviour in the browser, use a `'use client'` component. The public site sends a client component's code only to pages that show it. Code that is large, or only needed further down the page, should wait until the section nears the screen: wrap it in `WhenVisible` from `@/components/sections/WhenVisible` with a `React.lazy` import, as `--island` writes. The server-rendered content shows (and works without JavaScript) until the code has arrived, so nothing shifts. Keep heavy libraries (carousels, 3D, animation) imported only inside the lazy file.
 
 Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17).
+
+## Containers
+
+A container is a section that holds other sections: Columns, and any site section that declares `slots`. Each slot is a prop holding a list of sections, edited in the composer as a drop zone.
+
+```ts
+// src/site/sections/schemas.ts
+defineSectionSchema({
+  type: 'Tabs',
+  version: 1,
+  label: 'Tabs',
+  category: 'Layout',
+  schema: { heading: short },
+  defaults: { heading: '' },
+  slots: { panels: 'Panels' }, // prop name → composer label
+})
+
+// src/site/sections/index.ts: render the slot where the sections belong
+render: ({ props, ctx }) => (
+  <section className="site-tabs">
+    <h2>{props.heading}</h2>
+    <div className="site-tabs-panels">{ctx.slot?.('panels')}</div>
+  </section>
+),
+```
+
+The rules:
+
+- **What a slot holds.** Design OS adds each slot as a list of up to 12 sections, empty by default, with any kind of section allowed. Don't put slot names in `schema`. A slot name is camelCase, can't be a prop or a reserved name, and needs a label.
+- **Depth.** Containers nest at most three deep (`maxNesting`), for example Tabs › Columns › Introduction. Columns can't sit directly in Columns, because each column would be too narrow; with another container between them, the design decides. A page also has at most 200 sections in all.
+- **Where the rules are checked.** Saving checks every level. Pages show what fits and skip the rest. The repair screen names a section nested too deep, which only moving or removing fixes.
+- **Everything else works at any depth:** versions and upcasting, repair, locks (locking a container locks everything inside it), activity, quality checks, search text, media references and the AI catalog, which lists each container's `slots`.
+- **Headings.** A nested section renders with heading level 2, like any section. A container that gives each panel a heading of its own should account for that.
 
 ## Appearance
 

@@ -7,12 +7,13 @@ import {
   type Config,
   type Permissions,
 } from '@puckeditor/core'
+import { innerSections } from './registry/schema'
 
 const usePuck = createUsePuck()
 
 // Section locks in the page composer. The server refuses any save that changes or removes a
 // locked section (src/cms/protection.ts); here a locked section is read-only: its settings can't
-// be edited and it can't be duplicated or deleted, though it can move. Columns holding a locked
+// be edited and it can't be duplicated or deleted, though it can move. A container holding a locked
 // section can't be deleted either. Locks are changed through the approvals API, on the saved page.
 export type SectionLock = { by?: string; at?: string }
 export type SectionLocks = Record<string, SectionLock>
@@ -53,17 +54,28 @@ const frozen: Partial<Permissions> = {
 }
 const idOf = (item: { props?: { id?: unknown } } | null | undefined) =>
   typeof item?.props?.id === 'string' ? item.props.id : ''
-const slots = ['first', 'second', 'third'] as const
-const holdsLocked = (item: ComponentData, locks: SectionLocks) =>
-  slots.some((slot) => {
-    const inner = (item.props as Record<string, unknown>)[slot]
-    return Array.isArray(inner) && inner.some((child) => idOf(child) in locks)
-  })
+// The sections inside locked containers, at any depth: they are part of them.
+function insideLocked(content: unknown, locks: SectionLocks): Set<string> {
+  const out = new Set<string>()
+  const walk = (list: unknown[], locked: boolean) => {
+    for (const section of list) {
+      if (locked) out.add(idOf(section as ComponentData))
+      walk(innerSections(section), locked || idOf(section as ComponentData) in locks)
+    }
+  }
+  walk(Array.isArray(content) ? content : [], false)
+  return out
+}
+// Whether a container holds a locked section, at any depth.
+const holdsLocked = (item: ComponentData, locks: SectionLocks): boolean =>
+  innerSections(item).some(
+    (child) => idOf(child as ComponentData) in locks || holdsLocked(child as ComponentData, locks),
+  )
 
 // Each section's permissions follow the current locks (read from the ref, so a change only needs
 // refreshPermissions, not a new config).
 // Puck's inline text editing reads read-only from the section's data, not its permissions, so a
-// locked section (and anything inside locked Columns, through this context) is drawn with plain
+// locked section (and anything inside a locked container, through this context) is drawn with plain
 // text instead of Puck's editable element. The element carries the text as its `value`.
 const InsideLocked = createContext(false)
 type RenderFn = (props: Record<string, unknown>) => ReactNode
@@ -115,11 +127,20 @@ export function withSectionLocks<C extends Config>(
           {
             permissions,
             parent,
-          }: { permissions: Partial<Permissions>; parent: ComponentData | null },
+            appState,
+          }: {
+            permissions: Partial<Permissions>
+            parent: ComponentData | null
+            appState?: { data?: { content?: unknown } }
+          },
         ) => {
           const current = locks.current
-          // Inside locked Columns, a section is part of them, so it stays where it is too.
-          if (idOf(parent) in current) return { ...permissions, ...frozen, drag: false }
+          // Inside a locked container, a section is part of it, so it stays where it is too.
+          if (
+            idOf(parent) in current ||
+            insideLocked(appState?.data?.content, current).has(idOf(item))
+          )
+            return { ...permissions, ...frozen, drag: false }
           if (idOf(item) in current) return { ...permissions, ...frozen }
           if (holdsLocked(item, current)) return { ...permissions, delete: false }
           return permissions
@@ -137,14 +158,21 @@ const when = (lock: SectionLock) =>
 export function LockFields({ children }: { children: ReactNode }) {
   const controls = useContext(Controls)
   const selected = usePuck((state) => state.selectedItem)
-  const parent = usePuck((state) =>
-    state.selectedItem ? state.getParentById(idOf(state.selectedItem)) : undefined,
-  )
+  // The selected section's containers, innermost first, as IDs.
+  const ancestors = usePuck((state) => {
+    const ids: string[] = []
+    let at = state.selectedItem ? state.getParentById(idOf(state.selectedItem)) : undefined
+    while (at && ids.length < 8) {
+      ids.push(idOf(at))
+      at = state.getParentById(idOf(at))
+    }
+    return ids.join(' ')
+  })
   if (!controls || !selected) return <>{children}</>
   const id = idOf(selected)
   const { locks, allLocked, canLock, canUnlock, unsaved, busy } = controls
   const lock = locks[id]
-  const inLocked = !lock && parent && idOf(parent) in locks
+  const inLocked = !lock && ancestors.split(' ').some((ancestor) => ancestor in locks)
   let notice: ReactNode = null
   if (allLocked)
     notice = (
@@ -154,7 +182,7 @@ export function LockFields({ children }: { children: ReactNode }) {
       </p>
     )
   else if (inLocked)
-    notice = <p>This section is inside locked Columns, so it is locked with them.</p>
+    notice = <p>This section is inside a locked section, so it is locked with it.</p>
   else if (lock)
     notice = (
       <>

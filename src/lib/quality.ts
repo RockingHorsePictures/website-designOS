@@ -1,4 +1,9 @@
-import { allSections, compositionSchema, type Composition } from '../editor/registry/schema'
+import {
+  allSections,
+  compositionSchema,
+  slotsOf,
+  type Composition,
+} from '../editor/registry/schema'
 import { upcastComposition } from '../editor/registry/versions'
 import { markdownLinks } from './markdown'
 import { safeLink, validSlug } from './urls'
@@ -151,7 +156,7 @@ function sectionFindings(composition: Composition, options: AuditOptions, add: A
         'composition',
         `${where}: every plan should show a price or "Contact us".`,
       )
-    if (section.type === 'Columns') return
+    if (slotsOf(section.type).length) return
     const hasContent =
       Object.entries(p).some(
         ([k, v]) =>

@@ -34,11 +34,11 @@ import {
   selectRecord,
 } from './fields'
 import {
-  columnSlots,
   appearance,
   motionPresets,
   sectionMeta,
   sectionTypes,
+  slotsOf,
   type AnySection,
   type SectionProps,
   type SectionType,
@@ -554,7 +554,16 @@ export function allSectionFields(data: EditorData): Record<string, Record<string
     ...Object.fromEntries(
       siteSections.map((definition) => [
         definition.type,
-        definition.fields(site) as Record<string, Field>,
+        {
+          ...(definition.fields(site) as Record<string, Field>),
+          // A container's slots: drop zones for other sections.
+          ...Object.fromEntries(
+            Object.entries(definition.slots ?? {}).map(([name, label]) => [
+              name,
+              { type: 'slot', label } as Field,
+            ]),
+          ),
+        },
       ]),
     ),
   }
@@ -616,14 +625,13 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
         render: (props: Record<string, unknown>) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { id, puck, editMode, motion, anchor, appearance, ...rest } = props
-          // Puck passes Columns slots as components that render editable drop zones.
-          const slot =
-            type === 'Columns'
-              ? (name: (typeof columnSlots)[number]) => {
-                  const Zone = rest[name] as React.ComponentType
-                  return typeof Zone === 'function' ? <Zone /> : null
-                }
-              : undefined
+          // Puck passes a container's slots as components that render editable drop zones.
+          const slot = slotsOf(type).length
+            ? (name: string) => {
+                const Zone = rest[name] as React.ComponentType
+                return typeof Zone === 'function' ? <Zone /> : null
+              }
+            : undefined
           return (
             <MotionWrap
               motion={motion as string}

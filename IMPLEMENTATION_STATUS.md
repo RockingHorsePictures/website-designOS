@@ -179,6 +179,58 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: containers, nested up to three deep
+
+Branch `feature/1.0-phase6-nesting`, stacked on #104.
+
+- **Before:** only Columns could hold sections, one level deep. A dozen places walked Columns' `first`/`second`/`third` by hand (validation, repair, versions, locks in the server and composer, issue messages, activity, quality). A design wanting tabs or panels of ordinary sections had no way to build them.
+- **Containers.** A site section can declare `slots: { panels: 'Panels' }`:
+  - each slot becomes a list of up to 12 sections of any kind, with an empty default;
+  - the composer gets a drop zone per slot;
+  - the renderer draws it with `ctx.slot('panels')`.
+    Slot names are checked like props: camelCase, not reserved, not also a prop, and labelled.
+- **Limits** (`maxNesting = 3`, `nestingProblems`):
+  - at most three levels deep;
+  - never Columns directly in Columns;
+  - at most 200 sections in all.
+    Saves check every level. Pages show what fits and skip the rest. The repair screen names the section.
+- **One walker.** `slotsOf`, `innerSections` and `allSections` replace the Columns-only code. Everything works at any depth:
+  - validation;
+  - repair (`repairSection` to `maxNesting`);
+  - upcasting stored versions;
+  - section locks:
+    - the server already compared whole sections;
+    - the composer now locks a section inside any locked ancestor, not only a locked parent;
+  - issue messages;
+  - activity;
+  - quality checks;
+  - the reusable-block loop check;
+  - rendering.
+- **Schema.** Slots are recursive (`z.lazy`). The AI catalog now shares one definition of every section instead of copying all of them into each Columns slot: 407 KB down to 188 KB. It also lists each container's `slots` and `maxNesting`.
+- **Verified:**
+  - `tests/unit/nesting.test.ts`, using a mocked site container:
+    - slots and defaults;
+    - three deep valid, four refused, Columns in Columns refused, but allowed with a container between;
+    - IDs and reusable blocks checked at depth;
+    - pages show what fits;
+    - diagnosis;
+    - upcasting two deep;
+    - repair at depth;
+    - locks;
+    - issue paths;
+    - rendering;
+    - slot-name checks.
+  - In the running app (production build, fresh database), with a temporary site container `Panels`, since removed:
+    - a four-deep page is refused (400);
+    - in the composer, Panels › Columns › Introduction opens, editing two levels down updates in place, and a new section dragged into the second column saves into the right slot;
+    - Live renders all three levels;
+    - locking the outer container shows the inner section as locked in the composer, and the server refuses a change to it (423);
+    - screenshots checked.
+  - 379 unit tests; typecheck and lint pass. Every database suite passes on a fresh database.
+- **Also fixed: the onboarding tour's highlight could miss its target.**
+  - **What happened:** the tour looked up the part each step explains once, when the step opened. If that part was still loading (seen on CI, as a failed `tour.spec.ts` on #101's Node 24 job), the step showed no highlight.
+  - **The fix:** it now watches the page for up to 5 seconds and highlights the part when it appears.
+
 ## Unreleased — 1.0 Phase 6: section appearance options
 
 Branch `feature/1.0-phase6-appearance`, stacked on #103.
