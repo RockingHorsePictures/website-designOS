@@ -65,6 +65,7 @@ jobs:
       - run: npm test
       - run: npm run test:integration
       - run: npm run test:releases
+      - run: npm run test:publishing
       - run: npm run test:ordering
       - run: npm run test:transfer
       - run: npm run test:ai
@@ -135,6 +136,7 @@ jobs:
       - run: npm run check:content
       - run: npm run test:integration
       - run: npm run test:releases
+      - run: npm run test:publishing
       - run: npm run test:ordering
       - run: npm run test:transfer
       - run: npm run test:ai
