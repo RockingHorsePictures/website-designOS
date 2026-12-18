@@ -437,6 +437,71 @@ const tools = [
     },
   },
   {
+    name: 'preview_page',
+    description:
+      'Screenshot website pages as a visitor sees them, at phone, tablet and desktop widths (390, 768, 1440 px by default), with reduced motion off and on. Returns the first screen at each width as images, the full-page screenshot files (read them to see the whole page), each page’s heading, whether it scrolls sideways (a layout break), and console errors and failed requests. With draft: true, shows unpublished drafts, signed in as the AI connection. Use it to check a design or content change before asking the owner to review it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        environment: {
+          type: 'string',
+          enum: ['live', 'local'],
+          description:
+            'live: the live site (Live pages, or drafts with draft: true). local: the site running on this computer (npm run dev).',
+        },
+        url: { type: 'string', description: 'Instead of environment: any https:// address.' },
+        paths: {
+          type: 'array',
+          items: { type: 'string' },
+          maxItems: 10,
+          description: 'Paths on the site, e.g. ["/", "/about"]. Default: the home page.',
+        },
+        draft: { type: 'boolean', description: 'Show unpublished drafts (live or local only).' },
+        base: {
+          type: 'string',
+          description: 'local only: the local address, default http://localhost:3000.',
+        },
+        widths: {
+          type: 'array',
+          items: { type: 'integer', minimum: 320, maximum: 2560 },
+          maxItems: 6,
+        },
+        motion: { type: 'string', enum: ['both', 'full', 'reduce'] },
+      },
+    },
+    call: async ({ environment, url, paths = [], draft, base, widths, motion }) => {
+      if (Boolean(environment) === Boolean(url)) throw new Error('Give either environment or url.')
+      const r = await run(
+        [
+          tsx,
+          'scripts/screenshot.ts',
+          url ?? environment,
+          ...paths,
+          ...(draft ? ['--draft'] : []),
+          ...(base ? ['--base', base] : []),
+          ...(widths?.length ? ['--widths', widths.join(',')] : []),
+          ...(motion ? ['--motion', motion] : []),
+        ],
+        300_000,
+      )
+      const failed = failure(r, 'The screenshots', 300_000)
+      if (failed) throw new Error(failed)
+      const summary = JSON.parse(r.stdout)
+      // The first screen of each width, for the first page, as images (at most 4).
+      const first =
+        summary.pages[0]?.shots.filter(
+          (shot) => shot.motion === summary.pages[0].shots[0].motion,
+        ) ?? []
+      return {
+        text: JSON.stringify(summary, null, 2),
+        images: first.slice(0, 4).map((shot) => ({
+          data: readFileSync(shot.firstScreen).toString('base64'),
+          mimeType: 'image/jpeg',
+        })),
+      }
+    },
+  },
+  {
     name: 'list_sections',
     description:
       'The page section library: every section type with its label, purpose, default props and JSON schema. Use it to compose pages (Pages.composition = {root:{props:{}},content:[{type,props:{id,...}}]}). Bespoke site sections appear here once registered.',
@@ -589,10 +654,16 @@ requests.on('line', async (line) => {
     if (!tool) return fail(-32602, `Unknown tool: ${params.name}`)
     try {
       const result = await tool.call(params.arguments || {})
-      const { text, isError } =
-        result && typeof result === 'object' ? result : { text: result, isError: false }
+      const {
+        text,
+        isError,
+        images = [],
+      } = result && typeof result === 'object' ? result : { text: result, isError: false }
       return reply({
-        content: [{ type: 'text', text: clip(String(text)) }],
+        content: [
+          { type: 'text', text: clip(String(text)) },
+          ...images.map((image) => ({ type: 'image', data: image.data, mimeType: image.mimeType })),
+        ],
         ...(isError ? { isError: true } : {}),
       })
     } catch (error) {

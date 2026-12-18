@@ -207,7 +207,8 @@ export async function SiteLayout({
             />
           )}
           {user && (
-            <aside className="notice">
+            // data-preview-bar: hidden in design screenshots (scripts/screenshot.ts).
+            <aside className="notice" data-preview-bar>
               Authenticated draft preview
               <form action={exitPreview}>
                 <button>Exit preview</button>

@@ -25,6 +25,8 @@ Launch these subagents together in one message, passing each the report director
 - `content-reviewer`
 - `accessibility-auditor`
 - `structure-reviewer`
+- `design-reviewer` (screenshots at three widths; for a visual review)
+- `performance-auditor` (Lighthouse and real visitors' Core Web Vitals; for speed)
 
 Skip ones the owner did not ask about (for example "just check the schema" → `schema-auditor` only).
 
