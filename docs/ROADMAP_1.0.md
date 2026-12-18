@@ -205,10 +205,10 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] SEO character counters and a search-result preview;
   - [ ] colour tokens with descriptions and a live contrast check;
   - [ ] labelled Search Strategy fields;
-  - [ ] the `demo` flag hidden from owners;
-  - [ ] AI-only account fields ("Read-only AI connection") hidden on people's accounts;
-  - [ ] the dashboard's endless loading state on API failure fixed;
-  - [ ] fix links that point to the wrong screen (logos, Google sign-in).
+  - [x] the `demo` flag hidden from owners; _(#72)_
+  - [x] AI-only account fields ("Read-only AI connection") hidden on people's accounts; _(#72)_
+  - [x] the dashboard's endless loading state on API failure fixed; _(#72)_
+  - [x] fix links that point to the wrong screen (logos, Google sign-in). _(#72)_
 - [ ] **Site-wide tools:**
   - [ ] a command palette;
   - [ ] content search across the site;

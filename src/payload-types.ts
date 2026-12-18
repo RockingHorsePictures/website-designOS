@@ -282,9 +282,6 @@ export interface Page {
    */
   slug: string;
   summary: string;
-  /**
-   * Demo records are excluded from production search indexing.
-   */
   demo?: boolean | null;
   publishedAt?: string | null;
   languageEdits?:
@@ -462,9 +459,6 @@ export interface Service {
    */
   slug: string;
   summary: string;
-  /**
-   * Demo records are excluded from production search indexing.
-   */
   demo?: boolean | null;
   publishedAt?: string | null;
   description?: {
@@ -564,9 +558,6 @@ export interface CaseStudy {
    */
   slug: string;
   summary: string;
-  /**
-   * Demo records are excluded from production search indexing.
-   */
   demo?: boolean | null;
   publishedAt?: string | null;
   client?: (number | null) | Client;
@@ -810,9 +801,6 @@ export interface Post {
    */
   slug: string;
   summary: string;
-  /**
-   * Demo records are excluded from production search indexing.
-   */
   demo?: boolean | null;
   publishedAt?: string | null;
   /**

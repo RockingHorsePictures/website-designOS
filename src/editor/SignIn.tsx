@@ -1,6 +1,7 @@
 import { googleEnabled } from '../lib/auth/google'
 import { passwordPolicy } from '../cms/collections/Users'
 import { SignInMessage } from './SignInMessage'
+import { GoogleLink } from './GoogleLink'
 
 // Shown above Payload's sign-in form: "Sign in with Google" when configured, and a note when
 // password sign-in is limited. Password sign-in itself is enforced on the server.
@@ -11,7 +12,7 @@ export function GoogleSignIn() {
     <div className="dos-signin">
       <SignInMessage />
       {google && (
-        <a className="dos-google" href="/api/auth/google">
+        <GoogleLink>
           <svg viewBox="0 0 48 48" aria-hidden="true" width="18" height="18">
             <path
               fill="#EA4335"
@@ -31,7 +32,7 @@ export function GoogleSignIn() {
             />
           </svg>
           Sign in with Google
-        </a>
+        </GoogleLink>
       )}
       {google && policy !== 'off' && (
         <p className="dos-signin-divider">
