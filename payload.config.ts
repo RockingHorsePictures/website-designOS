@@ -164,6 +164,11 @@ export default buildConfig({
           Component: '/src/editor/LockedContent#LockedContentView',
           path: '/locked',
         },
+        // What the AI connection changed, why, in batches, with Undo (src/lib/ai-live/changes.ts).
+        aiChanges: {
+          Component: '/src/editor/AIChangesView#AIChangesView',
+          path: '/ai-changes',
+        },
         // People's changes with before and after (src/lib/activity.ts).
         activity: {
           Component: '/src/editor/ActivityView#ActivityView',

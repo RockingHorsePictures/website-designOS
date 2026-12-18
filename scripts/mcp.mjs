@@ -80,6 +80,22 @@ const env = (writable) => ({
     : 'Which CMS: live (the live site’s workspace, authoritative approvals), production (older installer sites, read-only), local, or installer-preview-db (older installer sites’ preview-deployment database).',
 })
 
+// Every live write says why (shown to the owner in Changes by AI) and belongs to a batch, so a
+// task's writes are reviewed and undone together. One MCP session is one batch unless the AI
+// passes its own batchId per task.
+const sessionBatch = `mcp-${randomBytes(6).toString('hex')}`
+const why = {
+  rationale: {
+    type: 'string',
+    description:
+      'Why you are making this change, in one sentence the site owner will read when reviewing it (e.g. "Shortened the hero heading to fit on phones, as asked").',
+  },
+  batchId: {
+    type: 'string',
+    description:
+      'Optional: the same short id (letters, digits, - or _) for every write of one task, so the owner can review and undo the task together. Defaults to one batch per session.',
+  },
+}
 const tools = [
   {
     name: 'designos_check',
@@ -165,7 +181,7 @@ const tools = [
   {
     name: 'cms_write',
     description:
-      'Create or update CMS content (saved as a workspace draft). Locked fields are rejected; AI accounts cannot approve, delete or publish. A person reviews (Overview → Changes by AI, with Undo), saves a site Preview and publishes. On live, read the record first and pass its updatedAt as expectedUpdatedAt. Validate page compositions with validate_composition first.',
+      'Create or update CMS content (saved as a workspace draft). Locked fields are rejected; AI accounts cannot approve, delete or publish. A person reviews (Changes by AI, with before/after and Undo), saves a site Preview and publishes. On live, read the record first and pass its updatedAt as expectedUpdatedAt, and say why in rationale. Validate page compositions with validate_composition first.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -186,10 +202,12 @@ const tools = [
           description:
             'Live updates: the updatedAt of the record when you read it. The write is refused if someone saved it since; read it again and reapply only your change.',
         },
+        ...why,
       },
-      required: ['environment', 'action', 'data'],
+      required: ['environment', 'action', 'data', 'rationale'],
     },
-    call: async ({ environment, ...request }) => bridge('request', environment, request),
+    call: async ({ environment, ...request }) =>
+      bridge('request', environment, { batchId: sessionBatch, ...request }),
   },
   {
     name: 'cms_upload_image',
@@ -203,14 +221,25 @@ const tools = [
         alt: { type: 'string', description: 'What the image shows, for people who cannot see it.' },
         decorative: { type: 'boolean' },
         caption: { type: 'string' },
+        ...why,
       },
-      required: ['environment', 'file'],
+      required: ['environment', 'file', 'rationale'],
     },
-    call: async ({ environment, file, alt = '', decorative = false, caption }) =>
+    call: async ({
+      environment,
+      file,
+      alt = '',
+      decorative = false,
+      caption,
+      rationale,
+      batchId = sessionBatch,
+    }) =>
       bridge('request', environment, {
         action: 'upload',
         collection: 'media',
         file,
+        rationale,
+        batchId,
         data: { alt, decorative, ...(caption ? { caption } : {}) },
       }),
   },

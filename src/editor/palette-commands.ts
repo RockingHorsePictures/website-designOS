@@ -62,7 +62,10 @@ export function paletteCommands(user: Someone): PaletteCommand[] {
       ? [go('find-replace', 'Find and replace', '/admin/find-replace', 'rename change words')]
       : []),
     ...(editor
-      ? [go('activity', 'Activity', '/admin/activity', 'history changes edits who changed log')]
+      ? [
+          go('activity', 'Activity', '/admin/activity', 'history changes edits who changed log'),
+          go('ai-changes', 'Changes by AI', '/admin/ai-changes', 'ai undo review batch'),
+        ]
       : []),
     ...(admin
       ? [

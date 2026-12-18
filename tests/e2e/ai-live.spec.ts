@@ -78,8 +78,9 @@ test('an approved AI connection saves drafts only while allowed, and its changes
 
   // Read-only until the owner allows edits.
   const requestFile = testInfo.outputPath('request.json')
+  // Live writes say why; the owner reads it in Changes by AI.
   const send = (input: Record<string, unknown>) => {
-    writeFileSync(requestFile, JSON.stringify(input))
+    writeFileSync(requestFile, JSON.stringify({ rationale: 'Test change.', ...input }))
     return bridge('request', 'live', requestFile)
   }
   const read = () => send({ action: 'read', collection: 'services', id: service.id })
@@ -138,9 +139,49 @@ test('an approved AI connection saves drafts only while allowed, and its changes
   await page.reload()
   const addition = panel.getByRole('listitem').filter({ hasText: `AI ${stamp}` })
   await addition.getByRole('button', { name: 'Undo' }).click()
+  // Undoing an addition removes it, so it asks first.
+  await expect(panel.getByRole('group', { name: 'Confirm removal' })).toContainText(`“AI ${stamp}”`)
+  await panel.getByRole('button', { name: 'Undo and remove' }).click()
   await expect(panel.getByText(/has been changed since the AI added it/)).toBeVisible()
   expect((await page.request.get(`/api/clients/${client.id}`)).ok()).toBe(true)
   await page.request.delete(`/api/clients/${client.id}`, { headers: origin })
+
+  // Changes by AI: one task's writes together, each with its reason and before and after values.
+  // Undo all asks before removing what the AI added.
+  const batch = `task-${stamp}`
+  send({
+    action: 'update',
+    collection: 'services',
+    id: service.id,
+    data: { summary: `AI summary ${stamp}` },
+    expectedUpdatedAt: read().updatedAt,
+    rationale: 'Tightened the summary.',
+    batchId: batch,
+  })
+  const added = send({
+    action: 'create',
+    collection: 'clients',
+    data: { name: `Batch ${stamp}` },
+    rationale: 'Adds the client named in the brief.',
+    batchId: batch,
+  })
+  await page.goto('/admin/ai-changes')
+  const task = page.getByRole('listitem').filter({ hasText: batch })
+  await expect(task).toContainText('“Tightened the summary.”')
+  await expect(task).toContainText('“Adds the client named in the brief.”')
+  const summary = task.getByRole('listitem').filter({ hasText: 'Summary' })
+  await expect(summary.locator('del')).toHaveText('Before: Before.')
+  await expect(summary.locator('ins')).toHaveText(`After: AI summary ${stamp}`)
+  await page.screenshot({ path: testInfo.outputPath('ai-changes.png'), fullPage: true })
+  await task.getByRole('button', { name: 'Undo all 2' }).click()
+  await expect(page.getByRole('group', { name: 'Confirm removal' })).toContainText(
+    `“Batch ${stamp}”`,
+  )
+  await page.getByRole('button', { name: 'Undo and remove' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Undid 2 changes.' })).toBeVisible()
+  expect(read().summary).toBe('Before.')
+  expect((await page.request.get(`/api/clients/${added.id}`)).status()).toBe(404)
+  await page.goto('/admin')
 
   // Off again: read-only.
   await panel.getByRole('button', { name: 'Turn off' }).click()

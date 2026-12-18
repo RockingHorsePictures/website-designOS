@@ -12,7 +12,7 @@ import {
 } from '@/lib/ai-live/connect'
 import { withinLimit } from '@/lib/rate-limit'
 import { audit } from '@/lib/audit'
-import { listAIChanges, undoAIChange } from '@/lib/ai-live/changes'
+import { listAIChanges, undoAIChange, undoAIChanges } from '@/lib/ai-live/changes'
 import { failure, json, sameOrigin } from '@/lib/ai-live/http'
 
 // Overview → AI editing. Status and the change list for staff; undo for staff; switching AI edits,
@@ -21,10 +21,26 @@ async function staff() {
   const user = await currentUser()
   return user && (user.role === 'admin' || user.role === 'editor') ? user : null
 }
-export async function GET() {
+export async function GET(request: Request) {
   const user = await staff()
   if (!user) return json({ error: 'Sign in first.' }, 401)
   const payload = await cms()
+  // Admin → Changes by AI: every change, a page at a time (?all=1&before=<id>).
+  const params = new URL(request.url).searchParams
+  if (params.get('all')) {
+    const before = Number(params.get('before'))
+    const page = 50
+    const changes = await listAIChanges(
+      payload,
+      null,
+      page + 1,
+      Number.isSafeInteger(before) && before > 0 ? before : undefined,
+    )
+    return json({
+      changes: changes.slice(0, page),
+      next: changes.length > page ? changes[page - 1].id : null,
+    })
+  }
   const publication = await payload.findGlobal({ slug: 'publication', depth: 0 })
   const previewID = releaseID(publication.previewRelease)
   const preview = previewID
@@ -55,14 +71,20 @@ export async function POST(request: Request) {
     action?: string
     days?: number
     id?: number
+    ids?: number[]
+    confirmDelete?: boolean
     code?: string
     allow?: boolean
   }
   try {
+    const person = { ...user, collection: 'users' } as TypedUser
+    const confirmDelete = body.confirmDelete === true
     if (body.action === 'undo')
-      return json(
-        await undoAIChange(payload, { ...user, collection: 'users' } as TypedUser, Number(body.id)),
-      )
+      return json(await undoAIChange(payload, person, Number(body.id), { confirmDelete }))
+    if (body.action === 'undo-many')
+      return json({
+        results: await undoAIChanges(payload, person, body.ids || [], { confirmDelete }),
+      })
     if (user.role !== 'admin')
       return json({ error: 'Only an administrator can change AI access.' }, 403)
     if (body.action === 'editing') {
