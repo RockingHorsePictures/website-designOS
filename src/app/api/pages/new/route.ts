@@ -1,6 +1,6 @@
 import { cms, currentUser } from '@/lib/cms'
 import { compositionSchema, emptyComposition } from '@/editor/registry/schema'
-import { reservedSlugs, validSlug } from '@/lib/urls'
+import { contentPath, reservedSlugs, validSlug } from '@/lib/urls'
 import { starterComposition } from '@/lib/starter'
 
 // Creates a draft page, blank or copied from a page template, and returns its ID so the
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
     title?: string
     slug?: string
     template?: number | 'starter' | null
+    menu?: 'primary' | 'footer' | null
   }
   const title = String(body.title || '')
     .trim()
@@ -64,7 +65,27 @@ export async function POST(request: Request) {
       user,
       overrideAccess: false,
     })
-    return Response.json({ id: doc.id })
+    if (body.menu !== 'primary' && body.menu !== 'footer') return Response.json({ id: doc.id })
+    // Add it to the end of the chosen menu in the workspace, as this person: a locked menu or a
+    // role that cannot edit it leaves the page created and says so.
+    const menu = body.menu
+    try {
+      const navigation = await payload.findGlobal({ slug: 'navigation', depth: 0, user })
+      const link = { label: title, url: contentPath('pages', slug) }
+      await payload.updateGlobal({
+        slug: 'navigation',
+        data: { [menu]: [...(navigation[menu] ?? []), link] },
+        user,
+        overrideAccess: false,
+      })
+      return Response.json({ id: doc.id })
+    } catch (error) {
+      const reason = (error as { status?: number }).status === 403 ? ' (it may be locked)' : ''
+      return Response.json({
+        id: doc.id,
+        warning: `The page was created, but it could not be added to the ${menu === 'primary' ? 'main menu' : 'footer'}${reason}. Add it in Navigation.`,
+      })
+    }
   } catch (error) {
     const status = (error as { status?: number }).status
     return Response.json(

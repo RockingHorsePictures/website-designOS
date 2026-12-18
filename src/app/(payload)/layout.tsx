@@ -1,6 +1,7 @@
 import config from '@payload-config'
 import '@payloadcms/next/css'
 import '@/styles/admin.css'
+import '@/styles/picker.css'
 import '@/styles/admin-refresh.css'
 import '@/styles/code-preview.css'
 import { RootLayout, handleServerFunctions } from '@payloadcms/next/layouts'

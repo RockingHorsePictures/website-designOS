@@ -34,12 +34,15 @@ export default async function NotFound() {
       <nav aria-label="Suggested pages">
         <Link href="/">Home</Link>
         {(
-          navigation as { primary?: { id?: string; label: string; url: string }[] } | null
-        )?.primary?.map((l) => (
-          <Link key={l.id || l.url} href={l.url}>
-            {l.label}
-          </Link>
-        ))}
+          navigation as { primary?: { id?: string; label: string; url?: string | null }[] } | null
+        )?.primary?.map(
+          (l) =>
+            l.url && (
+              <Link key={l.id || l.url} href={l.url}>
+                {l.label}
+              </Link>
+            ),
+        )}
       </nav>
     </section>
   )

@@ -27,6 +27,7 @@ import * as migration_20261216_081709_release_designos_version from './20261216_
 import * as migration_20261216_102012_scheduled_publish from './20261216_102012_scheduled_publish';
 import * as migration_20261216_103503_lock_controls from './20261216_103503_lock_controls';
 import * as migration_20261216_130215_language_edits from './20261216_130215_language_edits';
+import * as migration_20261216_144130_nav_menus from './20261216_144130_nav_menus';
 
 export const migrations = [
   {
@@ -172,6 +173,11 @@ export const migrations = [
   {
     up: migration_20261216_130215_language_edits.up,
     down: migration_20261216_130215_language_edits.down,
-    name: '20261216_130215_language_edits'
+    name: '20261216_130215_language_edits',
+  },
+  {
+    up: migration_20261216_144130_nav_menus.up,
+    down: migration_20261216_144130_nav_menus.down,
+    name: '20261216_144130_nav_menus'
   },
 ];

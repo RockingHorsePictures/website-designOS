@@ -77,17 +77,18 @@ export function LinkPickerField({
   )
 }
 
-export function LinkDialog({
-  onClose,
-  onChoose,
-}: {
-  onClose: () => void
-  onChoose: (href: string) => void
-}) {
+type ChooserProps = { onClose: () => void; onChoose: (href: string) => void }
+
+// In the composer: also offers the sections of the page being edited.
+export function LinkDialog(props: ChooserProps) {
+  const content = usePuck((s) => s.appState.data.content)
+  return <LinkChooser {...props} here={anchorsOf({ root: {}, content } as Composition)} />
+}
+
+// Anywhere (the admin too): pages and records by title, and a page's sections.
+export function LinkChooser({ onClose, onChoose, here = [] }: ChooserProps & { here?: Anchor[] }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  const content = usePuck((s) => s.appState.data.content)
-  const here = anchorsOf({ root: {}, content } as Composition)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Found[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')

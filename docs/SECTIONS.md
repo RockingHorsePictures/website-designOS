@@ -140,6 +140,7 @@ Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17). Interactive client
   - Set `release: true` on anything the public site shows. It is then frozen into each site release, and loaders read it from there.
   - After adding or changing one, run `npm run generate:types` and create a migration (`npx payload migrate:create <name>`).
 - **`src/site/layout.tsx`** can replace the header and footer, and add regions before or after every page's main content (`beforeMain`, `afterMain`). Each one receives the site settings, the navigation, the language and the language links. Anything left out uses Design OS's own (`src/components/site/SiteFrame.tsx`).
+  - **Menus.** A main-menu item is a plain link, a dropdown of links, or a mega menu of titled columns of links. Any link can have a one-line description and open in a new tab. Design the header with `menuOf(item)` and `linkTarget(link)` from `src/lib/navigation.ts`. These show only the links of the kind of menu chosen; links kept from an earlier choice stay stored but hidden. The default header opens menus as `<details>` disclosures, which work without JavaScript.
 - **`src/site/styles.css`** is loaded after Design OS's styles. Use the theme tokens (`var(--color-*)`) so editors' colour and font choices still apply.
 
 ## Where site code lives

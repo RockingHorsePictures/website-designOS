@@ -3,13 +3,15 @@ import { type Composition } from '../editor/registry/schema'
 import { readComposition } from '../editor/registry/diagnose'
 import { parseBlocks } from './markdown'
 import { contentPath, type ContentCollection } from './urls'
+import { navigationLinks } from './navigation'
+import type { Navigation } from '../payload-types'
 
 // Whole-site checks over the editable workspace: what an owner can fix in the CMS without AI.
 // The same report feeds the admin Overview, the audit CLI and the AI tools.
 export type SiteFinding = Finding & { target: string; admin?: string }
 export type SiteAuditInput = {
   documents: Record<ContentCollection, Record<string, unknown>[]>
-  navigation: { primary?: Link[] | null; secondary?: Link[] | null; footer?: Link[] | null }
+  navigation: Pick<Navigation, 'primary' | 'secondary' | 'footer'>
   settings: Record<string, unknown>
   searchProfile: Record<string, unknown>
   media: {
@@ -20,7 +22,6 @@ export type SiteAuditInput = {
   }[]
   redirects: { from: string; to: string }[]
 }
-type Link = { label: string; url: string }
 export type SiteAudit = {
   generatedAt: string
   score: number
@@ -112,19 +113,14 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
     ['/services', '/case-studies', '/team', '/blog', '/search'].includes(path) ||
     /^\/blog\/category\/[a-z0-9-]+$/.test(path) ||
     /^\/(api|admin)\//.test(path)
-  const nav = [
-    ...(input.navigation.primary || []),
-    ...(input.navigation.secondary || []),
-    ...(input.navigation.footer || []),
-  ]
-  for (const link of nav) {
+  for (const link of navigationLinks(input.navigation)) {
     const path = internalPath(link.url)
     if (!path) continue
     linked.add(redirects.get(path) || path)
     if (!exists(path))
       add(
         'warning',
-        `Navigation: ${link.label}`,
+        `Navigation: ${link.name}`,
         `Links to ${path}, which is not a page in this site.`,
         '/admin/globals/navigation',
       )

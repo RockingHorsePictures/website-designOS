@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: menus, page pickers, new tabs and adding new pages to menus
+
+Branch `feature/1.0-phase4-nav-menus`, stacked on the row labels branch (#65). This completes the roadmap's Navigation item, with the owner's decisions:
+
+- menus are two levels plus mega menus;
+- the page picker saves the page's address;
+- New page offers Don't add / Main menu / Footer and adds at the end.
+
+- **Menus:**
+  - A main-menu item now opens nothing (a link), a dropdown of links, or a mega menu of titled columns of links.
+  - Its own link is optional when it opens a menu. Column titles can link. Every menu link can have an optional one-line description. There are no images in menus.
+  - `src/lib/navigation.ts` (`menuOf`, `navigationLinks`, `linkTarget`) gives designs and the site audit only the links of the chosen kind of menu. Links kept from an earlier choice stay stored but are not shown.
+  - The default header renders menus as `<details>` disclosures.
+  - The site audit now checks links inside menus, named like "Work › By sector › Retail".
+- **Open in a new tab:** an option on every link list (menus, team member links, social and legal links). It renders `target="_blank" rel="noopener noreferrer"`.
+- **Page picker:** each link's address in the admin has **Choose a page…**, which reuses the composer's chooser.
+  - The chooser is split into a Puck-free `LinkChooser`.
+  - Its styles moved to the shared `src/styles/picker.css`, with the admin mapping its colours.
+- **Add to navigation:**
+  - The New page screen adds the page to the end of the main menu or footer, in the workspace, as the editor.
+  - Other languages' labels are kept.
+  - If the menu can't be changed (for example it is locked), the page is still created and the screen says so.
+- **Migration `nav_menus`:** expand-only. It adds tables and columns, and relaxes NOT NULL on the main menu's URL. The migration check passes.
+- **Tests:**
+  - Unit `navigation.test.ts`: menu kinds, hidden leftovers, new-tab attributes, and the audit on nested links.
+  - e2e `navigation-menus.spec.ts`:
+    - the admin page picker fills the address;
+    - new tab is saved and rendered;
+    - dropdown and mega menus open in the workspace preview;
+    - New page adds to the footer, and the French label is kept.
+- **Verified in the running app:** screenshots of the menu editor, the picker dialog in the admin, New page (mobile) and open menus on the site (mobile).
+
 ## Unreleased — 1.0 Phase 4: row labels on every list
 
 Branch `feature/1.0-phase4-row-labels`, stacked on the private images branch (#64). Part of the roadmap's Navigation item.
