@@ -1123,3 +1123,7 @@ a.dos-record-nav__link:focus-visible {
 .dos-media-count {
   color: var(--theme-elevation-600);
 }
+.dos-media-limit {
+  color: var(--theme-elevation-600);
+  font-size: 0.85rem;
+}

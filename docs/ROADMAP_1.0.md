@@ -180,8 +180,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a "Preview page" button; _(#57)_
   - [x] a language indicator showing when a translation is behind the main language. _(#58)_
 - [ ] **Media:**
-  - [ ] direct browser-to-Blob uploads, or in-browser resizing, so phone photos over 4.5 MB work on Vercel;
-  - [ ] state the limits;
+  - [x] direct browser-to-Blob uploads, or in-browser resizing, so phone photos over 4.5 MB work on Vercel (in-browser resizing, by owner decision); _(#62)_
+  - [x] state the limits; _(#62)_
   - [x] make focal points actually affect rendering; _(#59)_
   - [ ] per-use crop and art direction;
   - [x] search by description, with a "missing alt text" column and filter; _(#60)_

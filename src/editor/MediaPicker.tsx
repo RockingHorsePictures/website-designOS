@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { MediaSummary } from '../components/sections'
 import { focalPosition } from '../lib/focal'
+import { fitUpload, megabytes, tooLargeMessage, uploadLimitNote } from '../lib/fit-upload'
 
 // The composer's image picker. It shows the chosen image and opens the whole media library:
 // thumbnails, search by description or file name, folders, paging with no cap, and upload in
@@ -144,19 +145,29 @@ function MediaDialog({ onClose, onChoose }: { onClose: () => void; onChoose: (do
   }, [query, folder, page])
 
   async function upload(files: FileList | null) {
-    const file = files?.[0]
-    if (!file) return
+    const chosen = files?.[0]
+    if (!chosen) return
     setState('uploading')
-    setMessage(`Uploading ${file.name}…`)
+    setMessage(`Preparing ${chosen.name}…`)
+    const file = await fitUpload(chosen)
+    const shrunk = file !== chosen
+    setMessage(
+      shrunk
+        ? `Shrunk ${chosen.name} from ${megabytes(chosen.size)} to ${megabytes(file.size)} to fit the upload limit. Uploading…`
+        : `Uploading ${file.name}…`,
+    )
     const form = new FormData()
     form.append('file', file)
     form.append('_payload', JSON.stringify(folder ? { folder: Number(folder) } : {}))
     try {
       const response = await fetch('/api/media', { method: 'POST', body: form })
       const result = await response.json().catch(() => ({}))
+      if (response.status === 413) throw new Error(tooLargeMessage)
       if (!response.ok)
         throw new Error(result.errors?.[0]?.message || 'The image could not be uploaded.')
-      setMessage('Uploaded. Add a description for it in Media when you can.')
+      setMessage(
+        `${shrunk ? `Uploaded, shrunk to ${megabytes(file.size)}.` : 'Uploaded.'} Add a description for it in Media when you can.`,
+      )
       onChoose(result.doc as Doc)
     } catch (error) {
       setState('ready')
@@ -214,6 +225,7 @@ function MediaDialog({ onClose, onChoose }: { onClose: () => void; onChoose: (do
           />
         </label>
       </div>
+      <p className="dos-media-limit">{uploadLimitNote}</p>
       <p role="status" className="dos-picker-status">
         {state === 'error'
           ? 'The media library could not be loaded. Close this and try again.'
