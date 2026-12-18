@@ -154,6 +154,14 @@ const screens: Record<string, Help> = {
       'To put a record back as it was, open it and use Versions.',
     ],
   },
+  calendar: {
+    title: 'Calendar',
+    points: [
+      'Blog posts on the day each shows as published, and the next scheduled publish of the site.',
+      'Move changes a post’s Publication date shown; it reaches the site with your next publish.',
+      'Each post says whether it is on Live, changed since Live or not on Live yet.',
+    ],
+  },
   'preview-comments': {
     title: 'Preview comments',
     points: [

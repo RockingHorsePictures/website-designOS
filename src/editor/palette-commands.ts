@@ -58,6 +58,7 @@ export function paletteCommands(user: Someone): PaletteCommand[] {
     go('theme', 'Theme', '/admin/globals/theme', 'colours fonts brand'),
     go('strategy', 'Search Strategy', '/admin/globals/search-profile', 'seo audience voice'),
     go('locked', 'Locked content', '/admin/locked', 'approvals locks unlock requests'),
+    go('calendar', 'Calendar', '/admin/calendar', 'content calendar blog posts schedule dates'),
     go('preview-comments', 'Preview comments', '/admin/preview-comments', 'feedback review notes'),
     ...(writer
       ? [go('find-replace', 'Find and replace', '/admin/find-replace', 'rename change words')]
