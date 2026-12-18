@@ -318,6 +318,7 @@ body {
 .dos-publishing,
 .dos-site-health,
 .dos-measure,
+.dos-errors,
 .dos-build-guide {
   border-radius: var(--dos-radius);
   border: 1px solid var(--dos-border);
@@ -336,7 +337,8 @@ body {
 .dos-card h2,
 .dos-publishing h2,
 .dos-site-health h2,
-.dos-measure h2 {
+.dos-measure h2,
+.dos-errors h2 {
   margin: 0;
   font-size: 17px;
   font-weight: 650;
@@ -549,7 +551,8 @@ body {
 }
 .dos-publishing,
 .dos-site-health,
-.dos-measure {
+.dos-measure,
+.dos-errors {
   padding: 24px;
 }
 
@@ -978,6 +981,7 @@ body:has(.template-minimal),
 .dos-publishing h2,
 .dos-site-health h2,
 .dos-measure h2,
+.dos-errors h2,
 .dos-dialog h2 {
   text-transform: none;
   letter-spacing: -0.015em;

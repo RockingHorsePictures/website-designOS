@@ -4,6 +4,7 @@ import { ReleaseHistory } from './ReleaseHistory'
 import { BuildGuide } from './BuildGuide'
 import { SiteHealth } from './SiteHealth'
 import { Measurements } from './Measurements'
+import { ServerErrors } from './ServerErrors'
 import { SearchPerformance } from './SearchPerformance'
 import { Optimise } from './Optimise'
 import { Dashboard } from './Dashboard'
@@ -100,6 +101,7 @@ export function WorkspaceHome() {
         <Optimise />
         <SearchPerformance />
         <Measurements />
+        <ServerErrors />
       </div>
       <div className="dos-reveal" style={{ ['--i' as string]: 6 }}>
         <BuildGuide />

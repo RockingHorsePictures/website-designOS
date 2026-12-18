@@ -4,6 +4,7 @@ import { canUnlock } from './lock-rights'
 import { canPublish } from './roles'
 import { describeAlerts } from './health-alerts'
 import { runsWithNewAlerts } from './health-runs'
+import { errorsSince } from './error-log'
 
 // In-app notifications (the bell in the admin header; owner decision 2026-12-16). Nothing extra is
 // stored: they are read from what the site already records (enquiries, the audit log and the AI
@@ -13,10 +14,19 @@ import { runsWithNewAlerts } from './health-runs'
 //   Unlock requests: whoever can unlock.
 //   AI changes to review: editors and administrators.
 //   New Site health alerts from a check (src/lib/health-runs.ts): editors and administrators.
+//   New server errors, or fixed ones that came back (src/lib/error-log.ts): editors and
+//   administrators.
 //   Publishing and sign-offs: everyone.
 export type Notification = {
   id: string
-  kind: 'enquiry' | 'unlock-request' | 'ai-change' | 'publishing' | 'sign-off' | 'site-health'
+  kind:
+    | 'enquiry'
+    | 'unlock-request'
+    | 'ai-change'
+    | 'publishing'
+    | 'sign-off'
+    | 'site-health'
+    | 'server-error'
   at: string
   title: string
   href: string
@@ -44,7 +54,7 @@ export async function notificationsFor(
   const editor = canPublish(user)
   const unlocker = await canUnlock(payload, user)
   const actions = [...publishing, ...signOffs, ...(unlocker ? (['unlock-requested'] as const) : [])]
-  const [audit, enquiries, ai, health] = await Promise.all([
+  const [audit, enquiries, ai, health, errors] = await Promise.all([
     payload.find({
       collection: 'audit-log',
       where: {
@@ -75,6 +85,7 @@ export async function notificationsFor(
       : null,
     editor ? listAIChanges(payload, since, perSource) : [],
     editor ? runsWithNewAlerts(payload, since, perSource) : [],
+    editor ? errorsSince(payload, since, perSource).catch(() => []) : [],
   ])
   const items: Notification[] = [
     ...audit.docs.map((entry): Notification => {
@@ -129,6 +140,16 @@ export async function notificationsFor(
         href: '/admin#site-health-title',
       }),
     ),
+    ...errors.map((group): Notification => {
+      const back = group.reopenedAt && group.reopenedAt > group.firstSeen
+      return {
+        id: `error-${group.id}-${back ? group.reopenedAt : 'new'}`,
+        kind: 'server-error',
+        at: back ? group.reopenedAt! : group.firstSeen,
+        title: `${back ? 'A fixed server error came back' : 'New server error'}: ${group.message.slice(0, 80)}`,
+        href: '/admin#server-errors-title',
+      }
+    }),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, listed)

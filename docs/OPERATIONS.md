@@ -154,6 +154,18 @@ If the only administrator has lost both their phone and their recovery codes, so
 
 **Rotate database credentials** (Neon) whenever you need to. With a stored or explicit site secret, nothing else changes. `CRON_SECRET`, if you haven't set one, is derived from the database address and changes with it, so set it explicitly if a scheduler uses it.
 
+## Server errors
+
+When the site's server fails a request, it records the error in the site's own database (`src/instrumentation.ts`, `src/lib/error-log.ts`; owner decision 2026-12-17). This covers a page that fails to render, an API route that throws, or a form or button action that fails.
+
+- **Where to see them:** Overview → **Server errors**, for editors and administrators, lists the last 7 days.
+  - Each group shows what failed, where, how often, and when it last happened.
+  - Errors are grouped by fault: varying numbers, addresses and ids are masked, so one fault is one row however often it happens.
+  - New errors, and errors marked fixed that come back, reach editors and administrators in the bell.
+- **Mark fixed:** use it once a fix is live. The group leaves the open list, and comes back with a notification if the error happens again.
+- **What is kept:** the error's type, message (up to 500 characters), the first 12 lines of its stack, the path without its query, the method and the route. Nothing about the visitor is kept: no cookies, headers, query strings or addresses. Groups not seen for 90 days are removed by the daily check.
+- **Sentry (optional):** set `SENTRY_DSN` to a Sentry project's DSN to also send each error there, with the same details and the deployment's commit as its release. Recording never waits more than a few seconds for either, and never changes what the visitor sees.
+
 ## Fleet
 
 To keep an eye on several Design OS sites, set up a fleet repository (`fleet/README.md` in the Design OS repository; owner decision 2026-12-17).
