@@ -195,7 +195,7 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
 - **Fixture placement:** each edit sits next to a line every release has once, at a spot no later release changed. v0.6.0 added an import straight after the Blocks import, so an Awards import there conflicts in any three-way merge, and the update rightly stopped.
 - **Docs:** rehearsal/README.md; docs/TESTING.md "Upgrade rehearsal"; README and docs/OPERATIONS.md (`check:schema`, snapshots for hand-written migrations); docs/DEPLOY.md (Payload upgrades).
 - **Verified:**
-  - Locally, end to end, contract tests included: from v0.8.1, v0.6.0, v0.5.0 and v0.4.0.
+  - In CI (run 50206159643), all 13 releases from v0.4.0 to v0.8.1 pass end to end, contract tests included. Locally: v0.4.0, v0.5.0, v0.6.0 and v0.8.1.
   - `check:schema` passes on a fresh database, and fails (naming `backupSite`) without the new snapshot, leaving no files behind.
   - The comparison's own tests (`node --test rehearsal/*.test.mjs`, run first in the workflow): new fields allowed; changed, shortened or missing values reported; the order replacement accepted only in the same order.
   - Updater tests (33), including a new one: the Payload note appears when Payload changes on a site with its own migrations, and not otherwise; with the note switched off, the test fails.
