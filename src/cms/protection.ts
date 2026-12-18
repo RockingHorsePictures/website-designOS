@@ -13,6 +13,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { isAI, readOnlyAI } from './access'
 import { requireAIBridge } from './ai-bridge'
+import { resetApprovalsOnAIEdit } from './approvals'
 import { codePreview, codePreviewMessage } from '../lib/code-preview'
 
 function requireWritable(req: PayloadRequest) {
@@ -276,6 +277,7 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
             await protectBrandAsset(req, config.slug as 'media' | 'fonts', originalDoc.id)
           return checkProtection({ data, originalDoc: latest, req, fields: config.fields })
         },
+        resetApprovalsOnAIEdit,
         ...(config.hooks?.beforeChange || []),
       ],
       beforeDelete: [

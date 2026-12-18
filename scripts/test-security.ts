@@ -277,12 +277,76 @@ try {
     ),
     /changed since you read it/,
   )
+  // 9. Human sign-offs do not survive an AI change to what they vouch for.
+  const human = { user: admin as never, overrideAccess: false } as const
+  const fact = await payload.create({
+    collection: 'approved-facts',
+    data: {
+      statement: `${stamp}: founded in 2004`,
+      category: 'company',
+      sourceNote: 'Companies House record',
+      verification: 'verified',
+      verifiedAt: new Date().toISOString(),
+    } as never,
+    ...human,
+  })
+  assert.equal(fact.verification, 'verified')
+  const bridgeUpdate = async (collection: string, id: number, data: Record<string, unknown>) => {
+    const current = (await payload.findByID({
+      collection: collection as 'pages',
+      id,
+      draft: true,
+    })) as { updatedAt: string }
+    return (await runAIRequest(
+      payload,
+      writer as never,
+      { action: 'update', collection, id, data, expectedUpdatedAt: current.updatedAt },
+      mode,
+    )) as Record<string, unknown>
+  }
+  const notesOnly = await bridgeUpdate('approved-facts', fact.id as number, { notes: 'Context.' })
+  assert.equal(notesOnly.verification, 'verified', 'AI notes leave the verification alone')
+  const restated = await bridgeUpdate('approved-facts', fact.id as number, {
+    statement: `${stamp}: founded in 1994`,
+  })
+  assert.equal(restated.verification, 'pending', 'an AI-changed statement needs verifying again')
+  assert.equal(restated.verifiedAt ?? null, null)
+  await payload.update({
+    collection: 'approved-facts',
+    id: fact.id,
+    data: { verification: 'verified', verifiedAt: new Date().toISOString() } as never,
+    ...human,
+  })
+  const humanEdit = await payload.update({
+    collection: 'approved-facts',
+    id: fact.id,
+    data: { sourceNote: 'Companies House, checked by the owner' } as never,
+    ...human,
+  })
+  assert.equal(humanEdit.verification, 'verified', "a person's own edit keeps their verification")
+
+  await payload.update({
+    collection: 'pages',
+    id: page.id,
+    draft: true,
+    data: { claimsReviewed: true } as never,
+    ...human,
+  })
+  const reviewedOrder = await bridgeUpdate('pages', page.id as number, { position: 1 })
+  assert.equal(reviewedOrder.claimsReviewed, true, 'reordering is not a content change')
+  const rewritten = await bridgeUpdate('pages', page.id as number, {
+    summary: `${stamp}: award-winning since 1994`,
+  })
+  assert.equal(rewritten.claimsReviewed, false, 'AI-changed copy needs its claims checked again')
+  assert.equal(rewritten.aiAssisted, true, 'and is marked as AI-assisted')
+
+  await payload.delete({ collection: 'approved-facts', id: fact.id, overrideAccess: true })
   await payload.delete({ collection: 'pages', id: made.id, overrideAccess: true })
   await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
   await db.execute(sql`DELETE FROM designos_ai_changes WHERE actor = ${writer.email}`)
 
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them.',
   )
 } catch (error) {
   console.error(error)

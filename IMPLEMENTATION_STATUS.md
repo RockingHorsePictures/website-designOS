@@ -179,6 +179,20 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: sign-offs reset when AI changes what they vouch for
+
+Branch `feature/1.0-phase1-approvals`, stacked on the AI bridge branch.
+
+- **The gap (confirmed).** AI accounts cannot set `verification`, `verifiedAt` or `claimsReviewed` (human-only fields), but they could change the content those sign-offs vouch for. A fact verified as "founded in 2004" could be rewritten to "1994" and stay **Verified**. A page whose claims a person had checked kept "A person has checked factual claims" after the AI rewrote its copy.
+- **Fix:** `src/cms/approvals.ts` runs on every protected collection after the lock checks, when an AI account updates a record.
+  - On an Approved Fact, a change to its statement, category, source note, source link, or linked client, project or service returns it to Pending and clears its verified date. Notes and review dates do not count.
+  - On any record with claims review, a change to its content clears `claimsReviewed` and sets `aiAssisted`, so Site health asks for a human review (a warning, not a publish blocker). Ordering, approvals, evidence links and status do not count.
+  - A person's own edit keeps their sign-off, because they are the reviewer.
+- **Tests:**
+  - `test:security` covers AI notes (no reset), an AI-changed statement (reset), a human re-verify and a human edit (kept), AI reordering (no reset) and AI-changed copy (claims reset, marked AI-assisted). It fails on the previous code.
+  - The AI-live browser test checks that an AI edit marks the record AI-assisted and unreviewed.
+- **Verified locally:** all database suites on a fresh database; production build; 22 desktop and 4 mobile Playwright tests.
+
 ## Unreleased — 1.0 Phase 1: every AI change goes through the bridge
 
 Branch `feature/1.0-phase1-ai-writes`, stacked on the API keys branch.

@@ -160,6 +160,8 @@ For example, lock **Background** to keep it white while leaving Accent editable.
 
 Verified facts belong in **Approved Facts & Evidence**. Warnings are advisory; publication blockers must be fixed.
 
+Your sign-offs follow the content. If your AI changes an Approved Fact's statement, source or subject, the fact goes back to **Pending** until you verify it again. If it changes a page or record you had marked **A person has checked factual claims**, that box clears and the record is marked as including AI-assisted claims, so Site health asks for your review. Your own edits keep your sign-offs.
+
 ## History
 
 **Versions** on each record restore earlier content into your workspace without changing Live. Your current approvals and locks always stay: a restore that would change a locked field is refused until you unlock it. Scheduled document changes affect the workspace only; publishing the whole site on a schedule isn't available yet, so publish from Overview.
