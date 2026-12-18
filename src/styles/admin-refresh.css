@@ -598,13 +598,22 @@ body {
   font-size: 13px;
 }
 .dos-form input,
-.dos-form select {
+.dos-form select,
+.dos-form textarea {
   font: inherit;
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--dos-border);
   background: var(--theme-input-bg, transparent);
   color: inherit;
+}
+.dos-form textarea {
+  resize: vertical;
+}
+.dos-form label small,
+.dos-optional {
+  color: var(--dos-muted);
+  font-weight: 400;
 }
 .dos-prefix {
   display: flex;

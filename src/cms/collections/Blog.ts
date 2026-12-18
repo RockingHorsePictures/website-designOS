@@ -2,12 +2,12 @@ import type { CollectionConfig } from 'payload'
 import { authenticated } from '../access'
 import {
   baseFields,
+  slugField,
   editorialConfig,
   evidenceFields,
   imageFields,
   searchFields,
 } from '../fields/shared'
-import { validSlug } from '../../lib/urls'
 
 const qa: import('payload').Field = {
   name: 'qualityCheck',
@@ -72,15 +72,7 @@ export const Categories: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true, localized: true },
-    {
-      name: 'slug',
-      type: 'text',
-      required: true,
-      unique: true,
-      index: true,
-      validate: (v: unknown) =>
-        validSlug(v) || 'Use lowercase letters, numbers and single hyphens.',
-    },
+    slugField,
     { name: 'description', type: 'textarea', localized: true },
   ],
 }

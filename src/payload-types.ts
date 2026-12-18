@@ -277,6 +277,9 @@ export interface Page {
    */
   includeInSite?: boolean | null;
   title: string;
+  /**
+   * Made from the title unless you change it. Lowercase letters, numbers and hyphens.
+   */
   slug: string;
   summary: string;
   /**
@@ -454,6 +457,9 @@ export interface Service {
    */
   includeInSite?: boolean | null;
   title: string;
+  /**
+   * Made from the title unless you change it. Lowercase letters, numbers and hyphens.
+   */
   slug: string;
   summary: string;
   /**
@@ -553,6 +559,9 @@ export interface CaseStudy {
    */
   includeInSite?: boolean | null;
   title: string;
+  /**
+   * Made from the title unless you change it. Lowercase letters, numbers and hyphens.
+   */
   slug: string;
   summary: string;
   /**
@@ -796,6 +805,9 @@ export interface Post {
    */
   includeInSite?: boolean | null;
   title: string;
+  /**
+   * Made from the title unless you change it. Lowercase letters, numbers and hyphens.
+   */
   slug: string;
   summary: string;
   /**
@@ -879,6 +891,9 @@ export interface Category {
   id: number;
   _order?: string | null;
   title: string;
+  /**
+   * Made from the title unless you change it. Lowercase letters, numbers and hyphens.
+   */
   slug: string;
   description?: string | null;
   /**

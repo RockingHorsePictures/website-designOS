@@ -179,6 +179,33 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: web addresses from titles, Duplicate and summaries
+
+Branch `feature/1.0-phase4-slugs`, stacked on the invitations branch (#70).
+
+- **One `slugField`** (`src/cms/fields/shared.ts`) for pages, services, case studies, posts, team, clients and blog categories:
+  - Labelled **Web address**.
+  - Left empty, it is made from the title on save (`src/lib/slugs.ts`: accents removed, `&` becomes "and", hyphenated, 80 characters at most). It takes the first free address, base, then `-2`, `-3` and so on, checking saved records and drafts. Pages never take an application path (for example `admin` becomes `admin-page`).
+  - On a new record the admin field follows the title as it is typed (`src/editor/SlugField.tsx`) until someone types their own. Existing records keep their address when renamed.
+- **Duplicate:** gives the copy `<slug>-copy`, then `-copy-2` and so on. Payload's default for unique fields, `<slug> - Copy`, failed slug validation, so Duplicate never worked.
+- **New page dialog:**
+  - Hyphens typed in the web address are kept. They used to be stripped as you typed, so `about-us` became `aboutus`.
+  - An optional **Summary** field.
+  - The route no longer fills in "Title." as the summary. A page without one is flagged by the existing quality check before Preview.
+- **No migration:** the required and validation changes are application-level, and the drift check is clean.
+- **Tests:**
+  - Unit `slugs.test.ts`.
+  - Integration (`scripts/integration.ts`):
+    - addresses made from titles, and the next free address;
+    - a reserved path;
+    - a rename keeps the address;
+    - a duplicate, and a copy of a copy;
+    - categories.
+  - e2e `slugs.spec.ts`:
+    - the admin field follows the title until edited, then Duplicate (desktop and mobile);
+    - in the New page dialog, hyphens are kept and the summary is empty.
+- **Screenshots:** the New page dialog at desktop and mobile, and the service edit view.
+
 ## Unreleased — 1.0 Phase 4: branded invitations with a 7-day link
 
 Branch `feature/1.0-phase4-invitations`, stacked on the enquiry tools branch (#69).

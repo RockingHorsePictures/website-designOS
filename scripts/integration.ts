@@ -147,8 +147,70 @@ try {
   await assert.rejects(
     payload.findByID({ collection: 'pages', id: page.id, overrideAccess: false }),
   )
+  // Web addresses: an empty slug is made from the title (unique, never an application path);
+  // Duplicate gives the copy the next free "-copy" address instead of Payload's " - Copy".
+  const made: { collection: 'pages' | 'services' | 'categories'; id: number }[] = []
+  try {
+    const titled = async (collection: 'pages' | 'services', title: string) => {
+      const doc = await payload.create({
+        collection,
+        draft: true,
+        data: { title, summary: 'Slug check.', _status: 'draft' } as never,
+        user: editor,
+        overrideAccess: false,
+      })
+      made.push({ collection, id: doc.id as number })
+      return doc as unknown as { id: number; slug: string }
+    }
+    const first = await titled('pages', `Café & Bar — Soho ${suffix}`)
+    assert.equal(first.slug, `cafe-and-bar-soho-${suffix}`)
+    const second = await titled('pages', `Café & Bar — Soho ${suffix}`)
+    assert.equal(second.slug, `cafe-and-bar-soho-${suffix}-2`, 'the next free address')
+    assert.equal((await titled('pages', 'Admin')).slug.startsWith('admin-page'), true)
+    const service = await titled('services', `Brand strategy ${suffix}`)
+    assert.equal(service.slug, `brand-strategy-${suffix}`)
+    // A typed address is kept; renaming keeps the address.
+    const renamed = await payload.update({
+      collection: 'services',
+      id: service.id,
+      draft: true,
+      data: { title: 'Something else' },
+      user: editor,
+      overrideAccess: false,
+    })
+    assert.equal(renamed.slug, `brand-strategy-${suffix}`)
+    const copy = await payload.duplicate({
+      collection: 'pages',
+      id: first.id,
+      draft: true,
+      user: editor,
+      overrideAccess: false,
+    })
+    made.push({ collection: 'pages', id: copy.id as number })
+    assert.equal(copy.slug, `cafe-and-bar-soho-${suffix}-copy`)
+    const copy2 = await payload.duplicate({
+      collection: 'pages',
+      id: copy.id,
+      draft: true,
+      user: editor,
+      overrideAccess: false,
+    })
+    made.push({ collection: 'pages', id: copy2.id as number })
+    assert.equal(copy2.slug, `cafe-and-bar-soho-${suffix}-copy-2`, 'a copy of a copy')
+    const category = await payload.create({
+      collection: 'categories',
+      data: { title: `News & views ${suffix}` } as never,
+      user: editor,
+      overrideAccess: false,
+    })
+    made.push({ collection: 'categories', id: category.id as number })
+    assert.equal(category.slug, `news-and-views-${suffix}`)
+  } finally {
+    for (const { collection, id } of made.reverse())
+      await payload.delete({ collection, id }).catch(() => undefined)
+  }
   console.log(
-    'PASS: public/draft isolation, role protection, unpublish, scheduled publish and scheduled unpublish.',
+    'PASS: public/draft isolation, role protection, unpublish, scheduled publish and scheduled unpublish, slugs from titles and Duplicate.',
   )
 } finally {
   await payload.delete({ collection: 'pages', id: page.id })

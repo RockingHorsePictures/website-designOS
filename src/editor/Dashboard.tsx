@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { slugify } from '../lib/slugs'
 import { useRouter } from 'next/navigation'
 import type { Dashboard as Data } from '../lib/dashboard'
 import { publicationEvent } from './publication-event'
@@ -53,19 +54,20 @@ function Card({
     </section>
   )
 }
-const slugify = (s: string) =>
+// While typing a web address, hyphens are kept (slugify trims a trailing one).
+const typingSlug = (s: string) =>
   s
     .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, 80)
 
 function NewPage({ templates, onClose }: { templates: Data['templates']; onClose: () => void }) {
   const router = useRouter()
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
+  const [summary, setSummary] = useState('')
   const [edited, setEdited] = useState(false)
   const [template, setTemplate] = useState<string>('starter')
   const [menu, setMenu] = useState<'' | 'primary' | 'footer'>('')
@@ -81,7 +83,8 @@ function NewPage({ templates, onClose }: { templates: Data['templates']; onClose
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title,
-        slug: edited ? slug : slugify(title),
+        slug: edited ? slugify(slug) : slugify(title),
+        summary,
         template:
           template === 'blank' ? null : template === 'starter' ? 'starter' : Number(template),
         menu: menu || null,
@@ -130,11 +133,27 @@ function NewPage({ templates, onClose }: { templates: Data['templates']; onClose
               value={edited ? slug : slugify(title)}
               onChange={(e) => {
                 setEdited(true)
-                setSlug(slugify(e.target.value))
+                setSlug(typingSlug(e.target.value))
               }}
               required
             />
           </span>
+        </label>
+        <label>
+          <span>
+            Summary <span className="dos-optional">(optional)</span>
+          </span>
+          <textarea
+            rows={2}
+            maxLength={300}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            aria-describedby="new-page-summary-help"
+          />
+          <small id="new-page-summary-help">
+            One or two sentences for search results and page lists. You can add it later; the page
+            needs one before it goes to Preview.
+          </small>
         </label>
         <fieldset className="dos-choices">
           <legend>Start from</legend>
