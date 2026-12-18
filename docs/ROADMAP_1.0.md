@@ -197,7 +197,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a readable answers view; _(#68)_
   - [x] statuses, CSV export and reply; _(#69)_
   - [ ] in-app notifications;
-  - [ ] a branded invitation email with a 7-day link, instead of the default 1-hour reset email.
+  - [x] a branded invitation email with a 7-day link, instead of the default 1-hour reset email. _(#70)_
 - [ ] **Records:**
   - [ ] automatic slugs from titles;
   - [ ] Duplicate produces a valid slug;

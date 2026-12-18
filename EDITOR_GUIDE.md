@@ -226,7 +226,7 @@ A lock also covers what the locked content shows. If a locked page shows an imag
 
 ## Team and sign-in
 
-Administrators invite people from **Overview → Invite a teammate** (or **Users**). Editors edit and publish; administrators also manage people and settings. With **Sign in with Google** set up, invited people just use their Google account. See [docs/DEPLOY.md](docs/DEPLOY.md#4-optional-sign-in-with-google).
+Administrators invite people from **Overview → Invite a teammate** (or **Users**). Editors edit and publish; administrators also manage people and settings. The invitation email comes in your site's name and colours. Its link to set a password works once, for 7 days. If email isn't set up, the dialog shows that link for you to send yourself. With **Sign in with Google** set up, invited people can just use their Google account. If password sign-in is off for their role, the email invites them to sign in with Google instead. See [docs/DEPLOY.md](docs/DEPLOY.md#4-optional-sign-in-with-google).
 
 An AI connection works for 90 days at a time. From 14 days before it stops, **Overview → AI editing** asks an administrator to **Renew for 90 days** (one click; administrators are emailed too). If nobody uses it any more, let it expire.
 

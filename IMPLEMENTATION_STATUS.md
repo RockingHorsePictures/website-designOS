@@ -179,6 +179,32 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: branded invitations with a 7-day link
+
+Branch `feature/1.0-phase4-invitations`, stacked on the enquiry tools branch (#69).
+
+- **Before:** inviting a teammate sent Payload's default reset email. It lasted 1 hour and said "you requested a password reset", and it could claim to email a link even when the role's password sign-in was off.
+- **`inviteTeammate`** (`src/lib/invitation.ts`):
+  - creates the account with an unusable random password;
+  - makes a set-password token that lasts **7 days** and works once;
+  - sends an invitation in the site's name. The header is in the Theme's accent colour and the email says who invited them and in which role. It is HTML with a plain-text part, and every value is escaped.
+- **Who gets what:**
+  - Only roles allowed a password (`PASSWORD_SIGN_IN`) get a set-password link.
+  - With Google sign-in, the email also, or instead, offers **Sign in with Google**.
+  - Without email, the dialog shows the link with a Copy button so the administrator can pass it on. The link is returned only when it wasn't emailed.
+- **Route:** `/api/team/invite` uses it.
+- **Tests:**
+  - Unit `invitation.test.ts`: wording, escaping, the Google variants, and the brand fallback.
+  - Security suite section 21:
+    - 7-day expiry and one-time use;
+    - the email content;
+    - no link for a role whose password sign-in is off;
+    - Google-only;
+    - no email;
+    - only administrators invite.
+  - e2e `invitation.spec.ts` (desktop and mobile): Overview → Invite a teammate shows the link. The new person opens it signed out and sets a password, signs in, and is taken to two-step setup.
+- **Verified:** the rendered email at desktop and phone width, and the invite dialog.
+
 ## Unreleased — 1.0 Phase 4: enquiry statuses, spreadsheet download and replies
 
 Branch `feature/1.0-phase4-enquiry-tools`, stacked on the readable answers branch (#68).

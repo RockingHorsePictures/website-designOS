@@ -1,14 +1,15 @@
-import { randomBytes } from 'node:crypto'
 import { cms, currentUser } from '@/lib/cms'
-import { googleEnabled } from '@/lib/auth/google'
+import { invitationDays, inviteTeammate } from '@/lib/invitation'
 
-// Administrators invite teammates by email. The account gets an unusable random password: the
-// person signs in with Google (if set up) or sets their own password from the emailed link.
+// Administrators invite teammates by email (src/lib/invitation.ts): the account gets an unusable
+// random password, and the invitation, in the site's name, links to setting a password (for 7
+// days) and/or signing in with Google.
 export async function POST(request: Request) {
   const user = await currentUser()
   if (user?.role !== 'admin')
     return Response.json({ error: 'Only administrators can invite people.' }, { status: 403 })
-  if (request.headers.get('origin') !== new URL(request.url).origin)
+  const origin = new URL(request.url).origin
+  if (request.headers.get('origin') !== origin)
     return Response.json({ error: 'Invalid origin.' }, { status: 403 })
   const body = (await request.json().catch(() => ({}))) as {
     name?: string
@@ -28,24 +29,19 @@ export async function POST(request: Request) {
   const payload = await cms()
   if ((await payload.count({ collection: 'users', where: { email: { equals: email } } })).totalDocs)
     return Response.json({ error: 'That person already has an account.' }, { status: 409 })
-  await payload.create({
-    collection: 'users',
-    data: { name, email, role, password: randomBytes(32).toString('base64url') },
-    user,
-    overrideAccess: false,
+  const { emailed, link, google } = await inviteTeammate(payload, user, {
+    name,
+    email,
+    role,
+    site: origin,
   })
-  let emailed = false
-  if (process.env.SMTP_HOST)
-    try {
-      await payload.forgotPassword({ collection: 'users', data: { email }, disableEmail: false })
-      emailed = true
-    } catch {}
-  return Response.json({
-    ok: true,
-    message: googleEnabled()
-      ? `${name} can now sign in with Google using ${email}.${emailed ? ' We also emailed a link to set a password.' : ''}`
-      : emailed
-        ? `We emailed ${email} a link to set their password.`
-        : `Account created. Email is not set up, so ask ${name} to use "Forgot password" on the sign-in page once email is connected, or set a password for them under Users.`,
-  })
+  const message = emailed
+    ? `We emailed ${email} an invitation${link ? ` with a link to set their password (it works for ${invitationDays} days)` : ' to sign in with Google'}.`
+    : link
+      ? `Account created, but email is not set up, so send ${name} this link yourself. It sets their password and works once, for ${invitationDays} days.${google ? ` They can also sign in with Google using ${email}.` : ''}`
+      : google
+        ? `${name} can now sign in with Google using ${email}. Email is not set up, so let them know yourself.`
+        : `Account created, but this site has no way for ${name} to sign in: password sign-in is off for their role and Sign in with Google is not set up.`
+  // The link is shown to the administrator only when it could not be emailed.
+  return Response.json({ ok: true, message, ...(emailed ? {} : { link }) })
 }
