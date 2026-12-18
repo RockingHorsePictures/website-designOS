@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { test, expect } from '../support/test'
 import sharp from 'sharp'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
@@ -20,7 +21,11 @@ async function watchServices(page: Page) {
 }
 
 // Videos (LiteVideo, src/components/sections/LiteVideo.tsx) load their player only when played.
-test('videos show a poster and load the player only when played', async ({ page, browser }) => {
+test('videos show a poster and load the player only when played', async ({
+  page,
+  browser,
+  undo,
+}) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = Date.now()
@@ -79,62 +84,55 @@ test('videos show a poster and load the player only when played', async ({ page,
   })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await publishWorkspace(page)
-    const visitor = await browser.newPage()
-    try {
-      const requested = await watchServices(visitor)
-      await visitor.goto(`/videos-${stamp}`)
-      await visitor.waitForLoadState('networkidle')
-      const main = visitor.locator('main')
-      await expect(main.locator('iframe')).toHaveCount(0)
-      expect(requested).toEqual([])
-
-      // A poster: a link to the video, named for it, with a decorative image.
-      const reel = main.getByRole('link', { name: 'Play video: Showreel' })
-      await expect(reel).toHaveAttribute('href', 'https://vimeo.com/76979871')
-      await expect(reel.locator('img')).toHaveAttribute('alt', '')
-      await expect
-        .poll(() => reel.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBeGreaterThan(0)
-      await reel.click()
-      const player = main.locator('iframe[title="Showreel"]')
-      await expect(player).toHaveAttribute(
-        'src',
-        'https://player.vimeo.com/video/76979871?dnt=1&autoplay=1',
-      )
-      await expect(player).toBeFocused()
-      expect(requested).toEqual(['https://player.vimeo.com/video/76979871?dnt=1&autoplay=1'])
-
-      // No poster: a plain panel with the title, played from the keyboard.
-      const talk = main.getByRole('link', { name: 'Play video: Conference talk' })
-      await expect(talk).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
-      await expect(talk).toContainText('Conference talk')
-      await talk.focus()
-      await visitor.keyboard.press('Enter')
-      await expect(main.locator('iframe[title="Conference talk"]')).toHaveAttribute(
-        'src',
-        'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1',
-      )
-    } finally {
-      await visitor.close()
-    }
-
-    // Without JavaScript the link still leads to the video.
-    const plain = await browser.newContext({ javaScriptEnabled: false })
-    try {
-      const noScript = await plain.newPage()
-      await noScript.goto(`/videos-${stamp}`)
-      await expect(noScript.getByRole('link', { name: 'Play video: Showreel' })).toHaveAttribute(
-        'href',
-        'https://vimeo.com/76979871',
-      )
-    } finally {
-      await plain.close()
-    }
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/pages/${id}`, { headers })
     await publishWorkspace(page)
     await page.request.delete(`/api/media/${posterID}`, { headers })
-  }
+  })
+  await publishWorkspace(page)
+  const visitor = await browser.newPage()
+  undo(() => visitor.close())
+  const requested = await watchServices(visitor)
+  await visitor.goto(`/videos-${stamp}`)
+  await visitor.waitForLoadState('networkidle')
+  const main = visitor.locator('main')
+  await expect(main.locator('iframe')).toHaveCount(0)
+  expect(requested).toEqual([])
+
+  // A poster: a link to the video, named for it, with a decorative image.
+  const reel = main.getByRole('link', { name: 'Play video: Showreel' })
+  await expect(reel).toHaveAttribute('href', 'https://vimeo.com/76979871')
+  await expect(reel.locator('img')).toHaveAttribute('alt', '')
+  await expect
+    .poll(() => reel.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
+  await reel.click()
+  const player = main.locator('iframe[title="Showreel"]')
+  await expect(player).toHaveAttribute(
+    'src',
+    'https://player.vimeo.com/video/76979871?dnt=1&autoplay=1',
+  )
+  await expect(player).toBeFocused()
+  expect(requested).toEqual(['https://player.vimeo.com/video/76979871?dnt=1&autoplay=1'])
+
+  // No poster: a plain panel with the title, played from the keyboard.
+  const talk = main.getByRole('link', { name: 'Play video: Conference talk' })
+  await expect(talk).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+  await expect(talk).toContainText('Conference talk')
+  await talk.focus()
+  await visitor.keyboard.press('Enter')
+  await expect(main.locator('iframe[title="Conference talk"]')).toHaveAttribute(
+    'src',
+    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1',
+  )
+
+  // Without JavaScript the link still leads to the video.
+  const plain = await browser.newContext({ javaScriptEnabled: false })
+  undo(() => plain.close())
+  const noScript = await plain.newPage()
+  await noScript.goto(`/videos-${stamp}`)
+  await expect(noScript.getByRole('link', { name: 'Play video: Showreel' })).toHaveAttribute(
+    'href',
+    'https://vimeo.com/76979871',
+  )
 })

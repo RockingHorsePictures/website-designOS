@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
 
 // llms.txt and llms-full.txt on Live: built from the release, in each published language, with
 // services in full, the questions pages answer and verified facts that can be cited only.
-test('answer engines get a map and the full text, in each language', async ({ page }) => {
+test('answer engines get a map and the full text, in each language', async ({ page, undo }) => {
   test.setTimeout(120_000)
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
@@ -71,47 +71,7 @@ test('answer engines get a map and the full text, in each language', async ({ pa
       ],
     },
   })
-  try {
-    const saved = await page.request.post('/api/globals/site-settings', {
-      headers,
-      data: { languages: ['fr'] },
-    })
-    expect(saved.ok(), await saved.text()).toBe(true)
-    await publishWorkspace(page)
-    const read = async (path: string) => {
-      const response = await page.request.get(path)
-      expect(response.status(), path).toBe(200)
-      expect(response.headers()['content-type']).toContain('text/plain')
-      return response.text()
-    }
-    const index = await read('/llms.txt')
-    expect(index).toMatch(/^# /)
-    expect(index).toMatch(
-      new RegExp(`- \\[Audits ${stamp}\\]\\(http[^)]+/services/${service.slug}\\)`),
-    )
-    expect(index).toMatch(/\[llms-full\.txt\]\(http[^)]+\/llms-full\.txt\)/)
-    expect(index).toMatch(/## Languages\n\n- \[Français\]\(http[^)]+\/fr\/llms\.txt\)/)
-
-    const full = await read('/llms-full.txt')
-    expect(full).toContain(`### Audits ${stamp}`)
-    expect(full).toContain(`We test every page with screen readers (${stamp}).`)
-    expect(full).toContain(
-      `### How long does an audit take (${stamp})?\n\nTwo weeks for most sites.`,
-    )
-    expect(full).toContain(
-      `- We audited 120 sites (${stamp}). (Source: Report ${stamp}, Institute)`,
-    )
-    expect(full).not.toContain('Internal-only figure')
-    expect(full).not.toContain('PRIVATE')
-
-    // French: the same files under /fr, with French addresses.
-    const french = await read('/fr/llms.txt')
-    expect(french).toMatch(new RegExp(`\\(http[^)]+/fr/services/${service.slug}\\)`))
-    expect(french).toMatch(/## Languages\n\n- \[English\]\(http[^)]+\/llms\.txt\)/)
-    expect(await read('/fr/llms-full.txt')).toMatch(/URL: http[^\n]+\/fr\/services\//)
-    // A language the site doesn't publish has none.
-    expect((await page.request.get('/de/llms.txt')).status()).toBe(404)
-  } finally {
+  undo(async () => {
     await page.request.post('/api/globals/site-settings', {
       headers,
       data: { languages: settings.languages ?? [] },
@@ -121,5 +81,40 @@ test('answer engines get a map and the full text, in each language', async ({ pa
     await page.request.delete(`/api/approved-facts/${cited.id}`, { headers })
     await page.request.delete(`/api/approved-facts/${hidden.id}`, { headers })
     await publishWorkspace(page)
+  })
+  const saved = await page.request.post('/api/globals/site-settings', {
+    headers,
+    data: { languages: ['fr'] },
+  })
+  expect(saved.ok(), await saved.text()).toBe(true)
+  await publishWorkspace(page)
+  const read = async (path: string) => {
+    const response = await page.request.get(path)
+    expect(response.status(), path).toBe(200)
+    expect(response.headers()['content-type']).toContain('text/plain')
+    return response.text()
   }
+  const index = await read('/llms.txt')
+  expect(index).toMatch(/^# /)
+  expect(index).toMatch(
+    new RegExp(`- \\[Audits ${stamp}\\]\\(http[^)]+/services/${service.slug}\\)`),
+  )
+  expect(index).toMatch(/\[llms-full\.txt\]\(http[^)]+\/llms-full\.txt\)/)
+  expect(index).toMatch(/## Languages\n\n- \[Français\]\(http[^)]+\/fr\/llms\.txt\)/)
+
+  const full = await read('/llms-full.txt')
+  expect(full).toContain(`### Audits ${stamp}`)
+  expect(full).toContain(`We test every page with screen readers (${stamp}).`)
+  expect(full).toContain(`### How long does an audit take (${stamp})?\n\nTwo weeks for most sites.`)
+  expect(full).toContain(`- We audited 120 sites (${stamp}). (Source: Report ${stamp}, Institute)`)
+  expect(full).not.toContain('Internal-only figure')
+  expect(full).not.toContain('PRIVATE')
+
+  // French: the same files under /fr, with French addresses.
+  const french = await read('/fr/llms.txt')
+  expect(french).toMatch(new RegExp(`\\(http[^)]+/fr/services/${service.slug}\\)`))
+  expect(french).toMatch(/## Languages\n\n- \[English\]\(http[^)]+\/llms\.txt\)/)
+  expect(await read('/fr/llms-full.txt')).toMatch(/URL: http[^\n]+\/fr\/services\//)
+  // A language the site doesn't publish has none.
+  expect((await page.request.get('/de/llms.txt')).status()).toBe(404)
 })

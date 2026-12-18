@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { test, expect } from '../support/test'
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
 import { login } from '../support/auth'
@@ -73,6 +74,7 @@ test('Live loads only the theme’s bundled families, preloaded, with matched fa
 test('an uploaded font is measured on the server and served as its release holds it', async ({
   page,
   browser,
+  undo,
 }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
@@ -97,60 +99,57 @@ test('an uploaded font is measured on the server and served as its release holds
   })
   expect(created.ok(), await created.text()).toBe(true)
   const font = (await created.json()).doc
+  undo(() => page.request.delete(`/api/fonts/${font.id}`, { headers }))
+  expect(font.metrics).toMatchObject({ font: 'Arial' })
+  expect(font.metrics.sizeAdjust).toBeGreaterThan(100)
+  await withTheme(
+    page,
+    {
+      bodyFont: 'custom',
+      bodyFontFiles: [font.id],
+      headingFont: 'system-sans',
+      bodyWeight: '400',
+    },
+    async () => {
+      const visitor = await browser.newPage()
+      try {
+        const html = await (await visitor.goto('/'))!.text()
+        const [href, ...others] = fontPreloads(html)
+        expect(others).toEqual([])
+        // The address the release pins: /api/release-files/<release>/fonts/<name>.
+        const [release, ...rest] = href.replace('/api/release-files/', '').split('/fonts/')
+        expect(release).toMatch(/^\d+$/)
+        expect(rest).toEqual([font.filename])
+        expect(html).toContain(`src:url("${href}")`)
+        expect(html).toContain(
+          `font-family:"DesignOS-body Fallback";src:local("Arial");size-adjust:${font.metrics.sizeAdjust}%`,
+        )
+        expect(
+          await visitor.evaluate(
+            async () => (await document.fonts.load('400 16px "DesignOS-body"')).length,
+          ),
+        ).toBeGreaterThan(0)
+        const file = await visitor.request.get(href)
+        expect(file.status()).toBe(200)
+        expect(file.headers()['cache-control']).toContain('s-maxage=31536000')
+        expect(Buffer.from(await file.body()).equals(readFileSync(inter))).toBe(true)
+      } finally {
+        await visitor.close()
+      }
+    },
+  )
+  // A font uploaded before this is measured the next time it is saved.
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
+  await db.connect()
   try {
-    expect(font.metrics).toMatchObject({ font: 'Arial' })
-    expect(font.metrics.sizeAdjust).toBeGreaterThan(100)
-    await withTheme(
-      page,
-      {
-        bodyFont: 'custom',
-        bodyFontFiles: [font.id],
-        headingFont: 'system-sans',
-        bodyWeight: '400',
-      },
-      async () => {
-        const visitor = await browser.newPage()
-        try {
-          const html = await (await visitor.goto('/'))!.text()
-          const [href, ...others] = fontPreloads(html)
-          expect(others).toEqual([])
-          // The address the release pins: /api/release-files/<release>/fonts/<name>.
-          const [release, ...rest] = href.replace('/api/release-files/', '').split('/fonts/')
-          expect(release).toMatch(/^\d+$/)
-          expect(rest).toEqual([font.filename])
-          expect(html).toContain(`src:url("${href}")`)
-          expect(html).toContain(
-            `font-family:"DesignOS-body Fallback";src:local("Arial");size-adjust:${font.metrics.sizeAdjust}%`,
-          )
-          expect(
-            await visitor.evaluate(
-              async () => (await document.fonts.load('400 16px "DesignOS-body"')).length,
-            ),
-          ).toBeGreaterThan(0)
-          const file = await visitor.request.get(href)
-          expect(file.status()).toBe(200)
-          expect(file.headers()['cache-control']).toContain('s-maxage=31536000')
-          expect(Buffer.from(await file.body()).equals(readFileSync(inter))).toBe(true)
-        } finally {
-          await visitor.close()
-        }
-      },
-    )
-    // A font uploaded before this is measured the next time it is saved.
-    const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
-    await db.connect()
-    try {
-      await db.query('UPDATE fonts SET metrics = NULL WHERE id = $1', [font.id])
-    } finally {
-      await db.end()
-    }
-    const resaved = await page.request.patch(`/api/fonts/${font.id}`, {
-      headers,
-      data: { name: `${name} (saved)` },
-    })
-    expect(resaved.ok(), await resaved.text()).toBe(true)
-    expect((await resaved.json()).doc.metrics).toEqual(font.metrics)
+    await db.query('UPDATE fonts SET metrics = NULL WHERE id = $1', [font.id])
   } finally {
-    await page.request.delete(`/api/fonts/${font.id}`, { headers })
+    await db.end()
   }
+  const resaved = await page.request.patch(`/api/fonts/${font.id}`, {
+    headers,
+    data: { name: `${name} (saved)` },
+  })
+  expect(resaved.ok(), await resaved.text()).toBe(true)
+  expect((await resaved.json()).doc.metrics).toEqual(font.metrics)
 })

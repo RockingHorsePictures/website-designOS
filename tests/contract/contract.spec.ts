@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { fixtureSite } from '../support/fixture-site'
 
@@ -61,114 +62,110 @@ async function tabThrough(page: Page) {
 test('every section renders, is accessible, works by keyboard and respects reduced motion', async ({
   page,
   browser,
+  undo,
 }, testInfo) => {
   test.setTimeout(240_000)
   await login(page)
   const origin = new URL(page.url()).origin
   const site = await fixtureSite(page, 'contract')
-  try {
-    // Reduced motion first: every section is then fully shown, so axe sees all of it (a section
-    // fading in would read as low contrast). Then the keyboard, with motion on.
-    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-      const context = await browser.newContext({ baseURL: origin, reducedMotion })
-      const visitor = await context.newPage()
-      try {
-        for (const width of widths) {
-          const at = `${width}px${reducedMotion === 'reduce' ? ', motion reduced' : ''}`
-          await visitor.setViewportSize({ width, height: 900 })
-          await visitor.goto(site.paths.fixture)
-          // Every top-level section is on the page.
-          for (const section of site.composition.content)
-            await expect(
-              visitor.locator(`#${section.props.anchor}`),
-              `${section.type} (${section.props.anchor}) is shown at ${at}`,
-            ).toHaveCount(1)
-          // Nothing runs off the side of a phone.
-          expect(
-            await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-            `nothing runs off the side at ${at}`,
-          ).toBe(true)
+  undo(() => site.remove())
+  // Reduced motion first: every section is then fully shown, so axe sees all of it (a section
+  // fading in would read as low contrast). Then the keyboard, with motion on.
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    const context = await browser.newContext({ baseURL: origin, reducedMotion })
+    const visitor = await context.newPage()
+    try {
+      for (const width of widths) {
+        const at = `${width}px${reducedMotion === 'reduce' ? ', motion reduced' : ''}`
+        await visitor.setViewportSize({ width, height: 900 })
+        await visitor.goto(site.paths.fixture)
+        // Every top-level section is on the page.
+        for (const section of site.composition.content)
+          await expect(
+            visitor.locator(`#${section.props.anchor}`),
+            `${section.type} (${section.props.anchor}) is shown at ${at}`,
+          ).toHaveCount(1)
+        // Nothing runs off the side of a phone.
+        expect(
+          await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          `nothing runs off the side at ${at}`,
+        ).toBe(true)
 
-          if (reducedMotion === 'reduce') {
-            // Down the page and back, so every section has arrived.
-            await visitor.evaluate(async () => {
-              for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
-                window.scrollTo(0, y)
-                await new Promise((resolve) => setTimeout(resolve, 30))
+        if (reducedMotion === 'reduce') {
+          // Down the page and back, so every section has arrived.
+          await visitor.evaluate(async () => {
+            for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
+              window.scrollTo(0, y)
+              await new Promise((resolve) => setTimeout(resolve, 30))
+            }
+            window.scrollTo(0, 0)
+          })
+          await visitor.waitForTimeout(500)
+          const motion = await visitor.evaluate(
+            (anchors) => {
+              const named = (element: Element | null | undefined) =>
+                element
+                  ? `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')}`
+                  : '?'
+              return {
+                animating: document
+                  .getAnimations()
+                  .filter((animation) => animation.playState === 'running')
+                  .map((animation) => named((animation.effect as KeyframeEffect | null)?.target)),
+                playing: [...document.querySelectorAll('video')]
+                  .filter((video) => !video.paused)
+                  .map(named),
+                faded: anchors.filter((anchor) => {
+                  for (
+                    let element = document.getElementById(anchor) as Element | null;
+                    element;
+                    element = element.parentElement
+                  )
+                    if (Number(getComputedStyle(element).opacity) < 1) return true
+                  return false
+                }),
               }
-              window.scrollTo(0, 0)
-            })
-            await visitor.waitForTimeout(500)
-            const motion = await visitor.evaluate(
-              (anchors) => {
-                const named = (element: Element | null | undefined) =>
-                  element
-                    ? `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')}`
-                    : '?'
-                return {
-                  animating: document
-                    .getAnimations()
-                    .filter((animation) => animation.playState === 'running')
-                    .map((animation) => named((animation.effect as KeyframeEffect | null)?.target)),
-                  playing: [...document.querySelectorAll('video')]
-                    .filter((video) => !video.paused)
-                    .map(named),
-                  faded: anchors.filter((anchor) => {
-                    for (
-                      let element = document.getElementById(anchor) as Element | null;
-                      element;
-                      element = element.parentElement
-                    )
-                      if (Number(getComputedStyle(element).opacity) < 1) return true
-                    return false
-                  }),
-                }
-              },
-              site.composition.content.map((section) => String(section.props.anchor)),
-            )
-            expect(motion, `nothing moves with motion reduced at ${at}`).toEqual({
-              animating: [],
-              playing: [],
-              faded: [],
-            })
-            const { violations } = await new AxeBuilder({ page: visitor })
-              .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-              .analyze()
-            expect(
-              violations.map(
-                (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-              ),
-              `WCAG 2.2 AA at ${at}`,
-            ).toEqual([])
-            await visitor.screenshot({
-              path: testInfo.outputPath(`fixture-${width}.png`),
-              fullPage: true,
-            })
-            continue
-          }
-
-          // The keyboard: no element jumps the queue, and every stop is in reading order,
-          // on screen and visibly focused.
+            },
+            site.composition.content.map((section) => String(section.props.anchor)),
+          )
+          expect(motion, `nothing moves with motion reduced at ${at}`).toEqual({
+            animating: [],
+            playing: [],
+            faded: [],
+          })
+          const { violations } = await new AxeBuilder({ page: visitor })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze()
           expect(
-            await visitor.locator('[tabindex]:not([tabindex="0"]):not([tabindex^="-"])').count(),
-            'a positive tabindex changes the reading order',
-          ).toBe(0)
-          const stops = await tabThrough(visitor)
-          expect(stops.length, `keyboard stops at ${at}`).toBeGreaterThan(20)
-          const problems = stops.flatMap((stop, i) => [
-            ...(i && stop.order < stops[i - 1].order
-              ? [`${stop.name} comes after ${stops[i - 1].name} in the page`]
-              : []),
-            ...(stop.shown ? [] : [`${stop.name} is focused but not on screen`]),
-            ...(stop.marked ? [] : [`${stop.name} shows no focus`]),
-          ])
-          expect(problems, `keyboard at ${at}`).toEqual([])
+            violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+            `WCAG 2.2 AA at ${at}`,
+          ).toEqual([])
+          await visitor.screenshot({
+            path: testInfo.outputPath(`fixture-${width}.png`),
+            fullPage: true,
+          })
+          continue
         }
-      } finally {
-        await context.close()
+
+        // The keyboard: no element jumps the queue, and every stop is in reading order,
+        // on screen and visibly focused.
+        expect(
+          await visitor.locator('[tabindex]:not([tabindex="0"]):not([tabindex^="-"])').count(),
+          'a positive tabindex changes the reading order',
+        ).toBe(0)
+        const stops = await tabThrough(visitor)
+        expect(stops.length, `keyboard stops at ${at}`).toBeGreaterThan(20)
+        const problems = stops.flatMap((stop, i) => [
+          ...(i && stop.order < stops[i - 1].order
+            ? [`${stop.name} comes after ${stops[i - 1].name} in the page`]
+            : []),
+          ...(stop.shown ? [] : [`${stop.name} is focused but not on screen`]),
+          ...(stop.marked ? [] : [`${stop.name} shows no focus`]),
+        ])
+        expect(problems, `keyboard at ${at}`).toEqual([])
       }
+    } finally {
+      await context.close()
     }
-  } finally {
-    await site.remove()
   }
 })

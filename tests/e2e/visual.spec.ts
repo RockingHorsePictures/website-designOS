@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { fixtureSite } from '../support/fixture-site'
 
@@ -56,41 +57,34 @@ async function settle(page: Page) {
 test('the fixture page and each record template look as reviewed at three widths', async ({
   page,
   browser,
+  undo,
 }) => {
   test.setTimeout(300_000)
   await login(page)
   const origin = new URL(page.url()).origin
   const site = await fixtureSite(page, 'visual')
-  try {
-    // As a visitor, with motion reduced so nothing is caught mid-animation.
-    const context = await browser.newContext({ baseURL: origin, reducedMotion: 'reduce' })
-    const visitor = await context.newPage()
-    try {
-      for (const [name, path] of Object.entries(site.paths)) {
-        for (const width of widths) {
-          await visitor.setViewportSize({ width, height: 900 })
-          const response = await visitor.goto(path)
-          expect(response?.status(), path).toBe(200)
-          await settle(visitor)
-          // A post's links to the next newer and older posts name whatever other posts exist.
-          await visitor.addStyleTag({ content: '.post-pager { display: none !important; }' })
-          // Soft, so one run reports (and saves) every image that changed, not only the first.
-          await expect
-            .soft(visitor, `${name} at ${width}px`)
-            .toHaveScreenshot(`${name}-${width}.png`, {
-              fullPage: true,
-              animations: 'disabled',
-              caret: 'hide',
-              mask: [visitor.locator('time'), visitor.locator('iframe')],
-              // A count, not a share: 1% of a long page would hide a missing section.
-              maxDiffPixels: 100,
-            })
-        }
-      }
-    } finally {
-      await context.close()
+  undo(() => site.remove())
+  // As a visitor, with motion reduced so nothing is caught mid-animation.
+  const context = await browser.newContext({ baseURL: origin, reducedMotion: 'reduce' })
+  const visitor = await context.newPage()
+  undo(() => context.close())
+  for (const [name, path] of Object.entries(site.paths)) {
+    for (const width of widths) {
+      await visitor.setViewportSize({ width, height: 900 })
+      const response = await visitor.goto(path)
+      expect(response?.status(), path).toBe(200)
+      await settle(visitor)
+      // A post's links to the next newer and older posts name whatever other posts exist.
+      await visitor.addStyleTag({ content: '.post-pager { display: none !important; }' })
+      // Soft, so one run reports (and saves) every image that changed, not only the first.
+      await expect.soft(visitor, `${name} at ${width}px`).toHaveScreenshot(`${name}-${width}.png`, {
+        fullPage: true,
+        animations: 'disabled',
+        caret: 'hide',
+        mask: [visitor.locator('time'), visitor.locator('iframe')],
+        // A count, not a share: 1% of a long page would hide a missing section.
+        maxDiffPixels: 100,
+      })
     }
-  } finally {
-    await site.remove()
   }
 })

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../support/test'
 import { login } from '../support/auth'
 import AxeBuilder from '@axe-core/playwright'
 import { publishWorkspace } from '../support/helpers'
@@ -101,6 +101,7 @@ test('anonymous API cannot mutate, read facts, run jobs or enable preview', asyn
 test('page composer previews real sections and saves drafts without publishing', async ({
   page,
   request,
+  undo,
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -135,20 +136,17 @@ test('page composer previews real sections and saves drafts without publishing',
   expect(create.ok()).toBe(true)
   const { doc } = await create.json()
   await publishWorkspace(page)
-  try {
-    await page.goto(`/editor/${doc.id}`)
-    await expect(page.getByRole('heading', { name: /^Page composer/ })).toBeVisible()
-    await page.screenshot({ path: '.local/composer-desktop.png', fullPage: true })
-    const preview = page.frameLocator('iframe').first()
-    await preview.getByRole('heading', { name: 'Original section' }).click()
-    await page.getByRole('textbox', { name: /^heading$/i }).fill('Private revised section')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByTestId('composer-status')).toContainText('Saved.')
-    const live = await request.get(`/${slug}`)
-    expect(await live.text()).toContain('Original section')
-    expect(await live.text()).not.toContain('Private revised section')
-    expect(errors).toEqual([])
-  } finally {
-    await page.request.delete(`/api/pages/${doc.id}`, { headers: { Origin: origin } })
-  }
+  undo(() => page.request.delete(`/api/pages/${doc.id}`, { headers: { Origin: origin } }))
+  await page.goto(`/editor/${doc.id}`)
+  await expect(page.getByRole('heading', { name: /^Page composer/ })).toBeVisible()
+  await page.screenshot({ path: '.local/composer-desktop.png', fullPage: true })
+  const preview = page.frameLocator('iframe').first()
+  await preview.getByRole('heading', { name: 'Original section' }).click()
+  await page.getByRole('textbox', { name: /^heading$/i }).fill('Private revised section')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByTestId('composer-status')).toContainText('Saved.')
+  const live = await request.get(`/${slug}`)
+  expect(await live.text()).toContain('Original section')
+  expect(await live.text()).not.toContain('Private revised section')
+  expect(errors).toEqual([])
 })

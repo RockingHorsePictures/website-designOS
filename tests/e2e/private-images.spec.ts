@@ -1,4 +1,5 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { type Locator } from '@playwright/test'
+import { expect, test } from '../support/test'
 import sharp from 'sharp'
 import { login } from '../support/auth'
 
@@ -12,7 +13,10 @@ const loaded = (image: Locator) =>
     })
     .toBeGreaterThan(0)
 
-test('unreleased images show in the composer and the workspace preview', async ({ page }, info) => {
+test('unreleased images show in the composer and the workspace preview', async ({
+  page,
+  undo,
+}, info) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = `${info.project.name}-${Date.now()}`
@@ -61,19 +65,18 @@ test('unreleased images show in the composer and the workspace preview', async (
   })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await page.goto(`/editor/${id}`)
-    await loaded(
-      page
-        .frameLocator('iframe')
-        .first()
-        .getByRole('img', { name: `Unreleased ${stamp}` }),
-    )
-    await page.goto(`/api/preview?collection=pages&id=${id}`)
-    await expect(page).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
-    await loaded(page.getByRole('img', { name: `Unreleased ${stamp}` }))
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/pages/${id}`, { headers })
     await page.request.delete(`/api/media/${media.id}`, { headers })
-  }
+  })
+  await page.goto(`/editor/${id}`)
+  await loaded(
+    page
+      .frameLocator('iframe')
+      .first()
+      .getByRole('img', { name: `Unreleased ${stamp}` }),
+  )
+  await page.goto(`/api/preview?collection=pages&id=${id}`)
+  await expect(page).toHaveURL(new RegExp(`/workspace-preview/${slug}$`))
+  await loaded(page.getByRole('img', { name: `Unreleased ${stamp}` }))
 })

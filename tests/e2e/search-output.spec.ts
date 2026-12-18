@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import sharp from 'sharp'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
@@ -16,7 +16,7 @@ test('the IndexNow key is served at /<key>.txt, and nothing else is', async ({ r
 
 // A video is listed for search engines with a thumbnail: a Vimeo video's comes from its poster,
 // and without one it isn't listed (thumbnailUrl is required).
-test('a Vimeo video is listed with its poster as the thumbnail', async ({ page }) => {
+test('a Vimeo video is listed with its poster as the thumbnail', async ({ page, undo }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = Date.now()
@@ -66,21 +66,20 @@ test('a Vimeo video is listed with its poster as the thumbnail', async ({ page }
   })
   expect(created.ok(), await created.text()).toBe(true)
   const doc = (await created.json()).doc as { id: number }
-  try {
-    await publishWorkspace(page)
-    await page.goto(`/videos-${stamp}`)
-    const graph = (await page.locator('script[type="application/ld+json"]').allTextContents())
-      .map((text) => JSON.parse(text) as { '@graph'?: Record<string, string>[] })
-      .flatMap((schema) => schema['@graph'] ?? [])
-    const videos = graph.filter((n) => n['@type'] === 'VideoObject')
-    expect(videos.map((v) => v.name)).toEqual(['Film with-poster'])
-    expect(videos[0].embedUrl).toBe('https://player.vimeo.com/video/76979871')
-    // Live serves the release's copy of the image (/api/release-files/…).
-    expect(videos[0].thumbnailUrl).toMatch(new RegExp(`/poster-${stamp}\\.png$`))
-    expect((await page.request.get(videos[0].thumbnailUrl)).ok()).toBe(true)
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/pages/${doc.id}`, { headers })
     await publishWorkspace(page)
     await page.request.delete(`/api/media/${poster.id}`, { headers })
-  }
+  })
+  await publishWorkspace(page)
+  await page.goto(`/videos-${stamp}`)
+  const graph = (await page.locator('script[type="application/ld+json"]').allTextContents())
+    .map((text) => JSON.parse(text) as { '@graph'?: Record<string, string>[] })
+    .flatMap((schema) => schema['@graph'] ?? [])
+  const videos = graph.filter((n) => n['@type'] === 'VideoObject')
+  expect(videos.map((v) => v.name)).toEqual(['Film with-poster'])
+  expect(videos[0].embedUrl).toBe('https://player.vimeo.com/video/76979871')
+  // Live serves the release's copy of the image (/api/release-files/…).
+  expect(videos[0].thumbnailUrl).toMatch(new RegExp(`/poster-${stamp}\\.png$`))
+  expect((await page.request.get(videos[0].thumbnailUrl)).ok()).toBe(true)
 })

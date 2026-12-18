@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { resetFormLimits } from '../support/helpers'
 import { npx } from './npx'
@@ -20,7 +20,7 @@ type Result = {
 const run = (args: string[]) =>
   JSON.parse(npx([autocannon, '--json', '--duration', '10', ...args]).toString()) as Result
 
-test('a cached Live page and the forms endpoint hold up under load', async ({ page }) => {
+test('a cached Live page and the forms endpoint hold up under load', async ({ page, undo }) => {
   test.setTimeout(5 * 60_000)
   await login(page)
   const origin = new URL(page.url()).origin
@@ -35,49 +35,46 @@ test('a cached Live page and the forms endpoint hold up under load', async ({ pa
       ).json()
     ).docs as { id: number }[]
   await resetFormLimits()
-  try {
-    // The page is served from the cache.
-    await page.request.get('/')
-    expect((await page.request.get('/')).headers()['x-nextjs-cache']).toBe('HIT')
-    const site = run(['--connections', '20', `${origin}/`])
-    console.log(
-      `Live page: ${site.requests.average} requests a second, 99% within ${site.latency.p99} ms`,
-    )
-    expect([site.errors, site.timeouts, site.non2xx], 'errors, timeouts, non-2xx').toEqual([
-      0, 0, 0,
-    ])
-    expect(site.requests.average).toBeGreaterThanOrEqual(100)
-    expect(site.latency.p99).toBeLessThanOrEqual(500)
-
-    const flood = run([
-      '--connections',
-      '10',
-      '--method',
-      'POST',
-      '--headers',
-      'content-type=application/json',
-      '--headers',
-      'accept=application/json',
-      '--body',
-      JSON.stringify({ name: 'Load test', email, message: 'A load test message.', page: '/' }),
-      `${origin}/api/forms/contact`,
-    ])
-    const codes = Object.fromEntries(
-      Object.entries(flood.statusCodeStats ?? {}).map(([code, { count }]) => [code, count]),
-    )
-    console.log(
-      `Forms: ${flood.requests.total} posts, ${JSON.stringify(codes)}, 99% within ${flood.latency.p99} ms`,
-    )
-    expect([flood.errors, flood.timeouts], 'errors, timeouts').toEqual([0, 0])
-    expect(Object.keys(codes).sort()).toEqual(['200', '429'])
-    expect(codes['200']).toBe(5)
-    expect(flood.latency.p99).toBeLessThanOrEqual(500)
-    expect(await stored()).toHaveLength(5)
-    // The site still answers normally.
-    expect((await page.request.get('/')).ok()).toBe(true)
-  } finally {
+  undo(async () => {
     await resetFormLimits()
     for (const doc of await stored())
       await page.request.delete(`/api/form-submissions/${doc.id}`, { headers })
-  }
+  })
+  // The page is served from the cache.
+  await page.request.get('/')
+  expect((await page.request.get('/')).headers()['x-nextjs-cache']).toBe('HIT')
+  const site = run(['--connections', '20', `${origin}/`])
+  console.log(
+    `Live page: ${site.requests.average} requests a second, 99% within ${site.latency.p99} ms`,
+  )
+  expect([site.errors, site.timeouts, site.non2xx], 'errors, timeouts, non-2xx').toEqual([0, 0, 0])
+  expect(site.requests.average).toBeGreaterThanOrEqual(100)
+  expect(site.latency.p99).toBeLessThanOrEqual(500)
+
+  const flood = run([
+    '--connections',
+    '10',
+    '--method',
+    'POST',
+    '--headers',
+    'content-type=application/json',
+    '--headers',
+    'accept=application/json',
+    '--body',
+    JSON.stringify({ name: 'Load test', email, message: 'A load test message.', page: '/' }),
+    `${origin}/api/forms/contact`,
+  ])
+  const codes = Object.fromEntries(
+    Object.entries(flood.statusCodeStats ?? {}).map(([code, { count }]) => [code, count]),
+  )
+  console.log(
+    `Forms: ${flood.requests.total} posts, ${JSON.stringify(codes)}, 99% within ${flood.latency.p99} ms`,
+  )
+  expect([flood.errors, flood.timeouts], 'errors, timeouts').toEqual([0, 0])
+  expect(Object.keys(codes).sort()).toEqual(['200', '429'])
+  expect(codes['200']).toBe(5)
+  expect(flood.latency.p99).toBeLessThanOrEqual(500)
+  expect(await stored()).toHaveLength(5)
+  // The site still answers normally.
+  expect((await page.request.get('/')).ok()).toBe(true)
 })

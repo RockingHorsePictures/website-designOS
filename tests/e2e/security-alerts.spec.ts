@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { randomBytes } from 'node:crypto'
 import { apiSignIn, login } from '../support/auth'
 
@@ -6,6 +6,7 @@ import { apiSignIn, login } from '../support/auth'
 test('administrators see new administrators on Overview; editors do not', async ({
   page,
   browser,
+  undo,
 }) => {
   await login(page)
   const base = new URL(page.url()).origin
@@ -23,24 +24,23 @@ test('administrators see new administrators on Overview; editors do not', async 
   const admin = await make('admin')
   const editor = await make('editor')
   const context = await browser.newContext({ baseURL: base })
-  try {
-    await page.goto('/admin')
-    const alerts = page.getByRole('status', { name: 'Security alerts' })
-    await expect(alerts).toContainText('Check these changes were expected')
-    await expect(alerts).toContainText(`Created account ${admin.email} (admin)`)
-    await expect(alerts).not.toContainText(editor.email)
-    await expect(alerts.getByRole('link', { name: 'Audit log' })).toHaveAttribute(
-      'href',
-      /audit-log\?where\[alert\]\[equals\]=true/,
-    )
-
-    await apiSignIn(context.request, editor.email, editor.password)
-    const editorPage = await context.newPage()
-    await editorPage.goto('/admin')
-    await expect(editorPage.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(editorPage.getByRole('status', { name: 'Security alerts' })).toHaveCount(0)
-  } finally {
+  undo(async () => {
     await context.close()
     for (const { id } of [admin, editor]) await page.request.delete(`/api/users/${id}`, { headers })
-  }
+  })
+  await page.goto('/admin')
+  const alerts = page.getByRole('status', { name: 'Security alerts' })
+  await expect(alerts).toContainText('Check these changes were expected')
+  await expect(alerts).toContainText(`Created account ${admin.email} (admin)`)
+  await expect(alerts).not.toContainText(editor.email)
+  await expect(alerts.getByRole('link', { name: 'Audit log' })).toHaveAttribute(
+    'href',
+    /audit-log\?where\[alert\]\[equals\]=true/,
+  )
+
+  await apiSignIn(context.request, editor.email, editor.password)
+  const editorPage = await context.newPage()
+  await editorPage.goto('/admin')
+  await expect(editorPage.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(editorPage.getByRole('status', { name: 'Security alerts' })).toHaveCount(0)
 })

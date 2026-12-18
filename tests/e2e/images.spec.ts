@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import pg from 'pg'
 import sharp from 'sharp'
 import { login } from '../support/auth'
@@ -8,6 +8,7 @@ import { publishWorkspace } from '../support/helpers'
 // first large image on a page is preloaded, and the optimizer sends AVIF or WebP.
 test('images blur up, preload only the opening image, and share a 1200×630 crop', async ({
   page,
+  undo,
 }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
@@ -80,46 +81,45 @@ test('images blur up, preload only the opening image, and share a 1200×630 crop
   })
   expect(created.ok(), await created.text()).toBe(true)
   const id: number = (await created.json()).doc.id
-  try {
-    await publishWorkspace(page)
-    const html = await (await page.request.get(`/images-${stamp}`)).text()
-    const images = [...html.matchAll(/<img\b[^>]*>/g)]
-      .map((m) => m[0])
-      .filter((tag) => tag.includes(`Opening image ${stamp}`))
-    expect(images).toHaveLength(2)
-    const [opening, later] = images
-    // The opening image loads at once, first; the later one waits until it is near the screen.
-    expect(opening).toContain('fetchPriority="high"')
-    expect(opening).not.toContain('loading="lazy"')
-    expect(later).toContain('loading="lazy"')
-    expect(later).not.toContain('fetchPriority')
-    expect(html.match(/<link rel="preload" as="image"/g)).toHaveLength(1)
-    // Both blur up from the stored placeholder while they load.
-    for (const tag of images)
-      expect(tag).toMatch(/background-image:url\(&quot;data:image\/svg\+xml/)
-    // Sharing uses the crop.
-    expect(html).toMatch(
-      new RegExp(`<meta property="og:image" content="[^"]*images-${stamp}-1200x630\\.png"`),
-    )
-
-    // The optimizer sends AVIF to browsers that take it, and WebP to the rest.
-    const src = (opening.match(/ src="([^"]+)"/) || [])[1].replaceAll('&amp;', '&')
-    expect(src).toMatch(/^\/_next\/image\?/)
-    const as = async (accept: string) =>
-      (await page.request.get(src, { headers: { Accept: accept } })).headers()['content-type']
-    expect(await as('image/avif,image/webp,*/*')).toBe('image/avif')
-    expect(await as('image/webp,*/*')).toBe('image/webp')
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/pages/${id}`, { headers })
     await publishWorkspace(page)
     await page.request.delete(`/api/media/${media.id}`, { headers })
-  }
+  })
+  await publishWorkspace(page)
+  const html = await (await page.request.get(`/images-${stamp}`)).text()
+  const images = [...html.matchAll(/<img\b[^>]*>/g)]
+    .map((m) => m[0])
+    .filter((tag) => tag.includes(`Opening image ${stamp}`))
+  expect(images).toHaveLength(2)
+  const [opening, later] = images
+  // The opening image loads at once, first; the later one waits until it is near the screen.
+  expect(opening).toContain('fetchPriority="high"')
+  expect(opening).not.toContain('loading="lazy"')
+  expect(later).toContain('loading="lazy"')
+  expect(later).not.toContain('fetchPriority')
+  expect(html.match(/<link rel="preload" as="image"/g)).toHaveLength(1)
+  // Both blur up from the stored placeholder while they load.
+  for (const tag of images) expect(tag).toMatch(/background-image:url\(&quot;data:image\/svg\+xml/)
+  // Sharing uses the crop.
+  expect(html).toMatch(
+    new RegExp(`<meta property="og:image" content="[^"]*images-${stamp}-1200x630\\.png"`),
+  )
+
+  // The optimizer sends AVIF to browsers that take it, and WebP to the rest.
+  const src = (opening.match(/ src="([^"]+)"/) || [])[1].replaceAll('&amp;', '&')
+  expect(src).toMatch(/^\/_next\/image\?/)
+  const as = async (accept: string) =>
+    (await page.request.get(src, { headers: { Accept: accept } })).headers()['content-type']
+  expect(await as('image/avif,image/webp,*/*')).toBe('image/avif')
+  expect(await as('image/webp,*/*')).toBe('image/webp')
 })
 
 // An image uploaded before placeholders and the sharing crop existed gets both when its focal
 // point is moved in Media (Edit Image), and the crop follows the new focal point.
 test('an older image gets its placeholder and sharing crop from Edit Image in Media', async ({
   page,
+  undo,
 }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
@@ -170,25 +170,22 @@ test('an older image gets its placeholder and sharing crop from Edit Image in Me
   } finally {
     await db.end()
   }
-  try {
-    await page.goto(`/admin/collections/media/${media.id}`)
-    await page.getByRole('button', { name: 'Edit Image' }).click()
-    // Payload's image editor: its X % box has no programmatic label.
-    await page.getByText('X %', { exact: true }).getByRole('spinbutton').fill('95')
-    await page.getByRole('button', { name: 'Apply Changes' }).click()
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect
-      .poll(async () => {
-        const doc = await (await page.request.get(`/api/media/${media.id}?depth=0`)).json()
-        return doc.sizes?.social?.url ? doc : null
-      })
-      .toBeTruthy()
-    const doc = await (await page.request.get(`/api/media/${media.id}?depth=0`)).json()
-    expect(doc.focalX).toBe(95)
-    expect(doc.sizes.social).toMatchObject({ width: 1200, height: 630 })
-    expect(await side(doc.sizes.social.url)).toBe('orange')
-    expect(doc.placeholder).toMatch(/^data:image\/webp;base64,/)
-  } finally {
-    await page.request.delete(`/api/media/${media.id}`, { headers })
-  }
+  undo(() => page.request.delete(`/api/media/${media.id}`, { headers }))
+  await page.goto(`/admin/collections/media/${media.id}`)
+  await page.getByRole('button', { name: 'Edit Image' }).click()
+  // Payload's image editor: its X % box has no programmatic label.
+  await page.getByText('X %', { exact: true }).getByRole('spinbutton').fill('95')
+  await page.getByRole('button', { name: 'Apply Changes' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const doc = await (await page.request.get(`/api/media/${media.id}?depth=0`)).json()
+      return doc.sizes?.social?.url ? doc : null
+    })
+    .toBeTruthy()
+  const doc = await (await page.request.get(`/api/media/${media.id}?depth=0`)).json()
+  expect(doc.focalX).toBe(95)
+  expect(doc.sizes.social).toMatchObject({ width: 1200, height: 630 })
+  expect(await side(doc.sizes.social.url)).toBe('orange')
+  expect(doc.placeholder).toMatch(/^data:image\/webp;base64,/)
 })

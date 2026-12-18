@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import pg from 'pg'
 import sharp from 'sharp'
 import { login } from '../support/auth'
 
 // An AI-written image description is marked for checking; a person confirms it as it is.
-test('a person confirms an AI-written image description', async ({ page }) => {
+test('a person confirms an AI-written image description', async ({ page, undo }) => {
   await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = Date.now()
@@ -36,19 +36,16 @@ test('a person confirms an AI-written image description', async ({ page }) => {
   } finally {
     await db.end()
   }
-  try {
-    await page.goto(`/admin/collections/media/${doc.id}`)
-    const note = page.getByRole('note', { name: 'AI-written description' })
-    await expect(note).toContainText('AI wrote this description')
-    await expect(page.getByText('Written by AI: check it')).toBeVisible()
-    await note.getByRole('button', { name: 'Confirm description' }).click()
-    await expect(page.getByText('Confirmed. Save to apply.')).toBeVisible()
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect.poll(source).toBe('manual')
-    await page.reload()
-    await expect(page.getByText('Written or confirmed by a person')).toBeVisible()
-    await expect(page.getByRole('note', { name: 'AI-written description' })).toHaveCount(0)
-  } finally {
-    await page.request.delete(`/api/media/${doc.id}`, { headers })
-  }
+  undo(() => page.request.delete(`/api/media/${doc.id}`, { headers }))
+  await page.goto(`/admin/collections/media/${doc.id}`)
+  const note = page.getByRole('note', { name: 'AI-written description' })
+  await expect(note).toContainText('AI wrote this description')
+  await expect(page.getByText('Written by AI: check it')).toBeVisible()
+  await note.getByRole('button', { name: 'Confirm description' }).click()
+  await expect(page.getByText('Confirmed. Save to apply.')).toBeVisible()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(source).toBe('manual')
+  await page.reload()
+  await expect(page.getByText('Written or confirmed by a person')).toBeVisible()
+  await expect(page.getByRole('note', { name: 'AI-written description' })).toHaveCount(0)
 })

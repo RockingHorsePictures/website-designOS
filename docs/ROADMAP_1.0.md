@@ -397,7 +397,7 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
 8. [x] **Load test:** a k6 or autocannon smoke test against a cached Live page and the forms endpoint. _(#143: autocannon in `npm run test:performance`. The cached home page serves at least 100 requests a second with no errors. A flood from one sender keeps exactly 5 enquiries and turns the rest away with 429, never failing.)_
 9. [ ] **E2E hygiene:**
    - [x] point the AI-live e2e at a temporary config directory (it currently deletes the developer's real `.designos/ai-live.json`); _(#4; re-checked in #136 by watching `.designos` during the test)_
-   - [ ] use `afterEach` cleanup instead of inline restores;
+   - [x] use `afterEach` cleanup instead of inline restores; _(#145: the `undo` fixture in `tests/support/test.ts`, used in place of 109 inline restores)_
    - [ ] convert the integration scripts to a real test runner with per-case reporting.
 
 ## Working method

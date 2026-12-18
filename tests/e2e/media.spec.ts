@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../support/test'
 import { login } from '../support/auth'
 import sharp from 'sharp'
 
@@ -9,6 +9,7 @@ const png = (background: string) =>
 
 test('an image can be replaced in place and the library organised into folders', async ({
   page,
+  undo,
 }) => {
   await login(page)
   const stamp = Date.now()
@@ -25,40 +26,39 @@ test('an image can be replaced in place and the library organised into folders',
       data: { name: `Folder ${stamp}`, folderType: ['media'] },
     })
   ).json()) as { doc: { id: number } }
-  try {
-    // Replace image keeps the record (and every place that uses it) and swaps the file.
-    await page.goto(`/admin/collections/media/${created.doc.id}`)
-    await expect(page.getByText('Replace image', { exact: true })).toBeVisible()
-    // Replacing reloads the page when it is done (src/editor/MediaActions.tsx): wait for that
-    // before going elsewhere, or the reload can interrupt the next navigation.
-    const reloaded = page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame())
-    await page.locator('.dos-media-replace input[type=file]').setInputFiles({
-      name: `new-${stamp}.png`,
-      mimeType: 'image/png',
-      buffer: await png('#993366'),
-    })
-    await expect
-      .poll(
-        async () =>
-          (
-            (await (await page.request.get(`/api/media/${created.doc.id}?depth=0`)).json()) as {
-              filename: string
-            }
-          ).filename,
-      )
-      .toBe(`new-${stamp}.png`)
-    await reloaded
-    await page.waitForLoadState()
-
-    // Folders: move the image into one and find it by browsing.
-    await page.request.patch(`/api/media/${created.doc.id}`, { data: { folder: folder.doc.id } })
-    await page.goto('/admin/browse-by-folder')
-    await page.getByText(`Folder ${stamp}`, { exact: true }).first().dblclick()
-    await expect(page.getByText(`new-${stamp}.png`).first()).toBeVisible()
-  } finally {
+  undo(async () => {
     await page.request.delete(`/api/media/${created.doc.id}`)
     await page.request.delete(`/api/payload-folders/${folder.doc.id}`)
-  }
+  })
+  // Replace image keeps the record (and every place that uses it) and swaps the file.
+  await page.goto(`/admin/collections/media/${created.doc.id}`)
+  await expect(page.getByText('Replace image', { exact: true })).toBeVisible()
+  // Replacing reloads the page when it is done (src/editor/MediaActions.tsx): wait for that
+  // before going elsewhere, or the reload can interrupt the next navigation.
+  const reloaded = page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame())
+  await page.locator('.dos-media-replace input[type=file]').setInputFiles({
+    name: `new-${stamp}.png`,
+    mimeType: 'image/png',
+    buffer: await png('#993366'),
+  })
+  await expect
+    .poll(
+      async () =>
+        (
+          (await (await page.request.get(`/api/media/${created.doc.id}?depth=0`)).json()) as {
+            filename: string
+          }
+        ).filename,
+    )
+    .toBe(`new-${stamp}.png`)
+  await reloaded
+  await page.waitForLoadState()
+
+  // Folders: move the image into one and find it by browsing.
+  await page.request.patch(`/api/media/${created.doc.id}`, { data: { folder: folder.doc.id } })
+  await page.goto('/admin/browse-by-folder')
+  await page.getByText(`Folder ${stamp}`, { exact: true }).first().dblclick()
+  await expect(page.getByText(`new-${stamp}.png`).first()).toBeVisible()
 })
 
 test('images can be deleted in bulk from the library', async ({ page }) => {

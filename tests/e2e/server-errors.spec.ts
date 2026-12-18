@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import pg from 'pg'
 import { login } from '../support/auth'
 
@@ -8,6 +8,7 @@ import { login } from '../support/auth'
 test('editors see server errors on Overview and in the bell, and mark them fixed @mobile', async ({
   page,
   request,
+  undo,
 }) => {
   expect((await request.get('/api/errors')).status()).toBe(403)
   await login(page)
@@ -22,29 +23,28 @@ test('editors see server errors on Overview and in the bell, and mark them fixed
      RETURNING id`,
     [`e2e-${Date.now()}-${Math.random()}`, message],
   )
-  try {
-    await page.goto('/admin')
-    const panel = page.getByRole('region', { name: 'Server errors' })
-    const group = panel.getByRole('listitem').filter({ hasText: message })
-    await expect(group).toBeVisible()
-    await expect(group).toContainText('Page · /services/web-design')
-    await expect(group).toContainText('3 times')
-
-    const bell = page.getByRole('button', { name: /^Notifications, \d+ new$/ })
-    await bell.click()
-    const notifications = page.getByRole('region', { name: 'Notifications' })
-    await expect(
-      notifications.getByRole('link', { name: `New server error: ${message}`, exact: false }),
-    ).toBeVisible()
-    await page.keyboard.press('Escape')
-
-    await group.getByRole('button', { name: 'Mark fixed' }).click()
-    await expect(group).toContainText('Marked fixed')
-    await expect(group.getByRole('button', { name: 'Mark fixed' })).toHaveCount(0)
-    const fixed = await db.query(`SELECT fixed_at FROM designos_errors WHERE id = $1`, [rows[0].id])
-    expect(fixed.rows[0].fixed_at).toBeTruthy()
-  } finally {
+  undo(async () => {
     await db.query(`DELETE FROM designos_errors WHERE id = $1`, [rows[0].id])
     await db.end()
-  }
+  })
+  await page.goto('/admin')
+  const panel = page.getByRole('region', { name: 'Server errors' })
+  const group = panel.getByRole('listitem').filter({ hasText: message })
+  await expect(group).toBeVisible()
+  await expect(group).toContainText('Page · /services/web-design')
+  await expect(group).toContainText('3 times')
+
+  const bell = page.getByRole('button', { name: /^Notifications, \d+ new$/ })
+  await bell.click()
+  const notifications = page.getByRole('region', { name: 'Notifications' })
+  await expect(
+    notifications.getByRole('link', { name: `New server error: ${message}`, exact: false }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await group.getByRole('button', { name: 'Mark fixed' }).click()
+  await expect(group).toContainText('Marked fixed')
+  await expect(group.getByRole('button', { name: 'Mark fixed' })).toHaveCount(0)
+  const fixed = await db.query(`SELECT fixed_at FROM designos_errors WHERE id = $1`, [rows[0].id])
+  expect(fixed.rows[0].fixed_at).toBeTruthy()
 })

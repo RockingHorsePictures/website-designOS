@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { login } from '../support/auth'
 import { publishWorkspace } from '../support/helpers'
 
@@ -13,6 +14,7 @@ const graphOf = async (page: Page, path: string) => {
 
 test('the organisation, its services and people are described and linked by @id', async ({
   page,
+  undo,
 }) => {
   test.setTimeout(120_000)
   await login(page)
@@ -46,73 +48,7 @@ test('the organisation, its services and people are described and linked by @id'
     areaServed: [{ name: 'Bristol' }],
     _status: 'published',
   })
-  try {
-    const settings = await page.request.post('/api/globals/site-settings', {
-      headers,
-      data: {
-        organizationType: 'LocalBusiness',
-        postalAddress: {
-          streetAddress: '1 Harbour Side',
-          locality: 'Bristol',
-          postalCode: 'BS1 5DB',
-          country: 'GB',
-        },
-        geo: { latitude: 51.4495, longitude: -2.5979 },
-        openingHours: [{ days: ['Monday', 'Friday'], opens: '09:00', closes: '17:30' }],
-        areaServed: [{ name: 'South West England' }],
-        knowsAbout: [{ topic: 'Motion design' }],
-        founders: [founder.id],
-        profiles: [{ url: 'https://www.wikidata.org/wiki/Q42' }],
-      },
-    })
-    expect(settings.ok(), await settings.text()).toBe(true)
-    // Search engines would misread these, so they are refused.
-    const refused = await page.request.post('/api/globals/site-settings', {
-      headers,
-      data: { postalAddress: { country: 'United Kingdom' } },
-    })
-    expect(refused.ok()).toBe(false)
-    await publishWorkspace(page)
-
-    const home = await graphOf(page, '/')
-    const org = home.find((n) => n['@id'] === new URL('/#organization', page.url()).href)!
-    expect(org).toMatchObject({
-      '@type': 'LocalBusiness',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: '1 Harbour Side',
-        addressLocality: 'Bristol',
-        postalCode: 'BS1 5DB',
-        addressCountry: 'GB',
-      },
-      geo: { '@type': 'GeoCoordinates', latitude: 51.4495, longitude: -2.5979 },
-      openingHoursSpecification: [
-        expect.objectContaining({ dayOfWeek: ['Monday', 'Friday'], opens: '09:00' }),
-      ],
-      areaServed: ['South West England'],
-      sameAs: expect.arrayContaining(['https://www.wikidata.org/wiki/Q42']),
-    })
-    expect(org.knowsAbout).toEqual(
-      expect.arrayContaining(['Motion design', `Brand identity ${stamp}`]),
-    )
-    const personID = new URL(`/team/${founder.slug}#person`, page.url()).href
-    expect(org.founder).toEqual([expect.objectContaining({ '@id': personID })])
-    expect((org.employee as { '@id'?: string }[]).map((p) => p['@id'])).toContain(personID)
-
-    const servicePage = await graphOf(page, `/services/${service.slug}`)
-    expect(servicePage.find((n) => n['@type'] === 'Service')).toMatchObject({
-      serviceType: 'Brand identity design',
-      areaServed: ['Bristol'],
-    })
-    // The person's own page names the same @id.
-    const profile = await graphOf(page, `/team/${founder.slug}`)
-    const person = profile.find((n) => n['@type'] === 'ProfilePage')!.mainEntity as Record<
-      string,
-      unknown
-    >
-    expect(person['@id']).toBe(personID)
-    expect(person.url).toBe(new URL(`/team/${founder.slug}`, page.url()).href)
-  } finally {
+  undo(async () => {
     expect(
       (
         await page.request.post('/api/globals/site-settings', {
@@ -124,5 +60,70 @@ test('the organisation, its services and people are described and linked by @id'
     await page.request.delete(`/api/services/${service.id}`, { headers })
     await page.request.delete(`/api/team-members/${founder.id}`, { headers })
     await publishWorkspace(page)
-  }
+  })
+  const settings = await page.request.post('/api/globals/site-settings', {
+    headers,
+    data: {
+      organizationType: 'LocalBusiness',
+      postalAddress: {
+        streetAddress: '1 Harbour Side',
+        locality: 'Bristol',
+        postalCode: 'BS1 5DB',
+        country: 'GB',
+      },
+      geo: { latitude: 51.4495, longitude: -2.5979 },
+      openingHours: [{ days: ['Monday', 'Friday'], opens: '09:00', closes: '17:30' }],
+      areaServed: [{ name: 'South West England' }],
+      knowsAbout: [{ topic: 'Motion design' }],
+      founders: [founder.id],
+      profiles: [{ url: 'https://www.wikidata.org/wiki/Q42' }],
+    },
+  })
+  expect(settings.ok(), await settings.text()).toBe(true)
+  // Search engines would misread these, so they are refused.
+  const refused = await page.request.post('/api/globals/site-settings', {
+    headers,
+    data: { postalAddress: { country: 'United Kingdom' } },
+  })
+  expect(refused.ok()).toBe(false)
+  await publishWorkspace(page)
+
+  const home = await graphOf(page, '/')
+  const org = home.find((n) => n['@id'] === new URL('/#organization', page.url()).href)!
+  expect(org).toMatchObject({
+    '@type': 'LocalBusiness',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: '1 Harbour Side',
+      addressLocality: 'Bristol',
+      postalCode: 'BS1 5DB',
+      addressCountry: 'GB',
+    },
+    geo: { '@type': 'GeoCoordinates', latitude: 51.4495, longitude: -2.5979 },
+    openingHoursSpecification: [
+      expect.objectContaining({ dayOfWeek: ['Monday', 'Friday'], opens: '09:00' }),
+    ],
+    areaServed: ['South West England'],
+    sameAs: expect.arrayContaining(['https://www.wikidata.org/wiki/Q42']),
+  })
+  expect(org.knowsAbout).toEqual(
+    expect.arrayContaining(['Motion design', `Brand identity ${stamp}`]),
+  )
+  const personID = new URL(`/team/${founder.slug}#person`, page.url()).href
+  expect(org.founder).toEqual([expect.objectContaining({ '@id': personID })])
+  expect((org.employee as { '@id'?: string }[]).map((p) => p['@id'])).toContain(personID)
+
+  const servicePage = await graphOf(page, `/services/${service.slug}`)
+  expect(servicePage.find((n) => n['@type'] === 'Service')).toMatchObject({
+    serviceType: 'Brand identity design',
+    areaServed: ['Bristol'],
+  })
+  // The person's own page names the same @id.
+  const profile = await graphOf(page, `/team/${founder.slug}`)
+  const person = profile.find((n) => n['@type'] === 'ProfilePage')!.mainEntity as Record<
+    string,
+    unknown
+  >
+  expect(person['@id']).toBe(personID)
+  expect(person.url).toBe(new URL(`/team/${founder.slug}`, page.url()).href)
 })

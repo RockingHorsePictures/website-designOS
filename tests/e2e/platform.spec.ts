@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { test, expect } from '../support/test'
 import { login } from '../support/auth'
 import AxeBuilder from '@axe-core/playwright'
 import { publishWorkspace, resetFormLimits } from '../support/helpers'
@@ -104,6 +105,7 @@ test('builder forms store answers and never trust foreign origins', async ({ pag
 test('password-protected pages reveal content only after the password @mobile', async ({
   page,
   browser,
+  undo,
 }) => {
   await login(page)
   const slug = `private-${Date.now()}`
@@ -130,38 +132,35 @@ test('password-protected pages reveal content only after the password @mobile', 
   expect(created.ok(), await created.text()).toBe(true)
   const { doc } = await created.json()
   await publishWorkspace(page)
-  try {
-    // Releases read through the API never carry the password hash (the site still checks it).
-    const releases = await page.request.get('/api/site-releases?limit=2&sort=-createdAt&depth=0')
-    const text = await releases.text()
-    expect(text).toContain(slug)
-    expect(text).not.toContain('pagePassword')
-    expect(text).not.toContain('scrypt$')
-    // The password form only ever returns to this site, whatever the Referer says.
-    const here = new URL(page.url()).origin
-    for (const referer of [`${here}//evil.example/x`, 'https://evil.example/x']) {
-      const answer = await page.request.post('/api/page-access', {
-        form: { id: String(doc.id), password: 'wrong', back: '/' },
-        headers: { Referer: referer },
-        maxRedirects: 0,
-      })
-      expect(answer.status()).toBe(303)
-      expect(new URL(answer.headers().location).origin).toBe(here)
-    }
-    const visitor = await browser.newPage()
-    await visitor.goto(`/${slug}`)
-    await expect(visitor.getByText('This page is protected.')).toBeVisible()
-    expect(await visitor.content()).not.toContain('Secret heading')
-    await visitor.getByLabel('Password').fill('wrong')
-    await visitor.getByRole('button', { name: 'Continue' }).click()
-    await expect(visitor.getByText('This page is protected.')).toBeVisible()
-    await visitor.getByLabel('Password').fill('correct horse battery')
-    await visitor.getByRole('button', { name: 'Continue' }).click()
-    await expect(visitor.getByRole('heading', { name: 'Secret heading' })).toBeVisible()
-    await visitor.close()
-  } finally {
-    await page.request.delete(`/api/pages/${doc.id}`, { headers: origin(page) })
+  undo(() => page.request.delete(`/api/pages/${doc.id}`, { headers: origin(page) }))
+  // Releases read through the API never carry the password hash (the site still checks it).
+  const releases = await page.request.get('/api/site-releases?limit=2&sort=-createdAt&depth=0')
+  const text = await releases.text()
+  expect(text).toContain(slug)
+  expect(text).not.toContain('pagePassword')
+  expect(text).not.toContain('scrypt$')
+  // The password form only ever returns to this site, whatever the Referer says.
+  const here = new URL(page.url()).origin
+  for (const referer of [`${here}//evil.example/x`, 'https://evil.example/x']) {
+    const answer = await page.request.post('/api/page-access', {
+      form: { id: String(doc.id), password: 'wrong', back: '/' },
+      headers: { Referer: referer },
+      maxRedirects: 0,
+    })
+    expect(answer.status()).toBe(303)
+    expect(new URL(answer.headers().location).origin).toBe(here)
   }
+  const visitor = await browser.newPage()
+  await visitor.goto(`/${slug}`)
+  await expect(visitor.getByText('This page is protected.')).toBeVisible()
+  expect(await visitor.content()).not.toContain('Secret heading')
+  await visitor.getByLabel('Password').fill('wrong')
+  await visitor.getByRole('button', { name: 'Continue' }).click()
+  await expect(visitor.getByText('This page is protected.')).toBeVisible()
+  await visitor.getByLabel('Password').fill('correct horse battery')
+  await visitor.getByRole('button', { name: 'Continue' }).click()
+  await expect(visitor.getByRole('heading', { name: 'Secret heading' })).toBeVisible()
+  await visitor.close()
 })
 
 test('first-user registration is closed and uploads are private until released', async ({
