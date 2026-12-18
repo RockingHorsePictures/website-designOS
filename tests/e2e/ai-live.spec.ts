@@ -508,6 +508,7 @@ test('an approved AI connection saves drafts only while allowed, and its changes
       data: {
         title: `MCP page ${stamp}`,
         slug: pagePath.slice(1),
+        summary: 'What we offer.',
         composition: services([service.id]),
       },
       rationale: 'Adds the services page from the agreed sitemap.',
@@ -525,7 +526,7 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     rmSync(draftShot.out, { recursive: true, force: true })
     const visitor = await http.newContext()
     expect((await visitor.get(`${base}${pagePath}`)).status()).toBe(404)
-    // Asking for it to be published changes nothing a visitor sees: it stays a draft.
+    // Marking it published is refused: AI writes stay drafts, and only a person publishes.
     const pushed = await ask('tools/call', {
       name: 'cms_write',
       arguments: {
@@ -538,9 +539,11 @@ test('an approved AI connection saves drafts only while allowed, and its changes
         rationale: 'Publishes the page.',
       },
     })
-    const after = (await (await page.request.get(`/api/pages/${composed.id}?draft=true`)).json())
-      ._status
-    expect(pushed.isError || after === 'draft', pushed.content?.[0].text).toBe(true)
+    expect(pushed.isError).toBe(true)
+    expect(pushed.content![0].text).toMatch(/saves drafts; a person saves and publishes them/)
+    expect(
+      (await (await page.request.get(`/api/pages/${composed.id}?draft=true`)).json())._status,
+    ).toBe('draft')
     expect((await visitor.get(`${base}${pagePath}`)).status()).toBe(404)
     // A field a person locked is refused through MCP too, as an error the AI can read.
     const current = async () =>
@@ -602,7 +605,14 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     const named = page.getByRole('listitem').filter({ hasText: `Search fixes ${stamp}` })
     await expect(named).toContainText('“Adds the search description the audit found missing.”')
     await visitor.dispose()
-    await page.request.delete(`/api/pages/${composed.id}`, { headers: origin })
+    // Locked content can't be deleted, so the person unlocks the title first.
+    const unlocked = await page.request.post(`/api/protection?collection=pages&id=${composed.id}`, {
+      headers: origin,
+      data: { field: 'title', state: 'default', updatedAt: await current() },
+    })
+    expect(unlocked.ok(), await unlocked.text()).toBe(true)
+    const removed = await page.request.delete(`/api/pages/${composed.id}`, { headers: origin })
+    expect(removed.ok(), await removed.text()).toBe(true)
 
     // Protocol mistakes are JSON-RPC errors: an unknown tool or method, and a line that isn't
     // JSON. A notification gets no answer, and the server goes on answering.

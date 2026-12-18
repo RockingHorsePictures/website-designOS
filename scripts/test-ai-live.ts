@@ -610,6 +610,33 @@ test('AI never publishes', async () => {
     changePublication(payload, ai!, 'preview', releaseID(state.previewRelease)),
     /Only a person/,
   )
+  // Nor marks a record saved or published: its writes stay drafts for a person to save.
+  const current = await read()
+  for (const data of [
+    { summary: 'Published?', _status: 'published' },
+    { _status: 'draft' },
+    { publishedAt: '2020-01-01T00:00:00.000Z' },
+  ])
+    await assert.rejects(
+      write(ai!, {
+        action: 'update',
+        collection: 'services',
+        id: service.id,
+        data,
+        expectedUpdatedAt: current.updatedAt,
+      }),
+      /saves drafts; a person saves and publishes them/,
+    )
+  await assert.rejects(
+    write(ai!, {
+      action: 'create',
+      collection: 'clients',
+      data: { name: `Published client ${stamp}`, _status: 'published' },
+    }),
+    /Leave out _status/,
+  )
+  const after = await read()
+  assert.equal(after.updatedAt, current.updatedAt, 'nothing was written')
 })
 
 test('Undo all: a task’s writes share a batch and are undone together; a record the batch added is removed once, only after the person confirms, and only by a person', async () => {

@@ -14,6 +14,28 @@ How Design OS and each site built on it are checked. The README lists every comm
 
 `npm run test:e2e` runs the contract tests too, so CI covers both. Shared sign-in and test helpers are in `tests/support/`.
 
+## The owner's tasks
+
+[EDITOR_GUIDE.md](../EDITOR_GUIDE.md) promises an owner can do everything in it without code or AI. These browser tests do each task the way a person does, in the admin:
+
+| Guide section             | Specs                                                                                                                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview                  | `platform`, `command-palette`, `activity`, `find-replace`, `tour`, `notifications`                                                                                                                                                        |
+| Save, preview and publish | `status-bar`, `publishing`, `scheduled-publish`, `coming-soon`, `preview-comments`, `page-awareness`, `preview-page`, `one-save`                                                                                                          |
+| Rolling back              | `release-history` (Restore Live, Make this the Preview), `owner-tasks` (a record's **Versions**)                                                                                                                                          |
+| Pages and the composer    | `add-panel`, `owner-tasks` (move, duplicate, delete), `appearance`, `rich-text`, `link-picker`, `video-dates`, `composer-header`, `validation-errors`, `stale-composer`, `composition-repair`, `slugs`, `navigation-menus`                |
+| Ordering lists            | `ordering`                                                                                                                                                                                                                                |
+| Importing content         | `content-import`                                                                                                                                                                                                                          |
+| Blog                      | `blog`, `calendar`                                                                                                                                                                                                                        |
+| Forms and enquiries       | `form-keys`, `enquiry-tools`, `enquiry-answers`, `enquiries`                                                                                                                                                                              |
+| Languages                 | `owner-tasks` (adding one), `translation-behind`, `interface-text`                                                                                                                                                                        |
+| Your brand                | `typography`, `contrast`, `dark-mode`, `brand-assets`, `scripts`, `owner-tasks` (announcement bar, page-not-found message), `large-uploads`, `media-picker`, `replace-image`, `media`, `per-use-images`, `alt-text`, `media-descriptions` |
+| Approvals and locks       | `locks`, `section-locks`                                                                                                                                                                                                                  |
+| Search and visibility     | `page-score`, `health-history`, `strategy`, `search-preview`, `citations`, `freshness`                                                                                                                                                    |
+| Team and sign-in          | `invitation`, `owner-tasks` (an administrator; your own password), `roles`, `two-factor`, `sessions`, `audit-log`, `security-alerts`                                                                                                      |
+
+Some tests set an ordinary form field through the API the form itself uses, to keep the test short, and then check what the person sees: a page's parent or password, a section's schedule or animation, a post's authors, archiving an enquiry. A new owner task needs a line here and a spec that does it in the admin.
+
 ## Cleaning up after a browser test
 
 Browser tests import `test` and `expect` from `tests/support/test.ts`. It is Playwright's `test` plus an `undo` fixture.

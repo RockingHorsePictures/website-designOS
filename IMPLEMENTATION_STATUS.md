@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Definition of done: the owner's tasks and the AI's workflow, checked
+
+- **Owner tasks without code or AI.** Every section of EDITOR_GUIDE.md now maps to browser tests that do the task in the admin (docs/TESTING.md → The owner's tasks). The new `tests/e2e/owner-tasks.spec.ts` covers what was only reached through the API before:
+  - restoring an earlier version of one record from **Versions** (**Restore as draft** → **Confirm**); the workspace gets it and Live keeps the published wording;
+  - changing your own password on the account page;
+  - in Site Settings, adding a language (the admin's language selector appears, and `/fr` serves French), the announcement bar and the page-not-found message, all checked on the published site;
+  - inviting an administrator;
+  - moving, duplicating and deleting sections in the composer.
+- Edits, Preview and Live (`status-bar`, `page-awareness`) and rolling back (`release-history`, `publishing`, and Versions above) were already covered.
+- Run 2× on a fresh database, 10/10. Some tests still set an ordinary form field through the API that the form itself uses (a page's parent or password, a section's schedule); TESTING.md names them.
+- **Seen while testing.** Payload's account form refuses the first **Save** with "Please correct invalid fields." (no field highlighted) when it comes the instant **Confirm Password** is typed. A second Save, or a moment's pause, works. This is Payload's own form; the test leaves the field first, as a person does.
+- **AI through MCP.** `tests/e2e/ai-live.spec.ts` now does the whole workflow through the MCP server:
+  - read, plan (`designos_context`, `list_sections`, `validate_composition`) and upload;
+  - compose a page from sections as a workspace draft, and see it with `preview_page` in draft mode while Live still 404s;
+  - audit (`audit_site`, `site_health`), then write fixes as one named `cms_batch` that **Changes by AI** shows under that name;
+  - a field a person locked is refused, and enquiries, releases, the audit log and accounts are out of reach ("not available to the AI connection").
+  - Optimise stays an admin action by design.
+- **Fixed: AI writes could mark a record published.** A bridge write with `_status: 'published'` saved the AI's change as the record's current version, as a person's Save does. It was not on Live: Live comes only from releases that people publish, and visitors get 403 from the content API. But it broke the contract's "writes are drafts", and `describe_collection` already told the AI these fields weren't writable. `src/lib/ai-live/request.ts` now refuses writes that set `_status` or `publishedAt`, with a message the AI can act on.
+  - `test:ai-live` checks it (22/22). Removing the check makes "AI never publishes" fail.
+  - The browser test checks the refusal over MCP.
+- The browser test also cleans up properly now: it unlocks the page's title before deleting it, since locked content can't be deleted. Before, the locked page was left behind and blocked later tests' Save to Preview.
+
 ## Unreleased — 1.0 Phase 5: released images and fonts, checked on real Blob storage
 
 - **Where:** a Vercel Preview deploy of the 1.0 stack, in the demo's project with its real Blob store. The deploy ran on a throwaway Neon branch of the demo database (owner decision, 2026-12-18). The demo database has not had the 1.0 migrations, and the product repository only migrates it when asked.
