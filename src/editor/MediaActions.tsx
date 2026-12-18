@@ -1,11 +1,12 @@
 'use client'
 import { useRef, useState } from 'react'
-import { useDocumentInfo, useField, useForm } from '@payloadcms/ui'
+import { useDocumentInfo, useField, useForm, useFormModified } from '@payloadcms/ui'
 
 // Image tools on the media edit screen: replace the file everywhere it's used, and suggest alt text.
 export function MediaActions() {
   const { id } = useDocumentInfo()
-  const { dispatchFields, setModified } = useForm()
+  const { dispatchFields, setModified, submit } = useForm()
+  const modified = useFormModified()
   const { value: source } = useField<string>({ path: 'altSource' })
   const { value: alt } = useField<string>({ path: 'alt' })
   const [message, setMessage] = useState('')
@@ -14,6 +15,18 @@ export function MediaActions() {
   const input = useRef<HTMLInputElement>(null)
 
   async function replace(file: File) {
+    // Replacing reloads the page, so edits not yet saved (description, caption, focal point…) are
+    // saved first, as Save would. If they can't be saved, nothing is replaced.
+    if (modified) {
+      setReplacing('Saving your changes…')
+      const saved = await submit()
+      if (!saved || !saved.res.ok) {
+        setReplacing(
+          'Your changes could not be saved, so the image was not replaced. Fix what is highlighted, then choose the image again.',
+        )
+        return
+      }
+    }
     setReplacing('Uploading the new image…')
     const form = new FormData()
     form.set('file', file)
@@ -45,7 +58,7 @@ export function MediaActions() {
           <p>
             Every page, case study and setting that uses this image shows the new one after your
             next Save to Preview. Previews and Live versions you&rsquo;ve already saved keep the
-            current image until then.
+            current image until then. Unsaved changes here are saved first.
           </p>
           <input
             ref={input}
@@ -61,7 +74,7 @@ export function MediaActions() {
           <button
             type="button"
             className="btn btn--style-secondary btn--size-small"
-            disabled={Boolean(replacing) && !replacing.startsWith('The image')}
+            disabled={Boolean(replacing) && !/^(The image|Your changes)/.test(replacing)}
             onClick={() => input.current?.click()}
           >
             Choose a new image…

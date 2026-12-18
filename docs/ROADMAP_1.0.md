@@ -185,7 +185,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] make focal points actually affect rendering; _(#59)_
   - [ ] per-use crop and art direction;
   - [x] search by description, with a "missing alt text" column and filter; _(#60)_
-  - [ ] Replace image without losing unsaved edits.
+  - [x] Replace image without losing unsaved edits. _(#61)_
 - [ ] **Navigation:** nested menus (dropdowns and mega menus), page pickers, open in a new tab, row labels on all arrays, and "add to navigation" when creating a page.
 - [ ] **Forms and enquiries:**
   - [ ] derive field keys from labels;
