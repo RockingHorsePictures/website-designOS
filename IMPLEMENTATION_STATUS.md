@@ -191,7 +191,7 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
   - Lighthouse 13.9 on mobile (8 pages): 100 for performance, accessibility, best practices and SEO, with layout shift 0.
     - One exception: the first run on home after a publish scored 92–94. Next's image optimiser makes the hero's 750 px size on that first request (116 ms on the server, against 11 ms once cached), and Lighthouse's simulated phone network makes that 1.8 s of LCP.
     - Measured LCP on that run was 243 ms.
-    - The optimiser's cache is keyed by URL, and release file URLs change with each release. So the cache starts cold after every publish.
+    - The optimiser's cache is keyed by URL. Locally, images go through `/api/release-files/<release>/…`, so the cache starts cold after every publish. On a hosted site's Live, images are Blob URLs that stay the same across releases (`releaseFiles`), so only an image's first visit pays this.
   - The contract suite passes (on a copy of the site's database, since it makes its own records).
   - axe (WCAG 2.2 AA) finds no violations on 13 pages at 390 and 1440 px, the 404 page included.
   - The JSON-LD graph has 19 linked entities and no dangling `@id`. The organisation carries its logo, address, founders and services.
