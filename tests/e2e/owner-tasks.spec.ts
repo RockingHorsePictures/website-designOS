@@ -137,7 +137,8 @@ test('Site Settings: a language, the announcement bar and the not-found message,
   await page.goto('/admin/globals/site-settings')
   const languages = page.locator('.field-type', { hasText: 'Additional languages' }).first()
   await languages.getByRole('combobox').click()
-  await page.getByRole('option', { name: 'Français' }).click()
+  // The picker's own option: the admin's language <select> lists Français too, once a site has it.
+  await page.locator('.rs__option', { hasText: 'Français' }).click()
 
   await page.getByText('Announcement bar', { exact: true }).click({ force: true })
   await page.locator('#field-announcement__enabled').check()
