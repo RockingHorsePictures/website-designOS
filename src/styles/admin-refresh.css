@@ -981,3 +981,19 @@ body:has(.template-minimal),
   color: var(--dos-muted, inherit);
   font-style: normal;
 }
+/* Overview → AI editing: the connection's key expires soon (or has expired). */
+.dos-ai-renew {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--dos-accent) 35%, var(--dos-border));
+  background: var(--dos-soft);
+}
+.dos-ai-renew p {
+  flex: 1;
+  margin: 0;
+}

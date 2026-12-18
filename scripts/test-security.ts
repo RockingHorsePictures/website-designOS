@@ -144,7 +144,11 @@ try {
     collection: 'users',
     id: live.id,
     overrideAccess: true,
-    data: { enableAPIKey: true, apiKey: liveKey } as never,
+    data: {
+      enableAPIKey: true,
+      apiKey: liveKey,
+      aiKeyExpiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+    } as never,
   })
   assert.equal((await signInWithKey(liveKey))?.id, live.id, 'the live AI key signs in')
   await apiKeyMigration.up({ db: payload.db.drizzle, payload, req: {} } as never)
@@ -1511,8 +1515,90 @@ try {
     }
   }
 
+  // 19. AI connection keys expire after 90 days: an expired key (or one without a date) signs in
+  //     nobody; one click renews the same key; administrators are emailed once from 14 days
+  //     before; nobody sets the date through the API; the update gives working keys 90 days.
+  {
+    const live19 = await import('../src/lib/ai-live/connect')
+    const { keepWorkingKeys } = await import('../src/migrations/20261215_233359_ai_key_expiry')
+    // Earlier sections leave test accounts marked as the live connection: only one may be.
+    await db.execute(sql`UPDATE users SET ai_connection = NULL WHERE ai_connection = 'live'`)
+    const key19 = randomBytes(32).toString('hex')
+    const ai19 = await person('ai', { aiConnection: 'live', aiReadOnly: true })
+    const expiresIn = (sqlInterval: string | null) =>
+      db.execute(
+        sqlInterval === null
+          ? sql`UPDATE users SET ai_key_expires_at = NULL WHERE id = ${ai19.id}`
+          : sql`UPDATE users SET ai_key_expires_at = now() + ${sqlInterval}::interval WHERE id = ${ai19.id}`,
+      )
+    await payload.update({
+      collection: 'users',
+      id: ai19.id,
+      overrideAccess: true,
+      data: { enableAPIKey: true, apiKey: key19 } as never,
+    })
+    assert.equal(await signInWithKey(key19), null, 'a key without an expiry date signs in nobody')
+    await keepWorkingKeys(db as never)
+    assert.equal((await signInWithKey(key19))?.id, ai19.id, 'the update gives working keys 90 days')
+    const status = await live19.aiStatus(payload)
+    assert.equal(status.key?.expired, false)
+    assert(status.key!.daysLeft >= 89 && status.key!.daysLeft <= 90, 'about 90 days')
+
+    // Nobody sets the date through the API, not even an administrator.
+    const admin19 = await person('admin')
+    const before = status.key!.expiresAt
+    await payload.update({
+      collection: 'users',
+      id: ai19.id,
+      user: admin19,
+      overrideAccess: false,
+      data: { aiKeyExpiresAt: '2099-01-01T00:00:00.000Z', aiKeyReminded: true } as never,
+    })
+    assert.equal((await live19.aiStatus(payload)).key!.expiresAt, before, 'the date is unchanged')
+
+    // From 14 days before: one email to every administrator, the next time the AI uses the key.
+    await expiresIn('10 days')
+    assert.equal((await live19.aiStatus(payload)).key!.renewSoon, true)
+    const sent: { to?: string; subject?: string; text?: string }[] = []
+    const realSend = payload.sendEmail
+    const smtp = process.env.SMTP_HOST
+    process.env.SMTP_HOST = 'smtp.example.test'
+    payload.sendEmail = (async (message: (typeof sent)[number]) => {
+      sent.push(message)
+    }) as never
+    try {
+      await live19.remindIfExpiring(payload, 'https://site.example')
+      await live19.remindIfExpiring(payload, 'https://site.example')
+    } finally {
+      payload.sendEmail = realSend
+      if (smtp === undefined) delete process.env.SMTP_HOST
+      else process.env.SMTP_HOST = smtp
+    }
+    assert.equal(sent.length, 1, 'reminded once')
+    assert.equal(sent[0].subject, 'Renew your AI connection (site.example)')
+    assert(sent[0].text!.includes('in 10 days') && sent[0].text!.includes('Renew'))
+
+    // Expired: the key stops; one click renews the same key for 90 days and resets the reminder.
+    await expiresIn('-1 minute')
+    assert.equal(await signInWithKey(key19), null, 'an expired key signs in nobody')
+    assert.equal((await live19.aiStatus(payload)).key!.expired, true)
+    await live19.renewAIKey(payload)
+    assert.equal((await signInWithKey(key19))?.id, ai19.id, 'the same key works after renewal')
+    const renewed = (await live19.aiStatus(payload)).key!
+    assert(!renewed.expired && !renewed.renewSoon && renewed.daysLeft === 90)
+    const reminded = (
+      await db.execute(sql`SELECT ai_key_reminded FROM users WHERE id = ${ai19.id}`)
+    ).rows[0] as { ai_key_reminded: boolean }
+    assert.equal(reminded.ai_key_reminded, false, 'the next period is reminded again')
+
+    // Disconnecting clears it; there is nothing to renew then.
+    await live19.disconnectAI(payload)
+    assert.equal(await signInWithKey(key19), null)
+    await assert.rejects(live19.renewAIKey(payload), /no AI connection to renew/)
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal.',
   )
 } catch (error) {
   console.error(error)

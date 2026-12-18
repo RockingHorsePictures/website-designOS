@@ -99,6 +99,11 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **Codes count once.** A code from a step at or before the last accepted one is refused, with one step of clock drift either way. The SQL update that accepts a code or recovery code is also the check that nobody used it first.
   - **Throttling.** Code attempts are limited per account and per address.
   - **Account screen.** People make new recovery codes after a recent sign-in. Administrators reset someone's setup, which ends their sessions. `npm run two-factor:reset -- <email>` is the break-glass for a site's last administrator.
+- **AI connection key expiry** (`src/lib/ai-live/expiry.ts`): the live AI connection's key lasts 90 days from approval or renewal.
+  - **Expired keys** sign in nobody (`src/cms/auth/api-key-guard.ts`). A key without a date counts as expired; the update that introduced expiry gave working keys 90 days.
+  - **Reminders** start 14 days before. Overview → AI editing asks administrators to renew, and editors to ask one. Every administrator is emailed once, the next time the AI uses the key. The AI tool's status carries a `warning` for the person.
+  - **Renewal** is one click by an administrator, also after expiry. The key stays the same, it gets another 90 days, and the renewal is in the audit log.
+  - **The date** is set only by the server: nobody sets it through the API.
 - **Security alerts** (`src/lib/security-alerts.ts`): when someone becomes an administrator (except the site's first) or an AI tool is connected:
   - **Email.** Every administrator is emailed, the new one included, when email is set up.
   - **Overview.** The audit-log entry is marked as an alert and appears on administrators' Overview for 14 days, with a link to the audit log.

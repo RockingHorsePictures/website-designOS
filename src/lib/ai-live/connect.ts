@@ -11,6 +11,7 @@ import { siteOrigin } from '../urls'
 import { purposeKey } from '../keys'
 import { audit } from '../audit'
 import { securityAlert } from '../security-alerts'
+import { keyDays, keyExpiry, newKeyExpiry, remindDays } from './expiry'
 
 // Connecting an AI coding tool to the live site, without passwords or database credentials:
 //   1. the tool asks for a connection and gets a short code plus a private secret;
@@ -172,7 +173,12 @@ export async function decideConnection(
     collection: 'users',
     id: user!.id,
     overrideAccess: true,
-    data: { enableAPIKey: true, apiKey: key } as never,
+    data: {
+      enableAPIKey: true,
+      apiKey: key,
+      aiKeyExpiresAt: newKeyExpiry().toISOString(),
+      aiKeyReminded: false,
+    } as never,
   })
   await db(payload)
     .execute(sql`UPDATE designos_ai_connect SET status = 'approved', sealed_key = ${seal(key)}
@@ -212,7 +218,13 @@ export async function disconnectAI(payload: Payload) {
     collection: 'users',
     id: user.id,
     overrideAccess: true,
-    data: { enableAPIKey: false, apiKey: null, aiReadOnly: true, aiWriteUntil: null } as never,
+    data: {
+      enableAPIKey: false,
+      apiKey: null,
+      aiReadOnly: true,
+      aiWriteUntil: null,
+      aiKeyExpiresAt: null,
+    } as never,
   })
 }
 
@@ -222,14 +234,75 @@ export async function aiStatus(payload: Payload) {
         enableAPIKey?: boolean | null
         aiReadOnly?: boolean | null
         aiWriteUntil?: string | null
+        aiKeyExpiresAt?: string | null
       } & object)
     | null
   const until = user?.aiWriteUntil ? new Date(user.aiWriteUntil) : null
   const editing = Boolean(user && !user.aiReadOnly && until && until.getTime() > Date.now())
   const { rows } = await db(payload).execute(sql`SELECT max(at) AS last FROM designos_ai_changes`)
+  const connected = Boolean(user?.enableAPIKey)
   return {
-    connected: Boolean(user?.enableAPIKey),
+    connected,
+    // When the key stops working, and whether it is time to renew (src/lib/ai-live/expiry.ts).
+    key: connected ? keyExpiry(user?.aiKeyExpiresAt) : null,
     editingUntil: editing ? until!.toISOString() : null,
     lastChange: ((rows[0] as { last?: string | null }) || {}).last || null,
   }
+}
+
+// One click by an administrator: the same key works for another 90 days (also after it expired).
+export async function renewAIKey(payload: Payload) {
+  const user = await liveAIUser(payload)
+  if (!user || !(user as { enableAPIKey?: boolean | null }).enableAPIKey)
+    throw new APIError('There is no AI connection to renew. Connect your AI first.', 400)
+  const expiresAt = newKeyExpiry()
+  await payload.update({
+    collection: 'users',
+    id: user.id,
+    overrideAccess: true,
+    data: { aiKeyExpiresAt: expiresAt.toISOString(), aiKeyReminded: false } as never,
+  })
+  return expiresAt
+}
+
+// From 14 days before the key expires, administrators are emailed once, the next time the AI
+// uses it (Overview shows the reminder too). The tool is told in its status as well.
+export async function remindIfExpiring(payload: Payload, site = siteOrigin()) {
+  const user = (await liveAIUser(payload)) as
+    | ({ aiKeyExpiresAt?: string | null; aiKeyReminded?: boolean | null; id: number } & object)
+    | null
+  if (!user || user.aiKeyReminded) return
+  const key = keyExpiry(user.aiKeyExpiresAt)
+  if (!key.renewSoon) return
+  await payload.update({
+    collection: 'users',
+    id: user.id,
+    overrideAccess: true,
+    data: { aiKeyReminded: true } as never,
+  })
+  if (!process.env.SMTP_HOST) {
+    payload.logger.info(`The AI connection key expires in ${key.daysLeft} days; renew it.`)
+    return
+  }
+  const admins = await payload.find({
+    collection: 'users',
+    where: { role: { equals: 'admin' } },
+    depth: 0,
+    limit: 100,
+    overrideAccess: true,
+  })
+  const to = admins.docs.map((u) => u.email).filter(Boolean)
+  if (!to.length) return
+  await payload
+    .sendEmail({
+      to: to.join(','),
+      subject: `Renew your AI connection (${new URL(site).host})`,
+      text: [
+        `The AI connection to ${site} stops working on ${new Date(key.expiresAt!).toUTCString()} (in ${key.daysLeft} ${key.daysLeft === 1 ? 'day' : 'days'}).`,
+        '',
+        `AI connection keys last ${keyDays} days, so a lost or leaked key does not work for ever. To keep using it, open Overview → AI editing and choose Renew: ${site}/admin`,
+        `If nobody uses it any more, let it expire, or Disconnect it there. (You are reminded from ${remindDays} days before.)`,
+      ].join('\n'),
+    })
+    .catch(() => payload.logger.warn('The AI connection renewal reminder email failed.'))
 }

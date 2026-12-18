@@ -172,6 +172,8 @@ A lock also covers what the locked content shows. If a locked page shows an imag
 
 Administrators invite people from **Overview → Invite a teammate** (or **Users**). Editors edit and publish; administrators also manage people and settings. With **Sign in with Google** set up, invited people just use their Google account. See [docs/DEPLOY.md](docs/DEPLOY.md#4-optional-sign-in-with-google).
 
+An AI connection works for 90 days at a time. From 14 days before it stops, **Overview → AI editing** asks an administrator to **Renew for 90 days** (one click; administrators are emailed too). If nobody uses it any more, let it expire.
+
 When someone becomes an administrator or an AI tool is connected, every administrator is emailed and Overview shows it for 14 days under **Check these changes were expected**. If one was not expected, remove that access and check the audit log.
 
 Your account screen lists where you are signed in. Sign out any session you do not recognise (or **Sign out everywhere else**), then change your password. Administrators can do the same on anyone's account, for example after a lost laptop.

@@ -3,14 +3,20 @@ import { login } from './auth'
 import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
+import pg from 'pg'
 import path from 'node:path'
 
 // Never touch the developer's real connection: the CLI children inherit this throwaway path.
 const liveFile = path.join(os.tmpdir(), `designos-e2e-ai-live-${process.pid}.json`)
 process.env.DESIGNOS_AI_LIVE_FILE = liveFile
 
+// The bridge never sees the test's database address (used below only to move the key's date).
+const { DATABASE_URL: databaseURL, ...bridgeEnv } = process.env
 const bridge = (...args: string[]) => {
-  const r = spawnSync(process.execPath, ['scripts/ai.mjs', ...args], { encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['scripts/ai.mjs', ...args], {
+    encoding: 'utf8',
+    env: bridgeEnv,
+  })
   if (r.status !== 0) throw new Error(r.stderr || r.stdout)
   return JSON.parse(r.stdout).live
 }
@@ -41,7 +47,9 @@ test('an approved AI connection saves drafts only while allowed, and its changes
 
   // The AI tool asks to connect and prints a link and a code; the administrator types the code,
   // checks where the request came from, and approves it.
-  const cli = spawn(process.execPath, ['scripts/ai.mjs', 'connect', 'live', base])
+  const cli = spawn(process.execPath, ['scripts/ai.mjs', 'connect', 'live', base], {
+    env: bridgeEnv,
+  })
   let out = ''
   cli.stdout.on('data', (d) => (out += d))
   cli.stderr.on('data', (d) => (out += d))
@@ -120,9 +128,53 @@ test('an approved AI connection saves drafts only while allowed, and its changes
   await expect(panel.getByText(/^Undone/)).toBeVisible()
   expect(read().title).toBe(`Service ${stamp}`)
 
-  // Off again, then disconnected: the key stops working.
+  // Off again: read-only.
   await panel.getByRole('button', { name: 'Turn off' }).click()
   await expect(panel.getByText('Read-only', { exact: true })).toBeVisible()
+
+  // The key lasts 90 days. From 14 days before, the panel asks for renewal; an expired key stops
+  // working until an administrator renews it with one click. (The test moves the date directly.)
+  await expect(panel.getByText(/key works until/)).toBeVisible()
+  // What the AI tool sees: its status, asked with its key.
+  const liveStatus = async () => {
+    const context = await http.newContext()
+    try {
+      const res = await context.get(`${base}/api/ai/info?for=status`, { headers: key })
+      return { status: res.status(), ...(await res.json()) }
+    } finally {
+      await context.dispose()
+    }
+  }
+  const db = new pg.Client({ connectionString: databaseURL })
+  await db.connect()
+  const expires = (sqlInterval: string) =>
+    db.query(
+      `UPDATE users SET ai_key_expires_at = now() + $1::interval WHERE ai_connection = 'live'`,
+      [sqlInterval],
+    )
+  try {
+    await expires('10 days')
+    await page.reload()
+    await expect(panel.getByRole('alert')).toContainText('stops working in 10 days')
+    // The AI tool is told too, so it can pass the message on.
+    expect((await liveStatus()).warning).toContain('stops working in 10 days')
+    await expires('-1 minute')
+    const expired = await liveStatus()
+    expect(expired.status).toBe(401)
+    expect(expired.error).toMatch(/may have expired/)
+    await page.reload()
+    await expect(panel.getByText('Expired', { exact: true })).toBeVisible()
+    await panel.getByRole('button', { name: 'Renew for 90 days' }).click()
+    await expect(panel.getByText(/works for 90 more days/)).toBeVisible()
+    await expect(panel.getByRole('alert')).toHaveCount(0)
+    const renewed = await liveStatus()
+    expect(renewed.status).toBe(200)
+    expect(renewed.warning).toBeUndefined()
+  } finally {
+    await db.end()
+  }
+
+  // Disconnected: the key stops working.
   page.once('dialog', (d) => d.accept())
   await panel.getByRole('button', { name: 'Disconnect' }).click()
   await expect(panel.getByText('Not connected', { exact: true })).toBeVisible()

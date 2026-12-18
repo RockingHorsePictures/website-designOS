@@ -1,4 +1,5 @@
 import type { Payload, TypedUser } from 'payload'
+import { remindIfExpiring } from './connect'
 import { cms } from '../cms'
 
 // Shared by the /api/ai/* routes. The live AI connection authenticates with its key
@@ -30,10 +31,14 @@ export async function aiCaller(
     return json(
       {
         error:
-          'This AI connection is not valid any more. Reconnect it with: npm run ai:connect -- live <site address>',
+          'This AI connection is not valid any more: its key may have expired (an administrator can renew it from Overview → AI editing), or it was disconnected. To connect again: npm run ai:connect -- live <site address>',
       },
       401,
     )
+  // From 14 days before the key expires, administrators are reminded once.
+  await remindIfExpiring(payload, new URL(request.url).origin).catch((error) =>
+    payload.logger.warn({ err: error, msg: 'AI key renewal reminder not sent.' }),
+  )
   return { payload, user: { ...live, collection: 'users' } as TypedUser }
 }
 
