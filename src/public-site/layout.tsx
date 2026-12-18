@@ -21,7 +21,13 @@ import { liveScriptSources } from '@/lib/csp'
 import { comingSoonStyle } from '@/lib/coming-soon'
 import { InterfaceTextProvider } from '@/components/site/InterfaceText'
 import { clientTextKeys } from '@/lib/interface-text/english'
-import { Analytics, Announcement, MotionObserver } from '@/components/site/SiteChrome'
+import {
+  Analytics,
+  Announcement,
+  ConsentBanner,
+  MotionObserver,
+} from '@/components/site/SiteChrome'
+import { consentItems } from '@/lib/consent'
 
 // The public site's root layout, for Live (src/app/(site), cached at the CDN) and for Preview,
 // workspace previews and request-dependent Live pages (src/app/(draft), rendered per request).
@@ -123,6 +129,7 @@ export async function SiteLayout({
   const announcement = settings.announcement
   const analytics = settings.analytics
   const tracking = view === 'live' && analytics?.provider && analytics.provider !== 'none'
+  const consent = consentItems(settings)
   return (
     <html
       lang={locale === defaultLocale ? settings.language || locale : locale}
@@ -182,7 +189,14 @@ export async function SiteLayout({
               provider={analytics.provider as 'vercel'}
               siteId={analytics.siteId}
               scriptURL={analytics.scriptURL}
-              consentMessage={settings.consent?.message}
+              consentItems={consent}
+            />
+          )}
+          {/* Shown in Preview too, so the wording can be checked before it goes Live. */}
+          {consent.length > 0 && (
+            <ConsentBanner
+              items={consent}
+              message={settings.consent?.message}
               policyURL={settings.consent?.policyURL}
             />
           )}
