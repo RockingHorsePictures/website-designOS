@@ -155,12 +155,12 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 ## Phase 4: Owner editing experience
 
-- [ ] **Locks:**
+- [x] **Locks:** _(#46, #47)_
   - [x] a lock badge on every field; _(#46)_
-  - [ ] locked fields read-only in Payload and the composer;
+  - [x] locked fields read-only in Payload and the composer; _(#46, #47)_
   - [x] lock or unlock a whole page or record in one click; _(#46)_
-  - [ ] per-section locks inside compositions;
-  - [ ] a site-wide "Locked content" view;
+  - [x] per-section locks inside compositions; _(#47)_
+  - [x] a site-wide "Locked content" view; _(#47)_
   - [x] a setting for who may unlock (admins only, optionally); _(#46)_
   - [x] automatic form refresh after a protection change, with no "reload this record"; _(#46)_
   - [x] clear refusal messages that name the field and offer to request an unlock; _(#46)_

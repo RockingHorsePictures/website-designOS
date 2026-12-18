@@ -6,6 +6,20 @@ import {
   type PayloadRequest,
 } from 'payload'
 import { advisoryLock } from '../lib/transaction'
+import {
+  compositionSections,
+  sectionLabel,
+  sectionLockedMessage,
+  sectionPrefix,
+} from './section-locks'
+export {
+  compositionSections,
+  sectionKey,
+  sectionLabel,
+  sectionLockedMessage,
+  sectionPrefix,
+} from './section-locks'
+import { prepareForSave } from '../editor/registry/versions'
 import { protectBrandAsset } from '../lib/releases'
 import { fileInAnyRelease } from '../lib/release-assets'
 import { existsSync } from 'node:fs'
@@ -219,6 +233,31 @@ export function lockAware(fields: Field[]): Field[] {
     return field
   })
 }
+// Refuses a composition that changes or removes a locked section. Both sides are brought up to
+// date first, so a section saved by an older version of its settings still compares as unchanged.
+function checkSectionLocks(policies: Policies, before: unknown, after: unknown) {
+  const locked = Object.entries(policies).filter(
+    ([key, policy]) => key.startsWith(sectionPrefix) && policy?.state === 'locked',
+  )
+  if (!locked.length) return
+  const byId = (composition: unknown) =>
+    new Map(
+      compositionSections(prepareForSave(structuredClone(composition ?? null))).map((section) => [
+        String(section?.props?.id),
+        section,
+      ]),
+    )
+  const old = byId(before)
+  const next = byId(after)
+  for (const [key, policy] of locked) {
+    const id = key.slice(sectionPrefix.length)
+    const was = old.get(id)
+    if (!was) continue
+    const now = next.get(id)
+    if (!now || comparable(now) !== comparable(was))
+      throw new APIError(sectionLockedMessage(sectionLabel(was), policy), 423, { section: id })
+  }
+}
 function comparable(value: unknown): string {
   const normalize = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(normalize)
@@ -272,6 +311,8 @@ export async function checkProtection({
     throw new APIError('Only the approval controls can change field locks.', 403)
   const next =
     approved && 'protection' in data ? { ...(data.protection as Policies) } : { ...policies }
+  if ('composition' in data && originalDoc)
+    checkSectionLocks(policies, originalDoc.composition, data.composition)
   for (const field of editableFields(fields)) {
     if (
       !(field.name in data) ||
@@ -416,12 +457,18 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
           const locked = Object.entries((doc.protection || {}) as Policies)
             .filter(([, policy]) => policy.state === 'locked')
             .map(([name]) => {
+              if (name.startsWith(sectionPrefix))
+                return sectionLabel(
+                  compositionSections(doc.composition).find(
+                    (section) => String(section?.props?.id) === name.slice(sectionPrefix.length),
+                  ),
+                )
               const field = editableFields(config.fields).find((item) => item.name === name)
               return quoted(field?.label || name)
             })
           if (locked.length)
             throw new APIError(
-              `This has locked fields (${locked.join(', ')}). Unlock them in Approvals & locks before deleting it.`,
+              `This has locked content (${locked.join(', ')}). Unlock it before deleting this.`,
               423,
             )
           if (shownInline(config.slug)) {

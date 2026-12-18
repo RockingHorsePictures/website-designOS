@@ -48,6 +48,7 @@ import { EnvironmentBadge as EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2 }
 import { WorkspaceHome as WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { GoogleSignIn as GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3 } from '../../../../src/editor/SignIn'
 import { WorkspaceNav as WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
+import { LockedContentView as LockedContentView_19b1a2f753c9e2a128bf85d7b039e588 } from '../../../../src/editor/LockedContent'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -128,5 +129,6 @@ export const importMap = {
   '/src/editor/Workspace#WorkspaceHome': WorkspaceHome_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/SignIn#GoogleSignIn': GoogleSignIn_2e57f2afeb20c79b624e4dcacab8a2c3,
   '/src/editor/Workspace#WorkspaceNav': WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2,
+  '/src/editor/LockedContent#LockedContentView': LockedContentView_19b1a2f753c9e2a128bf85d7b039e588,
   '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
 }

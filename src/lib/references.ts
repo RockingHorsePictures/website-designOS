@@ -1,6 +1,7 @@
 import type { Field, Payload, PayloadRequest } from 'payload'
 import { referencedCollection } from './content-transfer/remap'
 import { enabledLocales } from './locales'
+import { compositionSections, sectionLabel, sectionPrefix } from '../cms/section-locks'
 
 // Locked content and the records it shows. A locked field keeps its own value, but a page also
 // shows records it only refers to: its images, a reusable block, a form, the team members or
@@ -150,6 +151,16 @@ export async function lockedUses(
         fieldRefs(field, doc[field.name], collections).has(wanted)
       )
         uses.push({ ...where, field: labelOf(field) })
+    // A locked section covers what it shows, like a locked field.
+    for (const [name, policy] of Object.entries(policies)) {
+      if (!name.startsWith(sectionPrefix) || policy?.state !== 'locked') continue
+      const section = compositionSections(doc.composition).find(
+        (item) => String(item?.props?.id) === name.slice(sectionPrefix.length),
+      )
+      const found = new Set<Ref>()
+      if (section) jsonRefs(section, collections, found)
+      if (found.has(wanted)) uses.push({ ...where, field: sectionLabel(section) })
+    }
   }
   for (const config of payload.config.collections) {
     if (!config.fields.some((f) => 'name' in f && f.name === 'protection')) continue

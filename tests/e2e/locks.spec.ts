@@ -51,7 +51,7 @@ test('locks show on the field, make it read-only at once, and name themselves wh
     )
     const removed = await page.request.delete(`/api/pages/${id}`, { headers })
     expect(removed.status()).toBe(423)
-    expect(await removed.text()).toContain('This has locked fields (“Summary”)')
+    expect(await removed.text()).toContain('This has locked content (“Summary”)')
 
     // The whole record in one click.
     await page.getByRole('button', { name: 'Lock all', exact: true }).click()

@@ -179,6 +179,46 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: section locks and Locked content
+
+Branch `feature/1.0-phase4-section-locks`, stacked on the locks branch (#46). This completes the roadmap's **Locks** item.
+
+- **Verified problems:**
+  - A page's sections could only be locked all together, as the whole Composition field.
+  - Nowhere listed what was locked across the site.
+  - Unlock requests went only to the audit log, which only administrators can read.
+- **Section locks:**
+  - `section:<id>` keys in `protection`, beside the field states (`src/cms/section-locks.ts`).
+  - `checkProtection` refuses any save that changes or removes a locked section, in every save path: the form, the composer, the AI bridge, imports and version restores. Both sides are brought up to date first (`prepareForSave`), so an older stored section version still compares as unchanged.
+  - Locked Columns cover the sections inside them. Sections around a locked one can still change and move.
+  - The refusal reads "The Introduction section “Keep me” is locked by ana@…".
+  - Deleting a page with locked sections is refused, naming them.
+  - A locked section also covers the records it shows (`src/lib/references.ts`).
+- **Composer** (`src/editor/composer-locks.tsx`):
+  - Puck `resolvePermissions` makes a locked section read-only: no edit, duplicate or delete. It can still move, so it stays selectable and isn't announced as disabled.
+  - Sections inside locked Columns can't move either; Columns holding a locked section can't be deleted.
+  - A whole-Composition lock disables every section.
+  - The side panel shows who locked the selected section, with **Lock this section**, **Unlock this section** or **Ask to unlock**, following the site's unlock setting. These wait until the composer is saved. The canvas shows **🔒 Locked**.
+- **Approvals API:**
+  - Accepts `section:<id>` (locked or not; sections have no separate approval) and a `locale`.
+  - Lists `sections` with their states, and returns the new `updatedAt`.
+  - Lock rights are shared from `src/lib/lock-rights.ts`.
+- **Approvals & locks** on a page lists its **Locked sections**, with Unlock or Ask to unlock.
+- **Locked content** (`/admin/locked`, linked under Overview):
+  - Every locked field and section on the site, who locked it and when, with a link to the record or the composer.
+  - Unlock requests made since the lock was set, and a count of those waiting.
+- **No schema change.**
+- **Tests:**
+  - e2e `section-locks.spec.ts`:
+    - server refusals by name, while the sections around a locked one can change and move;
+    - read-only in the composer;
+    - lock and unlock in the composer without reloading, then edit and save;
+    - Locked content with a request;
+    - unlocking from the page's panel.
+  - Unit `section-locks.test.ts`: nested sections and labels, refusals, locked Columns, composer permissions.
+  - `test:ai`: an AI account can change the sections around a locked one, never the section itself.
+- **Verified in the running app:** the composer, Locked content at desktop and phone sizes, and the panel.
+
 ## Unreleased — 1.0 Phase 4: locks on every field
 
 Branch `feature/1.0-phase4-locks`, stacked on the scheduled publishing branch.

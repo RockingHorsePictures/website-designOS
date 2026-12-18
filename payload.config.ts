@@ -144,6 +144,13 @@ export default buildConfig({
       ],
       beforeNavLinks: ['/src/editor/Workspace#WorkspaceNav'],
       actions: ['/src/editor/Workspace#EnvironmentBadge'],
+      views: {
+        // Every locked field and section, and unlock requests (src/editor/LockedContent.tsx).
+        lockedContent: {
+          Component: '/src/editor/LockedContent#LockedContentView',
+          path: '/locked',
+        },
+      },
       graphics: {
         Logo: '/src/editor/Workspace#WorkspaceLogo',
         Icon: '/src/editor/Workspace#WorkspaceIcon',
