@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Definition of done: a bespoke site from a brief, checked
+
+- **The site.** Fernhollow Garden Studio, a fictional company (owner decision, 2026-12-18), built locally with `/designos-build` from a brief, and never published anywhere. It has:
+  - its own tokens, header and footer;
+  - three sections of its own: a garden opening, the four seasons, and projects;
+  - illustrations, a logo and a site icon;
+  - six pages, three services, three case studies and two team members.
+  - All content went through the AI connection as drafts. The human-only steps (verifying facts, the factual review, deleting demo records, Save to Preview and Publish) were done as the fictional owner, through the admin API.
+- **Checked on a Production build** (`SITE_ENV=production`) of the published site:
+  - Lighthouse 13.9 on mobile (8 pages): 100 for performance, accessibility, best practices and SEO, with layout shift 0.
+    - One exception: the first run on home after a publish scored 92–94. Next's image optimiser makes the hero's 750 px size on that first request (116 ms on the server, against 11 ms once cached), and Lighthouse's simulated phone network makes that 1.8 s of LCP.
+    - Measured LCP on that run was 243 ms.
+    - The optimiser's cache is keyed by URL, and release file URLs change with each release. So the cache starts cold after every publish.
+  - The contract suite passes (on a copy of the site's database, since it makes its own records).
+  - axe (WCAG 2.2 AA) finds no violations on 13 pages at 390 and 1440 px, the 404 page included.
+  - The JSON-LD graph has 19 linked entities and no dangling `@id`. The organisation carries its logo, address, founders and services.
+  - `llms.txt`, `llms-full.txt`, the sitemap and robots answer 200, with no noindex header.
+  - Site health scores 100, with no findings. The crawl audit finds no blockers or warnings.
+  - Updating the site from the 1.0 stack to the rehearsal release changed 22 core files with no conflicts, and left `src/site` untouched.
+- **Fixed in core, found by building it:**
+  - **A layout shift on every phone visit.** `ResponsiveMenu` was drawn open and only folded once React hydrated, so the page jumped up (CLS 0.15 on every page). It is now folded from the first paint wherever scripts run (CSS `scripting: enabled`), and still shows every link without JavaScript. `chrome.spec.ts` now checks the folded menu with the page's scripts held back.
+  - **The composer in every visitor's download.** A site section's `index.tsx` holds its composer fields beside its renderer. The field helpers imported the media, link, date and Markdown widgets, so the whole composer, with Zod's JIT `Function()` that the CSP blocks, was a 209 KB chunk on every public page.
+    - Measured: 480 KB of JavaScript, and the "best practices" score capped at 92.
+    - The widgets now come through `#field-widgets` (package.json `imports`). It resolves to empty stand-ins under `react-server`, and to the real widgets in the composer.
+    - Pages now load 182 KB; best practices scores 100.
+    - `field-widgets.test.ts` keeps the stand-ins in step with the widgets. `package-merge.test.ts` checks an update adds the new `imports` entry to a site's package.json.
+  - **The logo shifted the header.** `SiteLogo` sized the image `auto` until it loaded. It now gets its final size within 240 × 64 up front (`logoSize`, `site-logo.test.ts`).
+  - **The logo's structured data lacked `contentUrl`,** which the audit requires of an `ImageObject`. It now has `url` (Google's) and `contentUrl`.
+  - Also on this branch: site sections can open a page (`opening`: their heading becomes the h1, as Hero's does), and a scaffolded section's test typechecks.
+- **Seen, not yet fixed:**
+  - In this site, `next dev` (Turbopack) did not recognise a signed-in owner; the Production build did.
+  - `npm run dev` (webpack) failed to compile `instrumentation.ts` ("Can't resolve 'stream'", from busboy through `src/lib/error-report.ts`).
+  - Response headers in next.config, including the noindex header, are fixed when the site is built: a local Production check needs `SITE_ENV=production` at build time.
+
 ## Unreleased — 1.0 Definition of done: the owner's tasks and the AI's workflow, checked
 
 - **Owner tasks without code or AI.** Every section of EDITOR_GUIDE.md now maps to browser tests that do the task in the admin (docs/TESTING.md → The owner's tasks). The new `tests/e2e/owner-tasks.spec.ts` covers what was only reached through the API before:
