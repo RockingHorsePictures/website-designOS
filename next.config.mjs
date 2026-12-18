@@ -18,22 +18,34 @@ export default withPayload({
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          // Baseline policy that never blocks Next.js inline scripts; sites can tighten it.
-          {
-            key: 'Content-Security-Policy',
-            value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
-          },
           {
             key: 'Permissions-Policy',
-            value:
-              'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+            value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
           },
+          // HSTS preload is the owner's choice (HSTS_PRELOAD=true, docs/DEPLOY.md): once the
+          // domain is on browsers' preload lists, every subdomain must use HTTPS.
           ...(process.env.SITE_ENV === 'production'
-            ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: `max-age=63072000; includeSubDomains${process.env.HSTS_PRELOAD === 'true' ? '; preload' : ''}`,
+                },
+              ]
             : []),
           ...(process.env.SITE_ENV !== 'production'
             ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
             : []),
+        ],
+      },
+      // Pages get the full, nonce-based policy from src/proxy.ts (src/lib/csp.ts). API responses
+      // and files keep this baseline (Payload adds a stricter one to uploaded files).
+      {
+        source: '/api/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
         ],
       },
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },

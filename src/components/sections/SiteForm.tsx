@@ -21,12 +21,14 @@ export function SiteForm({
   pagePath = '/',
   locale,
   turnstileSiteKey,
+  nonce,
 }: {
   form: PublicForm
   disabled?: boolean
   pagePath?: string
   locale?: string
   turnstileSiteKey?: string | null
+  nonce?: string | null
 }) {
   const uid = useId()
   const router = useRouter()
@@ -151,7 +153,12 @@ export function SiteForm({
       </div>
       {turnstileSiteKey && !disabled && (
         <>
-          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+          <Script
+            src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            nonce={nonce || undefined}
+            async
+            defer
+          />
           <div className="cf-turnstile" data-sitekey={turnstileSiteKey} />
         </>
       )}

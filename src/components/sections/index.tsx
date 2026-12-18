@@ -73,6 +73,8 @@ export type SectionData = {
   blocks: Record<number, AnySection[]>
   locale?: string
   turnstileSiteKey?: string | null
+  // This request's script nonce (src/lib/csp.ts), for scripts sections load.
+  nonce?: string | null
 }
 export const emptySectionData: SectionData = {
   media: {},
@@ -467,6 +469,7 @@ export const sectionRenderers: {
           pagePath={ctx.pagePath}
           locale={ctx.data.locale}
           turnstileSiteKey={ctx.data.turnstileSiteKey}
+          nonce={ctx.data.nonce}
         />
       )}
     </section>
@@ -569,6 +572,7 @@ export const sectionRenderers: {
             pagePath={ctx.pagePath}
             locale={ctx.data.locale}
             turnstileSiteKey={ctx.data.turnstileSiteKey}
+            nonce={ctx.data.nonce}
           />
         ) : (
           ctx.editing && <p>Choose a form, or create one under Enquiries → Forms.</p>

@@ -1,13 +1,33 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { contentSecurityPolicy, makeNonce } from './lib/csp'
 import { defaultLocale, isLocale } from './lib/locales'
 
 const shareCookie = 'designos_preview_share' // src/lib/preview-access.ts
 
+// Every page gets a fresh script nonce and the Content Security Policy that requires it
+// (src/lib/csp.ts). Next.js reads the nonce from the request's policy header and adds it to its
+// scripts; server components read it from x-nonce. A client can never supply either.
+export function proxy(request: NextRequest) {
+  const headers = new Headers(request.headers)
+  headers.delete('x-nonce')
+  headers.delete('content-security-policy')
+  if (/^\/api(\/|$)/.test(request.nextUrl.pathname)) return route(request, headers)
+  const nonce = makeNonce()
+  const policy = contentSecurityPolicy(nonce, {
+    development: process.env.NODE_ENV === 'development',
+    https: request.nextUrl.protocol === 'https:',
+  })
+  headers.set('x-nonce', nonce)
+  headers.set('content-security-policy', policy)
+  const response = route(request, headers)
+  response.headers.set('Content-Security-Policy', policy)
+  return response
+}
+
 // Resolves the content channel (/preview, /workspace-preview or Live) and the language prefix
 // (/fr/…), then rewrites to the underlying route. Both headers are always overwritten, so
 // visitors cannot spoof them.
-export function proxy(request: NextRequest) {
-  const headers = new Headers(request.headers)
+function route(request: NextRequest, headers: Headers) {
   const path = request.nextUrl.pathname
   const workspace = path === '/workspace-preview' || path.startsWith('/workspace-preview/')
   const preview = path === '/preview' || path.startsWith('/preview/') || workspace

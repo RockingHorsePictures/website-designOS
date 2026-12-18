@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: nonce-based Content Security Policy, opt-in HSTS preload
+
+Branch `feature/1.0-phase1-csp`, stacked on the Blob keys branch. This completes the Phase 1 low-severity list.
+
+- **Before:** the policy was only `frame-ancestors`, `object-src`, `base-uri` and `form-action`. It did not restrict scripts at all.
+- **Now:**
+  - `src/proxy.ts` gives every page (website, Preview, composer, admin) a fresh 128-bit nonce and a full policy from `src/lib/csp.ts`.
+  - `script-src` is `'nonce-…' 'strict-dynamic'`, plus the two hashes of Payload's admin theme script. It allows `unsafe-eval` in development only.
+  - A client cannot supply the nonce or the policy: the proxy deletes both request headers first.
+  - Analytics and Turnstile `<Script>`s get the nonce from the server.
+  - API responses keep the baseline policy.
+  - Styles allow inline; images, frames and connections allow `https:`, for owner-chosen embeds and analytics. Monaco and Puck load styles and fonts from their CDNs.
+- **HSTS preload:** opt-in per site with `HSTS_PRELOAD=true`; the owner decided this on 2026-12-15. DEPLOY.md and OPERATIONS.md warn that preload covers every subdomain and is slow to undo.
+- **Permissions-Policy:** `interest-cohort` is dropped (browsers reported it as an error).
+- **Contract:** AI_SITE_CONTRACT.md rule 17: scripts in bespoke code must use the nonce.
+- **Tests:**
+  - **Unit** (`tests/unit/csp.test.ts`):
+    - the policy's directives;
+    - nonces are unique;
+    - the admin hashes are recomputed from Payload's own component, so an update that changes the script fails here;
+    - the proxy gives each page a fresh nonce, ignores a forged one, and leaves API routes alone.
+  - **E2E:**
+    - each request gets a new nonce;
+    - the home, contact, admin and composer pages have no policy violations;
+    - a script injected into the server's HTML without the nonce does not run.
+  - **Browser scan:** website, Preview, workspace preview, admin pages, the composer and an enquiry with Monaco's JSON editor showed no violations, and Monaco rendered.
+  - **Old code:** its policy had no `script-src` or `default-src`, so the injected script would run there.
+- **Verified locally:**
+  - lint and typecheck;
+  - 88 unit tests;
+  - every database suite on a fresh database;
+  - production build;
+  - the full Playwright suite (33 tests) runs under the new policy.
+
 ## Unreleased — 1.0 Phase 1: unguessable Blob file addresses
 
 Branch `feature/1.0-phase1-blob-keys`, stacked on the hardening branch.
