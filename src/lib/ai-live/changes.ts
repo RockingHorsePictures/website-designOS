@@ -6,9 +6,12 @@ import {
   type Payload,
   type TypedUser,
 } from 'payload'
+import { allUses, describeUses } from '../references'
 
 // Overview → Changes by AI: what the live AI connection changed, and Undo. Undo only restores the
 // fields the AI changed, and skips any a person has changed since, so it never discards later work.
+// Undoing an addition removes the record, so it is refused once anyone has saved it since the AI's
+// last write, or while anything on the site still uses it.
 
 const db = (payload: Payload) => (payload.db as unknown as PostgresAdapter).drizzle
 export type AIChange = {
@@ -28,6 +31,25 @@ export type AIChange = {
   undone_by: string | null
 }
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+const time = (value: unknown) => (value ? new Date(String(value)).getTime() : NaN)
+
+// Whether the record was saved after the AI's last logged write to it (by a person, or by an undo).
+// Entries logged before save times were recorded fall back to: saved more than a second after it
+// was created.
+export async function savedSinceAI(
+  payload: Payload,
+  change: Pick<AIChange, 'collection' | 'doc_id'>,
+  current: { updatedAt?: unknown; createdAt?: unknown },
+) {
+  const { rows } = await db(payload).execute(
+    sql`SELECT after->>'updatedAt' AS stamp FROM designos_ai_changes
+      WHERE collection = ${change.collection} AND doc_id = ${change.doc_id}
+      ORDER BY at DESC, id DESC LIMIT 1`,
+  )
+  const stamp = (rows[0] as { stamp: string | null } | undefined)?.stamp
+  if (stamp) return time(current.updatedAt) !== time(stamp)
+  return time(current.updatedAt) - time(current.createdAt) > 1000
+}
 const id = (value: string) => (/^\d+$/.test(value) ? Number(value) : value)
 
 export async function listAIChanges(payload: Payload, since: string | null, limit = 50) {
@@ -58,11 +80,29 @@ export async function undoAIChange(payload: Payload, person: TypedUser, changeID
   const skipped: string[] = []
   if (change.action !== 'update') {
     // Undoing an addition removes the record (a person's delete permission applies).
-    await payload.delete({
+    const target = { collection: change.collection!, id: id(change.doc_id!) }
+    const current = (await payload.findByID({
       ...options,
-      collection: change.collection as CollectionSlug,
-      id: id(change.doc_id!),
-    } as never)
+      collection: target.collection as CollectionSlug,
+      id: target.id,
+      draft: true,
+      disableErrors: true,
+    } as never)) as unknown as Record<string, unknown> | null
+    const name = `“${change.title || 'This record'}”`
+    if (current) {
+      if (await savedSinceAI(payload, change, current))
+        throw new APIError(
+          `${name} has been changed since the AI added it, so undoing would discard that work. Delete it yourself if it should go.`,
+          409,
+        )
+      const uses = await allUses(payload, target)
+      if (uses.length)
+        throw new APIError(
+          `${name} is still used (${describeUses(uses)}). Remove it from there first, then undo.`,
+          409,
+        )
+      await payload.delete({ ...options, collection: target.collection, id: target.id } as never)
+    }
   } else {
     const current = (change.global
       ? await payload.findGlobal({

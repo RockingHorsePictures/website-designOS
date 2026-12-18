@@ -54,6 +54,11 @@ const titleOf = (doc: Record<string, unknown> | null | undefined) =>
   String(doc?.title || doc?.name || doc?.filename || doc?.slug || doc?.from || doc?.id || '')
 const pick = (doc: Record<string, unknown> | null | undefined, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, doc?.[k] ?? null]))
+// The fields written, and when the record was saved: undo compares it to tell later edits apart.
+const written = (doc: Record<string, unknown>, keys: string[]) => ({
+  ...pick(doc, keys),
+  updatedAt: doc.updatedAt ?? null,
+})
 
 async function record(
   req: PayloadRequest,
@@ -206,6 +211,7 @@ export async function runAIRequest(
           id: created.id,
           title: titleOf(created),
           fields,
+          after: { updatedAt: created.updatedAt ?? null },
         })
       return created
     }
@@ -235,7 +241,7 @@ export async function runAIRequest(
           locale: input.locale,
           fields,
           before: pick(before, fields),
-          after: pick(after, fields),
+          after: written(after, fields),
         })
       return after
     }
@@ -267,6 +273,7 @@ export async function runAIRequest(
           title: titleOf(created),
           locale: input.locale,
           fields,
+          after: { updatedAt: created.updatedAt ?? null },
         })
       return created
     }
@@ -298,7 +305,7 @@ export async function runAIRequest(
         locale: input.locale,
         fields,
         before: pick(before, fields),
-        after: pick(after, fields),
+        after: written(after, fields),
       })
     return after
   })

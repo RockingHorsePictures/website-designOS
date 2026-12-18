@@ -114,6 +114,10 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **In a reusable block,** a nested reusable block can only be removed.
   - **Saving.** Choices apply to a working copy, which is saved through the usual composer endpoint, with its stale check, only once everything is valid.
   - **The record screen** says how many sections need repair, and the Page-settings form cannot save an invalid composition (the field validator).
+- **Undoing AI additions** (`undoAIChange` in `src/lib/ai-live/changes.ts`, `allUses` in `src/lib/references.ts`). Each logged AI write records the `updatedAt` it produced.
+  - **Refused when edited since.** Undoing an addition deletes the record, so it is refused when the record was saved after the AI's last logged write to it. Entries logged before 1.0 fall back to comparing `updatedAt` with `createdAt`.
+  - **Refused while still used.** It is also refused while any content record or setting refers to the record, in any of the site's enabled languages, through relationships, uploads, rich text or section props.
+  - **Not counted as uses:** saved releases, which keep their own copies of files, and logs, accounts and counters.
 - **AI connection key expiry** (`src/lib/ai-live/expiry.ts`): the live AI connection's key lasts 90 days from approval or renewal.
   - **Expired keys** sign in nobody (`src/cms/auth/api-key-guard.ts`). A key without a date counts as expired; the update that introduced expiry gave working keys 90 days.
   - **Reminders** start 14 days before. Overview → AI editing asks administrators to renew, and editors to ask one. Every administrator is emailed once, the next time the AI uses the key. The AI tool's status carries a `warning` for the person.
