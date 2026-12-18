@@ -51,6 +51,7 @@ import * as migration_20261217_112306_entity_graph from './20261217_112306_entit
 import * as migration_20261217_114058_review_freshness from './20261217_114058_review_freshness';
 import * as migration_20261217_120923_citable_facts from './20261217_120923_citable_facts';
 import * as migration_20261217_143652_site_health_runs from './20261217_143652_site_health_runs';
+import * as migration_20261217_150054_measurements from './20261217_150054_measurements';
 
 export const migrations = [
   {
@@ -316,6 +317,11 @@ export const migrations = [
   {
     up: migration_20261217_143652_site_health_runs.up,
     down: migration_20261217_143652_site_health_runs.down,
-    name: '20261217_143652_site_health_runs'
+    name: '20261217_143652_site_health_runs',
+  },
+  {
+    up: migration_20261217_150054_measurements.up,
+    down: migration_20261217_150054_measurements.down,
+    name: '20261217_150054_measurements'
   },
 ];

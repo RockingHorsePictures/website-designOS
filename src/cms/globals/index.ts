@@ -330,6 +330,17 @@ export const SiteSettings: GlobalConfig = {
               validate: (v: unknown) =>
                 !v || (typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v)) || 'Use https.',
             },
+            {
+              // src/lib/measure.ts: Core Web Vitals and visits from AI assistants, on Overview.
+              name: 'measure',
+              label: 'Measure page speed and visits from AI assistants',
+              type: 'checkbox',
+              defaultValue: true,
+              admin: {
+                description:
+                  'Counts, per page and day, how fast pages load for real visitors and how many visits come from ChatGPT, Perplexity, Claude, Copilot and Gemini. No cookies and nothing that identifies a visitor, so no consent is needed. Shown on Overview.',
+              },
+            },
           ],
         },
         {

@@ -2722,6 +2722,10 @@ export interface SiteSetting {
      */
     siteId?: string | null;
     scriptURL?: string | null;
+    /**
+     * Counts, per page and day, how fast pages load for real visitors and how many visits come from ChatGPT, Perplexity, Claude, Copilot and Gemini. No cookies and nothing that identifies a visitor, so no consent is needed. Shown on Overview.
+     */
+    measure?: boolean | null;
   };
   consent?: {
     message?: string | null;
@@ -3181,6 +3185,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         provider?: T;
         siteId?: T;
         scriptURL?: T;
+        measure?: T;
       };
   consent?:
     | T
