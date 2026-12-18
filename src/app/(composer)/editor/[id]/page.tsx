@@ -1,12 +1,9 @@
 import { redirect, notFound } from 'next/navigation'
 import { cms, currentUser } from '@/lib/cms'
 import { PageComposer } from '@/editor/PageComposer'
-import {
-  blockCompositionSchema,
-  compositionSchema,
-  emptyComposition,
-  type AnySection,
-} from '@/editor/registry/schema'
+import { CompositionRepair } from '@/editor/CompositionRepair'
+import { diagnoseComposition } from '@/editor/registry/diagnose'
+import { blockCompositionSchema, emptyComposition, type AnySection } from '@/editor/registry/schema'
 import type { EditorData } from '@/editor/registry/config'
 import { postSummary } from '@/components/site/Sections'
 import { publicForm } from '@/lib/form-definitions'
@@ -131,9 +128,20 @@ export default async function Editor({
       }),
     locale,
   }
-  const parsed = (collection === 'blocks' ? blockCompositionSchema : compositionSchema).safeParse(
-    doc.composition,
-  )
+  // An invalid composition never opens as empty (Save would wipe the page): it is repaired first.
+  const found = diagnoseComposition(doc.composition, collection)
+  if (found.state === 'invalid')
+    return (
+      <CompositionRepair
+        id={id}
+        collection={collection}
+        locale={locale}
+        title={doc.title}
+        updatedAt={doc.updatedAt}
+        stored={doc.composition}
+        back={`/admin/collections/${collection}/${id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`}
+      />
+    )
   return (
     <PageComposer
       id={id}
@@ -141,7 +149,7 @@ export default async function Editor({
       locale={locale}
       languages={languages}
       title={doc.title}
-      initial={parsed.success ? parsed.data : emptyComposition}
+      initial={found.state === 'valid' ? found.composition : emptyComposition}
       updatedAt={doc.updatedAt}
       data={data}
       theme={await payload.findGlobal({ slug: 'theme' })}
