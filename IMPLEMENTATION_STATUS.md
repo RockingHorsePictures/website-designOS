@@ -179,6 +179,30 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: rich text from the release
+
+Branch `feature/1.0-phase5-rich-text`, stacked on the error pages (#89).
+
+- **The problem:** releases store related documents by ID. Payload's default converters rendered inline images as nothing and internal links as `href="#"`. Relationship blocks rendered "unknown node".
+- **`SiteRichText`** (`src/components/site/SiteRichText.tsx`) replaces `RichText` on post bodies and case study and service text.
+  - It collects the images and linked content a document refers to (`references` in `src/lib/rich-text.ts`).
+  - It looks them up through `siteCMS()`, so Live, Preview and the workspace each resolve from what they show.
+  - Then it renders with its own converters:
+    - images use the site's image component (`ContentImage`, now in its own file);
+    - other files become download links;
+    - internal links and relationship blocks go to the content's address, keeping the language and Preview prefix;
+    - a link to content that isn't released renders as plain text;
+    - external links must pass `safeLink`.
+- **Verified:**
+  - Unit tests (303) cover reference collection at any depth, by ID or populated document, for media and content collections only.
+  - New e2e test (`release-rich-text.spec.ts`): a published post shows the image (loaded), links to a released page at its address on Live and in Preview, and an external link. A page left out of releases shows as plain text.
+  - Full e2e suite, final run: 119 passed, 1 phone-only skip, 1 failure.
+    - The failure was the page-password test on the phone project. It hit the 10-attempts-per-15-minutes throttle, because the suite had already run on that database minutes earlier. It passes on desktop and phone against a fresh database.
+    - In the first run, the new test checked a lazy-loaded image before it loaded. It now scrolls to it and waits.
+    - In CI, the test failed because it used the newest image in the library. CI runs `test:releases` on the same database first, and that leaves a 1×1 image. Chromium treats a lazy 1×1 image as a placeholder and never reports it loaded. Reproduced locally by running `test:releases` first. The test now uploads its own 64×48 image and deletes it afterwards, and passed twice in a row on that database.
+  - All database suites and lint pass.
+- **Docs:** EDITOR_GUIDE (body text images and links).
+
 ## Unreleased — 1.0 Phase 5: error pages and Coming soon with 503
 
 Branch `feature/1.0-phase5-error-pages`, stacked on CDN-cached Live pages (#88).

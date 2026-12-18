@@ -1,46 +1,16 @@
 import { SiteLink as Link } from '@/components/site/SiteLink'
-import Image from 'next/image'
-import { RichText } from '@payloadcms/richtext-lexical/react'
+import { SiteRichText } from './SiteRichText'
 import { readComposition } from '@/editor/registry/diagnose'
 import { cookies } from 'next/headers'
-import type { Media, Page, CaseStudy, Service, Post, SiteSetting } from '@/payload-types'
+import type { Page, CaseStudy, Service, Post, SiteSetting } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
 import { isCachedRender, siteLocale, siteView } from '@/lib/site'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
-import { contentPath, imageSrc, type ContentCollection } from '@/lib/urls'
-import { focalPosition } from '@/lib/focal'
-import { previewUser } from '@/lib/cms'
+import { contentPath, type ContentCollection } from '@/lib/urls'
 
-// A server component: in a signed-in workspace view the image may not be released yet, so it
-// skips the image optimizer (see SectionData.privateMedia).
-export async function ContentImage({
-  asset,
-}: {
-  asset?: {
-    image?: number | Media | null
-    altOverride?: string | null
-    decorative?: boolean | null
-  } | null
-}) {
-  const media = asset?.image
-  if (!media || typeof media !== 'object' || !media.url) return null
-  const privateMedia = Boolean(await previewUser())
-  return (
-    <figure>
-      <Image
-        src={imageSrc(media.url)}
-        alt={asset?.decorative || media.decorative ? '' : asset?.altOverride || media.alt || ''}
-        width={media.width || 800}
-        height={media.height || 600}
-        sizes="(max-width: 768px) 100vw, 800px"
-        unoptimized={privateMedia}
-        style={{ maxWidth: '100%', height: 'auto', objectPosition: focalPosition(media) }}
-      />
-      {media.caption && <figcaption>{media.caption}</figcaption>}
-    </figure>
-  )
-}
+import { ContentImage } from './ContentImage'
+export { ContentImage }
 export async function ContentView({
   doc,
   collection,
@@ -126,7 +96,7 @@ export async function ContentView({
           <ContentImage asset={doc.heroMedia} />
         </header>
       )}
-      {post?.body && <RichText data={post.body} />}
+      {post?.body && <SiteRichText data={post.body} />}
       {post?.categories?.some((c) => typeof c === 'object') && (
         <p className="tags">
           {post.categories.flatMap((c) =>
@@ -159,8 +129,8 @@ export async function ContentView({
       {'client' in doc && typeof doc.client === 'object' && doc.client && (
         <p>Client: {doc.client.name}</p>
       )}
-      {'narrative' in doc && doc.narrative && <RichText data={doc.narrative} />}
-      {'description' in doc && doc.description && <RichText data={doc.description} />}
+      {'narrative' in doc && doc.narrative && <SiteRichText data={doc.narrative} />}
+      {'description' in doc && doc.description && <SiteRichText data={doc.description} />}
       {'capabilities' in doc && doc.capabilities?.length ? (
         <section>
           <h2>Capabilities</h2>
