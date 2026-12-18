@@ -56,6 +56,8 @@ jobs:
       # Production dependencies must have no high or critical advisories.
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run migrate
+      # The code's schema matches the newest snapshot, so a site's next migration holds only its change.
+      - run: npm run check:schema
       - run: npm run seed
       - run: npm run check:content
       - run: npm run typecheck
@@ -136,6 +138,8 @@ jobs:
       - if: hashFiles('fleet/check.mjs') != ''
         run: npm run test:fleet
       - run: npm run migrate
+      # The code's schema matches the newest snapshot, so a site's next migration holds only its change.
+      - run: npm run check:schema
       - run: npm run seed
       - run: npm run check:content
       - run: npm run test:integration
