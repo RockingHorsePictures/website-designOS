@@ -223,6 +223,7 @@ export const sectionMeta: {
     label: string
     category: SectionCategory
     description: string
+    thumbnail?: string
     defaults: SectionProps<T>
   }
 } = {
@@ -407,6 +408,7 @@ for (const definition of siteSectionSchemas)
     label: definition.label,
     category: definition.category,
     description: definition.description ?? '',
+    thumbnail: definition.thumbnail,
     defaults: definition.defaults,
   }
 export const sectionTypes = Object.keys(sectionSchemas) as SectionType[]

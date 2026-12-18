@@ -29,6 +29,9 @@ export type SiteSectionSchema<
   label: string
   category: SectionCategory
   description?: string
+  // A picture of the section for the composer's add panel: a path under /public, such as
+  // '/sections/case-grid.png'. Without one the panel draws a plain outline.
+  thumbnail?: string
   // Props besides id, motion, anchor and _v, which every section has.
   schema: S
   // Starting values: neutral and empty, never copy.

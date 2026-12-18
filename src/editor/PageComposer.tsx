@@ -19,6 +19,7 @@ import { previewHref, useRecordState } from './record-state'
 import type { Theme } from '../payload-types'
 import type { MediaSummary } from '../components/sections'
 import { MediaLibraryProvider } from './MediaPicker'
+import { SectionDrawerItem } from './SectionThumbnail'
 import {
   LockFields,
   LockOverlay,
@@ -416,6 +417,7 @@ export function PageComposer({
               puck: LockSync,
               fields: LockFields,
               componentOverlay: LockOverlay,
+              drawerItem: ({ name }) => <SectionDrawerItem name={name} />,
               headerActions: () => (
                 <button
                   type="button"

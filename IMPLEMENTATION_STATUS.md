@@ -179,6 +179,20 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: section outlines and descriptions in the add panel
+
+Branch `feature/1.0-phase4-add-panel`, stacked on the video links branch (#52).
+
+- **Verified problem:** the add panel listed only section names. Each section's description existed in `sectionMeta`, but the panel didn't show it.
+- **Now** (`src/editor/SectionThumbnail.tsx`, Puck's `drawerItem` override):
+  - Each item shows a small outline of the section's shape, its name and its description (two lines).
+  - Outlines come from a compact per-type layout of heading, text, image, button, card, figure, quote, field and map cells. They show shape, not design.
+  - Site sections may give a `thumbnail` picture in their schema; otherwise they get a plain outline.
+- **Tests:**
+  - Unit: every Design OS section has a description and a valid outline.
+  - e2e `add-panel.spec.ts`: the panel shows the outline and description, and dragging a section onto the page and saving stores it.
+- **Verified in the running app:** desktop screenshots. On phones Puck keeps the panel behind the header toggle, as before.
+
 ## Unreleased — 1.0 Phase 4: video links and date pickers
 
 Branch `feature/1.0-phase4-video-dates`, stacked on the field labels branch (#51).
