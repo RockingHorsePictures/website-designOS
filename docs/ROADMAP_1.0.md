@@ -100,8 +100,8 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 
 ## Phase 2: Updates and migrations that can't break a site
 
-- [ ] **Production migrations.** They currently run before the build with no backup or lock (`scripts/vercel-build.mjs`).
-  - [ ] Take a pre-migration Neon branch snapshot, or a dump to Blob, named for the commit. _Built as a Neon branch, `designos-before-<commit>-<time>`, keeping the last 5; the deploy stops if it fails (owner, 2026-12-16). Tested against a fake Neon API. Still needs one real Neon project check, with the owner's approval._
+- [x] **Production migrations.** They currently run before the build with no backup or lock (`scripts/vercel-build.mjs`).
+  - [x] Take a pre-migration Neon branch snapshot, or a dump to Blob, named for the commit. _Built as a Neon branch, `designos-before-<commit>-<time>`, keeping the last 5; the deploy stops if it fails (owner, 2026-12-16). (#28: tested against a fake Neon API. #149: checked once on the demo's real Neon project with the owner's approval. The deploy's own code made a branch with no compute from the default branch; the check confirmed it, then deleted it.)_
   - [x] _(#28)_ Wrap migrate in `pg_advisory_lock`.
   - [x] _(#28)_ Make the rule expand-only, with a `destructive: true` release flag that holds auto-merge and explains the backup step. _Updates are merged by hand, so the hold is on the production deploy, until `DESIGNOS_CONFIRM_DESTRUCTIVE` names the migration. The update PR warns and explains the backup._
   - [x] _(#28)_ Make sure a failed deploy never leaves the old code on an incompatible schema.
@@ -357,7 +357,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [x] Error reporting (Sentry, or `instrumentation.ts` with a log drain). _(#133: `instrumentation.ts` records to the site's database, shown on Overview and in the bell, with optional Sentry; owner decision 2026-12-17)_
 - [x] Uptime checks. _(#132: the fleet workflow every 10 minutes, owner decision 2026-12-17)_
 - [x] Automated, encrypted database and media backups, with a documented and rehearsed restore drill. _(#134: nightly, to a separate private Blob store, encrypted to the owner's offline key, 30 daily + 12 monthly; owner decision 2026-12-17. The owner sets up the store and key.)_
-- [ ] Installer sites get per-PR preview databases (no shared preview DB).
+- [x] Installer sites get per-PR preview databases (no shared preview DB). _(#149: one Neon database. Each preview deployment gets its own Neon branch of the live one, as Deploy Button sites do (owner, 2026-12-18). Setup pauses once for the owner to tick Vercel's branch-per-preview setting, which has no command; a preview without it stops before touching the database. A real installer run on a hosted account is still to come.)_
 - [x] The identity guard runs at runtime as well as at build, and fails closed when no record exists on hosted previews. _(#131)_
 
 ## Phase 10: Testing, so we can be confident
