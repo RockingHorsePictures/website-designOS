@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 8: AI bridge fixes
+
+Branch `feature/1.0-phase8-bridge-fixes`, stacked on #125. Each audit finding was checked against the code first.
+
+- **Clear errors from the AI connection:**
+  - A body that is not JSON (or not one JSON object) is a 400 that says so. It was a 500, "The request failed on the server".
+  - An invalid record lists every field with its path. The live site also returns `issues: [{ path, message }]`. `local` gives the same detail; it used to give only "The following field is invalid: composition".
+  - Page and reusable-block compositions are checked before the write, with paths into the composition (`composition.content.0.props.mode`). Every problem comes back at once; the CMS's own check, for editors, names only the first.
+  - SVG uploads are refused with the reason (they can carry scripts) and what to do instead. Other types outside JPEG, PNG, WebP and AVIF are refused by name.
+- **MCP server:**
+  - **`validate_composition`:**
+    - Returns an error result (`isError`) when the composition is invalid.
+    - Checks reusable blocks with `kind: "block"`.
+    - With an `environment`, checks that every image, fact, case study, client, service, person, post, form and reusable block it points to exists there, and lists the missing ids.
+  - **Timeouts:** a command that is stopped (a timeout or a signal) is reported as stopped. It used to surface as a JSON parse error, or as success with no output.
+  - **Protocol version:** the server agrees a version it speaks (2025-11-25, 2025-06-18, 2025-03-26 or 2024-11-05) instead of echoing whatever the client asks for.
+- **Alt-text budget:** the finding (the budget was charged before the 8 MB check) was already fixed in #120. A regression test now checks that an upload over 8 MB uses no AI call and no spend.
+- **Docs:** AI_CONNECTION (errors, SVG), AI_TOOLKIT (`validate_composition`, protocol versions, timeouts), and the `designos-content` skill (validate against the environment).
+- **Test fix:** two browser tests looked for any "NN/100" after **Check the whole site** and failed when a daily check's score tile was also on the page. They now look for the full report's score line.
+- **Verified:**
+  - 525 unit tests, including `tests/unit/ai-bridge-errors.test.ts` (6): field paths and the cap on a long list; SVG refused by name or type; the accepted image types; the records a composition points to, nested sections included.
+  - `npm run test:ai-budget` now also checks that an upload over 8 MB uses no AI call and no spend.
+  - **Browser test** (`ai-live.spec.ts`), against the running app with a live key:
+    - bad JSON and a non-object body are 400s;
+    - an invalid page composition returns its path (`composition.content.0.props.mode`);
+    - SVG is refused;
+    - the MCP server agrees a protocol version;
+    - `validate_composition` finds a missing service on the live site (an error) and accepts an existing one;
+    - an invalid composition and a block inside a block are errors.
+  - Full browser suite on a fresh database (p160): 168 passed, 1 skipped, and 1 failure that depended on test order (fixed above, then re-run: passed). All database suites, the migration check and the content check passed on a fresh database (p161).
+  - Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: Optimise, safe AI fixes in one named batch
 
 Branch `feature/1.0-phase7-optimise`, stacked on #124.

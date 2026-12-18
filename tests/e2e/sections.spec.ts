@@ -55,7 +55,8 @@ test('composer offers the full library and Site health reports on the workspace'
   page.on('pageerror', (error) => errors.push(error.message))
   await login(page)
   await page.getByRole('button', { name: 'Check the whole site' }).click()
-  await expect(page.getByText(/\d+\/100/)).toBeVisible()
+  // The full report's score (a daily check's score tile may also be on the page).
+  await expect(page.getByText(/^\d+\/100 · /)).toBeVisible()
   const library = await (
     await page.request.get('/api/pages?where[slug][equals]=section-library&draft=true')
   ).json()

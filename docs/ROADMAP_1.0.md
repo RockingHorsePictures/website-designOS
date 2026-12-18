@@ -333,16 +333,16 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] `describe_collection`, returning a JSON Schema field tree with protection state and AI-writable flags, including bespoke collections;
   - [ ] `limit`, `select`, `sort` and `depth` on reads, with `totalDocs` and `hasNextPage`, and large results written to `.designos/tmp/`;
   - [ ] a `batch` action (up to 25 operations in one transaction, through the lock hooks);
-  - [ ] `validate_composition` that sets `isError`, resolves referenced IDs against an environment and checks block compositions;
-  - [ ] Pages validation errors that return zod issue paths;
-  - [ ] correct exit-code handling, so timeouts don't surface as JSON parse errors;
-  - [ ] full validation details on `local`;
-  - [ ] 400 instead of 500 for bad JSON;
-  - [ ] protocol version negotiation;
-  - [ ] the alt-text budget charged after the size check;
+  - [x] `validate_composition` that sets `isError`, resolves referenced IDs against an environment and checks block compositions; _(#126)_
+  - [x] Pages validation errors that return zod issue paths; _(#126)_
+  - [x] correct exit-code handling, so timeouts don't surface as JSON parse errors; _(#126)_
+  - [x] full validation details on `local`; _(#126)_
+  - [x] 400 instead of 500 for bad JSON; _(#126)_
+  - [x] protocol version negotiation; _(#126)_
+  - [x] the alt-text budget charged after the size check; _(#120; regression test #126)_
   - [ ] a long-lived local bridge, so each call isn't a cold start;
   - [ ] image import from URL;
-  - [ ] SVG handled safely (sanitised) or refused clearly.
+  - [x] SVG handled safely (sanitised) or refused clearly. _(#126: refused clearly)_
 - [ ] **Visual verification:**
   - [ ] `scripts/screenshot.ts` and an MCP `preview_page` tool: full-page screenshots at 390, 768 and 1440 px, with reduced motion on and off, from local or via a draft-preview token on live;
   - [ ] a `design-reviewer` subagent (type scale, rhythm, spacing, contrast in context, focus, motion, crops, layout breaks);

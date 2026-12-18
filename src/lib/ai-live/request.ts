@@ -10,6 +10,9 @@ import {
 } from 'payload'
 import { randomUUID } from 'node:crypto'
 import { aiBridge } from '../../cms/ai-bridge'
+import { blockCompositionSchema, compositionSchema } from '../../editor/registry/schema'
+import { prepareForSave } from '../../editor/registry/versions'
+import { checkUpload } from './upload'
 import { defaultLocale, isLocale } from '../locales'
 import { advisoryLock } from '../transaction'
 
@@ -151,6 +154,30 @@ function fresh(current: { updatedAt?: unknown } | null, expected: string | undef
     )
 }
 
+// Page and reusable-block compositions are checked before the write, so an AI tool gets every
+// problem with its path into the composition (`composition.content.2.props.heading`). The CMS's
+// own check, for editors, names only the first problem, in words.
+function checkComposition(
+  collection: string | undefined,
+  data: Record<string, unknown> | undefined,
+) {
+  const schema =
+    collection === 'pages'
+      ? compositionSchema
+      : collection === 'blocks'
+        ? blockCompositionSchema
+        : null
+  if (!schema || !data || !('composition' in data)) return
+  const parsed = schema.safeParse(prepareForSave(data.composition))
+  if (parsed.success) return
+  throw new APIError('The composition is invalid.', 400, {
+    errors: parsed.error.issues.map((issue) => ({
+      path: ['composition', ...issue.path.map(String)].join('.'),
+      message: issue.message,
+    })),
+  })
+}
+
 export async function runAIRequest(
   payload: Payload,
   user: TypedUser,
@@ -231,6 +258,7 @@ export async function runAIRequest(
           'Provide a JSON request file whose "file" is an image inside this website folder.',
           400,
         )
+      checkUpload(mode.upload)
       const created = (await payload.create({
         collection: 'media',
         data: input.data as never,
@@ -291,6 +319,7 @@ export async function runAIRequest(
             limit: 100,
             ...options,
           } as never)
+    checkComposition(collection, input.data)
     if (input.action === 'create') {
       const created = (await payload.create({
         collection,

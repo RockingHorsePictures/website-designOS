@@ -59,10 +59,12 @@ Every write needs a **`rationale`**: one sentence saying why, which the owner re
 If someone saved the record after you read it, the write is refused. Read it again and reapply only your change, so a person's edit is never overwritten. Globals (`"global": "site-settings"`) work the same way.
 
 - **New records:** `"action": "create"` with `data`.
-- **Images:** `{ "action": "upload", "collection": "media", "file": "brand/team.jpg", "data": { "alt": "Our team outside the studio" }, "rationale": "Adds the team photo for the About page." }`. The file must be inside the website folder and under 4 MB.
+- **Images:** `{ "action": "upload", "collection": "media", "file": "brand/team.jpg", "data": { "alt": "Our team outside the studio" }, "rationale": "Adds the team photo for the About page." }`. The file must be a JPEG, PNG, WebP or AVIF inside the website folder and under 4 MB. **SVG is refused**, because an SVG file can contain scripts: export it as PNG or WebP first.
 - **Media folders:** create one with `{ "action": "create", "collection": "payload-folders", "data": { "name": "Team photos", "folderType": ["media"] } }` (add `"folder": <id>` to nest it), rename it with an update, and move an image by updating the media record's `folder`. Only people delete folders.
 - **Translations:** add `"locale": "fr"`.
 - **Reads:** support `where` and `page` (100 records per page).
+
+**Mistakes say what to fix.** A request that is not valid JSON, or not one JSON object, is refused with a 400 saying so. When a record is invalid, the error lists every field with its path, for example `The composition is invalid. (composition.content.0.props.mode: Invalid option…)`, and the live site also returns them as `issues: [{ "path", "message" }]`. A page or reusable-block composition is checked in full before it is written, so every problem comes back at once, not only the first. `local` gives the same detail.
 
 When AI edits are switched off, writes are refused with a message. Send the owner the change to make, or ask them to allow edits.
 
