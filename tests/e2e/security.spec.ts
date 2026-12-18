@@ -176,3 +176,39 @@ test('security.txt is served only with a contact, and GraphQL is off', async ({ 
   expect(graphql.status()).toBeGreaterThanOrEqual(400)
   expect(await graphql.text()).not.toContain('__typename')
 })
+
+test('visitors cannot load an image no release shows', async ({ request, playwright }) => {
+  const login = await request.post('/api/users/login', {
+    data: {
+      email: process.env.SEED_EMAIL || 'editor@example.test',
+      password: process.env.SEED_PASSWORD,
+    },
+  })
+  expect(login.ok(), await login.text()).toBe(true)
+  const pixel = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  const upload = await request.post('/api/media', {
+    multipart: {
+      file: { name: `unreleased-${Date.now()}.png`, mimeType: 'image/png', buffer: pixel },
+      _payload: JSON.stringify({ alt: 'Not released yet' }),
+    },
+  })
+  expect(upload.ok(), await upload.text()).toBe(true)
+  const { doc } = await upload.json()
+  try {
+    expect((await request.get(`/api/media/file/${doc.filename}`)).status()).toBe(200)
+    const visitor = await playwright.request.newContext({
+      baseURL: test.info().project.use.baseURL,
+    })
+    try {
+      expect((await visitor.get(`/api/media/file/${doc.filename}`)).status()).toBe(403)
+      expect([403, 404]).toContain((await visitor.get(`/api/media/${doc.id}`)).status())
+    } finally {
+      await visitor.dispose()
+    }
+  } finally {
+    await request.delete(`/api/media/${doc.id}`)
+  }
+})

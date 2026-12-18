@@ -179,6 +179,42 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: unguessable Blob file addresses
+
+Branch `feature/1.0-phase1-blob-keys`, stacked on the hardening branch.
+
+- **Problem:** Blob stores are public, and files were stored at `<filename>`. Anyone who knew the store's address could guess and fetch images and fonts that no release shows yet.
+- **Change:** every upload's files now go into a random folder (`_objectKey`, 32 hex characters).
+  - The server chooses it on upload and when a file is replaced. A client cannot choose or change it; the hook overrides whatever is sent.
+  - Visitors cannot read it (staff-only field), public pages drop it from release snapshots, and content exports leave it out (imports ignore it).
+  - Deletes use the plugin's resolved path. Serving looks up the folder from the record, or from the newest release for a file only releases still show.
+  - Files stored earlier keep their addresses: no data or storage migration.
+- **Also found and fixed:**
+  - **A released record's newer file was public.** Visitors could load a released record's replaced, not-yet-released file: the file route fell back to "any file of a released record". The route now serves only files that a current release shows.
+  - **Automatic alt text never worked with Blob.** It fetched the record's `url`, which is the site's own `/api/media/file/…` route and not a Blob address.
+  - **Content export failed on Blob sites for unreleased images.** It fetched files through the public route, which refuses them. Both features now read straight from storage.
+- **Tests:**
+  - **`test:storage`** now runs uploads end to end against a stand-in Blob service:
+    - the folder is random and server-chosen, and edits keep it;
+    - visitors cannot read the folder;
+    - files are stored, served, read for export and alt text, replaced and deleted in their folders;
+    - a released record's new file stays private;
+    - a file only a release shows survives deleting its record and is still served.
+  - **Failing on the old code:** the whole test fails there ("the server chooses a random folder"). Reverting each fix alone also fails it:
+    - access: "a released record's new, unreleased file is private";
+    - delete path: "the unreleased file is deleted";
+    - serving: "the site serves the file from its folder";
+    - field read rule: "visitors cannot read the folder";
+    - export: "could not be found".
+  - **Unit:** folder assignment, deletes in folders, URL building.
+  - **E2E:** visitors get no folder from the media API, and cannot load an unreleased upload.
+- **Verified locally:**
+  - lint and typecheck;
+  - 84 unit tests;
+  - every database suite on a fresh database;
+  - `migrate:create` reports no schema changes, with Blob on and off;
+  - production build and 32 Playwright tests on a fresh database.
+
 ## Unreleased — 1.0 Phase 1: smaller hardening
 
 Branch `feature/1.0-phase1-hardening`, stacked on the secrets branch. Eight of the ten low-severity items. Random Blob keys and the nonce-based CSP get their own PRs.

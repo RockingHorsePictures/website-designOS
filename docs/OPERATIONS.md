@@ -14,7 +14,7 @@ Use deployment protection for hosted previews. Never disable it to simplify test
 
 Before a production launch, enable managed PostgreSQL point-in-time recovery with the chosen provider and confirm the retention period meets company requirements. Recommended baseline: 7-day PITR plus daily encrypted logical backups retained for 30 days, stored separately from the live account. This policy is a launch prerequisite, not a claim that external backups have already been configured.
 
-Back up media objects and their metadata to a separate versioned bucket/store on a daily schedule; retain deleted/replaced assets for at least 30 days. A database restore alone does not restore deleted Blob objects. Restrict destructive storage permissions to administrators.
+Blob paths are `<random folder>/<filename>`; the folder is the record's `_objectKey`, and files stored before 1.0 sit at the top level. To find a file, look up its record (or, for a deleted record, the release that shows it). Back up media objects and their metadata to a separate versioned bucket/store on a daily schedule; retain deleted/replaced assets for at least 30 days. A database restore alone does not restore deleted Blob objects. Restrict destructive storage permissions to administrators.
 
 To recover: restore database and media into a new isolated environment, apply any forward migrations required by the selected code revision, run admin/public/media smoke tests, then change environment bindings under a maintenance window. Keep the original resources intact until validation completes.
 

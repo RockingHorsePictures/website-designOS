@@ -30,6 +30,7 @@ export const skippedKeys = new Set([
   'width',
   'height',
   'prefix',
+  '_objectKey',
   'webhookSecret',
   'pagePassword',
   'googleSub',

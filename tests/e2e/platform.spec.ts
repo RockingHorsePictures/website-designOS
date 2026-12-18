@@ -185,7 +185,10 @@ test('first-user registration is closed and uploads are private until released',
   expect(register.status()).toBeGreaterThanOrEqual(400)
   expect((await request.get('/setup')).url()).toMatch(/\/admin/)
   const media = await (await request.get('/api/media?limit=100&depth=0')).json()
-  for (const doc of media.docs) expect(doc).not.toHaveProperty('context')
+  for (const doc of media.docs) {
+    expect(doc).not.toHaveProperty('context')
+    expect(doc).not.toHaveProperty('_objectKey')
+  }
   const login = await request.get('/admin/login')
   expect(await login.text()).not.toContain('Sign in with Google')
 })

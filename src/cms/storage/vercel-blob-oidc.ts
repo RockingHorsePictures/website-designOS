@@ -3,26 +3,28 @@ import type { Adapter } from '@payloadcms/plugin-cloud-storage/types'
 import { getFileKey } from '@payloadcms/plugin-cloud-storage/utilities'
 import { BlobNotFoundError, del, head, put } from '@vercel/blob'
 import type { Config, Plugin } from 'payload'
-import { fileInAnyRelease, publicAssetFilenames } from '../../lib/release-assets'
+import { fileInAnyRelease, publicAssetFilenames, storedFolder } from '../../lib/release-assets'
+import { objectKeyRead } from '../fields/storage'
+import { blobFileURL, blobStoreBaseURL, objectFolder } from './exists'
 
 // Vercel Blob storage for uploads (public files at <store>.public.blob.vercel-storage.com). It
 // authenticates with a BLOB_READ_WRITE_TOKEN or, for stores connected by the Deploy Button, with
 // BLOB_STORE_ID and the deployment's OIDC identity.
 //
 // Files a site release still uses are never deleted: replacing an image keeps its old file for the
-// releases that show it (see src/lib/release-assets.ts).
+// releases that show it (see src/lib/release-assets.ts). Each upload's files sit in a random
+// folder (src/cms/fields/storage.ts), so nobody can guess the address of an unreleased file.
 const cacheControlMaxAge = 60 * 60 * 24 * 365
 
-export const blobStoreBaseURL = (storeId: string) =>
-  `https://${storeId.replace(/^store_/, '').toLowerCase()}.public.blob.vercel-storage.com`
+export { blobStoreBaseURL }
 
 function adapter(baseURL: string, token?: string): Adapter {
   const auth = token ? { token } : {}
   const key = (filename: string, docPrefix = '', collectionPrefix = '') =>
     getFileKey({ collectionPrefix, docPrefix, filename }).fileKey
   const url = (fileKey: string) => {
-    const [dir, name] = [fileKey.split('/').slice(0, -1), fileKey.split('/').at(-1) || '']
-    return `${baseURL}/${[...dir, encodeURIComponent(name)].join('/')}`
+    const parts = fileKey.split('/')
+    return blobFileURL(baseURL, parts.slice(0, -1).join('/'), parts.at(-1) || '')
   }
   return ({ collection, prefix = '' }) => ({
     name: 'vercel-blob',
@@ -38,17 +40,23 @@ function adapter(baseURL: string, token?: string): Adapter {
       })
       return data
     },
-    handleDelete: async ({ doc, filename, req }) => {
+    handleDelete: async ({ doc, filename, req, storageFilePath }) => {
       if (
         (collection.slug === 'media' || collection.slug === 'fonts') &&
         (await fileInAnyRelease(req.payload, collection.slug, filename))
       )
         return
-      await del(url(key(filename, doc.prefix, prefix)), auth)
+      // The plugin passes the full location (random folder included).
+      await del(url(storageFilePath || key(filename, objectFolder(doc), prefix)), auth)
     },
-    // Payload checks read access (released files only) before calling this.
-    staticHandler: async (req, { params: { filename, prefix: docPrefix = '' } }) => {
-      const fileURL = url(key(filename, docPrefix, prefix))
+    // Payload checks read access (released files only, for visitors) before calling this. The
+    // folder comes from the stored record or the releases, never from the request.
+    staticHandler: async (req, { params: { filename } }) => {
+      const folder =
+        collection.slug === 'media' || collection.slug === 'fonts'
+          ? await storedFolder(req.payload, collection.slug, filename)
+          : ''
+      const fileURL = url(key(filename, folder, prefix))
       try {
         const meta = await head(fileURL, auth)
         const response = await fetch(`${fileURL}?${meta.uploadedAt.toISOString()}`, {
@@ -82,21 +90,40 @@ export function vercelBlobStorage(
   collections: string[],
 ): Plugin {
   const generated = adapter(blobStoreBaseURL(options.storeId), options.token)
-  return (config: Config) =>
-    cloudStoragePlugin({
-      collections: Object.fromEntries(collections.map((slug) => [slug, { adapter: generated }])),
-    })({
-      ...config,
-      collections: (config.collections || []).map((collection) =>
-        collections.includes(collection.slug)
-          ? {
-              ...collection,
-              upload: {
-                ...(typeof collection.upload === 'object' ? collection.upload : {}),
-                disableLocalStorage: true,
-              },
-            }
-          : collection,
+  return async (config: Config) =>
+    withObjectKeyRead(
+      await cloudStoragePlugin({
+        collections: Object.fromEntries(collections.map((slug) => [slug, { adapter: generated }])),
+      })({
+        ...config,
+        collections: (config.collections || []).map((collection) =>
+          collections.includes(collection.slug)
+            ? {
+                ...collection,
+                upload: {
+                  ...(typeof collection.upload === 'object' ? collection.upload : {}),
+                  disableLocalStorage: true,
+                },
+              }
+            : collection,
+        ),
+      }),
+    )
+}
+
+// The plugin replaces the `_objectKey` field with its own, readable by anyone who may read the
+// record. Visitors may read released records, but a record's folder is only for staff: the folder
+// of a file it has not released yet must stay unguessable.
+function withObjectKeyRead(config: Config): Config {
+  return {
+    ...config,
+    collections: (config.collections || []).map((collection) => ({
+      ...collection,
+      fields: collection.fields.map((field) =>
+        'name' in field && field.name === '_objectKey' && field.type === 'text'
+          ? { ...field, access: { ...field.access, read: objectKeyRead } }
+          : field,
       ),
-    })
+    })),
+  }
 }

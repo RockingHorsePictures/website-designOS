@@ -5,12 +5,15 @@ import type { Payload } from 'payload'
 import { bundleFormat, bundleVersion, fileKey, type Bundle, type Doc } from './bundle'
 import { transferable, transferableGlobals } from './server'
 import { defaultLocale, enabledLocales } from '../locales'
+import { storedFolder } from '../release-assets'
+import { blobStore, readStoredFile } from '../../cms/storage/exists'
 import pkg from '../../../package.json'
 
 // Reads a site's content into a bundle: every collection editors use, every language, the
 // site-wide settings and the original uploaded files. Demo records are left out unless asked.
 // Secrets and approvals never leave the site.
-const secrets = ['protection', 'webhookSecret', 'pagePassword', 'googleSub']
+// `_objectKey` is this site's storage folder: meaningless elsewhere, and not for sharing.
+const secrets = ['protection', 'webhookSecret', 'pagePassword', 'googleSub', '_objectKey']
 type Slug = 'pages'
 
 export async function exportContent(
@@ -88,7 +91,8 @@ export async function exportContent(
     if (!main.length) continue
     bundle.manifest.collections[slug] = main.length
     if (config.upload)
-      for (const doc of main) bundle.files[fileKey(slug, doc.id)] = await readFile(config, doc)
+      for (const doc of main)
+        bundle.files[fileKey(slug, doc.id)] = await readFile(payload, config, doc)
   }
   for (const global of payload.config.globals.filter((g) =>
     transferableGlobals(payload).includes(g.slug),
@@ -122,25 +126,22 @@ function sourceIdentity() {
   }
 }
 
-// The original upload: from local storage, or downloaded when the site stores files in the cloud.
+// The original upload: from local storage, or read from the site's Blob store. (Not through the
+// site's file address, which serves released files only.)
 async function readFile(
+  payload: Payload,
   config: Payload['collections']['media']['config'],
   doc: Doc,
 ): Promise<{ name: string; data: Uint8Array }> {
   const name = String(doc.filename)
+  if (blobStore() && (config.slug === 'media' || config.slug === 'fonts')) {
+    const folder = await storedFolder(payload, config.slug, name)
+    const data = await readStoredFile(payload, config.slug, { filename: name, prefix: folder })
+    return { name, data: new Uint8Array(data) }
+  }
   const upload = (typeof config.upload === 'object' ? config.upload : {}) as { staticDir?: string }
   const dir = path.resolve(process.cwd(), upload.staticDir || config.slug)
   const local = path.join(dir, typeof doc.prefix === 'string' ? doc.prefix : '', name)
   if (existsSync(local)) return { name, data: new Uint8Array(readFileSync(local)) }
-  const url = typeof doc.url === 'string' ? doc.url : ''
-  const absolute = url.startsWith('http')
-    ? url
-    : process.env.NEXT_PUBLIC_SERVER_URL
-      ? `${process.env.NEXT_PUBLIC_SERVER_URL}${url}`
-      : ''
-  if (absolute) {
-    const response = await fetch(absolute)
-    if (response.ok) return { name, data: new Uint8Array(await response.arrayBuffer()) }
-  }
   throw new Error(`The file for ${config.slug} “${name}” could not be found.`)
 }

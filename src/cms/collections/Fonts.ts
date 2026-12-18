@@ -1,6 +1,6 @@
 import { APIError, type CollectionConfig } from 'payload'
 import { authenticated, releasedAsset } from '../access'
-import { objectKeyField } from '../fields/storage'
+import { assignObjectKey, objectKeyField } from '../fields/storage'
 
 export const Fonts: CollectionConfig = {
   slug: 'fonts',
@@ -45,6 +45,7 @@ export const Fonts: CollectionConfig = {
         file.mimetype = `font/${extension}`
       },
     ],
+    beforeChange: [assignObjectKey],
   },
   fields: [
     objectKeyField,
