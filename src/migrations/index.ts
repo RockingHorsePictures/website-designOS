@@ -44,6 +44,7 @@ import * as migration_20261217_004727_font_metrics from './20261217_004727_font_
 import * as migration_20261217_064435_interface_text from './20261217_064435_interface_text';
 import * as migration_20261217_072903_script_slots from './20261217_072903_script_slots';
 import * as migration_20261217_075207_team_slugs from './20261217_075207_team_slugs';
+import * as migration_20261217_081610_nested_pages from './20261217_081610_nested_pages';
 
 export const migrations = [
   {
@@ -274,6 +275,11 @@ export const migrations = [
   {
     up: migration_20261217_075207_team_slugs.up,
     down: migration_20261217_075207_team_slugs.down,
-    name: '20261217_075207_team_slugs'
+    name: '20261217_075207_team_slugs',
+  },
+  {
+    up: migration_20261217_081610_nested_pages.up,
+    down: migration_20261217_081610_nested_pages.down,
+    name: '20261217_081610_nested_pages'
   },
 ];

@@ -4,7 +4,8 @@ import { defaultLocale, localePath } from '@/lib/locales'
 import { previewUser } from '@/lib/cms'
 import { listingOrder, querySort, sortDocs } from '@/lib/ordering'
 import { SiteLink as Link } from '@/components/site/SiteLink'
-import { absoluteURL, contentPath } from '@/lib/urls'
+import { absoluteURL } from '@/lib/urls'
+import { docPath } from '@/lib/page-paths'
 import {
   breadcrumbSchema,
   collectionIndex,
@@ -75,7 +76,7 @@ export async function ContentIndex({ collection }: { collection: IndexCollection
           itemListElement: docs.map((doc, i) => ({
             '@type': 'ListItem',
             position: i + 1,
-            url: absoluteURL(localePath(contentPath(collection, doc.slug), locale)),
+            url: absoluteURL(localePath(docPath(collection, doc), locale)),
             name: doc.title,
           })),
         },

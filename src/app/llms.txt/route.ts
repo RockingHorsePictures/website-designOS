@@ -1,7 +1,8 @@
 import { siteCMS, siteView, siteSnapshot, siteLocale } from '@/lib/site'
 import { localePath } from '@/lib/locales'
-import { absoluteURL, contentCollections, contentPath } from '@/lib/urls'
+import { absoluteURL, contentCollections } from '@/lib/urls'
 import { indexable } from '@/lib/search/metadata'
+import { docPath } from '@/lib/page-paths'
 
 export const dynamic = 'force-dynamic'
 const headings = {
@@ -34,17 +35,13 @@ export async function GET() {
       sort: '_order',
     })
     const entries = docs.filter((doc) =>
-      indexable(
-        production ? doc : { ...doc, demo: false },
-        contentPath(collection, doc.slug),
-        true,
-      ),
+      indexable(production ? doc : { ...doc, demo: false }, docPath(collection, doc), true),
     )
     if (!entries.length) continue
     lines.push(`## ${headings[collection]}`, '')
     for (const doc of entries)
       lines.push(
-        `- [${doc.title}](${absoluteURL(localePath(contentPath(collection, doc.slug), await siteLocale()))}): ${(doc.seo?.description || doc.summary || '').replace(/\s+/g, ' ')}`,
+        `- [${doc.title}](${absoluteURL(localePath(docPath(collection, doc), await siteLocale()))}): ${(doc.seo?.description || doc.summary || '').replace(/\s+/g, ' ')}`,
       )
     lines.push('')
   }

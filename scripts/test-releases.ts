@@ -664,8 +664,99 @@ try {
     if (savedEnv.editing === undefined) delete process.env.DESIGNOS_PREVIEW_EDITING
     else process.env.DESIGNOS_PREVIEW_EDITING = savedEnv.editing
   }
+  // Nested pages: addresses follow parents; loops, the home page and over-deep nesting are refused;
+  // moving a published page redirects it and every page beneath; releases record each path.
+  {
+    const s = `nest-${Date.now()}`
+    const make = async (slug: string, parent?: number) =>
+      payload.create({
+        collection: 'pages',
+        data: {
+          title: slug,
+          slug,
+          summary: 'Nested page test.',
+          _status: 'published',
+          ...(parent ? { parent } : {}),
+        },
+      })
+    // Field errors carry their message in the error's data.
+    const refused = async (work: Promise<unknown>, text: RegExp) =>
+      assert.rejects(work, (error: { message?: string; data?: unknown }) =>
+        text.test(`${error.message} ${JSON.stringify(error.data ?? '')}`),
+      )
+    const top = await make(`${s}-top`)
+    const other = await make(`${s}-other`)
+    const child = await make(`${s}-child`, top.id)
+    const grand = await make(`${s}-grand`, child.id)
+    const made = [grand.id, child.id, top.id, other.id]
+    try {
+      const pathOf = async (id: number) =>
+        (await payload.findByID({ collection: 'pages', id, depth: 0 })).path
+      assert.equal(await pathOf(grand.id), `${s}-top/${s}-child/${s}-grand`)
+      // A read that selects only the path still gets the whole of it.
+      const picked = await payload.find({
+        collection: 'pages',
+        where: { id: { equals: child.id } },
+        select: { path: true },
+        depth: 0,
+      })
+      assert.equal(picked.docs[0].path, `${s}-top/${s}-child`)
+      await refused(
+        payload.update({ collection: 'pages', id: top.id, data: { parent: grand.id } }),
+        /its own pages/,
+      )
+      await refused(
+        payload.update({ collection: 'pages', id: top.id, data: { parent: top.id } }),
+        /under itself/,
+      )
+      const home = (
+        await payload.find({ collection: 'pages', where: { slug: { equals: 'home' } }, limit: 1 })
+      ).docs[0]
+      if (home)
+        await refused(
+          payload.update({ collection: 'pages', id: child.id, data: { parent: home.id } }),
+          /home page/,
+        )
+      // A name the application owns at the top is fine further down.
+      const reserved = await make('sitemap', other.id)
+      made.unshift(reserved.id)
+      assert.equal(await pathOf(reserved.id), `${s}-other/sitemap`)
+      await refused(make('search'), /reserved/)
+
+      // Moving a published page: it and the page beneath it redirect to their new addresses.
+      await payload.update({ collection: 'pages', id: child.id, data: { parent: other.id } })
+      assert.equal(await pathOf(grand.id), `${s}-other/${s}-child/${s}-grand`)
+      const hops = await payload.find({
+        collection: 'redirects',
+        where: { from: { like: s } },
+        pagination: false,
+      })
+      assert.deepEqual(hops.docs.map((r) => [r.from, r.to]).sort(), [
+        [`/${s}-top/${s}-child`, `/${s}-other/${s}-child`],
+        [`/${s}-top/${s}-child/${s}-grand`, `/${s}-other/${s}-child/${s}-grand`],
+      ])
+      for (const r of hops.docs) await payload.delete({ collection: 'redirects', id: r.id })
+
+      // The release records the path each page has in it.
+      const before = await payload.findGlobal({ slug: 'publication', depth: 0 })
+      await changePublication(payload, admin, 'preview', releaseID(before.previewRelease))
+      const after = await payload.findGlobal({ slug: 'publication', depth: 0 })
+      releases.push(releaseID(after.previewRelease)!)
+      const released = (
+        await payload.findByID({
+          collection: 'site-releases',
+          id: releaseID(after.previewRelease)!,
+        })
+      ).snapshot as Snapshot
+      const releasedGrand = released.collections.pages.find((p) => p.id === grand.id)
+      assert.equal(releasedGrand?.path, `${s}-other/${s}-child/${s}-grand`)
+    } finally {
+      for (const id of made) await payload.delete({ collection: 'pages', id })
+    }
+  }
+
   console.log(
-    'PASS: immutable releases, Preview/Live isolation, stale publication rejection, asset retention, released image replacement and deletion, media folders, AI permissions, enforced locks, private delivery settings and released-only uploads, private Preview files and read-only code previews.',
+    'PASS: immutable releases, Preview/Live isolation, stale publication rejection, asset retention, released image replacement and deletion, media folders, AI permissions, enforced locks, private delivery settings and released-only uploads, private Preview files and read-only code previews; nested pages follow their parents, refuse loops and the home page, redirect when moved and are released with their paths.',
   )
 } finally {
   const req = await createLocalReq({ user: admin, context: { policyApproval } }, payload)

@@ -1,15 +1,16 @@
 import { siteCMS, siteLocales, siteView } from '@/lib/site'
-import type { MetadataRoute } from 'next'
-import { absoluteURL, contentCollections, contentPath } from '@/lib/urls'
+import type { SitemapEntry } from '@/lib/sitemap-xml'
+import { absoluteURL, contentCollections } from '@/lib/urls'
 import { indexable } from '@/lib/search/metadata'
 import { localePath } from '@/lib/locales'
-export const dynamic = 'force-dynamic'
+import { docPath } from '@/lib/page-paths'
 const idOf = (value: unknown) =>
   value && typeof value === 'object' ? (value as { id: unknown }).id : value
 
 // Every indexable page of the Live release, once per published language, with hreflang
-// alternates so search engines connect the translations.
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+// alternates so search engines connect the translations. Served by /sitemap.xml and, for large
+// sites, /sitemap/<n>.xml (src/lib/sitemap-xml.ts). Empty outside production Live.
+export async function sitemapEntries(): Promise<SitemapEntry[]> {
   if (process.env.SITE_ENV !== 'production' || (await siteView()) !== 'live') return []
   const payload = await siteCMS()
   const locales = await siteLocales()
@@ -23,10 +24,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       limit: 10000,
       depth: 0,
     })
-    const visible = docs.filter((doc) => indexable(doc, contentPath(collection, doc.slug)))
+    const visible = docs.filter((doc) => indexable(doc, docPath(collection, doc)))
     if (collection === 'posts') posts = visible as typeof posts
     for (const doc of visible)
-      entries.push({ path: contentPath(collection, doc.slug), lastModified: doc.updatedAt })
+      entries.push({ path: docPath(collection, doc), lastModified: doc.updatedAt })
     if (collection === 'services' && visible.length) entries.push({ path: '/services' })
     if (collection === 'case-studies' && visible.length) entries.push({ path: '/case-studies' })
     if (collection === 'posts' && visible.length) {
@@ -60,11 +61,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(entry.lastModified ? { lastModified: entry.lastModified } : {}),
       ...(locales.length > 1
         ? {
-            alternates: {
-              languages: Object.fromEntries(
-                locales.map((l) => [l, absoluteURL(localePath(entry.path, l))]),
-              ),
-            },
+            languages: Object.fromEntries(
+              locales.map((l) => [l, absoluteURL(localePath(entry.path, l))]),
+            ),
           }
         : {}),
     })),

@@ -284,6 +284,11 @@ export interface Page {
   summary: string;
   demo?: boolean | null;
   publishedAt?: string | null;
+  /**
+   * Put this page under another: its address becomes the parent’s address followed by its own (/about/team). Moving it keeps old links working.
+   */
+  parent?: (number | null) | Page;
+  path?: string | null;
   languageEdits?:
     | {
         [k: string]: unknown;
@@ -1598,6 +1603,8 @@ export interface PagesSelect<T extends boolean = true> {
   summary?: T;
   demo?: T;
   publishedAt?: T;
+  parent?: T;
+  path?: T;
   languageEdits?: T;
   isTemplate?: T;
   visibility?: T;

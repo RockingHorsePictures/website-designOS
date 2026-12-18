@@ -179,6 +179,47 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: nested pages and paginated sitemaps
+
+Branch `feature/1.0-phase5-nested-pages`, stacked on #100.
+
+- **Before:** every page lived at the top level (`/<slug>`), and the sitemap was one list whatever the site's size.
+- **Nested pages** (`src/lib/page-paths.ts`, `src/cms/fields/page-tree.ts`):
+  - **Parent page** in the sidebar. A page can't sit under itself, its own pages or the home page, or deeper than eight levels. Templates and home aren't offered as parents.
+  - **Path:** a virtual `path` (`about/team`), worked out from every page's slug and parent, never stored. Moving a page never rewrites its children, which may be locked or have their own drafts.
+    - Workspace and admin reads fill it in with one light read per request.
+    - Releases record it from the pages they capture, so a page under one left out of the release sits at the top.
+  - **Addresses** come from `docPath()` everywhere: site, metadata, sitemap, llms.txt, search, sharing images, site state, the audit, IndexNow, rich-text links, the link picker and the search preview.
+  - **Routing:** `[...path]` finds the page by the last part (slugs stay unique) and redirects any other prefix (the bare slug, an old parent) to its own path. `/home` now redirects to `/`.
+  - **Breadcrumbs** and BreadcrumbList data run through the parents.
+  - **Redirects:** moving a published page records redirects for it and every page beneath, collapsing chains as before.
+  - Reserved top-level names are allowed below the top.
+  - **Schema:** an expand-only migration adds `parent_id` (and its version column) with indexes.
+- **Paginated sitemaps** (`src/lib/sitemap-xml.ts`):
+  - `/sitemap.xml` is one list up to 10,000 addresses, else an index of `/sitemap/<n>.xml` pages. robots.txt and search consoles keep one address.
+  - The sitemap now comes from route handlers (`src/public-site/sitemap.ts` builds the entries) instead of Next's `sitemap.ts`, because `generateSitemaps` would move it to `/sitemap/<n>.xml` with no index.
+- **Verified:**
+  - Unit tests:
+    - `tests/unit/page-paths.test.ts`: paths, a missing parent, home, self and loops, the depth limit, `docPath` and its fallback;
+    - `tests/unit/sitemap-xml.test.ts`: escaping, hreflang, dates, paging and the index.
+  - `test:releases`:
+    - paths, including a read selecting only `path`;
+    - loops, self and home refused;
+    - a reserved name allowed below the top but not at it;
+    - moving a published page redirects it and its child;
+    - the release records the new path.
+  - `tests/e2e/nested-pages.spec.ts`:
+    - on Live and Preview, the nested address renders with breadcrumb and canonical;
+    - the bare slug and a wrong parent redirect;
+    - BreadcrumbList names the parent;
+    - the admin field at desktop and phone width (screenshots checked).
+  - **Production-mode check:**
+    - the sitemap lists the nested address, never the bare slug;
+    - `/sitemap/1.xml` is served, while `/sitemap/2.xml` and malformed names get a 404;
+    - the bare slug gets a 308 to the nested path;
+    - the canonical is the nested path.
+  - Every database suite passes on a fresh database. Full e2e suite: 142 passed, 1 phone-only skip. 354 unit tests; typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 5: blog (posts, authors, feed)
 
 Branch `feature/1.0-phase5-blog`, stacked on #99.

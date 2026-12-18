@@ -2,7 +2,8 @@
 import { createUsePuck } from '@puckeditor/core'
 import { useEffect, useId, useRef, useState } from 'react'
 import { compositionSections, sectionLabel } from '../cms/section-locks'
-import { contentPath, safeLink, toAnchor, type ContentCollection } from '../lib/urls'
+import { safeLink, toAnchor, type ContentCollection } from '../lib/urls'
+import { docPath } from '../lib/page-paths'
 
 // The composer's link destinations: type one, or choose a page, a record or a section's anchor.
 // Anchors are the names editors give sections (AnchorField); `#name` links within a page.
@@ -23,7 +24,14 @@ const kinds: { collection: ContentCollection; label: string }[] = [
   { collection: 'case-studies', label: 'Case study' },
   { collection: 'posts', label: 'Blog post' },
 ]
-type Found = { collection: ContentCollection; id: number; title: string; slug: string }
+type Found = {
+  collection: ContentCollection
+  id: number
+  title: string
+  slug: string
+  // A nested page's full path (src/lib/page-paths.ts).
+  path?: string
+}
 
 export function LinkPickerField({
   label,
@@ -111,6 +119,7 @@ export function LinkChooser({ onClose, onChoose, here = [] }: ChooserProps & { h
               sort: '-updatedAt',
               'select[title]': 'true',
               'select[slug]': 'true',
+              ...(collection === 'pages' ? { 'select[path]': 'true' } : {}),
             })
             if (words) params.set('where[title][like]', words)
             const response = await fetch(`/api/${collection}?${params}`, {
@@ -118,7 +127,7 @@ export function LinkChooser({ onClose, onChoose, here = [] }: ChooserProps & { h
             })
             if (!response.ok) throw new Error()
             const result = (await response.json()) as {
-              docs: { id: number; title?: string; slug?: string }[]
+              docs: { id: number; title?: string; slug?: string; path?: string }[]
             }
             return result.docs
               .filter((doc) => doc.slug)
@@ -127,6 +136,7 @@ export function LinkChooser({ onClose, onChoose, here = [] }: ChooserProps & { h
                 id: doc.id,
                 title: doc.title || doc.slug!,
                 slug: doc.slug!,
+                path: doc.path,
               }))
           }),
         )
@@ -146,7 +156,7 @@ export function LinkChooser({ onClose, onChoose, here = [] }: ChooserProps & { h
   }, [query])
 
   async function choose(item: Found) {
-    const path = contentPath(item.collection, item.slug)
+    const path = docPath(item.collection, item)
     if (item.collection !== 'pages') return onChoose(path)
     // A page: offer its sections' anchors too.
     const response = await fetch(
@@ -175,22 +185,20 @@ export function LinkChooser({ onClose, onChoose, here = [] }: ChooserProps & { h
           </p>
           <ul className="dos-link-list" aria-label={`Places on ${page.found.title}`}>
             <li>
-              <button type="button" onClick={() => onChoose(contentPath('pages', page.found.slug))}>
+              <button type="button" onClick={() => onChoose(docPath('pages', page.found))}>
                 <strong>The whole page</strong>
-                <span>{contentPath('pages', page.found.slug)}</span>
+                <span>{docPath('pages', page.found)}</span>
               </button>
             </li>
             {page.anchors.map((anchor) => (
               <li key={anchor.name}>
                 <button
                   type="button"
-                  onClick={() =>
-                    onChoose(`${contentPath('pages', page.found.slug)}#${anchor.name}`)
-                  }
+                  onClick={() => onChoose(`${docPath('pages', page.found)}#${anchor.name}`)}
                 >
                   <strong>{anchor.label}</strong>
                   <span>
-                    {contentPath('pages', page.found.slug)}#{anchor.name}
+                    {docPath('pages', page.found)}#{anchor.name}
                   </span>
                 </button>
               </li>
@@ -240,7 +248,7 @@ export function LinkChooser({ onClose, onChoose, here = [] }: ChooserProps & { h
                   <strong>{item.title}</strong>
                   <span>
                     {kinds.find((k) => k.collection === item.collection)?.label} ·{' '}
-                    {contentPath(item.collection, item.slug)}
+                    {docPath(item.collection, item)}
                   </span>
                 </button>
               </li>

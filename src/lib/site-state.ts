@@ -8,8 +8,9 @@ import {
   type Snapshot,
 } from './releases'
 import { compareSnapshots, type RecordChange } from './site-changes'
-import { contentCollections, contentPath, type ContentCollection } from './urls'
+import { contentCollections, type ContentCollection } from './urls'
 import { defaultLocale, localePath, splitLocale } from './locales'
+import { docPath } from './page-paths'
 
 // Where the site stands on its one path, Edits → Preview → Live: what was saved since the Preview,
 // and what the Preview has that Live doesn't. Shown by the admin's status bar and Overview.
@@ -193,8 +194,7 @@ export async function recordState(
   locale: string,
 ) {
   const { value, preview, live } = await load(payload)
-  const path = (doc: Doc | undefined) =>
-    doc ? localePath(contentPath(collection, String(doc.slug)), locale) : null
+  const path = (doc: Doc | undefined) => (doc ? localePath(docPath(collection, doc), locale) : null)
   const key = `${collection}:${id}`
   return {
     preview: path(docIn(preview, locale, collection, id)),
@@ -224,7 +224,7 @@ export function findByAddress(
   const docs = body(versions[channel], locale)?.collections as Record<string, Doc[]> | undefined
   for (const collection of contentCollections)
     for (const doc of docs?.[collection] ?? [])
-      if (contentPath(collection, String(doc.slug)) === path)
+      if (docPath(collection, doc) === path)
         return { collection, id: String(doc.id), locale, title: String(doc.title ?? '') }
   return null
 }

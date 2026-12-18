@@ -30,6 +30,7 @@ import {
 } from '@/lib/search/metadata'
 import { listingOrder, querySort, sortDocs } from '@/lib/ordering'
 import { absoluteURL, contentCollections, safeLink, type ContentCollection } from '@/lib/urls'
+import { docPath, maxPageDepth } from '@/lib/page-paths'
 import { SiteRichText } from '@/components/site/SiteRichText'
 import { dateFormatter } from '@/components/site/Sections'
 import { defaultLocale, localePath, sitePrefix } from '@/lib/locales'
@@ -81,22 +82,32 @@ const nested: Record<string, ContentCollection> = {
   'case-studies': 'case-studies',
   blog: 'posts',
 }
+// Pages may be nested (/about/team): the last part names the page, since page slugs are unique
+// across the site (src/lib/page-paths.ts). Listings own their top-level names.
 const resolve = (path: string[]): [ContentCollection, string] | null =>
-  path.length === 1
-    ? ['pages', path[0]]
-    : path.length === 2 && nested[path[0]]
-      ? [nested[path[0]], path[1]]
+  path.length === 2 && nested[path[0]]
+    ? [nested[path[0]], path[1]]
+    : path.length >= 1 && path.length <= maxPageDepth && !nested[path[0]]
+      ? ['pages', path[path.length - 1]]
       : null
+// The record at an address, and whether the address is its own (a nested page asked for under the
+// wrong parent, or a page's old place, is sent to where it is now).
+async function contentAt(path: string[]) {
+  const found = resolve(path)
+  const doc = found && (await findContent(...found))
+  if (!doc) return null
+  const own = docPath(found![0], doc as { slug?: unknown; path?: unknown })
+  return { collection: found![0], doc, own, exact: own === `/${path.join('/')}` }
+}
 type PathRoute = Route<{ path: string[] }>
 export async function contentMetadata({ params }: PathRoute): Promise<Metadata> {
   const route = await params
   enterSite(route, `/${route.path.join('/')}`)
-  const found = resolve(route.path)
-  const doc = found && (await findContent(...found))
-  return doc
+  const at = await contentAt(route.path)
+  return at
     ? metadataFor(
-        doc,
-        found![0],
+        at.doc,
+        at.collection,
         await (await siteCMS()).findGlobal({ slug: 'site-settings' }),
         Boolean(await previewUser()),
         await localeContext(),
@@ -108,28 +119,29 @@ export async function ContentPage({ params }: PathRoute) {
   const path = `/${route.path.join('/')}`
   enterSite(route, path)
   await requireLocale()
-  const found = resolve(route.path)
-  const doc = found && (await findContent(...found))
+  const at = await contentAt(route.path)
   const payload = await siteCMS()
+  const prefix = async () => {
+    const view = await siteView()
+    return view === 'preview' ? '/preview' : view === 'workspace' ? '/workspace-preview' : ''
+  }
+  if (at && !at.exact)
+    permanentRedirect(`${await prefix()}${localePath(at.own, await siteLocale())}`)
+  const doc = at?.doc
   if (!doc) {
     const { docs } = await payload.find({
       collection: 'redirects',
       where: { from: { equals: path } },
       limit: 1,
     })
-    if (docs[0]) {
-      const view = await siteView()
-      const prefix =
-        view === 'preview' ? '/preview' : view === 'workspace' ? '/workspace-preview' : ''
-      permanentRedirect(`${prefix}${localePath(docs[0].to, await siteLocale())}`)
-    }
+    if (docs[0]) permanentRedirect(`${await prefix()}${localePath(docs[0].to, await siteLocale())}`)
     notFound()
   }
   return (
     <PageFrame path={path}>
       <ContentView
         doc={doc}
-        collection={found![0]}
+        collection={at!.collection}
         settings={await payload.findGlobal({ slug: 'site-settings' })}
       />
     </PageFrame>

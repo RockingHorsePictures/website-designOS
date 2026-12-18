@@ -7,7 +7,8 @@ import { auditContent } from './quality'
 import { indexable } from './search/metadata'
 import { collectAssets } from './release-assets'
 import { notifyIndexNow } from './search/indexnow'
-import { contentCollections, contentPath } from './urls'
+import { contentCollections } from './urls'
+import { docPath, pagePaths, type PageRow } from './page-paths'
 import { defaultLocale, enabledLocales, localePath } from './locales'
 import { designosVersion, releaseFormat } from './release-format'
 import { channelRelease } from './release-cache'
@@ -116,6 +117,12 @@ async function captureBody(
     const docs = (result.docs as unknown as Record<string, unknown>[]).filter(
       (doc) => doc.active !== false && doc.includeInSite !== false && doc.isTemplate !== true,
     )
+    // Nested pages' addresses as released: worked out from the pages this release holds, so a
+    // page under one left out of the release sits at the top (src/lib/page-paths.ts).
+    if (collection === 'pages') {
+      const paths = pagePaths(docs as PageRow[])
+      for (const doc of docs) doc.path = paths.get(String(doc.id))
+    }
     if (audit && draftCollections.includes(collection))
       for (const doc of docs) {
         const errors = auditContent(doc as Parameters<typeof auditContent>[0]).filter(
@@ -235,7 +242,7 @@ export function releasePaths(snapshot: Snapshot | null | undefined): Map<string,
   for (const [locale, body] of bodies)
     for (const collection of contentCollections)
       for (const doc of body.collections?.[collection] || []) {
-        const path = contentPath(collection, String(doc.slug))
+        const path = docPath(collection, doc)
         if (indexable(doc as Parameters<typeof indexable>[0], path, true))
           out.set(localePath(path, locale), String(doc.updatedAt ?? ''))
       }
