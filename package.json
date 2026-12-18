@@ -51,6 +51,7 @@
     "test:health": "tsx scripts/test-health-runs.ts",
     "test:measure": "tsx scripts/test-measure.ts",
     "test:search": "tsx scripts/test-search-data.ts",
+    "test:optimise": "tsx scripts/test-optimise.ts",
     "test:ai-live": "tsx scripts/test-ai-live.ts",
     "test:security": "tsx scripts/test-security.ts",
     "test:storage": "tsx scripts/test-storage.ts",

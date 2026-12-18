@@ -95,6 +95,11 @@ const why = {
     description:
       'Optional: the same short id (letters, digits, - or _) for every write of one task, so the owner can review and undo the task together. Defaults to one batch per session.',
   },
+  batchName: {
+    type: 'string',
+    description:
+      'Optional: a short name for the batch the owner will see in Changes by AI (e.g. "Audit fixes, 17 Dec"). Give the same name on every write of the task.',
+  },
 }
 const tools = [
   {
@@ -233,6 +238,7 @@ const tools = [
       caption,
       rationale,
       batchId = sessionBatch,
+      batchName,
     }) =>
       bridge('request', environment, {
         action: 'upload',
@@ -240,6 +246,7 @@ const tools = [
         file,
         rationale,
         batchId,
+        ...(batchName ? { batchName } : {}),
         data: { alt, decorative, ...(caption ? { caption } : {}) },
       }),
   },

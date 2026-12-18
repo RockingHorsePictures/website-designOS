@@ -29,12 +29,14 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   if (params.get('all')) {
     const before = Number(params.get('before'))
+    const batch = params.get('batch')
     const page = 50
     const changes = await listAIChanges(
       payload,
       null,
       page + 1,
       Number.isSafeInteger(before) && before > 0 ? before : undefined,
+      batch && /^[A-Za-z0-9_-]{1,100}$/.test(batch) ? batch : undefined,
     )
     return json({
       changes: changes.slice(0, page),

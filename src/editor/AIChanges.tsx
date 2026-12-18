@@ -27,7 +27,7 @@ function batches(changes: ListedAIChange[]): Batch[] {
 const removals = (changes: ListedAIChange[]) =>
   changes.filter((c) => c.action !== 'update' && !c.undone_at)
 
-export function AIChanges({ kinds }: { kinds: Record<string, string> }) {
+export function AIChanges({ kinds, batch }: { kinds: Record<string, string>; batch?: string }) {
   const [page, setPage] = useState<Page | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -35,14 +35,16 @@ export function AIChanges({ kinds }: { kinds: Record<string, string> }) {
   // Changes waiting for the person to confirm their removal.
   const [confirming, setConfirming] = useState<{ key: string; ids: number[] } | null>(null)
 
-  const load = useCallback(async (before?: number) => {
-    const response = await fetch(`/api/ai/admin?all=1${before ? `&before=${before}` : ''}`, {
-      cache: 'no-store',
-    })
-    const value = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(value.error || 'Changes by AI could not be loaded.')
-    return value as Page
-  }, [])
+  const load = useCallback(
+    async (before?: number) => {
+      const query = `${before ? `&before=${before}` : ''}${batch ? `&batch=${encodeURIComponent(batch)}` : ''}`
+      const response = await fetch(`/api/ai/admin?all=1${query}`, { cache: 'no-store' })
+      const value = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(value.error || 'Changes by AI could not be loaded.')
+      return value as Page
+    },
+    [batch],
+  )
   useEffect(() => {
     let cancelled = false
     load()
@@ -116,9 +118,22 @@ export function AIChanges({ kinds }: { kinds: Record<string, string> }) {
 
   if (error && !page) return <p role="alert">{error}</p>
   if (!page) return <p aria-live="polite">Loading changes by AI…</p>
-  if (!page.changes.length) return <p>Your AI connection hasn&rsquo;t changed anything yet.</p>
+  if (!page.changes.length)
+    return batch ? (
+      <p>
+        Nothing in this batch. <a href="/admin/ai-changes">See every change by AI</a>
+      </p>
+    ) : (
+      <p>Your AI connection hasn&rsquo;t changed anything yet.</p>
+    )
   return (
     <div className="dos-activity__tool">
+      {batch && (
+        <p className="dos-ai-batch__filter">
+          Showing one batch{page.changes[0]?.batch_name ? `: ${page.changes[0].batch_name}` : ''}.{' '}
+          <a href="/admin/ai-changes">See every change by AI</a>
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {message && (
         <p role="status" className="dos-ai-message">
@@ -128,13 +143,15 @@ export function AIChanges({ kinds }: { kinds: Record<string, string> }) {
       <ol className="dos-activity__list">
         {batches(page.changes).map((batch) => {
           const open = batch.changes.filter((c) => !c.undone_at)
-          const task = batch.changes.length > 1
+          const name = batch.changes[0]?.batch_name
+          const task = batch.changes.length > 1 || Boolean(name)
           return (
             <li key={batch.id} className="dos-ai-batch">
               {task && (
                 <div className="dos-ai-batch__head">
                   <p>
-                    <strong>Task</strong> · {batch.changes.length} changes ·{' '}
+                    <strong>{name || 'Task'}</strong> · {batch.changes.length}{' '}
+                    {batch.changes.length === 1 ? 'change' : 'changes'} ·{' '}
                     <code title="Batch ID">{batch.id}</code>
                   </p>
                   {open.length > 0 && (

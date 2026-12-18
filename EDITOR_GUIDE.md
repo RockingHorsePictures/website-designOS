@@ -137,6 +137,22 @@ Your AI coding tool can work on your content directly, as drafts in this workspa
 
 Your AI can't save a Preview, publish, approve, unlock, change locked fields, delete or manage people. If you and your AI edit the same record, its save is refused until it re-reads your version, so your edits are never overwritten.
 
+### Optimise
+
+When the site's AI is on, **Overview → Optimise** (administrators and editors) lists the fixes it can make:
+
+- image descriptions;
+- search titles and descriptions that are missing, too short, too long or repeated;
+- FAQ answers to the questions clients ask (Search Strategy) that no page answers, written only from Approved Facts;
+- related links for services, case studies and posts that have none.
+
+Choose **Fix up to 25**, or **Fix everything**. You see each fix as it lands, and you can **Stop** at any time.
+
+- **Pauses:** if the AI's daily limit or budget is reached, the run pauses. **Continue** picks it up later.
+- **Review:** everything goes into one named batch of drafts, such as "Optimise, 17 Dec 2026". Open **Review in Changes by AI** to keep or undo each fix, or **Undo all** of it.
+- **Publish:** then **Save to Preview** and **Publish to Live** as usual. Optimise never publishes.
+- **Fixes it skips:** a fix someone has already made since the run started, and a question no Approved Fact can answer. For those, add the fact or write the answer yourself.
+
 ## Importing content
 
 Administrators can bring in a **content bundle**: a single `.zip` with pages, records, settings and images, usually made by your AI from the copy of the site it designed (`npm run content:export`).

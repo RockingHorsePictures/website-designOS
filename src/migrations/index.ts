@@ -53,6 +53,7 @@ import * as migration_20261217_120923_citable_facts from './20261217_120923_cita
 import * as migration_20261217_143652_site_health_runs from './20261217_143652_site_health_runs';
 import * as migration_20261217_150054_measurements from './20261217_150054_measurements';
 import * as migration_20261217_154628_search_data from './20261217_154628_search_data';
+import * as migration_20261217_180000_optimise from './20261217_180000_optimise';
 
 export const migrations = [
   {
@@ -328,6 +329,11 @@ export const migrations = [
   {
     up: migration_20261217_154628_search_data.up,
     down: migration_20261217_154628_search_data.down,
-    name: '20261217_154628_search_data'
+    name: '20261217_154628_search_data',
+  },
+  {
+    up: migration_20261217_180000_optimise.up,
+    down: migration_20261217_180000_optimise.down,
+    name: '20261217_180000_optimise',
   },
 ];

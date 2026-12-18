@@ -41,6 +41,8 @@ export type AIRequest = {
   // (one task's writes share it) so a person can review and undo the task together.
   rationale?: string
   batchId?: string
+  // A name for the batch, shown in Changes by AI (e.g. "Audit fixes, 17 Dec").
+  batchName?: string
 }
 type Mode = {
   readOnly: boolean
@@ -68,7 +70,7 @@ const written = (doc: Record<string, unknown>, keys: string[]) => ({
 async function record(
   req: PayloadRequest,
   user: TypedUser,
-  request: { requestId?: string; rationale?: string; batchId?: string },
+  request: { requestId?: string; rationale?: string; batchId?: string; batchName?: string },
   change: {
     action: string
     collection?: string
@@ -92,6 +94,12 @@ async function record(
       ${change.before === undefined ? null : JSON.stringify(change.before)}::jsonb,
       ${change.after === undefined ? null : JSON.stringify(change.after)}::jsonb,
       ${request.requestId ?? null}, ${request.rationale ?? null}, ${request.batchId ?? null})`)
+  // The batch's name, with the write (the first name given is kept).
+  if (request.batchName && request.batchId)
+    await (
+      await dbOf(req)
+    ).execute(sql`INSERT INTO designos_ai_batches (id, name)
+      VALUES (${request.batchId}, ${request.batchName}) ON CONFLICT (id) DO NOTHING`)
 }
 
 // A write this connection already made with the same requestId, if any.
@@ -173,6 +181,9 @@ export async function runAIRequest(
   const requestId = input.action === 'read' ? undefined : input.requestId
   if (input.batchId !== undefined && !/^[A-Za-z0-9_-]{1,100}$/.test(String(input.batchId)))
     throw new APIError('batchId must be 1–100 letters, digits, - or _.', 400)
+  const batchName = typeof input.batchName === 'string' ? input.batchName.trim() : ''
+  if (batchName.length > 120) throw new APIError('Keep batchName under 120 characters.', 400)
+  if (batchName && !input.batchId) throw new APIError('batchName needs a batchId.', 400)
   const rationale = typeof input.rationale === 'string' ? input.rationale.trim() : ''
   if (mode.live && input.action !== 'read' && rationale.length < 3)
     throw new APIError(
@@ -185,6 +196,7 @@ export async function runAIRequest(
     requestId,
     rationale: rationale || undefined,
     batchId: input.batchId || `single-${randomUUID()}`,
+    batchName: batchName || undefined,
   }
   return bridged(payload, user, input.action !== 'read', async (req) => {
     const options: Record<string, unknown> = {
