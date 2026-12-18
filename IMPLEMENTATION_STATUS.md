@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: site search index
+
+Branch `feature/1.0-phase5-search`, stacked on #101.
+
+- **Before:** every search read every page, post, service and case study (up to 2,000 of each), then scanned their text for each term as substrings. It had no stemming, typo tolerance or snippets. Chinese and Japanese only matched exact runs, and Hindi words split at their vowel signs.
+- **Index** (`src/lib/search-index.ts`): each release body carries a `search` index, built when the release is saved and after the size check.
+  - **Contents:** the searchable records as `[collection, id]`, and terms weighted by where they appear (title 6, summary 3, text 1).
+  - **Terms:** folded for case and accents, lightly stemmed (English, plus Romance-language plurals). Chinese and Japanese are split into character pairs; combining marks stay in their words.
+  - **Older releases** get an index built once per process. The signed-in workspace searches its drafts with a per-search index.
+- **Queries:**
+  - every word must match, either exactly (after stemming), as the start of a longer word (4+ letters), or within one typo (two from 8 letters, swaps included);
+  - common English words are ignored unless they are all that was typed;
+  - ranking is by weight, so a title outranks a summary, which outranks the text.
+- **Results:** a snippet of about 24 words around the first match, with the matched words in `<mark>`. Marked words are bold in the text colour, so no highlight colour can fail contrast. Titles, addresses and snippets come from the release's records, so the index never repeats content.
+- **Verified:**
+  - `tests/unit/search-index.test.ts`:
+    - stemming, scripts (Latin with accents, Hindi, Chinese);
+    - every-word matching and ranking;
+    - protected and noindex records left out;
+    - stems, prefixes, typos and transpositions;
+    - short words staying exact;
+    - common words;
+    - snippets;
+    - hits with address and kind.
+  - `test:releases`: a saved release carries its index, covering released pages but not templates, and searching it finds the home page.
+  - `tests/e2e/search.spec.ts`:
+    - on Live and Preview, a stem, a typo, a prefix and an inflected phrase all find a post, with the snippet and its marked word;
+    - a post saved after the release appears only in the signed-in workspace;
+    - no results says so;
+    - phone screenshot checked.
+  - Every database suite passes on a fresh database. Full e2e suite: 145 passed, 1 phone-only skip. 362 unit tests; typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 5: nested pages and paginated sitemaps
 
 Branch `feature/1.0-phase5-nested-pages`, stacked on #100.

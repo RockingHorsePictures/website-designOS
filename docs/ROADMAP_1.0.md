@@ -261,14 +261,14 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] no empty `<h2>`; _(#96)_
   - [x] Markdown italics and URL edge cases; _(#96)_
   - [x] `metadataBase`, `title.template`, viewport and `themeColor`. _(#96)_
-- [ ] **Blog:**
+- [x] **Blog:** _(#100, #101)_
   - [x] load only the posts needed; _(#100)_
   - [x] RSS sorted by date with full content, author, category and image; _(#100)_
   - [x] reading time, author pages, related posts and previous/next; _(#100)_
   - [x] sitemap: no noindex categories, and include `/team`; _(#100)_
   - [x] nested pages (parent/child URLs); _(#101)_
   - [x] paginated sitemaps. _(#101)_
-- [ ] **Search:** an index built at release time, with snippets, stemming and typo tolerance.
+- [x] **Search:** an index built at release time, with snippets, stemming and typo tolerance. _(#102)_
 
 ## Phase 6: Bespoke design power (so the AI produces outstanding, unique sites)
 

@@ -1,5 +1,12 @@
 import { plainText } from './markdown'
-import { type ContentCollection } from './urls'
+import { contentCollections, type ContentCollection } from './urls'
+import {
+  buildSearchIndex,
+  searchIndex,
+  snippet,
+  type SearchIndex,
+  type SnippetPart,
+} from './search-index'
 import type { TextKey } from './interface-text/english'
 import { docPath } from './page-paths'
 
@@ -45,12 +52,27 @@ export function compositionText(value: unknown): string {
   visit((value as { content?: unknown })?.content)
   return out.join(' ')
 }
+// Everything a visitor reads on a record beyond its title and summary.
+export function searchText(doc: Record<string, unknown>): string {
+  return [
+    compositionText(doc.composition),
+    lexicalText(doc.body),
+    lexicalText(doc.narrative),
+    lexicalText(doc.description),
+    String(doc.results || ''),
+  ]
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 export type SearchHit = {
   title: string
   path: string
   summary: string
   kind: TextKey
-  score: number
+  // Words around the first match in the text, matches marked; null when only the title or
+  // summary matched.
+  snippet: SnippetPart[] | null
 }
 // The interface phrase above each result (src/lib/interface-text).
 const kinds: Record<ContentCollection, TextKey> = {
@@ -59,53 +81,48 @@ const kinds: Record<ContentCollection, TextKey> = {
   'case-studies': 'kindCaseStudy',
   posts: 'kindPost',
 }
-const normalise = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
-// Scores documents: every term must appear; title matches weigh most.
+type Body = { collections: Partial<Record<string, Record<string, unknown>[]>> }
+const entriesOf = (body: Body) =>
+  contentCollections.flatMap((collection) =>
+    (body.collections[collection] || []).map((doc) => ({ collection, doc })),
+  )
+// A release body's search index: the one saved with the release, or (releases made before
+// search indexes) built once per body and kept while the body is.
+const built = new WeakMap<object, SearchIndex>()
+export function bodySearchIndex(body: Body & { search?: SearchIndex }, lang: string) {
+  if (body.search?.v === 1) return body.search
+  let index = built.get(body)
+  if (!index) built.set(body, (index = buildSearchIndex(entriesOf(body), lang, searchText)))
+  return index
+}
+export const releaseSearchIndex = (body: Body, lang: string) =>
+  buildSearchIndex(entriesOf(body), lang, searchText)
+
+// Results for a query, best first: every word must match (exactly, by its stem, as the start of a
+// longer word, or with a typo); title matches weigh most, then the summary, then the text.
+export function searchSite(index: SearchIndex, body: Body, query: string): SearchHit[] {
+  const { matches, matched } = searchIndex(index, query)
+  const hits: SearchHit[] = []
+  for (const { collection, id } of matches) {
+    const doc = (body.collections[collection] || []).find((d) => String(d.id) === id)
+    if (!doc) continue
+    hits.push({
+      title: String(doc.title),
+      path: docPath(collection, doc),
+      summary: String(doc.summary || ''),
+      kind: kinds[collection],
+      snippet: snippet(searchText(doc).slice(0, 20_000), matched, index.lang),
+    })
+  }
+  return hits
+}
+// Search records that aren't in a release (the signed-in workspace, tests).
 export function searchDocuments(
   query: string,
   docs: { collection: ContentCollection; doc: Record<string, unknown> }[],
+  lang = 'en',
 ): SearchHit[] {
-  const terms = normalise(query)
-    .split(/\s+/)
-    .filter((t) => t.length > 1)
-    .slice(0, 8)
-  if (!terms.length) return []
-  const hits: SearchHit[] = []
-  for (const { collection, doc } of docs) {
-    if (doc.visibility === 'password' || (doc.seo as { noindex?: boolean })?.noindex) continue
-    const title = normalise(String(doc.title || ''))
-    const summary = normalise(
-      `${doc.summary || ''} ${(doc.seo as { description?: string })?.description || ''}`,
-    )
-    const body = normalise(
-      [
-        compositionText(doc.composition),
-        lexicalText(doc.body),
-        lexicalText(doc.narrative),
-        lexicalText(doc.description),
-        String(doc.results || ''),
-      ].join(' '),
-    )
-    let score = 0
-    for (const term of terms) {
-      const s =
-        (title.includes(term) ? 6 : 0) +
-        (summary.includes(term) ? 3 : 0) +
-        (body.includes(term) ? 1 : 0)
-      if (!s) {
-        score = 0
-        break
-      }
-      score += s
-    }
-    if (score)
-      hits.push({
-        title: String(doc.title),
-        path: docPath(collection, doc),
-        summary: String(doc.summary || ''),
-        kind: kinds[collection],
-        score,
-      })
-  }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 50)
+  const body: Body = { collections: {} }
+  for (const { collection, doc } of docs) (body.collections[collection] ||= []).push(doc)
+  return searchSite(buildSearchIndex(docs, lang, searchText), body, query)
 }

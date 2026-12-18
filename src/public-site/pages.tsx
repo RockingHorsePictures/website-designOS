@@ -4,6 +4,7 @@ import {
   enterSite,
   siteCMS,
   siteView,
+  siteBody,
   siteLocale,
   localeContext,
   requireLocale,
@@ -34,7 +35,7 @@ import { docPath, maxPageDepth } from '@/lib/page-paths'
 import { SiteRichText } from '@/components/site/SiteRichText'
 import { dateFormatter } from '@/components/site/Sections'
 import { defaultLocale, localePath, sitePrefix } from '@/lib/locales'
-import { searchDocuments } from '@/lib/site-search'
+import { bodySearchIndex, searchDocuments, searchSite } from '@/lib/site-search'
 import { PageFrame } from './frame'
 
 // The public site's pages, shared by the cached Live routes (src/app/(site)) and the per-request
@@ -452,31 +453,39 @@ export async function searchMetadata({ params }: Route): Promise<Metadata> {
   enterSite(await params, '/search')
   return { title: (await siteText()).t('search'), robots: { index: false, follow: true } }
 }
+// Releases search their saved index (src/lib/search-index.ts); the signed-in workspace searches
+// its drafts as the person viewing them.
+async function siteSearch(q: string) {
+  const [view, locale] = await Promise.all([siteView(), siteLocale()])
+  if (view !== 'workspace') {
+    const body = await siteBody()
+    return body ? searchSite(bodySearchIndex(body, locale), body, q) : []
+  }
+  const payload = await siteCMS()
+  const user = await previewUser()
+  const docs = (
+    await Promise.all(
+      contentCollections.map(async (collection) =>
+        (
+          await payload.find({
+            collection,
+            overrideAccess: false,
+            user,
+            draft: Boolean(user),
+            limit: 2000,
+            depth: 0,
+          })
+        ).docs.map((doc) => ({ collection, doc: doc as unknown as Record<string, unknown> })),
+      ),
+    )
+  ).flat()
+  return searchDocuments(q, docs, locale)
+}
 export async function SearchPage({ params, searchParams }: Route & Query<{ q?: string }>) {
   enterSite(await params, '/search')
   await requireLocale()
   const q = String((await searchParams)?.q || '').slice(0, 120)
-  const payload = await siteCMS()
-  const user = await previewUser()
-  const docs = q
-    ? (
-        await Promise.all(
-          contentCollections.map(async (collection) =>
-            (
-              await payload.find({
-                collection,
-                overrideAccess: false,
-                user,
-                draft: Boolean(user),
-                limit: 2000,
-                depth: 0,
-              })
-            ).docs.map((doc) => ({ collection, doc: doc as unknown as Record<string, unknown> })),
-          ),
-        )
-      ).flat()
-    : []
-  const hits = searchDocuments(q, docs)
+  const hits = q ? await siteSearch(q) : []
   const { t } = await siteText()
   return (
     <PageFrame path="/search">
@@ -502,6 +511,13 @@ export async function SearchPage({ params, searchParams }: Route & Query<{ q?: s
                 <Link href={hit.path}>{hit.title}</Link>
               </h2>
               <p>{hit.summary}</p>
+              {hit.snippet && (
+                <p className="search-snippet">
+                  {hit.snippet.map((part, i) =>
+                    part.mark ? <mark key={i}>{part.text}</mark> : part.text,
+                  )}
+                </p>
+              )}
             </li>
           ))}
         </ol>

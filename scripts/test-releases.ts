@@ -335,6 +335,30 @@ try {
       !snapshot.collections.media.some((m) => m.id === unused.id),
       'unreferenced uploads are not released',
     )
+    // The release carries its search index, covering its own searchable records only.
+    assert.equal(snapshot.search?.v, 1, 'releases carry a search index')
+    assert(
+      snapshot.search!.docs.some(
+        ([c, id]) =>
+          c === 'pages' &&
+          id === String(snapshot.collections.pages.find((p) => p.slug === 'home')!.id),
+      ),
+      'the index covers released pages',
+    )
+    assert(
+      !snapshot.search!.docs.some(([, id]) => id === String(template.id)),
+      'the index leaves out what is not released',
+    )
+    const { searchSite } = await import('../src/lib/site-search')
+    const home = snapshot.collections.pages.find((p) => p.slug === 'home')!
+    const word =
+      String(home.title)
+        .split(/\s+/)
+        .find((w) => w.length > 4) ?? String(home.title)
+    assert(
+      searchSite(snapshot.search!, snapshot, word).some((hit) => hit.path === '/'),
+      `searching the release finds the home page by "${word}"`,
+    )
     // A visitor with a Preview share link (Live is unpublished here, and Preview is private).
     const sharedVisitor = await createLocalReq({}, payload)
     sharedVisitor.headers = new Headers({
