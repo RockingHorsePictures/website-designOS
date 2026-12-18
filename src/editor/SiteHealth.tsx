@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import type { SiteAudit } from '../lib/site-audit'
+import { areas } from '../lib/page-score'
 
 const headings = { blocker: 'Must fix', warning: 'Should fix', recommendation: 'Suggestions' }
 
@@ -65,12 +66,74 @@ export function SiteHealth() {
                         <strong>{f.admin ? <a href={f.admin}>{f.target}</a> : f.target}</strong>
                         {' — '}
                         {f.message}
+                        {f.fix && f.fix !== f.admin && (
+                          <>
+                            {' '}
+                            <a className="dos-fix" href={f.fix}>
+                              {f.fix.startsWith('/editor/')
+                                ? 'Open in the composer'
+                                : 'Go to field'}
+                            </a>
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>
                 </details>
               )
             })}
+            {report.pages.length > 0 && (
+              <details className="dos-page-scores">
+                <summary>Pages by score ({report.pages.length})</summary>
+                <p>
+                  Each page’s check, lowest first. Search (SEO) is how search engines find and show
+                  it, Answers (AEO) how easily assistants can quote it, Trust (GEO) whether its
+                  claims are backed by approved facts.
+                </p>
+                <div
+                  className="dos-table-scroll"
+                  role="region"
+                  aria-label="Page scores"
+                  tabIndex={0}
+                >
+                  <table>
+                    <caption className="dos-visually-hidden">Page scores</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Page</th>
+                        <th scope="col">Overall</th>
+                        {areas.map((a) => (
+                          <th key={a.key} scope="col" title={a.description}>
+                            {a.label}
+                          </th>
+                        ))}
+                        <th scope="col">Issues</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.pages.map((p) => (
+                        <tr key={p.admin}>
+                          <th scope="row">
+                            <a href={p.admin}>{p.target}</a>
+                          </th>
+                          <td>
+                            <strong>{p.score}</strong>
+                          </td>
+                          {areas.map((a) => (
+                            <td key={a.key}>{p.areas[a.key]}</td>
+                          ))}
+                          <td>
+                            {p.findings
+                              ? `${p.counts.blocker} must · ${p.counts.warning} should · ${p.counts.recommendation} suggested`
+                              : 'None'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
           </>
         )}
       </div>
