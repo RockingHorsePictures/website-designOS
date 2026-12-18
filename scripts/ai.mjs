@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
-import { parseEnv } from 'node:util'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { applyHostedDefaults } from '../src/lib/env-defaults.mjs'
+import { databaseEnvironments, envLabels } from './ai-env.mjs'
+import { downloadImage } from './fetch-image.mjs'
 import { connectLive, hasLive, liveCall } from './ai-live.mjs'
 
 // CMS bridge for AI coding tools.
@@ -38,39 +39,41 @@ if (command === 'connect' && target === 'live') {
     process.exit(1)
   }
 }
-const files = {
-  production: '.env.production.local',
-  'installer-preview-db': '.env.preview.local',
-  local: '.env',
-}
-// The SITE_ENV and DATABASE_ENV label each file carries (Vercel's own environment names).
-const labels = { production: 'production', 'installer-preview-db': 'preview', local: 'local' }
-const all = {}
-for (const [environment, file] of Object.entries(files)) {
-  if (!existsSync(file)) continue
-  // Files pulled with `vercel env pull` carry VERCEL_ENV; derive the same labels and secrets the
-  // deployment uses.
-  const values = applyHostedDefaults({ ...parseEnv(readFileSync(file, 'utf8')) })
-  // A plain .env belongs to the local profile only when it is explicitly labelled local.
-  if (environment === 'local' && values.SITE_ENV !== 'local') continue
-  if (values.SITE_ENV !== labels[environment] || values.DATABASE_ENV !== labels[environment]) {
-    console.error(
-      `The ${environment} environment is incorrectly labelled. Repair its site configuration before connecting.`,
-    )
-    process.exit(1)
+// An upload may name an https:// image instead of a file: it is downloaded here (never by the
+// website's server), uploaded as a file, and the download removed.
+if (command === 'request' && args[0]) {
+  let request
+  try {
+    request = JSON.parse(readFileSync(args[0], 'utf8'))
+  } catch {
+    request = undefined
   }
-  all[environment] = values
+  if (request?.action === 'upload' && request.url && !request.file) {
+    try {
+      const image = await downloadImage(request.url)
+      process.on('exit', () => rmSync(image.folder, { recursive: true, force: true }))
+      const rest = { ...request }
+      delete rest.url
+      args[0] = path.join(image.folder, 'request.json')
+      writeFileSync(args[0], JSON.stringify({ ...rest, file: image.file }), { mode: 0o600 })
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error))
+      process.exit(1)
+    }
+  }
 }
+const found = databaseEnvironments()
+if (found.error) {
+  console.error(found.error)
+  process.exit(1)
+}
+const all = found.environments
+const labels = envLabels
 const live = hasLive() && command !== 'connect'
 if (!Object.keys(all).length && !live) {
   console.error(
     'No CMS connection found. For the live site run: npm run ai:connect -- live https://your-site.com (the owner approves it in the admin). For local development create .env (see README.md). Do not paste credentials into chat.',
   )
-  process.exit(1)
-}
-const urls = Object.values(all).map((values) => values.DATABASE_URL)
-if (urls.some((url) => !url) || new Set(urls).size !== urls.length) {
-  console.error('Each environment must use its own separate database. Connection stopped.')
   process.exit(1)
 }
 const available = [...(live ? ['live'] : []), ...Object.keys(all)]

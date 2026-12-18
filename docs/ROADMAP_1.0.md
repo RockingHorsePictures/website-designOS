@@ -329,7 +329,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 ## Phase 8: AI that can work across the whole site
 
-- [ ] **MCP and bridge:**
+- [x] **MCP and bridge:** _(#126, #127, #128)_
   - [x] `describe_collection`, returning a JSON Schema field tree with protection state and AI-writable flags, including bespoke collections; _(#127)_
   - [x] `limit`, `select`, `sort` and `depth` on reads, with `totalDocs` and `hasNextPage`, and large results written to `.designos/tmp/`; _(#127)_
   - [x] a `batch` action (up to 25 operations in one transaction, through the lock hooks); _(#127)_
@@ -340,8 +340,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] 400 instead of 500 for bad JSON; _(#126)_
   - [x] protocol version negotiation; _(#126)_
   - [x] the alt-text budget charged after the size check; _(#120; regression test #126)_
-  - [ ] a long-lived local bridge, so each call isn't a cold start;
-  - [ ] image import from URL;
+  - [x] a long-lived local bridge, so each call isn't a cold start; _(#128)_
+  - [x] image import from URL; _(#128)_
   - [x] SVG handled safely (sanitised) or refused clearly. _(#126: refused clearly)_
 - [ ] **Visual verification:**
   - [ ] `scripts/screenshot.ts` and an MCP `preview_page` tool: full-page screenshots at 390, 768 and 1440 px, with reduced motion on and off, from local or via a draft-preview token on live;
