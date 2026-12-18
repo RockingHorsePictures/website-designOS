@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: released images and fonts, checked on real Blob storage
+
+- **Where:** a Vercel Preview deploy of the 1.0 stack, in the demo's project with its real Blob store. The deploy ran on a throwaway Neon branch of the demo database (owner decision, 2026-12-18). The demo database has not had the 1.0 migrations, and the product repository only migrates it when asked.
+  - Only the copy was migrated; its content check passed (5 stored compositions fit).
+  - The demo database itself was never changed. A preview built on it still answered 500 afterwards, as before.
+- **What was done:** a temporary administrator was made on the copy, during that deploy's own build, where the site secret is. It signed in with its two-step code. It uploaded a 1600×900 image and a woff2 font, made them the default sharing image and the body font, and published.
+- **Fonts:** the Live page preloaded `/api/release-files/<release>/fonts/<file>`. The file came back byte for byte as `font/woff2`, `public, max-age=31536000, immutable`, and the CDN answered the second request (`x-vercel-cache: HIT`).
+- **Images:**
+  - The published image came back with the same `immutable` lifetime, with the second request a CDN `HIT`.
+  - Each stored size (card, large, social) was served.
+  - Next's optimiser returned 640px AVIF and WebP, cached by the CDN for a year.
+  - The page's `og:image` is the 1200×630 crop, straight from the public Blob URL (`max-age=31536000`).
+- **Also seen on hosted:**
+  - The sign-in rate limit answered 429 after ten tries from one address.
+  - A session cookie only counts on requests that say where they come from (`Origin`). Browsers always do, and browser sign-in worked end to end, including the two-step code.
+- **Afterwards:** the three throwaway deployments, the five test files in the demo's Blob store and the Neon branch were all deleted. The project's access-bypass secret already existed and was not changed.
+
 ## Unreleased — 1.0 Phase 9: a database for each code preview on installer sites
 
 - **Before:** the guided installer gave every code preview (all pull requests, update pull requests included) one shared preview database. Previews could see each other's changes, and update pull requests were checked against test content rather than the site's own.

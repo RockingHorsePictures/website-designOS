@@ -231,19 +231,19 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Set a Postgres pool size suited to serverless. _(#86)_
 - [x] **Error pages:** branded `error.tsx` and `global-error.tsx`. Return 503 with `Retry-After` for "Coming soon". _(#89)_
 - [x] **Rich text:** release-aware Lexical converters. Inline images currently render `null`, and internal links render `href="#"`. _(#90)_
-- [ ] **Images:**
+- [x] **Images:**
   - [x] AVIF and WebP; _(#91)_
   - [x] preload the LCP image only, using the non-deprecated API; _(#91)_
   - [x] eager-load the page-header hero; _(#91)_
   - [x] blur placeholders; _(#91)_
   - [x] an `ImageBox`/`Picture` primitive using focal points; _(#91)_
-  - [ ] serve released assets directly from Blob with long cache lifetimes; _(images: implemented in #91 and tested against a stand-in Blob service; awaiting a check on real Blob storage)_
+  - [x] serve released assets directly from Blob with long cache lifetimes; _(images: implemented in #91 and tested against a stand-in Blob service. #150: checked on real Blob storage, on a Preview deploy of the 1.0 stack for the demo. A published image came back `immutable` for a year and the CDN answered the next request. So did its sizes and Next's 640px AVIF and WebP. The sharing image is served straight from the public Blob URL.)_
   - [x] a proper 1200×630 crop for Open Graph. _(#91)_
-- [ ] **Fonts:**
+- [x] **Fonts:**
   - [x] preload the active faces; _(#92)_
   - [x] metric-matched fallbacks (`size-adjust` and related overrides); _(#92)_
   - [x] load only the selected built-in families; _(#92)_
-  - [ ] serve released fonts directly. _(pinned to the release and CDN-cacheable in #92; awaiting a check on a hosted site)_
+  - [x] serve released fonts directly. _(pinned to the release and CDN-cacheable in #92. #150: checked on the same hosted deploy. The uploaded font was preloaded from `/api/release-files/<release>/fonts/…`, served byte for byte as `immutable` for a year, and the CDN answered the next request.)_
 - [x] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold. _(#93)_
 - [x] **Video:** lite click-to-play embeds with posters. _(#94)_
 - [x] **Third-party scripts:** _(#95, #98, #99)_
