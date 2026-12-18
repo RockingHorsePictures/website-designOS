@@ -56,6 +56,22 @@ export function SiteForm({
   }, [])
   const challenge = useRef<HTMLDivElement>(null)
   const widget = useRef<string | null>(null)
+  // Cloudflare's script (about 30 KB) loads when the form comes near the screen or a field gets
+  // focus, not with the page: most visitors never reach a form low on a page.
+  const box = useRef<HTMLFormElement>(null)
+  const [wanted, setWanted] = useState(false)
+  useEffect(() => {
+    const element = box.current
+    if (!element || wanted || !turnstileSiteKey || disabled) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setWanted(true)
+      },
+      { rootMargin: '400px' },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [wanted, turnstileSiteKey, disabled])
   // Set when Cloudflare's script has run, now or on an earlier page.
   const [turnstileReady, setTurnstileReady] = useState(false)
   useEffect(() => {
@@ -100,7 +116,15 @@ export function SiteForm({
       </p>
     )
   return (
-    <form className="site-form" method="post" action={action} onSubmit={submit} noValidate={false}>
+    <form
+      ref={box}
+      className="site-form"
+      method="post"
+      action={action}
+      onSubmit={submit}
+      onFocus={() => setWanted(true)}
+      noValidate={false}
+    >
       <input type="hidden" name="page" value={visible} />
       {locale && <input type="hidden" name="locale" value={locale} />}
       <p className="trap" aria-hidden="true">
@@ -182,11 +206,17 @@ export function SiteForm({
       </div>
       {turnstileSiteKey && !disabled && (
         <>
-          <Script
-            src={turnstileScript}
-            nonce={nonce || undefined}
-            onReady={() => setTurnstileReady(true)}
-          />
+          {wanted && (
+            <Script
+              src={turnstileScript}
+              nonce={nonce || undefined}
+              // Both: a second form whose script joins a load already under way gets only onLoad
+              // from next/script, and one mounted after the load gets only onReady. With onReady
+              // alone, the second form on a page never showed its challenge and couldn't send.
+              onLoad={() => setTurnstileReady(true)}
+              onReady={() => setTurnstileReady(true)}
+            />
+          )}
           <div ref={challenge} className="form-challenge" />
         </>
       )}

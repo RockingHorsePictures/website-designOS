@@ -15,7 +15,14 @@ const failure = Object.assign(new Error('relation "secret_table" does not exist'
 
 describe('error pages', () => {
   it('a page error offers a retry and the home page, with a reference and no details', () => {
-    const html = renderToStaticMarkup(createElement(SiteError, { error: failure, retry: () => {} }))
+    // As the site layout renders it: inside the phrases for the page's language.
+    const html = renderToStaticMarkup(
+      createElement(
+        InterfaceTextProvider,
+        { text: interfaceText('en') },
+        createElement(SiteError, { error: failure, retry: () => {} }),
+      ),
+    )
     expect(html).toContain('<h1>Something went wrong</h1>')
     expect(html).toContain('Try again')
     // The home link keeps the visitor's language.

@@ -1,5 +1,5 @@
 'use client'
-import { comingSoonStyle } from '@/lib/coming-soon'
+import { comingSoonStyle } from '@/lib/coming-soon-style'
 
 // Shown when a page's layout itself fails, for example when the database is unreachable and the
 // page has never been cached. It replaces the whole document, so it carries its own styles.

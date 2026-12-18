@@ -94,6 +94,9 @@ jobs:
       - run: npm start > /tmp/designos-server.log 2>&1 &
       - run: npx --yes wait-on@9.5.1 http://localhost:3000 --timeout 60000
       - run: npm run test:e2e
+      # Performance budgets (tests/performance): Lighthouse on a phone, once per run.
+      - if: matrix.node == '24'
+        run: npm run test:performance
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

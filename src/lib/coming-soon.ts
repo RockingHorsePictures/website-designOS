@@ -4,19 +4,11 @@
 // same page when the proxy could not check (src/public-site/layout.tsx).
 import { interfaceText } from './interface-text'
 import { defaultLocale, isLocale, rtlLocales } from './locales'
+import { comingSoonStyle } from './coming-soon-style'
 
 const escapeHTML = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 export const comingSoonRetryAfter = 3600
-export const comingSoonStyle = {
-  minHeight: '100vh',
-  display: 'grid',
-  placeContent: 'center',
-  textAlign: 'center',
-  padding: 32,
-  background: '#fafafa',
-  color: '#18181b',
-  fontFamily: 'system-ui, sans-serif',
-} as const
+export { comingSoonStyle }
 
 const css = Object.entries(comingSoonStyle)
   .map(
