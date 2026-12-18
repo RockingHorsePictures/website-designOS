@@ -1,7 +1,7 @@
 // Hosted defaults must apply before configuration is read.
 import '../env'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
 import { siteOrigin } from '../urls'
 import { purposeKey } from '../keys'
 
@@ -71,15 +71,20 @@ function readPending(cookieHeader: string | null): Pending | null {
   }
 }
 
-// Exchanges the code and verifies Google's ID token. Returns the verified identity.
-export async function finishGoogleSignIn(request: Request) {
+// Exchanges the code and verifies Google's ID token. Returns the verified identity. Tests pass their
+// own token endpoint and keys (tests/unit/google-sign-in.test.ts); the site always uses Google's.
+export async function finishGoogleSignIn(
+  request: Request,
+  google: { fetch?: typeof fetch; keys?: JWTVerifyGetKey } = {},
+) {
+  const send = google.fetch ?? fetch
   const url = new URL(request.url)
   const pending = readPending(request.headers.get('cookie'))
   if (!pending) throw new SignInError('Your sign-in expired. Please try again.')
   if (url.searchParams.get('error')) throw new SignInError('Google sign-in was cancelled.')
   if (url.searchParams.get('state') !== pending.state)
     throw new SignInError('Sign-in could not be verified. Please try again.')
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await send('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -94,9 +99,11 @@ export async function finishGoogleSignIn(request: Request) {
   })
   const tokens = (await res.json().catch(() => ({}))) as { id_token?: string }
   if (!res.ok || !tokens.id_token) throw new SignInError('Google did not confirm the sign-in.')
-  const { payload: claims } = await jwtVerify(tokens.id_token, jwks, {
+  const { payload: claims } = await jwtVerify(tokens.id_token, google.keys ?? jwks, {
     issuer: ['https://accounts.google.com', 'accounts.google.com'],
     audience: process.env.GOOGLE_CLIENT_ID!,
+    // Google signs ID tokens with RS256; nothing else is accepted.
+    algorithms: ['RS256'],
   })
   if (claims.nonce !== pending.nonce) throw new SignInError('Sign-in could not be verified.')
   if (claims.email_verified !== true || typeof claims.email !== 'string')

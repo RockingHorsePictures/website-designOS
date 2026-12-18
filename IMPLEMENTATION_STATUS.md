@@ -179,6 +179,60 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: security suite, part 2 (XSS, Google sign-in, webhooks, rate limits, Preview)
+
+- **XSS** (`tests/e2e/xss.spec.ts`):
+  - Hostile markup goes into a page's title, summary, Markdown, FAQ (with structured data) and form labels, into a post's rich text, and into an enquiry.
+  - It must come out as text:
+    - on Live;
+    - in the workspace view editors use before publishing;
+    - in the admin's enquiry list and record, and on Overview.
+  - Checked in the raw HTML (no runnable markup) and in the page:
+    - no event-handler attributes, and no `javascript:` addresses;
+    - nothing ran, and no dialog opened;
+    - every JSON-LD block parses and holds no raw `<`.
+  - Unsafe addresses never get stored: a `javascript:` or unlisted embed, a `javascript:` or `data:` call-to-action link, and markup in a video ID are refused.
+  - Unsafe Markdown links are shown as plain text, and Save to Preview refuses them until they are fixed. A rich-text `javascript:` link is shown without its address.
+  - **Checked that it fails:** with the JSON-LD escaping removed, and separately with the Markdown link check removed. React's own guard still blocked the `javascript:` link, but the suite flags it anyway.
+- **Google sign-in** (`tests/unit/google-sign-in.test.ts`):
+  - It runs against a stand-in Google: our own signing key published as a JWKS, and a token endpoint. `finishGoogleSignIn` now accepts both for tests; the site always uses Google's.
+  - **Covered:**
+    - state, and the signed sign-in cookie (missing, forged or edited);
+    - the 10-minute limit;
+    - PKCE: the verifier sent matches the challenge;
+    - the redirect address;
+    - nonce, issuer, audience and expiry;
+    - a key that isn't Google's, an HS256 token keyed with the public key, and an unsigned token;
+    - `email_verified` (false, the string "true", missing);
+    - the Workspace domain (`hd`);
+    - a cancelled sign-in, and a refused code exchange;
+    - only returning to this site.
+  - **Hardening:** ID tokens are accepted only as RS256, which Google uses.
+  - **Checked that it fails:** with the nonce, `email_verified` or `hd` check removed, a test fails each time.
+- **Webhooks** (`tests/unit/webhook-delivery.test.ts`):
+  - The delivery is captured as sent and checked with the receiver recipe in `docs/OPERATIONS.md`. The documented recipe accepts the exact bytes.
+  - These are refused: a changed body, another secret, a moved timestamp, and a replay more than 5 minutes later.
+  - Internal addresses and plain http are never contacted.
+- **Rate limits** (`tests/e2e/rate-limits.spec.ts`, through the real routes):
+  - enquiries, per sender and site-wide;
+  - page passwords, per visitor and per page. 25 parallel tries against a limit of 10 let exactly 10 through, so the count is atomic;
+  - AI connection starts and checks;
+  - measurement beacons;
+  - two-step codes, per person and per address.
+  - Password sign-in limits stay in `test:security`.
+- **Private Preview** (`tests/e2e/preview-access-sweep.spec.ts`):
+  - A page and image saved to Preview only stay shut to a visitor without a link, in every one of these cases:
+    - garbage in the share cookie;
+    - another signature;
+    - a later expiry on a real signature;
+    - another revocation epoch;
+    - a malformed link in the address.
+  - Both the page and its image file are checked.
+  - A real share link opens Preview and its files, and nothing else: not the workspace view, the CMS API or the draft preview API.
+  - Releases carry only the images their content uses, so an unused upload is never public.
+- **Found, for the next change:** rotating the site secret as documented would lock everyone out of two-step sign-in, administrators included. Authenticator secrets are sealed, and recovery codes keyed, with keys derived from the site secret. Fixed in the following PR.
+- **Verified:** Full browser suite on a fresh database (p189): 183 passed, 1 skipped. 591 unit tests, typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 10: the access matrix, a cross-site request sweep, and the job schedule locked
 
 - **Access matrix** (`npm run test:access`, in CI):
