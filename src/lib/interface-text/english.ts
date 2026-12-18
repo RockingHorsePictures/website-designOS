@@ -51,6 +51,22 @@ export const englishText = {
   olderPost: { text: 'Older post', group: 'content' },
   morePosts: { text: 'More posts', group: 'content', note: 'Read by screen readers.' },
   postsBy: { text: 'Posts by {name}', group: 'content', note: 'On a team member’s page.' },
+  lastUpdated: {
+    text: 'Last updated {date}',
+    group: 'content',
+    note: 'On posts, services, case studies and pages that show it.',
+  },
+  reviewedBy: {
+    text: 'Reviewed by {name} on {date}',
+    group: 'content',
+    note: 'When a person has signed off a review of the page.',
+  },
+  aboutAuthor: { text: 'About the author', group: 'content', note: 'After a blog post.' },
+  aboutAuthors: {
+    text: 'About the authors',
+    group: 'content',
+    note: 'After a blog post with more than one author.',
+  },
   relatedServices: { text: 'Related services', group: 'content' },
   relatedCaseStudies: { text: 'Related case studies', group: 'content' },
   capabilities: { text: 'Capabilities', group: 'content', note: 'On service pages.' },

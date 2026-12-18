@@ -91,5 +91,9 @@
   "newerPost": "Artikel lebih baru",
   "olderPost": "Artikel lebih lama",
   "morePosts": "Artikel lainnya",
-  "postsBy": "Artikel oleh {name}"
+  "postsBy": "Artikel oleh {name}",
+  "lastUpdated": "Terakhir diperbarui {date}",
+  "reviewedBy": "Ditinjau oleh {name} pada {date}",
+  "aboutAuthor": "Tentang penulis",
+  "aboutAuthors": "Tentang para penulis"
 }

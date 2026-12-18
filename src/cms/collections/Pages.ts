@@ -94,6 +94,16 @@ export const Pages: CollectionConfig = {
               hasMany: true,
             },
             ...evidenceFields,
+            {
+              name: 'showLastUpdated',
+              label: 'Show “Last updated” on the page',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'Posts, services and case studies always show it. Turn it on for pages where freshness matters, such as prices or policies.',
+              },
+            },
           ],
         },
         {

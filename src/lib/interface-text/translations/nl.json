@@ -91,5 +91,9 @@
   "newerPost": "Nieuwer bericht",
   "olderPost": "Ouder bericht",
   "morePosts": "Meer berichten",
-  "postsBy": "Berichten van {name}"
+  "postsBy": "Berichten van {name}",
+  "lastUpdated": "Laatst bijgewerkt op {date}",
+  "reviewedBy": "Gecontroleerd door {name} op {date}",
+  "aboutAuthor": "Over de auteur",
+  "aboutAuthors": "Over de auteurs"
 }

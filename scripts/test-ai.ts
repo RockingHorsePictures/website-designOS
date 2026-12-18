@@ -252,15 +252,15 @@ try {
     collection: 'pages',
     id: page.id,
     draft: true,
-    data: { claimsReviewed: true },
+    // A review is a person's sign-off too (Reviewed on / Reviewed by): AI can't set it.
+    data: { claimsReviewed: true, lastReviewed: new Date().toISOString() },
     user: writeUser,
     context: { aiBridge },
     overrideAccess: false,
   })
-  assert.notEqual(
-    (await payload.findByID({ collection: 'pages', id: page.id, draft: true })).claimsReviewed,
-    true,
-  )
+  const signedOff = await payload.findByID({ collection: 'pages', id: page.id, draft: true })
+  assert.notEqual(signedOff.claimsReviewed, true)
+  assert.equal(signedOff.lastReviewed ?? null, null, 'AI cannot record a review')
   // An AI edit to a human-approved field clears the person's approval stamp.
   await payload.updateGlobal({ slug: 'theme', data: { accent: '#111111' }, user: admin })
   assert.equal(

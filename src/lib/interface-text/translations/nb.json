@@ -91,5 +91,9 @@
   "newerPost": "Nyere innlegg",
   "olderPost": "Eldre innlegg",
   "morePosts": "Flere innlegg",
-  "postsBy": "Innlegg av {name}"
+  "postsBy": "Innlegg av {name}",
+  "lastUpdated": "Sist oppdatert {date}",
+  "reviewedBy": "Gjennomgått av {name} {date}",
+  "aboutAuthor": "Om forfatteren",
+  "aboutAuthors": "Om forfatterne"
 }

@@ -3,6 +3,8 @@ import { SiteRichText } from './SiteRichText'
 import { readComposition } from '@/editor/registry/diagnose'
 import type { Composition } from '@/editor/registry/schema'
 import { cookies, headers } from 'next/headers'
+import type { ReactNode } from 'react'
+import { freshnessOf } from '@/lib/freshness'
 import { SiteScripts } from './SiteChrome'
 import { consentItems } from '@/lib/consent'
 import { pageScripts } from '@/lib/site-scripts'
@@ -61,6 +63,17 @@ async function schemaMedia(composition: Composition | null) {
   })
   return Object.fromEntries(docs.flatMap((d) => (d.url ? [[d.id, d.url]] : [])))
 }
+// A translated phrase with one part (marked \u0000) replaced by an element, such as a link.
+function withPart(text: string, part: ReactNode) {
+  const [before, after = ''] = text.split('\u0000')
+  return (
+    <>
+      {before}
+      {part}
+      {after}
+    </>
+  )
+}
 export async function ContentView({
   doc,
   collection,
@@ -118,6 +131,7 @@ export async function ContentView({
   const minutes = post ? readingMinutes(post.body) : 0
   const trail = collection === 'pages' ? await pageTrail(doc as Page) : []
   const authors = (post?.authors ?? []).filter((a): a is TeamMember => typeof a === 'object' && !!a)
+  const freshness = freshnessOf(doc as unknown as Record<string, unknown>, collection, postDate)
   const [neighbours, suggested] = post
     ? await Promise.all([adjacentPosts(post.id), suggestedPosts(post)])
     : [null, []]
@@ -189,6 +203,20 @@ export async function ContentView({
               : [],
           )}
         </p>
+      )}
+      {post && authors.some((a) => a.bio) && (
+        <section className="author-bios">
+          <h2>{t(authors.length > 1 ? 'aboutAuthors' : 'aboutAuthor')}</h2>
+          {authors.map((a) => (
+            <div key={a.id} className="author-bio">
+              <p className="author-bio__name">
+                {a.slug ? <Link href={`/team/${a.slug}`}>{a.name}</Link> : a.name}
+                {a.role && <span>{a.role}</span>}
+              </p>
+              {a.bio && <p>{a.bio}</p>}
+            </div>
+          ))}
+        </section>
       )}
       {suggested.length > 0 && (
         <section className="related-posts">
@@ -293,6 +321,31 @@ export async function ContentView({
           </ul>
         </section>
       ) : null}
+      {(freshness.updated || freshness.reviewed) && (
+        <footer className="page-freshness">
+          {freshness.updated && (
+            <p>
+              <time dateTime={freshness.updated}>
+                {t('lastUpdated', { date: formatDate(freshness.updated) })}
+              </time>
+            </p>
+          )}
+          {freshness.reviewed && (
+            <p>
+              {withPart(
+                t('reviewedBy', { name: '\u0000', date: formatDate(freshness.reviewed.date) }),
+                freshness.reviewed.person.slug ? (
+                  <Link href={`/team/${freshness.reviewed.person.slug}`}>
+                    {freshness.reviewed.person.name}
+                  </Link>
+                ) : (
+                  freshness.reviewed.person.name
+                ),
+              )}
+            </p>
+          )}
+        </footer>
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

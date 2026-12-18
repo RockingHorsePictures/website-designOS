@@ -91,5 +91,9 @@
   "newerPost": "مقالة أحدث",
   "olderPost": "مقالة أقدم",
   "morePosts": "مزيد من المقالات",
-  "postsBy": "مقالات {name}"
+  "postsBy": "مقالات {name}",
+  "lastUpdated": "آخر تحديث {date}",
+  "reviewedBy": "راجعه {name} في {date}",
+  "aboutAuthor": "عن الكاتب",
+  "aboutAuthors": "عن الكتّاب"
 }

@@ -327,6 +327,15 @@ export interface Page {
   evidence?: (number | ApprovedFact)[] | null;
   aiAssisted?: boolean | null;
   claimsReviewed?: boolean | null;
+  lastReviewed?: string | null;
+  /**
+   * The person, from Team, who checked this content.
+   */
+  reviewedBy?: (number | null) | TeamMember;
+  /**
+   * Posts, services and case studies always show it. Turn it on for pages where freshness matters, such as prices or policies.
+   */
+  showLastUpdated?: boolean | null;
   seo?: {
     /**
      * Defaults to the page title and company name.
@@ -529,6 +538,11 @@ export interface Service {
   evidence?: (number | ApprovedFact)[] | null;
   aiAssisted?: boolean | null;
   claimsReviewed?: boolean | null;
+  lastReviewed?: string | null;
+  /**
+   * The person, from Team, who checked this content.
+   */
+  reviewedBy?: (number | null) | TeamMember;
   /**
    * What search engines should call it, such as "Brand identity design" or "Commercial video production".
    */
@@ -674,6 +688,11 @@ export interface CaseStudy {
   evidence?: (number | ApprovedFact)[] | null;
   aiAssisted?: boolean | null;
   claimsReviewed?: boolean | null;
+  lastReviewed?: string | null;
+  /**
+   * The person, from Team, who checked this content.
+   */
+  reviewedBy?: (number | null) | TeamMember;
   seo?: {
     /**
      * Defaults to the page title and company name.
@@ -902,6 +921,11 @@ export interface Post {
   evidence?: (number | ApprovedFact)[] | null;
   aiAssisted?: boolean | null;
   claimsReviewed?: boolean | null;
+  lastReviewed?: string | null;
+  /**
+   * The person, from Team, who checked this content.
+   */
+  reviewedBy?: (number | null) | TeamMember;
   seo?: {
     /**
      * Defaults to the page title and company name.
@@ -1636,6 +1660,9 @@ export interface PagesSelect<T extends boolean = true> {
   evidence?: T;
   aiAssisted?: T;
   claimsReviewed?: T;
+  lastReviewed?: T;
+  reviewedBy?: T;
+  showLastUpdated?: T;
   seo?:
     | T
     | {
@@ -1689,6 +1716,8 @@ export interface PostsSelect<T extends boolean = true> {
   evidence?: T;
   aiAssisted?: T;
   claimsReviewed?: T;
+  lastReviewed?: T;
+  reviewedBy?: T;
   seo?:
     | T
     | {
@@ -1805,6 +1834,8 @@ export interface CaseStudiesSelect<T extends boolean = true> {
   evidence?: T;
   aiAssisted?: T;
   claimsReviewed?: T;
+  lastReviewed?: T;
+  reviewedBy?: T;
   seo?:
     | T
     | {
@@ -1873,6 +1904,8 @@ export interface ServicesSelect<T extends boolean = true> {
   evidence?: T;
   aiAssisted?: T;
   claimsReviewed?: T;
+  lastReviewed?: T;
+  reviewedBy?: T;
   serviceType?: T;
   areaServed?:
     | T

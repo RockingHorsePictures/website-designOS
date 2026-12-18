@@ -91,5 +91,9 @@
   "newerPost": "최신 글",
   "olderPost": "이전 글",
   "morePosts": "더 많은 글",
-  "postsBy": "{name}의 글"
+  "postsBy": "{name}의 글",
+  "lastUpdated": "최종 업데이트 {date}",
+  "reviewedBy": "{name} 검토, {date}",
+  "aboutAuthor": "작성자 소개",
+  "aboutAuthors": "작성자 소개"
 }

@@ -91,5 +91,9 @@
   "newerPost": "Postiad mwy diweddar",
   "olderPost": "Postiad hŷn",
   "morePosts": "Rhagor o bostiadau",
-  "postsBy": "Postiadau gan {name}"
+  "postsBy": "Postiadau gan {name}",
+  "lastUpdated": "Diweddarwyd ddiwethaf {date}",
+  "reviewedBy": "Adolygwyd gan {name} ar {date}",
+  "aboutAuthor": "Am yr awdur",
+  "aboutAuthors": "Am yr awduron"
 }

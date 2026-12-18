@@ -30,6 +30,8 @@ const notContent = new Set([
   'position',
   'protection',
   'claimsReviewed',
+  'lastReviewed',
+  'reviewedBy',
   'aiAssisted',
   'evidence',
   'publishedAt',
@@ -73,6 +75,11 @@ export const resetApprovalsOnAIEdit: CollectionBeforeChangeHook = ({
     changed(Object.keys(data).filter((k) => !notContent.has(k)))
   ) {
     data.claimsReviewed = false
+    // A review vouched for the content as it was.
+    if (originalDoc.lastReviewed || originalDoc.reviewedBy) {
+      data.lastReviewed = null
+      data.reviewedBy = null
+    }
     if (isAI(req.user)) data.aiAssisted = true
   }
   return data

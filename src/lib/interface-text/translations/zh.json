@@ -91,5 +91,9 @@
   "newerPost": "较新的文章",
   "olderPost": "较早的文章",
   "morePosts": "更多文章",
-  "postsBy": "{name} 的文章"
+  "postsBy": "{name} 的文章",
+  "lastUpdated": "最后更新于 {date}",
+  "reviewedBy": "由{name}于{date}审核",
+  "aboutAuthor": "关于作者",
+  "aboutAuthors": "关于作者"
 }
