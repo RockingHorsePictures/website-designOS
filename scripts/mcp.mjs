@@ -6,6 +6,7 @@
 // Register: see docs/AI_TOOLKIT.md (`.mcp.json` is included for Claude Code).
 import { spawn } from 'node:child_process'
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -615,6 +616,13 @@ requests.on('line', async (line) => {
   if (method === 'tools/call') {
     const tool = tools.find((t) => t.name === params.name)
     if (!tool) return fail(-32602, `Unknown tool: ${params.name}`)
+    // While tests record their coverage (src/lib/test-coverage.ts).
+    if (process.env.DESIGNOS_COVERAGE_FILE && !process.env.VERCEL)
+      try {
+        appendFileSync(process.env.DESIGNOS_COVERAGE_FILE, `tool\t${tool.name}\n`)
+      } catch {
+        // A test run without a writable record still runs its tests.
+      }
     try {
       const result = await tool.call(params.arguments || {})
       const {

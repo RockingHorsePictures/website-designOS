@@ -1,0 +1,9 @@
+{
+  "route": {
+    "/_global-error": "Next.js’s built-in page for when the root layout itself fails. The app has no own version (src/app has no global-error.tsx), and making the root layout fail would take the test site down."
+  },
+  "collection": {
+    "ai-usage": "Its counters are written and read with SQL in one atomic statement (src/lib/ai/budget.ts), never through Payload, so no Payload hook sees them. npm run test:ai-budget checks them.",
+    "session-details": "Written and read with SQL beside Payload’s own session rows (src/lib/auth/sessions.ts), never through Payload. tests/e2e/sessions.spec.ts and npm run test:security check them."
+  }
+}

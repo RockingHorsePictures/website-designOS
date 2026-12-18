@@ -46,6 +46,10 @@ jobs:
       # Cloudflare's public always-pass test key, so forms render the Turnstile check
       # (tests/e2e/turnstile.spec.ts). No secret key is set, so the server does not verify it.
       TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      # Every step notes the routes, collections, globals, sections and AI tools it reaches, for
+      # the coverage report at the end (src/lib/test-coverage.ts). In the Design OS repository only:
+      # a site's own additions are its developer's to test.
+      DESIGNOS_COVERAGE_FILE: ${{ github.repository == 'RockingHorsePictures/website-designOS' && '/tmp/designos-coverage.txt' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -55,10 +59,15 @@ jobs:
       - run: npm ci
       # Production dependencies must have no high or critical advisories.
       - run: npm audit --omit=dev --audit-level=high
+      # Setting up isn't testing: these two don't count towards coverage.
       - run: npm run migrate
+        env:
+          DESIGNOS_COVERAGE_FILE: ''
       # The code's schema matches the newest snapshot, so a site's next migration holds only its change.
       - run: npm run check:schema
       - run: npm run seed
+        env:
+          DESIGNOS_COVERAGE_FILE: ''
       - run: npm run check:content
       - run: npm run typecheck
       - run: npm run lint
@@ -99,6 +108,9 @@ jobs:
       # Performance budgets (tests/performance): Lighthouse on a phone, once per run.
       - if: matrix.node == '24'
         run: npm run test:performance
+      # Coverage: everything there is was reached by some test, or has a stated reason it can't be.
+      - if: github.repository == 'RockingHorsePictures/website-designOS' && matrix.node == '24'
+        run: npm run test:coverage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
