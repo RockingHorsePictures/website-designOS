@@ -300,6 +300,37 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     )
     expect(nested.isError).toBe(true)
     expect(nested.content![0].text).toContain('cannot contain another one')
+
+    // describe_collection: the fields, and which the AI may write.
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const result = await ask('tools/call', { name, arguments: { environment: 'live', ...args } })
+      expect(result.isError, result.content?.[0].text).toBeUndefined()
+      return JSON.parse(result.content![0].text).live
+    }
+    const facts = await call('describe_collection', { collection: 'approved-facts' })
+    expect(facts.schema.properties.citable['x-ai-writable']).toBe(false)
+    expect(facts.schema.properties.statement['x-ai-writable']).toBe(true)
+    // cms_batch: two records in one go, then read back with select, limit and sort.
+    const batched = await call('cms_batch', {
+      rationale: 'Adds the two clients named in the brief.',
+      operations: [
+        { action: 'create', collection: 'clients', data: { name: `MCP A ${stamp}` } },
+        { action: 'create', collection: 'clients', data: { name: `MCP B ${stamp}` } },
+      ],
+    })
+    const ids = batched.results.map((r: { id: number }) => r.id)
+    expect(ids).toHaveLength(2)
+    const listed = await call('cms_read', {
+      collection: 'clients',
+      where: { name: { like: `MCP ${stamp}` } },
+      select: ['name'],
+      sort: '-name',
+      limit: 1,
+    })
+    expect(listed).toMatchObject({ totalDocs: 2, hasNextPage: true })
+    expect(listed.docs[0]).toMatchObject({ name: `MCP B ${stamp}` })
+    expect(listed.docs[0].logo).toBeUndefined()
+    for (const id of ids) await page.request.delete(`/api/clients/${id}`, { headers: origin })
   } finally {
     mcp.kill()
   }

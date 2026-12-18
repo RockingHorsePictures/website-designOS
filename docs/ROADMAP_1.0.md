@@ -330,9 +330,9 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 ## Phase 8: AI that can work across the whole site
 
 - [ ] **MCP and bridge:**
-  - [ ] `describe_collection`, returning a JSON Schema field tree with protection state and AI-writable flags, including bespoke collections;
-  - [ ] `limit`, `select`, `sort` and `depth` on reads, with `totalDocs` and `hasNextPage`, and large results written to `.designos/tmp/`;
-  - [ ] a `batch` action (up to 25 operations in one transaction, through the lock hooks);
+  - [x] `describe_collection`, returning a JSON Schema field tree with protection state and AI-writable flags, including bespoke collections; _(#127)_
+  - [x] `limit`, `select`, `sort` and `depth` on reads, with `totalDocs` and `hasNextPage`, and large results written to `.designos/tmp/`; _(#127)_
+  - [x] a `batch` action (up to 25 operations in one transaction, through the lock hooks); _(#127)_
   - [x] `validate_composition` that sets `isError`, resolves referenced IDs against an environment and checks block compositions; _(#126)_
   - [x] Pages validation errors that return zod issue paths; _(#126)_
   - [x] correct exit-code handling, so timeouts don't surface as JSON parse errors; _(#126)_

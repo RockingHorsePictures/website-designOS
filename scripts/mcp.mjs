@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
+import { findMissing, removeOldReads, saveIfLarge } from './mcp-results.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -102,34 +103,21 @@ const env = (writable) => ({
     : 'Which CMS: live (the live site’s workspace, authoritative approvals), production (older installer sites, read-only), local, or installer-preview-db (older installer sites’ preview-deployment database).',
 })
 
-// The ids, by collection, that do not exist in an environment (or cannot be checked there).
-async function missingRecords(environment, references) {
-  const missing = {}
-  for (const [collection, ids] of Object.entries(references)) {
-    const found = new Set()
-    try {
-      for (let i = 0; i < ids.length; i += 100) {
-        const chunk = ids.slice(i, i + 100)
-        const out = JSON.parse(
-          await bridge('request', environment, {
-            action: 'read',
-            collection,
-            where: { id: { in: chunk } },
-          }),
-        )
-        for (const doc of out[environment]?.docs || []) found.add(doc.id)
-      }
-      missing[collection] = ids.filter((id) => !found.has(id))
-    } catch (error) {
-      missing[collection] = ids
-      missing.unchecked = [
-        ...(missing.unchecked || []),
-        `${collection}: ${error instanceof Error ? error.message : String(error)}`,
-      ]
-    }
-  }
-  return missing
-}
+// Large reads go to a file; validate_composition's records are looked up (scripts/mcp-results.mjs).
+removeOldReads()
+const missingRecords = (environment, references) =>
+  findMissing(
+    references,
+    async (collection, ids) =>
+      JSON.parse(
+        await bridge('request', environment, {
+          action: 'read',
+          collection,
+          where: { id: { in: ids } },
+          select: ['id'],
+        }),
+      )[environment]?.docs || [],
+  )
 
 // Every live write says why (shown to the owner in Changes by AI) and belongs to a batch, so a
 // task's writes are reviewed and undone together. One MCP session is one batch unless the AI
@@ -212,7 +200,7 @@ const tools = [
   {
     name: 'cms_read',
     description:
-      'Read CMS content as the restricted AI account. Collections return drafts (the editable workspace); use where/page for queries (100 per page).',
+      'Read CMS content as the restricted AI account. Collections return drafts (the editable workspace). Query with where, page and limit (up to 100 a page; the result says totalDocs and hasNextPage), choose fields with select and order with sort. A large result is saved to a file under .designos/tmp and summarised.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -228,11 +216,50 @@ const tools = [
           description: 'Payload where query, e.g. {"slug":{"equals":"about"}}',
         },
         page: { type: 'number' },
+        limit: { type: 'number', description: 'Records per page, 1–100 (default 100).' },
+        select: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Only these fields, e.g. ["title", "slug", "seo.title"]. id and updatedAt always come back.',
+        },
+        sort: {
+          type: ['string', 'array'],
+          items: { type: 'string' },
+          description:
+            'Field name(s) to order by; put - in front for descending, e.g. "-updatedAt".',
+        },
+        depth: {
+          type: 'number',
+          description: 'Fill in related records this many levels deep, 0–3 (default 0: ids only).',
+        },
       },
       required: ['environment'],
     },
     call: async ({ environment, ...request }) =>
-      bridge('request', environment, { action: 'read', ...request }),
+      saveIfLarge(
+        environment,
+        await bridge('request', environment, { action: 'read', ...request }),
+      ),
+  },
+  {
+    name: 'describe_collection',
+    description:
+      'What a collection or global holds, as a JSON Schema of its fields (built-in and bespoke collections alike), with Design OS flags on each: x-ai-writable (whether you may set it), x-lockable, x-protection (with an id: default, approved or locked; never change a locked field), x-localized and x-relation-to. Without a collection or global, lists what can be described.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        environment: env(false),
+        ...target,
+        id: {
+          type: ['number', 'string'],
+          description: 'Optional: a record, to include each field’s approval or lock.',
+        },
+      },
+      required: ['environment'],
+    },
+    call: async ({ environment, ...request }) =>
+      bridge('request', environment, { action: 'describe', ...request }),
   },
   {
     name: 'cms_write',
@@ -264,6 +291,45 @@ const tools = [
     },
     call: async ({ environment, ...request }) =>
       bridge('request', environment, { batchId: sessionBatch, ...request }),
+  },
+  {
+    name: 'cms_batch',
+    description:
+      'Up to 25 creates and updates written together: if any is refused (a lock, a newer edit, an invalid field), none is saved, and the error names the operation. Each is checked and logged like a cms_write, as one batch the owner reviews and can undo together in Changes by AI. Use it for one task that touches several records.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        environment: env(true),
+        operations: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 25,
+          items: {
+            type: 'object',
+            properties: {
+              action: { type: 'string', enum: ['create', 'update'] },
+              ...target,
+              id: { type: ['number', 'string'], description: 'Required for collection updates.' },
+              locale: { type: 'string' },
+              data: { type: 'object', description: 'Only the fields you are changing.' },
+              expectedUpdatedAt: {
+                type: 'string',
+                description: 'Live updates: the updatedAt of the record when you read it.',
+              },
+              rationale: {
+                type: 'string',
+                description: 'Optional: why this change, if it differs from the batch’s rationale.',
+              },
+            },
+            required: ['action', 'data'],
+          },
+        },
+        ...why,
+      },
+      required: ['environment', 'operations', 'rationale'],
+    },
+    call: async ({ environment, ...request }) =>
+      bridge('request', environment, { batchId: sessionBatch, ...request, action: 'batch' }),
   },
   {
     name: 'cms_upload_image',
