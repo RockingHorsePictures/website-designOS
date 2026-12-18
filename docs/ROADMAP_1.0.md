@@ -195,7 +195,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [ ] **Forms and enquiries:**
   - [x] derive field keys from labels; _(#67)_
   - [x] a readable answers view; _(#68)_
-  - [ ] statuses, CSV export and reply;
+  - [x] statuses, CSV export and reply; _(#69)_
   - [ ] in-app notifications;
   - [ ] a branded invitation email with a 7-day link, instead of the default 1-hour reset email.
 - [ ] **Records:**

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { login } from './auth'
 import AxeBuilder from '@axe-core/playwright'
-import { publishWorkspace } from './helpers'
+import { publishWorkspace, resetFormLimits } from './helpers'
 
 const origin = (page: Page) => ({ Origin: new URL(page.url()).origin })
 
@@ -54,6 +54,7 @@ test('blog, feed, search and structured data @mobile', async ({ page, request })
 
 test('builder forms store answers and never trust foreign origins', async ({ page, request }) => {
   await login(page)
+  await resetFormLimits()
   await publishWorkspace(page)
   const forms = await (
     await page.request.get('/api/forms?where[title][equals]=Demo enquiry form')

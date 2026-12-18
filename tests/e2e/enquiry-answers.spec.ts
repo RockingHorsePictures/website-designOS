@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { login } from './auth'
+import { resetFormLimits } from './helpers'
 
 // An enquiry shows each answer under its question (src/editor/EnquiryAnswers.tsx).
 test('an enquiry shows readable answers @mobile', async ({ page }, info) => {
   await login(page)
+  await resetFormLimits()
   const headers = { Origin: new URL(page.url()).origin }
   const forms = await (
     await page.request.get('/api/forms?where[title][equals]=Demo enquiry form&depth=0')

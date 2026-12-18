@@ -179,6 +179,33 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: enquiry statuses, spreadsheet download and replies
+
+Branch `feature/1.0-phase4-enquiry-tools`, stacked on the readable answers branch (#68).
+
+- **Statuses:**
+  - Labelled New, Replied, Archived and Spam. The stored values are unchanged.
+  - Status buttons with counts above the enquiries list (`src/editor/EnquiryFilters.tsx`) filter the list.
+- **Spreadsheet download:**
+  - `GET /api/form-submissions/export.csv?status=&form=` is for staff only; anyone else gets 403.
+  - It returns up to 10,000 rows, newest first: the usual details, then one column per question, with answers as the answers view shows them (`src/lib/enquiry-csv.ts`).
+  - Cells that a spreadsheet would run as formulas (starting `=`, `+`, `-`, `@`, a tab or a return) are kept as text. The file starts with a byte-order mark so accents and £ open correctly.
+  - Each download is recorded in the audit log under a new action, **Downloaded**. Its migration `enquiry_export` adds the enum value (expand-only).
+  - The list's link downloads what is shown.
+- **Reply:**
+  - **Reply by email** (`src/editor/EnquiryReply.tsx`) opens the person's email app with the address, "Re: your enquiry" and the message quoted. Nothing is sent by the site, so no SMTP is needed.
+  - **Mark as replied** saves the status in one click.
+- **Tests:**
+  - Unit `enquiry-csv.test.ts`: formula guarding, quoting, columns and the byte-order mark.
+  - e2e `enquiry-tools.spec.ts`:
+    - signed out the download is refused;
+    - status filter, then the filtered download's content (formula guarded);
+    - the audit entry;
+    - the reply link;
+    - Mark as replied saves.
+  - Tests that send enquiries now reset the form rate-limit counts first (`resetFormLimits`), so the suite no longer depends on the 10-minute window.
+- **Verified in the running app:** screenshots of the list and an enquiry at desktop and mobile.
+
 ## Unreleased — 1.0 Phase 4: readable enquiry answers
 
 Branch `feature/1.0-phase4-enquiry-answers`, stacked on the form keys branch (#67).

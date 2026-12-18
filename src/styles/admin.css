@@ -1216,3 +1216,26 @@ a.dos-record-nav__link:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Enquiries: list tools and replying (src/editor/EnquiryFilters.tsx, EnquiryReply.tsx). */
+.dos-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 var(--base, 1rem);
+}
+.dos-list-tools .dos-media-filters {
+  margin: 0;
+}
+.dos-list-download {
+  color: var(--theme-text);
+  font-size: 0.9rem;
+}
+.dos-enquiry-reply {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: calc(var(--base) * 1.25);
+}
