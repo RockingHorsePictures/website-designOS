@@ -5,7 +5,7 @@ Your AI coding tool (Claude Code, or another agent using the same commands) conn
 What the connection can do:
 
 - **Always:** read the workspace: pages, records, settings and their approvals and locks.
-- **Only while the owner allows AI edits** (Overview → **AI editing** → _Allow edits for 1 day / 7 days_): save drafts in the workspace and upload images. Every change is listed under **Changes by AI**, with Undo.
+- **Only while the owner allows AI edits** (Overview → **AI editing** → _Allow edits for 1 day / 7 days_): save drafts in the workspace and upload images. Every change is listed under **Changes by AI**, with Undo. Writes stay drafts: one that sets `_status` or `publishedAt` is refused, because a person saves and publishes.
 - **Never:** save a Preview, publish, approve, unlock, change locked fields, delete, verify facts or manage people. Nothing an AI writes is visible to anyone until a person chooses **Save to Preview**, and nothing goes live until they **Publish to Live**.
 
 ## Connect (once per computer)

@@ -514,6 +514,14 @@ async function perform(
           select: read?.select,
         } as never)
   }
+  // Writes are drafts (AI_SITE_CONTRACT.md): the record's saved and published states are a
+  // person's to set, by saving it themselves and through Save to Preview and Publish to Live.
+  const states = ['_status', 'publishedAt'].filter((key) => key in (input.data ?? {}))
+  if (states.length)
+    throw new APIError(
+      `The AI connection saves drafts; a person saves and publishes them. Leave out ${states.join(' and ')}.`,
+      400,
+    )
   checkComposition(collection, input.data)
   if (input.action === 'create') {
     const created = (await payload.create({
