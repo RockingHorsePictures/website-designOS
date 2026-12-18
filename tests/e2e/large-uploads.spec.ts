@@ -58,7 +58,7 @@ test('large images are shrunk to fit the upload limit', async ({ page }, info) =
       .getByRole('button', { name: 'Choose image' })
       .click()
     const dialog = page.getByRole('dialog', { name: 'Choose an image' })
-    await expect(dialog.getByText(/Images up to 4\.5 MB upload as they are/)).toBeVisible()
+    await expect(dialog.getByText(/Images up to 4 MB upload as they are/)).toBeVisible()
     await dialog
       .locator('.dos-media-upload input[type="file"]')
       .setInputFiles({ name: `phone-${stamp}.jpg`, mimeType: 'image/jpeg', buffer: jpeg })

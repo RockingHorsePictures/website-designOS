@@ -179,6 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: the editor guide matches the code
+
+Branch `feature/1.0-phase4-guide-fixes`, stacked on the colour contrast branch (#74). Each of the audit's seven EDITOR_GUIDE mismatches was checked against the code. Some were already fixed by earlier Phase 4 PRs; the rest are fixed here.
+
+- **Reusable blocks:** the guide matched (collection label, Columns/Reusable block sections, locked pages protect the blocks they show).
+- **Address changes:**
+  - Fixed: any saved page, service, project or post gets a redirect from its old address when its address changes. It goes live with the next release; the guide had said "published page".
+  - Renaming the title still keeps the address.
+  - New integration check: a changed service address leaves a redirect to the new one.
+- **Enquiry deletion:** the guide matched (editors and administrators delete enquiries and a person's enquiries; AI never sees them; retention is set by administrators).
+- **Editor permissions:** fixed. Editors edit content, menus, forms, the theme and most Site Settings, and answer enquiries. Only administrators manage people and AI access, read the audit log, and set enquiry retention, who can unlock, and form webhooks.
+- **Media deletion:** fixed. Images shown by locked content can't be deleted either, not only those in locked brand fields.
+- **Logo:**
+  - The guide now says the main logo links to the home page, with the company name shown when there is no logo.
+  - The dark-background logo is only shown where the site's design uses it.
+- **Upload limits:**
+  - Fixed: images up to 4 MB upload untouched. Bigger ones are shrunk, because the host limit is 4.5 MB including the rest of the request.
+  - The media library's note says 4 MB too (`uploadLimitNote`).
+
 ## Unreleased — 1.0 Phase 4: colour descriptions and a live contrast check
 
 Branch `feature/1.0-phase4-colour-contrast`, stacked on the search preview branch (#73).

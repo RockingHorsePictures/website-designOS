@@ -125,7 +125,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Add site-owned extension registries: `src/site/sections/*` through a `defineSection({type, version, schema, defaults, fields, render, load?, migrate?, client?})` API, `src/site/collections.ts`, `globals.ts`, `migrations/`, `styles.css`, and layout and slot overrides. _(#37: the shape goes in a pure `defineSectionSchema` (`schemas.ts`) and fields, render and load in `defineSection` (`index.ts`). `client?` islands wait for Phase 6. Site migrations stay in `src/migrations/` (see #36).)_
   - [x] Core never ships files under `src/site`, and the updater never touches them. Make `customisationRoots` actually enforced. _(#36: updates never change or delete `src/site` files, and only create a registry file a site lacks so the code that imports it works. Update PRs name core files changed outside the roots without a declaration.)_
   - [x] Add a `designos-overrides.json` for intentionally deleted or owned core files. _(#36)_
-  - [x] Exclude product-only files (IMPLEMENTATION*STATUS, site-workspace.json, demo docs) from site updates. *(#36: also the roadmap and history docs, from exports too.)\_
+  - [x] Exclude product-only files (`IMPLEMENTATION_STATUS`, `site-workspace.json`, demo docs) from site updates. _(#36: also the roadmap and history docs, from exports too.)_
   - [x] Write an ADR evaluating core as a versioned npm package (`@designos/core`) for later. _(#38: [ADR 0001](adr/0001-core-as-an-npm-package.md). Not for 1.0, because of the migration model and a second update mechanism. Revisit after 1.0, against the criteria it lists.)_
 - [x] **One version source.** _(#34)_ Use a single source for the version (package.json, designos-release.json, installer/release.json, installer/package.json), checked by a test. Automate release notes that flag migrations.
 
@@ -150,8 +150,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Payload "Live Preview" → "Side-by-side view". _(#40)_
   - [x] Badge "Production workspace" → "Live site". _(#40)_
   - [x] AI env `preview` → `installer-preview-db`, removed from default write targets. _(#44)_
-  - [x] Fix every doc and skill that says otherwise (designos-audit, designos-build, AI*TOOLKIT.md, START_HERE.md, AI_SITE_CONTRACT.md wording, code-preview text, composer text). *(#41, #44)\_
-- [x] **Code is separate:** PR ▸ read-only "Code preview" ▸ merge. Content never moves with code. State this in one short, consistent paragraph in EDITOR*GUIDE.md and START_HERE.md, with a diagram. *(#44)\_
+  - [x] Fix every doc and skill that says otherwise (designos-audit, designos-build, `AI_TOOLKIT.md`, `START_HERE.md`, `AI_SITE_CONTRACT.md` wording, code-preview text, composer text). _(#41, #44)_
+- [x] **Code is separate:** PR ▸ read-only "Code preview" ▸ merge. Content never moves with code. State this in one short, consistent paragraph in `EDITOR_GUIDE.md` and `START_HERE.md`, with a diagram. _(#44)_
 
 ## Phase 4: Owner editing experience
 
@@ -219,7 +219,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] an onboarding tour and contextual help on each screen;
   - [ ] comments on the Preview;
   - [ ] a content calendar for posts.
-- [ ] **Docs:** make EDITOR_GUIDE.md match the code exactly. The audit found 7 mismatches: reusable blocks, rename redirects, enquiry deletion, editor permissions, media deletion rules, the logo link, and upload limits.
+- [x] **Docs:** make `EDITOR_GUIDE.md` match the code exactly. _(#75)_ The audit found 7 mismatches: reusable blocks, rename redirects, enquiry deletion, editor permissions, media deletion rules, the logo link, and upload limits.
 
 ## Phase 5: Public rendering, performance and resilience
 

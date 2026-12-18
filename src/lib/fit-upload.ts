@@ -7,7 +7,7 @@ export const uploadLimit = '4.5 MB'
 export const longEdge = 4096
 // Room for the rest of the request (form fields, multipart boundaries) under the 4.5 MB limit.
 export const fitBytes = 4_000_000
-export const uploadLimitNote = `Images up to ${uploadLimit} upload as they are; bigger ones are shrunk to fit (at most ${longEdge}px across) before uploading. JPEG, PNG, WebP or AVIF.`
+export const uploadLimitNote = `Images up to 4 MB upload as they are; bigger ones are shrunk to fit (at most ${longEdge}px across) before uploading. JPEG, PNG, WebP or AVIF.`
 
 const shrinkable = /^image\/(jpeg|png|webp|avif)$/
 
