@@ -169,7 +169,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [ ] **Composer:**
   - [x] a visual media picker drawer (thumbnails, search, folders, upload in place, no 1,000-image cap); _(#48)_
   - [x] an internal link picker for pages, records and anchors; _(#49)_
-  - [ ] Puck rich text and inline canvas editing instead of typed Markdown;
+  - [x] Puck rich text and inline canvas editing instead of typed Markdown (a formatting toolbar and inline headings, Markdown kept underneath by owner decision); _(#50)_
   - [ ] human labels on every field;
   - [ ] conditional fields;
   - [ ] section descriptions and thumbnails in the add panel;
