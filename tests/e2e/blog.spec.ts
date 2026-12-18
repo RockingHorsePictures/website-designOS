@@ -137,6 +137,16 @@ test('posts, author pages and the feed', async ({ page, undo }) => {
   )
   // A person who isn't there is not found.
   expect((await page.request.get(`/team/nobody-${stamp}`)).status()).toBe(404)
+  // The saved Preview has the same person's page, and the category's page lists its posts.
+  await page.goto(`/preview/team/ada-${stamp}`)
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(`Ada ${stamp}`)
+  await page.goto(`/preview/blog/category/${stamp}-notes`)
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(`Notes ${stamp}`)
+  for (const n of [1, 2, 3])
+    await expect(main.getByRole('link', { name: `Post ${n} ${stamp}` })).toHaveAttribute(
+      'href',
+      `/preview/blog/${stamp}-${n}`,
+    )
 
   // The feed: newest by date first, with full text (escaped), author, category and image.
   const feed = await page.request.get('/blog/feed.xml')

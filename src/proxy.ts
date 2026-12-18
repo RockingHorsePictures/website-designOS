@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { contentSecurityPolicy, makeNonce } from './lib/csp'
 import { defaultLocale, isLocale } from './lib/locales'
 import { indexNowKey, indexNowKeyPath } from './lib/search/indexnow'
+import { coverageFile, recordCoverage } from './lib/test-coverage'
 
 const shareCookie = 'designos_preview_share' // src/lib/preview-access.ts
 const secondStepCookie = 'designos-2fa' // src/lib/auth/two-factor.ts
@@ -124,13 +125,19 @@ export async function proxy(request: NextRequest) {
   headers.delete('x-nonce')
   headers.delete('content-security-policy')
   const path = request.nextUrl.pathname
-  if (/^\/api(\/|$)/.test(path)) return route(request, headers)
+  if (/^\/api(\/|$)/.test(path)) {
+    const response = route(request, headers)
+    recordRoute(request, response)
+    return response
+  }
   // The IndexNow key file, at the root so it covers the whole site (src/lib/search/indexnow.ts).
   const key = indexNowKey()
   if (key && path === indexNowKeyPath(key)) {
     const url = request.nextUrl.clone()
     url.pathname = '/api/indexnow-key'
-    return NextResponse.rewrite(url)
+    const response = NextResponse.rewrite(url)
+    recordRoute(request, response)
+    return response
   }
   if (staffArea.test(path) && !signInPage.test(path) && awaitingSecondStep(request)) {
     const url = request.nextUrl.clone()
@@ -162,7 +169,21 @@ export async function proxy(request: NextRequest) {
         )
       : route(request, headers, decision)
   response.headers.set('Content-Security-Policy', policy)
+  recordRoute(request, response)
   return response
+}
+
+// While tests record their coverage (src/lib/test-coverage.ts): the address of the route that
+// serves this request, after any rewrite. Redirects and the proxy's own answers serve none.
+function recordRoute(request: NextRequest, response: NextResponse) {
+  if (!coverageFile()) return
+  const rewrite = response.headers.get('x-middleware-rewrite')
+  const path = rewrite
+    ? new URL(rewrite, request.nextUrl).pathname
+    : response.headers.get('x-middleware-next')
+      ? request.nextUrl.pathname
+      : null
+  if (path) recordCoverage('route', `${request.method} ${path}`)
 }
 
 // Sets the content channel and language headers (always overwritten, so visitors cannot spoof

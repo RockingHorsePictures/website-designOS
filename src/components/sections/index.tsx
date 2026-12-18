@@ -22,6 +22,7 @@ import { Markdown } from './Markdown'
 import { SiteForm } from './SiteForm'
 import { LiteVideo } from './LiteVideo'
 import { siteSections } from '@/site/sections'
+import { recordCoverage } from '@/lib/test-coverage'
 
 // Base section renderers. Deliberately neutral: they carry structure, semantics and accessibility,
 // not a visual design. A site's bespoke design restyles these (via class names and tokens) or
@@ -936,6 +937,7 @@ function SourceLine({ source, ctx }: { source: PublicSource; ctx: SectionContext
 export function SectionView({ section, ctx }: { section: AnySection; ctx: SectionContext }) {
   const render = rendererFor(section.type)
   if (!render) return null
+  recordCoverage('section', section.type)
   // Outside its schedule a section isn't shown, wherever it sits (in a container or a block).
   if (!ctx.editing && !shownAt(section, ctx.now ?? renderTime())) return null
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

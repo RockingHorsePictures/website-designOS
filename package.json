@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "test:contract": "playwright test tests/contract",
     "test:performance": "playwright test --config playwright.performance.config.ts",
+    "test:coverage": "tsx scripts/coverage-report.ts",
     "db:local": "node scripts/local-db.mjs",
     "starter:export": "node scripts/export-starter.mjs",
     "seed": "tsx scripts/seed.ts",

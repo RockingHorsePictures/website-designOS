@@ -48,6 +48,7 @@ import { siteCollections } from './src/site/collections'
 import { siteGlobals } from './src/site/globals'
 import { withoutReleaseFlag } from './src/lib/site-registry'
 import { lockJobStats } from './src/cms/job-stats'
+import { testCoverage } from './src/cms/test-coverage'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 // A code preview checks it is not on the live database before anything reads or writes it: again
@@ -378,6 +379,8 @@ export default buildConfig({
           ),
         ]
       : []),
+    // Last, to see every collection: test runs note what they exercised (src/cms/test-coverage.ts).
+    testCoverage,
   ],
   onInit: async (payload) => {
     restrictAPIKeySignIn(payload)

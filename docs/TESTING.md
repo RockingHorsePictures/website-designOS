@@ -48,6 +48,30 @@ To run one file on its own, use its `npm run test:<name>` script. After a delibe
 
 Only in the Design OS repository. For every release since v0.4.0, `rehearsal/run.mjs` makes a website from that release, with its own collection, section, migration and content. It then updates the site to the current commit with the current updater, and checks the result: the migrations, the schema, the content (unchanged), Live, the build and the contract tests. It runs weekly in CI and on pull requests that change the updater, migrations or dependencies. [rehearsal/README.md](../rehearsal/README.md) says how it works and what a failure means.
 
+## Coverage
+
+In the Design OS repository, CI checks that the tests reach everything there is:
+
+- every route;
+- every collection and global (Payload's own `payload-*` ones are Payload's to test);
+- every section;
+- every AI tool.
+
+While `DESIGNOS_COVERAGE_FILE` names a file, each test run notes there what it reaches (`src/lib/test-coverage.ts`):
+
+- the route that served each request, after the proxy's rewrites;
+- each operation on a collection or global, whether through the API, the admin, the AI bridge or Payload's local API;
+- each section rendered;
+- each AI tool called.
+
+Setting up (migrate, seed) and the build don't count.
+
+At the end, `npm run test:coverage` compares that record with everything there is. The routes come from the build, the collections and globals from the Payload config, the sections from the registry, and the AI tools from `scripts/mcp.mjs`. Anything no test reached fails the check. The exceptions are the items in `tests/coverage-exceptions.json`, each with the reason no test can reach it.
+
+An exception for something now reached fails the check too, as does one for something that's gone, so the list stays true. The report (`test-results/coverage.md`, and the CI job's summary) lists everything, with the methods or operations seen.
+
+To run it locally: start the server with `DESIGNOS_COVERAGE_FILE` set, run the tests with the same setting, then `npm run test:coverage`.
+
 ## Contract tests
 
 Contract tests hold for every site, whatever its design and content. They make the records they show, with fixed words, and remove them at the end. A run that stopped early is cleaned up by the next one. They never rely on the starter's demo pages, posts or services.

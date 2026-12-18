@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: test coverage report
+
+- **What:** CI now checks that the tests reach everything there is: every route, collection and global, section and AI tool (the Definition of done's coverage report). How it works is in `docs/TESTING.md` § Coverage.
+- **Recording:** while `DESIGNOS_COVERAGE_FILE` names a file, the running app and the AI bridge note what each test reaches:
+  - the route after the proxy's rewrites (`src/proxy.ts`);
+  - each Payload operation, from a plugin added last (`src/cms/test-coverage.ts`);
+  - each section rendered;
+  - each MCP tool called.
+
+  Recording is off on Vercel and during builds. CI turns it off for migrate and seed.
+
+- **Comparing:** `npm run test:coverage` compares the record with:
+  - the build's route manifest;
+  - the Payload config;
+  - the section registry;
+  - `scripts/mcp.mjs`.
+
+  It writes `test-results/coverage.md` and the CI job summary. Anything unreached fails, unless `tests/coverage-exceptions.json` gives the reason no test can reach it. An exception for something reached, or gone, fails too.
+
+- **What the first run found:** every section and AI tool was reached. Ten things were not:
+  - **New tests:** `tests/e2e/route-edges.spec.ts` covers the sitemap's numbered pages, the generated sharing image (`/og`, a 1200×630 PNG), and both Sign in with Google routes while Google isn't set up. The blog test now opens a person's page and a category's page in the saved Preview.
+  - **Exceptions, with reasons:** Next's built-in `/_global-error`; `ai-usage` and `session-details`, which are written with SQL, never through Payload, and have their own tests.
+  - **Left out of the inventory:** Payload's own `payload-jobs-stats` global, as Payload's own collections already were.
+- **Verified:**
+  - Unit tests: 21, covering the record, the off switches, the plugin's hooks, and the address-to-route matcher (15 addresses). Reversing the matcher's ranking fails 5 of them.
+  - CI (run 50255564150, Linux, Node 24): the report reached everything, apart from the 3 exceptions. Routes 78 of 79, collections 18 of 20, globals 5 of 5, sections 29 of 29, AI tools 12 of 12.
+  - A full local run of every suite with recording on (designos_ci_p203), then the report. On this Windows machine, 32 browser tests failed for reasons unrelated to this change: two-step codes refused under load, and Playwright's own temporary files missing. The new and changed specs pass. The report: routes 78 of 79 (1 excepted), collections 18 of 20 (2 excepted), globals 5 of 5, sections 29 of 29, AI tools 12 of 12.
+
 ## Unreleased — 1.0 Phase 10: upgrade rehearsal
 
 - **What it is:** `rehearsal/run.mjs <tag>` proves that a website made from an earlier release survives an update to the current commit. `.github/workflows/upgrade-rehearsal.yml` runs every release from v0.4.0 in parallel: weekly, on demand, and on pull requests that change the updater, migrations, dependencies, `payload.config.ts` or the rehearsal. Only the Design OS repository has it; updates and starter exports leave it out.
