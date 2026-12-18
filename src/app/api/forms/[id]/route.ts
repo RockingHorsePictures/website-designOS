@@ -1,3 +1,5 @@
+import config from '@payload-config'
+import { REST_DELETE, REST_GET, REST_OPTIONS, REST_PATCH, REST_PUT } from '@payloadcms/next/routes'
 import { cms } from '@/lib/cms'
 import { currentSnapshot } from '@/lib/releases'
 import {
@@ -12,6 +14,24 @@ import { clientIP, senderKey, withinLimit } from '@/lib/rate-limit'
 import { pruneEnquiriesSometimes } from '@/lib/enquiry-retention'
 import { isLocale, prefixed } from '@/lib/locales'
 import { currentUser } from '@/lib/cms'
+
+// This route takes /api/forms/:id away from Payload's REST API (src/app/(payload)/api), so the
+// other methods are handed back to it: the admin reads, saves and deletes forms at this address.
+type Params = { params: Promise<{ id: string }> }
+const toPayload =
+  (
+    handler: (
+      request: Request,
+      context: { params: Promise<{ slug: string[] }> },
+    ) => Promise<Response>,
+  ) =>
+  (request: Request, { params }: Params) =>
+    handler(request, { params: params.then(({ id }) => ({ slug: ['forms', id] })) })
+export const GET = toPayload(REST_GET(config))
+export const PATCH = toPayload(REST_PATCH(config))
+export const PUT = toPayload(REST_PUT(config))
+export const DELETE = toPayload(REST_DELETE(config))
+export const OPTIONS = toPayload(REST_OPTIONS(config))
 
 // Receives Contact and Form section submissions. Works as JSON (fetch) or a plain form POST
 // (no JavaScript), validates against the released form definition, stores the enquiry, then

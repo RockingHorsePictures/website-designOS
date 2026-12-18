@@ -179,6 +179,31 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: form keys from labels, and saving forms in the admin
+
+Branch `feature/1.0-phase4-form-keys`, stacked on the navigation branch (#66).
+
+- **Bug fixed (pre-existing, found while verifying):**
+  - The public submission route `src/app/api/forms/[id]/route.ts` took the address `/api/forms/:id` away from Payload's REST API.
+  - Reading, saving (PATCH) and deleting one form there returned 405. Verified in the running app: **Save** on any form in the admin failed with 405.
+  - The route now hands GET, PATCH, PUT, DELETE and OPTIONS to Payload's handlers as `forms/:id`. Submissions (POST) are unchanged.
+- **Keys from labels:**
+  - A form field's stored key (now labelled **Key**) is optional in the admin. On save it is made from the label ("Company size" → `company_size`, made unique within the form).
+  - Choice values are made from their labels the same way, but may start with a digit.
+  - A key already set is kept when the label changes, or when a client leaves it out for an existing row.
+  - A key used twice in one form is refused.
+  - The logic is in `src/lib/form-keys.ts`, run by a `beforeValidate` hook on Forms, so it applies to admin, API and AI writes alike.
+- **Migration `form_keys`:** relaxes NOT NULL on `forms_fields.name` (expand-only). The migration check passes.
+- **Tests:**
+  - Unit `form-keys.test.ts`.
+  - e2e `form-keys.spec.ts`:
+    - API keys and choice values;
+    - a key kept after a rename;
+    - duplicates refused;
+    - an admin-added field saved with only a label;
+    - reading and deleting one form at `/api/forms/:id`.
+- **Verified in the running app:** a screenshot of the form editor with a filled-in key.
+
 ## Unreleased — 1.0 Phase 4: menus, page pickers, new tabs and adding new pages to menus
 
 Branch `feature/1.0-phase4-nav-menus`, stacked on the row labels branch (#65). This completes the roadmap's Navigation item, with the owner's decisions:

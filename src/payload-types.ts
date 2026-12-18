@@ -1084,9 +1084,9 @@ export interface Form {
     | {
         label: string;
         /**
-         * Stored key, e.g. company_size
+         * Made from the label when left empty. Answers are stored under it, so keep it once enquiries arrive.
          */
-        name: string;
+        name?: string | null;
         type: 'text' | 'email' | 'tel' | 'textarea' | 'select' | 'checkbox' | 'number' | 'date' | 'url';
         required?: boolean | null;
         width?: ('full' | 'half') | null;
@@ -1095,7 +1095,10 @@ export interface Form {
         options?:
           | {
               label: string;
-              value: string;
+              /**
+               * Stored answer. Made from the label when left empty.
+               */
+              value?: string | null;
               id?: string | null;
             }[]
           | null;
