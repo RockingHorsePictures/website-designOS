@@ -151,7 +151,9 @@ The media library accepts PNG, WebP, JPEG and AVIF (not SVG). Transparent PNG or
 
 **Images in the composer:** select a section and choose **Choose image** (or **Change image**). The whole library opens, newest first, with thumbnails. Search by description or file name, pick a folder, or choose **Show more images** to go further back. **Upload new image** adds a file and uses it straight away (into the folder you picked); give it a description in Media when you can.
 
-**The bar at the top:** **← Page settings** goes back to the page's other settings. Beside the title you'll see whether the page is in Preview and on Live, and what's happening (saving, saved, unsaved changes). On the right: show or hide the sections panel and the settings panel, **Undo** and **Redo** (also Ctrl/⌘ + Z and Ctrl/⌘ + Shift + Z), and **Save** (Ctrl/⌘ + S). On a phone, switch panels from the bar at the bottom.
+**The bar at the top:** **← Page settings** goes back to the page's other settings. Beside the title you'll see whether the page is in Preview and on Live, and what's happening (saving, saved, unsaved changes). On the right: show or hide the sections panel and the settings panel, **Undo** and **Redo** (also Ctrl/⌘ + Z and Ctrl/⌘ + Shift + Z), **Preview page** and **Save** (Ctrl/⌘ + S).
+
+**Preview page** saves any unsaved changes, then opens this page as visitors will see it, in its own tab (clicking again refreshes that tab). It shows your saved draft before it's in Preview, in the language you're editing. Saved edits reach the shared Preview, then Live, from the bar at the top of the admin. On a phone, switch panels from the bar at the bottom.
 
 **Light or dark:** the composer follows the admin's theme. Change it from your account page in the admin (**Theme**: Automatic, Light or Dark); Automatic follows your computer's setting. The page preview always shows the website's own colours.
 

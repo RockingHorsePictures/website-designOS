@@ -55,7 +55,7 @@ function DeviceIcon({ name }: { name: string }) {
 // Built once: Puck re-runs its canvas sizing whenever this prop changes, and that resets the first
 // undo step, so a new array on every render made the first edit impossible to undo.
 // The status line before anything has happened (hidden on phones, where space is short).
-const idleHint = 'Saved edits reach Preview, then Live, from the admin’s top bar.'
+const idleHint = 'Saved edits go to Preview, then Live.'
 const viewports = previewWidths.map((v) => ({
   width: v.width,
   height: 'auto' as const,
@@ -151,8 +151,9 @@ export function PageComposer({
     else if (backup) clearBackup(key)
   }, [key, initial])
   const save = useCallback(
-    async (base?: string) => {
-      if (busy) return
+    // True once saved, so Preview page can wait for it.
+    async (base?: string): Promise<boolean> => {
+      if (busy) return false
       const schema = collection === 'blocks' ? blockCompositionSchema : compositionSchema
       const valid = schema.safeParse(currentData.current)
       if (!valid.success) {
@@ -164,7 +165,7 @@ export function PageComposer({
             labelsFrom(config.components as never),
           )}`,
         })
-        return
+        return false
       }
       setBusy(true)
       setStatus({ tone: 'info', text: 'Saving draft…' })
@@ -183,7 +184,7 @@ export function PageComposer({
         if (res.status === 409 && result.conflict) {
           setConflict(result.conflict)
           setStatus({ tone: 'error', text: 'Not saved: someone else saved a newer version.' })
-          return
+          return false
         }
         if (!res.ok) throw new Error(result.error || 'Could not save draft.')
         setVersion(result.updatedAt)
@@ -193,14 +194,38 @@ export function PageComposer({
         clearBackup(key)
         setDirty(false)
         setStatus({ tone: 'ok', text: 'Saved.' })
+        return true
       } catch (e) {
         setStatus({ tone: 'error', text: e instanceof Error ? e.message : 'Could not save.' })
+        return false
       } finally {
         setBusy(false)
       }
     },
     [busy, collection, config.components, id, key, locale, version],
   )
+  // Preview page: this page's saved draft as visitors would see it, in a tab of its own that later
+  // clicks reuse. Unsaved changes are saved first; the tab opens at once so browsers allow it.
+  const previewPage = async () => {
+    const tab = window.open('', `designos-preview-${id}`)
+    if (dirty && !(await save())) {
+      tab?.close()
+      return
+    }
+    if (!tab) {
+      setStatus({
+        tone: 'error',
+        text: 'Your browser blocked the preview tab. Allow pop-ups for this site and try again.',
+      })
+      return
+    }
+    tab.opener = null
+    tab.location.href = `/api/preview?${new URLSearchParams({
+      collection: 'pages',
+      id: String(id),
+      ...(locale !== defaultLocale ? { locale } : {}),
+    })}`
+  }
   const protection = `/api/protection?${new URLSearchParams({ collection, id: String(id), locale })}`
   const changeLock = useCallback(
     async (section: string, lock: boolean) => {
@@ -442,15 +467,28 @@ export function PageComposer({
                 </ComposerHeader>
               ),
               headerActions: () => (
-                <button
-                  type="button"
-                  className="composer-save"
-                  disabled={busy}
-                  onClick={() => void save()}
-                  title="Save (Ctrl/⌘ + S)"
-                >
-                  {busy ? 'Saving…' : 'Save'}
-                </button>
+                <>
+                  {collection === 'pages' && (
+                    <button
+                      type="button"
+                      className="composer-plain composer-preview"
+                      disabled={busy}
+                      onClick={() => void previewPage()}
+                      title="Save, then open this page as visitors will see it, in a new tab"
+                    >
+                      Preview page
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="composer-save"
+                    disabled={busy}
+                    onClick={() => void save()}
+                    title="Save (Ctrl/⌘ + S)"
+                  >
+                    {busy ? 'Saving…' : 'Save'}
+                  </button>
+                </>
               ),
             }}
             dictionary={{ 'header-publish': 'Save' }}

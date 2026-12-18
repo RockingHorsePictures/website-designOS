@@ -177,7 +177,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] validation errors that name the section and field; _(#54)_
   - [x] a dark-mode composer; _(#55)_
   - [x] one header bar; _(#56)_
-  - [ ] a "Preview page" button;
+  - [x] a "Preview page" button; _(#57)_
   - [ ] a language indicator showing when a translation is behind the main language.
 - [ ] **Media:**
   - [ ] direct browser-to-Blob uploads, or in-browser resizing, so phone photos over 4.5 MB work on Vercel;
