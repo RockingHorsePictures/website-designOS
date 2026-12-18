@@ -44,6 +44,10 @@ Browser tests import `test` and `expect` from `tests/support/test.ts`. It is Pla
 
 To run one file on its own, use its `npm run test:<name>` script. After a deliberate change to who can do what, `npm run test:access:update` rewrites the access snapshot (`tests/security/access-matrix.json`) for review with the change.
 
+## Upgrade rehearsal
+
+Only in the Design OS repository. For every release since v0.4.0, `rehearsal/run.mjs` makes a website from that release, with its own collection, section, migration and content. It then updates the site to the current commit with the current updater, and checks the result: the migrations, the schema, the content (unchanged), Live, the build and the contract tests. It runs weekly in CI and on pull requests that change the updater, migrations or dependencies. [rehearsal/README.md](../rehearsal/README.md) says how it works and what a failure means.
+
 ## Contract tests
 
 Contract tests hold for every site, whatever its design and content. They make the records they show, with fixed words, and remove them at the end. A run that stopped early is cleaned up by the next one. They never rely on the starter's demo pages, posts or services.

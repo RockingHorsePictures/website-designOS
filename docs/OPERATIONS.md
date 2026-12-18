@@ -301,7 +301,7 @@ Keep `.vercelignore`: the Vercel CLI does not apply every Git exclusion when upl
 
 ## Migrations
 
-Schema push is **off by default** everywhere. After changing schemas: `npm run generate:types`, then `npm run payload -- migrate:create descriptive_name`; inspect and commit the migration and snapshot, and test it against a disposable database. `DB_PUSH=true` is a local-only development shortcut and must never be used with hosted data. When a generated migration drops columns that hold content, add statements that copy the data first (see `src/migrations/20260930_000113_localization.ts`). If migration generation asks "created or renamed?" questions, split the change so each migration only adds or only removes columns.
+Schema push is **off by default** everywhere. After changing schemas: `npm run generate:types`, then `npm run payload -- migrate:create descriptive_name`; inspect and commit the migration and snapshot, and test it against a disposable database. A hand-written migration needs a snapshot too: generate one after it, keep the snapshot, and make its statements idempotent. Then `npm run check:schema` (also in CI) passes. Without one, the next migration a site generates repeats the hand-written change and fails. `DB_PUSH=true` is a local-only development shortcut and must never be used with hosted data. When a generated migration drops columns that hold content, add statements that copy the data first (see `src/migrations/20260930_000113_localization.ts`). If migration generation asks "created or renamed?" questions, split the change so each migration only adds or only removes columns.
 
 Migrations are **expand-only** (`src/lib/migration-safety.mjs`; `npm run test:migrations` checks every file in CI):
 

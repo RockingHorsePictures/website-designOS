@@ -213,3 +213,60 @@ test('an update keeps a site’s later schema snapshot current (end to end)', as
     rmSync(temp, { recursive: true, force: true })
   }
 })
+
+test('an update that upgrades Payload asks a site with its own migrations to check its schema', async () => {
+  for (const [next, expected] of [
+    ['3.96.0', true],
+    ['3.89.0', false],
+  ]) {
+    const temp = mkdtempSync(path.join(os.tmpdir(), 'designos-payload-'))
+    try {
+      const upstream = path.join(temp, 'upstream')
+      git(temp, 'init', '-q', '-b', 'main', upstream)
+      identity(upstream)
+      mkdirSync(path.join(upstream, 'src', 'migrations'), { recursive: true })
+      const release = (version, payload, note) => {
+        writeFileSync(
+          path.join(upstream, 'designos-release.json'),
+          JSON.stringify({ version }) + '\n',
+        )
+        writeFileSync(
+          path.join(upstream, 'package.json'),
+          JSON.stringify({ name: 'site', dependencies: { payload } }, null, 2) + '\n',
+        )
+        writeFileSync(path.join(upstream, 'notes.md'), `${note}\n`)
+        git(upstream, 'add', '-A')
+        git(upstream, 'commit', '-q', '-m', version)
+        git(upstream, 'tag', `v${version}`)
+      }
+      writeFileSync(
+        path.join(upstream, 'src', 'migrations', '20260101_000000_initial.ts'),
+        'export async function up() {}\n',
+      )
+      release('1.0.0', '3.89.0', 'one')
+      release('2.0.0', next, 'two')
+
+      const remote = path.join(temp, 'remote.git')
+      git(temp, 'init', '-q', '--bare', '-b', 'main', remote)
+      const site = path.join(temp, 'site')
+      git(temp, 'clone', '-q', '-c', 'core.autocrlf=false', '--branch', 'v1.0.0', upstream, site)
+      identity(site)
+      git(site, 'switch', '-q', '-c', 'main')
+      git(site, 'remote', 'set-url', 'origin', remote)
+      writeFileSync(
+        path.join(site, 'src', 'migrations', '20270301_000000_awards.ts'),
+        'export async function up() {}\n',
+      )
+      git(site, 'add', '-A')
+      git(site, 'commit', '-q', '-m', 'Awards')
+
+      const options = testOptions(upstream)
+      await quietly(() => upgrade(['v2.0.0', '--pr'], site, options))
+      const body = options.github.calls.created[0].body
+      assert.equal(body.includes('npm run check:schema'), expected, next)
+      if (expected) assert.match(body, /upgrades Payload \(3\.89\.0 → 3\.96\.0\)/)
+    } finally {
+      rmSync(temp, { recursive: true, force: true })
+    }
+  }
+})
