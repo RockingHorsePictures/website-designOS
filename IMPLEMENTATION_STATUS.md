@@ -179,6 +179,32 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: updates keep to the core/site boundary
+
+Branch `feature/1.0-phase2-site-boundary`, stacked on the Dependabot branch.
+
+- **Verified problems:**
+  - `customisationRoots` was declared in `designos-release.json`, but nothing read it.
+  - Updates treated every file alike. Design OS's own `IMPLEMENTATION_STATUS.md`, roadmap and history went to sites, so a site that kept its own status file conflicted on every release.
+  - A core file a site deleted on purpose came back as a conflict whenever upstream changed it.
+- **Now** (`scripts/update-boundary.mjs`, applied by the updater after planning):
+  - **`src/site/`** is the site's own. Updates never change or delete anything there; they only create a registry file the site doesn't have yet.
+  - **Product-only files** (`IMPLEMENTATION_STATUS.md`, `site-workspace.json`, `docs/ROADMAP_1.0.md`, `docs/history/`) never travel in updates or starter exports.
+  - **`designos-overrides.json`** lists `owned` and `deleted` core files (or folders ending in `/`), each with a reason. Updates leave them as they are. The update PR lists upstream changes to them to compare by hand. A malformed file stops the update before any change.
+  - **Customisation roots are enforced.** The update PR names every core file the site changed outside `customisationRoots`, `src/site/`, its declared overrides and the files the updater manages itself (package files, migrations, generated types and import map, `.github`). The PR says how to fix each one. `src/site` is now a listed root.
+  - **Migrations stay in `src/migrations/`** (a deliberate deviation from `src/site/migrations/`). Payload diffs each new migration against the newest snapshot in its one migration folder. The H4 work already rebuilds the index and merges snapshots for site migrations there, so they don't conflict.
+- **Tests:**
+  - **Installer** (`installer/test/update-boundary.test.mjs`): a real update between local releases.
+    - The site's `src/site` file is kept, and a missing registry file is created.
+    - The site's status file is kept.
+    - An owned file is kept, and a deleted one isn't brought back; both are listed in the PR.
+    - A core file updates, with no conflicts.
+    - Only the undeclared change is reported, not the one inside a root.
+    - It fails with the boundary disabled.
+  - Malformed overrides are refused, and folder overrides, `.claude` roots and managed files are exempt.
+  - 31 installer and 150 unit tests pass.
+  - A starter export has no roadmap or history, and its installation record doesn't hash the generated status file.
+
 ## Unreleased — 1.0 Phase 0 follow-up: Dependabot, and `.github` files that never block updates
 
 Branch `feature/1.0-phase0-dependabot`, stacked on the version-source branch.
