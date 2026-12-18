@@ -179,6 +179,33 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 8: skills and docs agree with the contract
+
+Branch `feature/1.0-phase8-skills-docs`, stacked on #129.
+
+- **Write target wording:** every skill and doc now says the same thing:
+  - `live` drafts while the owner allows AI edits;
+  - `local` for development without a live connection;
+  - otherwise the exact change for the owner.
+  - Two skills had told the AI to write to `local` when AI edits were off, which never reaches the site.
+- **Stale environment wording:**
+  - "Production approvals", "installer-provisioned accounts" and the retired `preview` profile are replaced in the contract, ARCHITECTURE, DESIGN_HANDOFF, the build, content, audit and launch-check skills, the `designos_context` description and the AI context file's own instructions.
+  - The admin's "Start building" prompt now says CMS changes go only through the AI connection, never with database credentials.
+- **AI limits** are stated in full wherever they are listed: approve, unlock, delete, verify facts, publish.
+- **AI_CONNECTION** lists all 12 MCP tools.
+- **Drift test** (`tests/unit/docs-consistency.test.ts`): AGENTS.md, START_HERE, the contract, README, EDITOR_GUIDE, every skill, subagent and current doc are checked. It fails on:
+  - a named file or folder that does not exist (except where the line says to create it, in guides to an older layout, and in decision records);
+  - an `npm run` script that does not exist;
+  - an MCP tool that does not exist (database tables share the prefix and are recognised);
+  - stale environment wording.
+  - A skill seeded with four mistakes failed on all four.
+- **Database skills:** AGENTS.md now says content changes only go through the AI connection, never SQL or database credentials. Neon's skills are for the hosting account only: branches, backups and connection settings the owner asked for. Neon's own `neon` and `neon-postgres` skills (installed locally under the gitignored `.agents/`) were moved out of the skills folder on this computer.
+- **Verified:**
+  - 559 unit tests, including the drift test (5), which passes on the corrected docs.
+  - The database suites (AI, bridge, long-lived bridge, measurement, content check) pass on a fresh database (p170).
+  - Full browser suite on a fresh database (p171): 169 passed, 1 skipped.
+  - Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 8: visual verification
 
 Branch `feature/1.0-phase8-visual`, stacked on #128.

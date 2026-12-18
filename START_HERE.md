@@ -47,4 +47,4 @@ Keep `site-workspace.json` updated when the site's repository or working branch 
 
 ## AI connection
 
-Before CMS work, read docs/AI_CONNECTION.md. In the installed website folder, use the MCP tools `designos_check` and `designos_context`, or run `npm run ai:check` and `npm run ai:context`, and read fresh approvals from `.designos/ai-context.json`. The `live` connection is the default: it saves unlocked content as drafts while the owner allows AI edits, and its approvals are authoritative. `local` is next, for development. Code previews are read-only. AI accounts cannot approve, delete or publish.
+Before CMS work, read docs/AI_CONNECTION.md. In the installed website folder, use the MCP tools `designos_check` and `designos_context`, or run `npm run ai:check` and `npm run ai:context`, and read fresh approvals from `.designos/ai-context.json`. The `live` connection is the default: it saves unlocked content as drafts while the owner allows AI edits, and its approvals are authoritative. `local` is next, for development. Code previews are read-only. AI accounts cannot approve, unlock, delete, verify facts or publish.

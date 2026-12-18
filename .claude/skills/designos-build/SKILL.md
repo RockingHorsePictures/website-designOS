@@ -11,10 +11,10 @@ The goal is a site that looks and feels made for this company, on a structure th
 
 ## 0. Ground rules (read once per session)
 
-- Read `AI_SITE_CONTRACT.md` and `START_HERE.md`. Run `designos_check` then `designos_context`; respect locked fields and Production approvals.
+- Read `AI_SITE_CONTRACT.md` and `START_HERE.md`. Run `designos_check` then `designos_context`; respect locked fields and the live site's approvals.
 - The owner must explicitly authorise design work. If they have not, ask.
 - Never invent facts, clients, results, awards or locations. Missing facts are questions or clearly marked placeholders.
-- Work on a feature branch. Production stays unchanged until a separate release decision.
+- Work on a feature branch. Live stays unchanged until the owner publishes, and code goes live only when its pull request is merged.
 
 ## 1. Brief
 
@@ -39,7 +39,7 @@ Agree one direction on the homepage, one service and one case study (mobile and 
 2. Global layout: header, navigation, footer in `src/site/layout.tsx` and `src/site/styles.css`. Compose them from `SiteLogo`, `MainMenu`, `LanguageSwitcher`, `FooterNavigation` and `ResponsiveMenu` or design your own, reading menus with `menuOf` and marking the current page with `linkState`/`itemActive` (`aria-current`). Choose an optional `pageTransition`. Site CSS stays unlayered, so it wins over Design OS's. Replace the neutral `src/styles/proof.css` look; keep its accessibility and reduced-motion rules.
 3. Sections: implement each distinctive block as a registered section (`designos-new-section`), with an `example` and `variants` for the contract fixture page. Use containers (`slots`) for tabs or split layouts, and the site's tones and spacing in `src/site/appearance.ts`. Restyle any base sections you keep.
 4. Templates: case study, service and index templates in `src/components/site/` keep their data contracts.
-5. Content: compose pages with `list_sections`, `validate_composition` and `cms_write` (drafts in `live` while the owner allows AI edits, otherwise `local`). Upload approved images with `cms_upload_image` and real alt text.
+5. Content: compose pages with `list_sections`, `validate_composition` and `cms_write` (drafts in `live` while the owner allows AI edits; `local` for development without a live connection; otherwise give the owner the exact change). Upload approved images with `cms_upload_image` and real alt text.
 
 ## 5. Verify
 

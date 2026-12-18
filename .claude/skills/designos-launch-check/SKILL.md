@@ -9,7 +9,7 @@ Report each item as ✅ verified (say how), ⚠️ needs the owner, or ❌ block
 
 **Content and approvals**
 
-- `site_health` on Production: no blockers; demo content removed or excluded (`demo` flags); homepage, contact route and legal pages exist.
+- `site_health` on `live`: no blockers; demo content removed or excluded (`demo` flags); homepage, contact route and legal pages exist.
 - Every claim has a verified Approved Fact; `claimsReviewed` was ticked by a person on records with AI-assisted claims (`content-reviewer` helps).
 - Key brand values (logo, colours, fonts) are approved and, if the owner wants, locked.
 

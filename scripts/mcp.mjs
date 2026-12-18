@@ -207,7 +207,7 @@ const tools = [
   {
     name: 'designos_context',
     description:
-      'Refresh .designos/ai-context.json with current content, field approval states (default/approved/locked) and editable fields for every reachable environment, and return a summary. Locked fields must never be changed or bypassed; Production approvals are authoritative.',
+      "Refresh .designos/ai-context.json with current content, field approval states (default/approved/locked) and editable fields for every reachable environment, and return a summary. Locked fields must never be changed or bypassed; the live site's approvals are authoritative.",
     inputSchema: {
       type: 'object',
       properties: {
