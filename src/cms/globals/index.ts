@@ -1,5 +1,6 @@
 import type { GlobalConfig, Field } from 'payload'
-import { authenticated, humanField } from '../access'
+import { adminField, authenticated, humanField } from '../access'
+import { defaultRetention, retentionOptions } from '../../lib/enquiry-retention'
 import { linkFields } from '../fields/shared'
 import { safeLink } from '../../lib/urls'
 import { defaultLocale, localeLabel, supportedLocales } from '../../lib/locales'
@@ -246,6 +247,38 @@ export const SiteSettings: GlobalConfig = {
                 !v || (typeof v === 'string' && safeLink(v)) || 'Use a page path or https link.',
             },
           ],
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Enquiries',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'enquiryRetention',
+          type: 'select',
+          label: 'Keep enquiries for',
+          defaultValue: defaultRetention,
+          options: retentionOptions,
+          // How long visitors' personal data is kept: administrators decide, never AI.
+          access: { create: adminField, update: adminField },
+          admin: {
+            description:
+              'Older enquiries are removed automatically. Keep them only as long as you need them; say so in your privacy policy.',
+          },
+        },
+        {
+          // Sites that existed before retention: nothing is removed until 30 days after the
+          // update (the owner's decision of 2026-12-15). Set by the migration only.
+          name: 'enquiryRetentionFrom',
+          type: 'date',
+          label: 'Automatic removal starts',
+          access: { create: () => false, update: () => false },
+          admin: {
+            readOnly: true,
+            condition: (data) => Boolean(data?.enquiryRetentionFrom),
+          },
         },
       ],
     },

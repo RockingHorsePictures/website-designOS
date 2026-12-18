@@ -107,6 +107,10 @@ Build forms under **Enquiries → Forms**: add fields (text, email, phone, messa
 
 Submissions arrive under **Enquiries** (visible to editors and administrators, never to AI accounts). Mark them replied or archived, add internal notes, and delete ones you no longer need, because they contain personal data. What the visitor sent can't be changed.
 
+- **How long they're kept.** Enquiries are removed automatically after 12 months. An administrator can choose 3, 6, 24 or 36 months, or keep them until someone deletes them, in **Site Settings → Enquiries**. Say the period in your privacy policy.
+- **Deleting someone's data.** When a person asks you to delete their data, choose **Delete a person's enquiries** above the list. Enter the address they used, check the number found, then delete. Every enquiry from that address goes for good.
+- **Sites made before this change** remove nothing for 30 days after the update. Overview tells administrators how many enquiries will go and on what date.
+
 Administrators can set, per form (under **Delivery**):
 
 - **Email notifications**: needs email set up (see [docs/DEPLOY.md](docs/DEPLOY.md#5-email)). Contact-section enquiries go to the Site Settings email or `FORM_NOTIFY_EMAIL`.

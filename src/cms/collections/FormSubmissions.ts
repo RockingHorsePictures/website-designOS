@@ -1,5 +1,5 @@
 import type { Access, CollectionConfig } from 'payload'
-import { administrator } from '../access'
+import { enquiryFromPerson } from '../auth/enquiry-endpoints'
 
 // Enquiries contain personal data: people with editor accounts can read them; AI accounts cannot.
 // Submissions are never part of site releases. Records are created only by /api/forms/contact.
@@ -15,9 +15,12 @@ export const FormSubmissions: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'status', 'createdAt'],
     description:
-      'Messages sent through Contact sections. Delete records you no longer need; they are personal data.',
+      'Messages sent through Contact sections. They are personal data: they are removed automatically after the period in Site Settings → Enquiries (12 months unless changed), and you can delete any sooner.',
+    components: { beforeList: ['/src/editor/EnquiryErasure#EnquiryErasure'] },
   },
-  access: { create: () => false, read: staff, update: staff, delete: administrator },
+  // Staff can delete enquiries, including everything from one person on request.
+  access: { create: () => false, read: staff, update: staff, delete: staff },
+  endpoints: [enquiryFromPerson],
   fields: [
     {
       name: 'status',

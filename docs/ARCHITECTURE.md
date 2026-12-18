@@ -99,6 +99,11 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **Codes count once.** A code from a step at or before the last accepted one is refused, with one step of clock drift either way. The SQL update that accepts a code or recovery code is also the check that nobody used it first.
   - **Throttling.** Code attempts are limited per account and per address.
   - **Account screen.** People make new recovery codes after a recent sign-in. Administrators reset someone's setup, which ends their sessions. `npm run two-factor:reset -- <email>` is the break-glass for a site's last administrator.
+- **Enquiry retention** (`src/lib/enquiry-retention.ts`):
+  - **Period.** Enquiries are kept for the period an administrator sets in Site Settings → Enquiries: 12 months by default, or 3, 6, 24, 36 months, or until deleted. AI accounts and editors cannot change it.
+  - **Removal.** Older ones are removed when a new enquiry arrives and when staff open Overview, at most hourly per server. Each removal is one audit-log entry, without contents or addresses.
+  - **Existing sites.** Sites that existed before the update remove nothing for 30 days (`enquiryRetentionFrom`, set only by the migration). Administrators' Overview says how many will go and when.
+  - **Deletion on request.** Staff (administrators and editors) delete everything one person sent from the enquiries list (`/api/form-submissions/from-person`). It matches the address in the email field, any case, or as a whole answer, never a longer address containing it. They find first, then confirm. The audit log records the count, not the address. Staff can also delete single enquiries.
 - **AI connection key expiry** (`src/lib/ai-live/expiry.ts`): the live AI connection's key lasts 90 days from approval or renewal.
   - **Expired keys** sign in nobody (`src/cms/auth/api-key-guard.ts`). A key without a date counts as expired; the update that introduced expiry gave working keys 90 days.
   - **Reminders** start 14 days before. Overview → AI editing asks administrators to renew, and editors to ask one. Every administrator is emailed once, the next time the AI uses the key. The AI tool's status carries a `warning` for the person.

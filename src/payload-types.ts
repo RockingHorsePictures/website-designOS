@@ -1108,7 +1108,7 @@ export interface Form {
   createdAt: string;
 }
 /**
- * Messages sent through Contact sections. Delete records you no longer need; they are personal data.
+ * Messages sent through Contact sections. They are personal data: they are removed automatically after the period in Site Settings → Enquiries (12 months unless changed), and you can delete any sooner.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "form-submissions".
@@ -2304,6 +2304,11 @@ export interface SiteSetting {
     message?: string | null;
     policyURL?: string | null;
   };
+  /**
+   * Older enquiries are removed automatically. Keep them only as long as you need them; say so in your privacy policy.
+   */
+  enquiryRetention?: ('3' | '6' | '12' | '24' | '36' | 'keep') | null;
+  enquiryRetentionFrom?: string | null;
   verification?: {
     google?: string | null;
     bing?: string | null;
@@ -2523,6 +2528,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         message?: T;
         policyURL?: T;
       };
+  enquiryRetention?: T;
+  enquiryRetentionFrom?: T;
   verification?:
     | T
     | {

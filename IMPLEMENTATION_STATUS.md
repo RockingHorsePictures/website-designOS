@@ -179,6 +179,49 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: enquiry retention and deletion
+
+Branch `feature/1.0-phase1-enquiry-retention`, stacked on the AI-key-expiry branch.
+
+- **Before:**
+  - enquiries were kept for ever unless someone deleted them one by one;
+  - only administrators could delete them;
+  - nothing helped with a person's request to delete their data.
+- **Now** (the owner's decisions of 2026-12-15):
+  - **Period.** Enquiries are removed after the period in **Site Settings → Enquiries**: 12 months by default, or 3, 6, 24, 36 months, or until deleted. Only administrators can change it, never editors or AI accounts.
+  - **When.** Removal happens when an enquiry arrives and when staff open Overview, at most hourly. Each removal is in the audit log without contents or addresses.
+  - **Existing sites** switch to 12 months too, but nothing is removed until 30 days after the update. Overview tells administrators how many enquiries will go and on what date, with a link to choose a period.
+  - **Deletion on request.** **Delete a person's enquiries** above the list lets staff find every enquiry from an address, then delete them all after seeing the number. It matches the email field in any case, or a whole answer, never a longer address. The audit log records how many, not the address.
+  - **Editors** can now delete enquiries too.
+- **Migration:**
+  - adds the retention setting (default 12 months) and the notice date to Site Settings (and its versions);
+  - an existing site's notice date is 30 days after the update;
+  - no enquiry is touched by the migration.
+- **Tests:**
+  - **Unit:** the cut-off for each period; "keep" and unknown values keep everything.
+  - **`test:security` section 20 (real database):**
+    - "keep" removes nothing, and nothing goes during the notice, which Overview counts;
+    - after the notice, 12 months removes the 13-month-old enquiry and keeps the 11-month-old one, and 6 months removes it at once;
+    - the removal is audited without addresses;
+    - editors and AI accounts cannot change the period, and nobody can set the notice date;
+    - deletion on request: refused when not signed in or as an AI account; a bad address gets 400; the count comes first and finding deletes nothing;
+    - both matching enquiries are deleted (any case, and as an answer), and `jim` + the address is kept;
+    - the audit entry names no address, and an editor can do it;
+    - an AI account cannot delete a single enquiry and an editor can.
+
+    With the notice guard removed, the section fails.
+
+  - **E2E (`enquiries.spec.ts`):** a visitor's enquiry is found from the list panel ("No enquiries use that address" for another address), found again without deleting, then deleted.
+
+- **Verified locally:**
+  - lint and typecheck;
+  - unit tests;
+  - every database suite on a fresh database;
+  - no schema drift;
+  - production build;
+  - the full Playwright suite on a fresh database;
+  - screenshots of the Overview notice and the list panel.
+
 ## Unreleased — 1.0 Phase 1: AI connection key expiry
 
 Branch `feature/1.0-phase1-ai-key-expiry`, stacked on the security-alerts branch.

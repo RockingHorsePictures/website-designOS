@@ -1597,8 +1597,166 @@ try {
     await assert.rejects(live19.renewAIKey(payload), /no AI connection to renew/)
   }
 
+  // 20. Enquiry retention: older enquiries are removed after the site's period (12 months by
+  //     default), not during an existing site's 30-day notice; only administrators choose the
+  //     period; staff delete everything one person sent, and nobody else can.
+  {
+    const retention = await import('../src/lib/enquiry-retention')
+    const { enquiryFromPerson } = await import('../src/cms/auth/enquiry-endpoints')
+    const { giveNotice } = await import('../src/migrations/20261215_234811_enquiry_retention')
+    const setRetention = (value: string | null, from: string | null = null) =>
+      db.execute(
+        sql`UPDATE site_settings SET enquiry_retention = ${value}, enquiry_retention_from = ${from}`,
+      )
+    const enquiry = async (
+      email: string,
+      monthsAgo: number,
+      data: Record<string, unknown> = {},
+    ) => {
+      const doc = await payload.create({
+        collection: 'form-submissions',
+        overrideAccess: true,
+        data: { name: 'Visitor', email, message: 'Hello', data: { email, ...data }, status: 'new' },
+      })
+      await db.execute(
+        sql`UPDATE form_submissions SET created_at = now() - make_interval(months => ${monthsAgo}) WHERE id = ${doc.id}`,
+      )
+      return doc.id as number
+    }
+    const exists = async (id: number) =>
+      (await db.execute(sql`SELECT 1 FROM form_submissions WHERE id = ${id}`)).rows.length === 1
+    try {
+      const old = await enquiry(`old-${stamp}@example.test`, 13)
+      const recent = await enquiry(`recent-${stamp}@example.test`, 11)
+
+      // Kept: nothing goes.
+      await setRetention('keep')
+      assert.equal(await retention.pruneEnquiries(payload), 0)
+      // An existing site's 30 days' notice: nothing goes yet, and Overview says what will.
+      await setRetention('12')
+      await giveNotice(db as never)
+      assert.equal(await retention.pruneEnquiries(payload), 0, 'nothing removed during the notice')
+      const notice = await retention.retentionNotice(payload)
+      assert(notice && notice.count >= 1 && notice.months === '12', 'the notice counts them')
+      assert(new Date(notice.on).getTime() - Date.now() > 29 * 86_400_000, 'in 30 days')
+      // After the notice, 12 months: the 13-month-old one goes; the 11-month-old one stays.
+      await setRetention('12', new Date(Date.now() - 1000).toISOString())
+      assert.equal(await retention.retentionNotice(payload), null)
+      assert((await retention.pruneEnquiries(payload)) >= 1)
+      assert.equal(await exists(old), false, 'older than 12 months: removed')
+      assert.equal(await exists(recent), true, 'within 12 months: kept')
+      const logged = (
+        await payload.find({
+          collection: 'audit-log',
+          where: { summary: { contains: 'older than 12 months' } },
+          overrideAccess: true,
+          depth: 0,
+        })
+      ).docs
+      assert(logged.length >= 1, 'the removal is in the audit log')
+      assert(!logged.some((e) => e.summary.includes('@')), 'without addresses')
+      // A shorter period applies at once.
+      await setRetention('6')
+      await retention.pruneEnquiries(payload)
+      assert.equal(await exists(recent), false, 'older than 6 months: removed')
+
+      // Only administrators choose the period; editors and AI accounts cannot.
+      await setRetention('12')
+      const editor20 = await person('editor')
+      const ai20 = await person('ai')
+      const admin20 = await person('admin')
+      for (const user of [editor20, ai20])
+        await payload
+          .updateGlobal({
+            slug: 'site-settings',
+            user,
+            overrideAccess: false,
+            data: { enquiryRetention: 'keep' } as never,
+          })
+          .catch(() => null)
+      const settings = async () =>
+        (await payload.findGlobal({ slug: 'site-settings', overrideAccess: true })) as {
+          enquiryRetention?: string
+        }
+      assert.equal((await settings()).enquiryRetention, '12', 'not editors or AI accounts')
+      await payload.updateGlobal({
+        slug: 'site-settings',
+        user: admin20,
+        overrideAccess: false,
+        data: { enquiryRetention: '24', enquiryRetentionFrom: '2099-01-01T00:00:00.000Z' } as never,
+      })
+      const chosen = (await settings()) as {
+        enquiryRetention?: string
+        enquiryRetentionFrom?: string
+      }
+      assert.equal(chosen.enquiryRetention, '24', 'an administrator chooses')
+      assert(!chosen.enquiryRetentionFrom, 'nobody sets the notice date through the API')
+
+      // A person's enquiries, on request: the address in the email field (any case) or as a whole
+      // answer; never a longer address that contains it.
+      const bob = `bob-${stamp}@example.test`
+      const mine = [
+        await enquiry(bob.toUpperCase(), 0),
+        await enquiry(`other-${stamp}@example.test`, 0, { contact: bob }),
+      ]
+      const notMine = await enquiry(`jim${bob}`, 0)
+      const call = async (user: Record<string, unknown> | null, data: Record<string, unknown>) => {
+        const req = await createLocalReq({ user: user as never }, payload)
+        req.json = async () => data
+        const res = await enquiryFromPerson.handler(req)
+        return { status: res.status, body: await res.json() }
+      }
+      const staff = { ...editor20, collection: 'users' }
+      assert.equal((await call(null, { email: bob })).status, 403, 'not signed in')
+      assert.equal(
+        (await call({ ...ai20, collection: 'users' }, { email: bob })).status,
+        403,
+        'no AI',
+      )
+      assert.equal((await call(staff, { email: 'not an address' })).status, 400)
+      assert.deepEqual((await call(staff, { email: bob })).body, { count: 2 }, 'found first')
+      assert(await exists(mine[0]), 'finding deletes nothing')
+      assert.deepEqual((await call(staff, { email: bob, confirm: true })).body, { deleted: 2 })
+      assert.equal(await exists(mine[0]), false)
+      assert.equal(await exists(mine[1]), false)
+      assert.equal(await exists(notMine), true, 'a longer address is not theirs')
+      const erasure = (
+        await payload.find({
+          collection: 'audit-log',
+          where: { summary: { contains: "at a person's request" } },
+          overrideAccess: true,
+          depth: 0,
+          sort: '-createdAt',
+        })
+      ).docs[0]
+      assert.equal(
+        erasure?.summary,
+        "Deleted 2 enquiries at a person's request (all from one address)",
+      )
+      assert.equal(erasure.actorEmail, editor20.email, 'an editor can do it')
+      // Editors can also delete a single enquiry; AI accounts cannot.
+      await assert.rejects(
+        payload.delete({
+          collection: 'form-submissions',
+          id: notMine,
+          user: ai20,
+          overrideAccess: false,
+        }),
+      )
+      await payload.delete({
+        collection: 'form-submissions',
+        id: notMine,
+        user: editor20,
+        overrideAccess: false,
+      })
+      assert.equal(await exists(notMine), false)
+    } finally {
+      await setRetention('12')
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request.',
   )
 } catch (error) {
   console.error(error)
