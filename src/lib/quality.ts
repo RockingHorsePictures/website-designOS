@@ -8,6 +8,7 @@ import {
 import { upcastComposition } from '../editor/registry/versions'
 import { markdownLinks } from './markdown'
 import { safeLink, validSlug } from './urls'
+import { strategyFindings, type Strategy } from './strategy-check'
 
 export type Finding = {
   level: 'blocker' | 'warning' | 'recommendation'
@@ -24,6 +25,8 @@ export type AuditDocument = {
     description?: string | null
     canonical?: string | null
     noindex?: boolean | null
+    intent?: string | null
+    questions?: { question?: string | null }[] | null
   } | null
   aiAssisted?: boolean | null
   claimsReviewed?: boolean | null
@@ -34,6 +37,10 @@ export type AuditDocument = {
 export type AuditOptions = {
   // Media descriptions by ID, when available, so section images can be checked for alt text.
   media?: Record<number, { alt?: string | null; decorative?: boolean | null }>
+  // Search Strategy (the search-profile global): claims never to make, words to use.
+  strategy?: Strategy
+  // The document's language, for matching questions to the page's words.
+  lang?: string
 }
 const vagueLabel = /^(click here|here|more|read more|learn more|link|this)$/i
 const claimPattern = /\b(award[- ]winning|leading|best|first|only|#1|no\.? ?1|\d+(\.\d+)?%|\d+x)\b/i
@@ -294,5 +301,6 @@ export function auditContent(doc: AuditDocument, options: AuditOptions = {}): Fi
       add('warning', 'heroMedia', 'This meaningful image needs an accessible description.')
   }
   if (composition?.success) sectionFindings(composition.data as Composition, options, add)
+  strategyFindings(doc, options.strategy ?? {}, add, options.lang)
   return out
 }
