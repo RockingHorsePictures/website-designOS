@@ -210,6 +210,10 @@ export function SiteForm({
             <Script
               src={turnstileScript}
               nonce={nonce || undefined}
+              // Both: a second form whose script joins a load already under way gets only onLoad
+              // from next/script, and one mounted after the load gets only onReady. With onReady
+              // alone, the second form on a page never showed its challenge and couldn't send.
+              onLoad={() => setTurnstileReady(true)}
               onReady={() => setTurnstileReady(true)}
             />
           )}

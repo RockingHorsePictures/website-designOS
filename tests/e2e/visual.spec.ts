@@ -42,11 +42,17 @@ async function settle(page: Page) {
   // Each form's challenge box (Cloudflare Turnstile, with CI's test key) appears once its script
   // has loaded, after the form comes near the screen. Without waiting for every one, the page's
   // height would depend on timing.
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('.form-challenge')].every(
-      (box) => box.getBoundingClientRect().height > 0,
-    ),
-  )
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('.form-challenge')].every(
+            (box) => box.getBoundingClientRect().height > 0,
+          ),
+        ),
+      { message: 'every form shows its own challenge box' },
+    )
+    .toBe(true)
 }
 
 test('the fixture page and each record template look as reviewed at three widths', async ({
