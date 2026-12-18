@@ -410,7 +410,7 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
 ## Definition of done (1.0)
 
 - [ ] `npm audit --omit=dev` shows no high or critical advisories. CI is green on Linux and Windows and on Node 22 and 24.
-- [ ] The full test pyramid above runs in CI. The upgrade rehearsal passes from every release since 0.4.0. The coverage report shows every route, collection, section and AI tool exercised.
+- [x] The full test pyramid above runs in CI. The upgrade rehearsal passes from every release since 0.4.0. The coverage report shows every route, collection, section and AI tool exercised. _(Phase 10's suites in CI, #136–#146. #147: the rehearsal passes from all 13 releases, v0.4.0–v0.8.1. #148: CI's coverage report reached 78 of 79 routes, 18 of 20 collections, 5 of 5 globals, 29 of 29 sections and 12 of 12 AI tools, with a reason for each of the 3 left.)_
 - [ ] An owner can do every task in EDITOR_GUIDE.md without code or AI, always knows what is in Edits, Preview and Live, and can roll back.
 - [ ] A new bespoke site, built with `/designos-build` from a brief, scores at least 95 in Lighthouse (performance, accessibility, best practices, SEO) on mobile, passes the contract and axe suites, has a complete and valid entity graph, `llms.txt`/`llms-full.txt` and a clean site-health report, and gets update PRs that merge without conflicts in core files.
 - [ ] AI can read, plan, write as drafts, upload, compose, screenshot, audit and batch-fix across the whole site through MCP, always within locks and the owner's publish gate.

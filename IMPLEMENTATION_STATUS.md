@@ -204,6 +204,7 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
   - **Left out of the inventory:** Payload's own `payload-jobs-stats` global, as Payload's own collections already were.
 - **Verified:**
   - Unit tests: 21, covering the record, the off switches, the plugin's hooks, and the address-to-route matcher (15 addresses). Reversing the matcher's ranking fails 5 of them.
+  - CI (run 50255564150, Linux, Node 24): the report reached everything, apart from the 3 exceptions. Routes 78 of 79, collections 18 of 20, globals 5 of 5, sections 29 of 29, AI tools 12 of 12.
   - A full local run of every suite with recording on (designos_ci_p203), then the report. On this Windows machine, 32 browser tests failed for reasons unrelated to this change: two-step codes refused under load, and Playwright's own temporary files missing. The new and changed specs pass. The report: routes 78 of 79 (1 excepted), collections 18 of 20 (2 excepted), globals 5 of 5, sections 29 of 29, AI tools 12 of 12.
 
 ## Unreleased — 1.0 Phase 10: upgrade rehearsal
