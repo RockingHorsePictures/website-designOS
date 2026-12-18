@@ -25,5 +25,19 @@ export const Publication: GlobalConfig = {
     { name: 'liveRelease', type: 'relationship', relationTo: 'site-releases' },
     { name: 'liveChangedAt', type: 'date' },
     { name: 'changedBy', type: 'text' },
+    // Who may see /preview: signed-in people and share links (private), or anyone (public).
+    // Managed on Overview (src/app/api/preview-access); see src/lib/preview-access.ts.
+    {
+      name: 'previewAccess',
+      type: 'select',
+      defaultValue: 'private',
+      required: true,
+      options: [
+        { label: 'Private: signed-in people and share links', value: 'private' },
+        { label: 'Public: anyone with the address', value: 'public' },
+      ],
+    },
+    // Raised to revoke every share link at once.
+    { name: 'previewShareEpoch', type: 'number', defaultValue: 0, required: true },
   ],
 }

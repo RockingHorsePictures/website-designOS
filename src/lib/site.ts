@@ -1,8 +1,9 @@
 import 'server-only'
 import { isOrderedCollection, sortDocs } from './ordering'
 import { cache } from 'react'
-import { headers } from 'next/headers'
-import { notFound } from 'next/navigation'
+import { cookies, headers } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { previewPolicy, shareCookie, verifyShareToken } from './preview-access'
 import type { Field, CollectionSlug, GlobalSlug } from 'payload'
 import { cms, currentUser } from './cms'
 import {
@@ -16,9 +17,22 @@ import { defaultLocale, enabledLocales, isLocale, type LocaleCode } from './loca
 import { tokenDefaults } from '../design-system/tokens'
 import { typographyDefaults } from '../design-system/typography'
 export const siteView = cache(async () => {
-  const view = (await headers()).get('x-designos-view')
+  const head = await headers()
+  const view = head.get('x-designos-view')
   if (view === 'workspace' && (await currentUser())) return 'workspace'
-  return view === 'preview' ? 'preview' : 'live'
+  if (view !== 'preview') return 'live'
+  // Private Preview: people signed in to the admin, or a valid share link.
+  const policy = await previewPolicy(await cms())
+  if (
+    policy.access === 'public' ||
+    (await currentUser()) ||
+    verifyShareToken((await cookies()).get(shareCookie)?.value, policy.epoch)
+  )
+    return 'preview'
+  const locale = head.get('x-designos-locale')
+  const rest = head.get('x-designos-path') || '/'
+  const next = `/preview${locale && locale !== defaultLocale ? `/${locale}` : ''}${rest === '/' ? '' : rest}`
+  redirect(`/preview-access?next=${encodeURIComponent(next)}`)
 })
 export const siteSnapshot = cache(async () => {
   const payload = await cms()

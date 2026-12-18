@@ -23,16 +23,19 @@ export const releasedAsset =
   async ({ req, data, isReadingStaticFile }) => {
     if (req.user) return true
     const { publicAssetIDs, publicAssetFilenames } = await import('../../lib/release-assets')
+    const { previewOpen } = await import('../../lib/preview-access')
+    // Files only the Preview release shows are private along with Preview.
+    const withPreview = await previewOpen(req.payload, req.headers?.get('cookie'))
     // Serving a file: allowed when a current release shows that exact file, even if its record has
     // since been given a new one (the old file is kept for that release).
     const filename = (data as { filename?: unknown } | undefined)?.filename
     if (
       isReadingStaticFile &&
       typeof filename === 'string' &&
-      (await publicAssetFilenames(req.payload, collection)).has(filename)
+      (await publicAssetFilenames(req.payload, collection, withPreview)).has(filename)
     )
       return true
-    const ids = await publicAssetIDs(req.payload, collection)
+    const ids = await publicAssetIDs(req.payload, collection, withPreview)
     return ids.length ? { id: { in: ids } } : false
   }
 export const staffField: FieldAccess = ({ req }) => Boolean(req.user)

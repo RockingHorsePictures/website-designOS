@@ -3,7 +3,7 @@ import type { Adapter } from '@payloadcms/plugin-cloud-storage/types'
 import { getFileKey } from '@payloadcms/plugin-cloud-storage/utilities'
 import { BlobNotFoundError, del, head, put } from '@vercel/blob'
 import type { Config, Plugin } from 'payload'
-import { fileInAnyRelease } from '../../lib/release-assets'
+import { fileInAnyRelease, publicAssetFilenames } from '../../lib/release-assets'
 
 // Vercel Blob storage for uploads (public files at <store>.public.blob.vercel-storage.com). It
 // authenticates with a BLOB_READ_WRITE_TOKEN or, for stores connected by the Deploy Button, with
@@ -55,9 +55,14 @@ function adapter(baseURL: string, token?: string): Adapter {
           headers: { 'Cache-Control': 'no-store' },
         })
         if (!response.ok || !response.body) return new Response(null, { status: 404 })
+        // Only Live files may be cached anywhere: Preview-only and unreleased files are private
+        // (Preview can be made private or its share links revoked at any time).
+        const live =
+          (collection.slug === 'media' || collection.slug === 'fonts') &&
+          (await publicAssetFilenames(req.payload, collection.slug, false)).has(filename)
         return new Response(response.body, {
           headers: {
-            'Cache-Control': `public, max-age=${cacheControlMaxAge}`,
+            'Cache-Control': live ? `public, max-age=${cacheControlMaxAge}` : 'private, no-store',
             'Content-Type': meta.contentType,
             'Content-Disposition': meta.contentDisposition,
             'Last-Modified': meta.uploadedAt.toUTCString(),

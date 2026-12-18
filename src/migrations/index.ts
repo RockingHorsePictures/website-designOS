@@ -16,6 +16,7 @@ import * as migration_20261215_170000_api_keys_ai_only from './20261215_170000_a
 import * as migration_20261215_173540_storage_object_key from './20261215_173540_storage_object_key';
 import * as migration_20261215_180000_ai_request_ids from './20261215_180000_ai_request_ids';
 import * as migration_20261215_190000_ai_connect_requester from './20261215_190000_ai_connect_requester';
+import * as migration_20261215_200000_preview_access from './20261215_200000_preview_access';
 
 export const migrations = [
   {
@@ -107,5 +108,10 @@ export const migrations = [
     up: migration_20261215_190000_ai_connect_requester.up,
     down: migration_20261215_190000_ai_connect_requester.down,
     name: '20261215_190000_ai_connect_requester',
+  },
+  {
+    up: migration_20261215_200000_preview_access.up,
+    down: migration_20261215_200000_preview_access.down,
+    name: '20261215_200000_preview_access',
   },
 ];

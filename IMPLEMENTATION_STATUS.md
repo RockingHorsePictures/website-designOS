@@ -179,6 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: private Preview with share links
+
+Branch `feature/1.0-phase1-preview-access`, stacked on the AI connection branch. Owner decisions (2026-12-15): Preview is private by default, existing sites included, and share links last 7 days by default.
+
+- **The gap (confirmed).** `/preview`, and every file only the Preview release used, were public on the live domain. On Vercel, those files were also served with `Cache-Control: public, max-age=31536000`.
+- **Fix:**
+  - **Who can see Preview.** People signed in to the admin, and visitors holding a valid share link. An administrator can make Preview public. Everyone else is sent to `/preview-access`, which offers sign-in and returns them to the page they asked for (only `/preview…` paths are followed).
+  - **Share links** (`/preview?share=…`): an HMAC token carrying an expiry and a revocation epoch, keyed per purpose with HKDF from `PAYLOAD_SECRET`. Staff make them for 1, 7 or 30 days on Overview → **Who can see Preview**. The proxy stores the link in an httpOnly cookie and strips it from the address. **Revoke all share links** (administrators) bumps the epoch, so every earlier link stops working at once.
+  - **Files.** Files only Preview shows are served under the same rule (`releasedAsset` → `previewOpen`). Live files keep long public caching. Any other file is served `private, no-store`.
+  - **Migration** `20261215_200000_preview_access` adds `publication.preview_access` (default `private`) and `preview_share_epoch`. It is additive.
+- **Upgrade note for existing sites:** Preview becomes private when the site updates. `/preview` links already sent to clients ask them to sign in. Send a share link instead, or make Preview public on Overview.
+- **Tests:**
+  - Unit tests for tokens: expiry, revocation, forgery, the site secret, cookie parsing.
+  - `test:releases`: a Preview-only image is refused without a link and served with a valid one. It is refused with a forged, expired or revoked link, and served once Preview is public. The existing released-file checks now act as a visitor with a share link.
+  - A browser test covers the private notice, opening a share link and navigating, revoke-all, and public Preview. The publishing test now reads Preview signed in, and checks that an anonymous visitor is sent to the notice.
+- **Verified locally:** all database suites on a fresh database; 70 unit tests; production build; 24 desktop and 4 mobile Playwright tests on a fresh database.
+
 ## Unreleased — 1.0 Phase 1: AI connection approval that can't be phished by a link
 
 Branch `feature/1.0-phase1-ai-connect`, stacked on the reference-locks branch.

@@ -39,6 +39,7 @@ export const reservedSlugs = [
   'search',
   'setup',
   'connect-ai',
+  'preview-access',
   'og',
   // Language prefixes (/fr/…) are routes too.
   ...localeCodes,

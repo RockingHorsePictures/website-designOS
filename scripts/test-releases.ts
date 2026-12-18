@@ -10,6 +10,7 @@ if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database
 const { getPayload, createLocalReq } = await import('payload')
 const { default: config } = await import('../payload.config')
 const { aiBridge } = await import('../src/cms/ai-bridge')
+const { makeShareToken, previewPolicy, shareCookie } = await import('../src/lib/preview-access')
 const payload = await getPayload({ config })
 const admin = {
   ...(await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 }))
@@ -331,17 +332,145 @@ try {
       !snapshot.collections.media.some((m) => m.id === unused.id),
       'unreferenced uploads are not released',
     )
+    // A visitor with a Preview share link (Live is unpublished here, and Preview is private).
+    const sharedVisitor = await createLocalReq({}, payload)
+    sharedVisitor.headers = new Headers({
+      cookie: `${shareCookie}=${makeShareToken((await previewPolicy(payload)).epoch, 1).token}`,
+    })
+    await assert.rejects(
+      payload.find({ collection: 'media', overrideAccess: false, depth: 0 }),
+      /not allowed/,
+      'with nothing Live and Preview private, visitors see no uploads',
+    )
     const anonymous = await payload.find({
       collection: 'media',
       overrideAccess: false,
       limit: 1000,
       depth: 0,
+      req: sharedVisitor,
     })
+    assert(anonymous.docs.length > 0, 'a share link shows the uploads Preview uses')
     assert(!anonymous.docs.some((m) => m.id === unused.id), 'unreleased uploads are private')
     assert(
       anonymous.docs.every((m) => !('context' in m) || m.context === undefined),
       'internal media notes are staff-only',
     )
+
+    // Private Preview: a file only the Preview release shows is served to people signed in and to
+    // visitors with a valid share link, and to everyone once Preview is made public.
+    const previewOnly = await payload.create({
+      collection: 'media',
+      data: { alt: 'Preview-only upload test' },
+      file: {
+        data: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+          'base64',
+        ),
+        name: `preview-only-${stamp}.png`,
+        size: 70,
+        mimetype: 'image/png',
+      },
+    })
+    const showcase = await payload.create({
+      collection: 'pages',
+      data: {
+        title: 'Preview-only image test',
+        slug: `preview-only-${stamp}`,
+        summary: 'Shows an image only Preview has.',
+        _status: 'published',
+        composition: {
+          root: { props: {} },
+          content: [
+            {
+              type: 'Hero',
+              props: {
+                id: 'hero',
+                eyebrow: '',
+                heading: 'Preview only',
+                body: '',
+                media: { image: previewOnly.id, alt: '', decorative: true },
+                primary: { label: '', href: '' },
+                secondary: { label: '', href: '' },
+                layout: 'stacked',
+              },
+            },
+          ],
+        },
+      } as never,
+    })
+    try {
+      current = await payload.findGlobal({ slug: 'publication', depth: 0 })
+      await changePublication(payload, admin, 'preview', releaseID(current.previewRelease))
+      current = await payload.findGlobal({ slug: 'publication', depth: 0 })
+      releases.push(releaseID(current.previewRelease)!)
+      const snapshotOf = async (id: unknown) =>
+        id
+          ? ((await payload.findByID({ collection: 'site-releases', id: releaseID(id)! }))
+              .snapshot as Snapshot)
+          : null
+      assert(
+        (await snapshotOf(current.previewRelease))!.collections.media.some(
+          (m) => m.id === previewOnly.id,
+        ),
+        'Preview shows the image',
+      )
+      assert(
+        !(await snapshotOf(current.liveRelease))?.collections.media.some(
+          (m) => m.id === previewOnly.id,
+        ),
+        'Live does not',
+      )
+      const read = payload.collections.media.config.access.read
+      const visitor = async (cookie?: string) => {
+        const req = await createLocalReq({}, payload)
+        req.headers = new Headers(cookie ? { cookie } : {})
+        return (
+          (await read({
+            req,
+            data: { filename: previewOnly.filename },
+            isReadingStaticFile: true,
+          })) === true
+        )
+      }
+      const policy = await previewPolicy(payload)
+      assert.equal(policy.access, 'private', 'Preview is private by default')
+      const link = makeShareToken(policy.epoch, 7).token
+      assert.equal(
+        await visitor(),
+        false,
+        'a visitor without a link cannot load a Preview-only file',
+      )
+      assert.equal(await visitor(`${shareCookie}=${link}`), true, 'a share link can')
+      assert.equal(
+        await visitor(`${shareCookie}=${link.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'))}`),
+        false,
+        'a forged link cannot',
+      )
+      assert.equal(
+        await visitor(`${shareCookie}=${makeShareToken(policy.epoch, -1).token}`),
+        false,
+        'an expired link cannot',
+      )
+      await payload.updateGlobal({
+        slug: 'publication',
+        data: { previewShareEpoch: policy.epoch + 1 },
+        overrideAccess: true,
+      })
+      assert.equal(await visitor(`${shareCookie}=${link}`), false, 'a revoked link cannot')
+      await payload.updateGlobal({
+        slug: 'publication',
+        data: { previewAccess: 'public' },
+        overrideAccess: true,
+      })
+      assert.equal(await visitor(), true, 'anyone can once Preview is public')
+    } finally {
+      await payload.updateGlobal({
+        slug: 'publication',
+        data: { previewAccess: 'private' },
+        overrideAccess: true,
+      })
+      await payload.delete({ collection: 'pages', id: showcase.id, overrideAccess: true })
+    }
 
     // People can delete images a release uses, in bulk; the release keeps showing and serving
     // the files. AI accounts can't delete.
@@ -451,7 +580,11 @@ try {
       })
       assert.deepEqual(removed.errors, [], 'bulk delete of released images succeeds')
       assert.equal(removed.docs.length, 2)
+      // Preview is private: this visitor has a share link.
       const visitor = await createLocalReq({}, payload)
+      visitor.headers = new Headers({
+        cookie: `${shareCookie}=${makeShareToken((await previewPolicy(payload)).epoch, 1).token}`,
+      })
       const read = payload.collections.media.config.access.read!
       for (const m of doomed) {
         assert(existsSync(path.join('media', m.filename!)), `released file ${m.filename} is kept`)
@@ -462,7 +595,7 @@ try {
             isReadingStaticFile: true,
           } as never),
           true,
-          'visitors can still load a deleted image the Preview shows',
+          'Preview visitors can still load a deleted image the Preview shows',
         )
       }
       // A new upload with a deleted image's name gets its own name, so the release's file stays.
@@ -529,7 +662,7 @@ try {
     else process.env.DESIGNOS_PREVIEW_EDITING = savedEnv.editing
   }
   console.log(
-    'PASS: immutable releases, Preview/Live isolation, stale publication rejection, asset retention, released image replacement and deletion, media folders, AI permissions, enforced locks, private delivery settings and released-only uploads and read-only code previews.',
+    'PASS: immutable releases, Preview/Live isolation, stale publication rejection, asset retention, released image replacement and deletion, media folders, AI permissions, enforced locks, private delivery settings and released-only uploads, private Preview files and read-only code previews.',
   )
 } finally {
   const req = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
