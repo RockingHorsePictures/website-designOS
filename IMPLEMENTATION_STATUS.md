@@ -179,6 +179,27 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: Turnstile rendered by the form
+
+Branch `feature/1.0-phase5-turnstile`, stacked on #94.
+
+- **Before:** Cloudflare's script found the `cf-turnstile` box once, as it loaded.
+  - A form reached by client navigation after the script had loaded got no check. With a secret key set, its sends were refused.
+  - After a failed send, the used answer stayed in the form, so the retry was refused too.
+- **Now** `SiteForm` loads the script with `render=explicit` and renders the check itself:
+  - it renders whenever the form appears, including after client navigation;
+  - it is removed when the form goes;
+  - it is reset after a failed send.
+- **CI** now runs the e2e suite with Cloudflare's public always-pass test site key, so forms render the check. No secret key is set, so the server does not verify answers, and the other form tests do not depend on reaching Cloudflare.
+- **Verified:**
+  - New `turnstile.spec.ts`, with Cloudflare's script replaced by a stand-in that records calls:
+    - a form reached by client navigation renders the check with the site key;
+    - leaving removes it, and returning renders a new one;
+    - a refused send resets it, and the retry carries the new answer.
+  - It fails against the previous build.
+  - The full e2e suite with the test key set: every other test passes (126 passed, 1 phone-only skip). The new test passes on repeat.
+  - Typecheck and lint pass.
+
 ## Unreleased — 1.0 Phase 5: videos load their player only when played
 
 Branch `feature/1.0-phase5-video`, stacked on #93.

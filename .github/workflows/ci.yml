@@ -39,6 +39,9 @@ jobs:
           --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       DATABASE_URL: postgresql://designos:ci-only@localhost:5432/designos_test
+      # Cloudflare's public always-pass test key, so forms render the Turnstile check
+      # (tests/e2e/turnstile.spec.ts). No secret key is set, so the server does not verify it.
+      TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

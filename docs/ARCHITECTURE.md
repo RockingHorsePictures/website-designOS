@@ -72,7 +72,7 @@ Theme typography uses a stable approved-font registry and CSS variables shared b
 
 ## Enquiries
 
-Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in Contact form, or a Forms collection ID), rendered by `SiteForm`. It accepts JSON or a plain form POST (so it works without JavaScript), checks origin, a hidden trap field, a minimum fill time, Turnstile when configured and atomic per-sender and site-wide rate limits, validates against the released form definition, stores a Form Submission and sends optional SMTP notifications and signed webhooks (`X-DesignOS-Signature-256` signs the time with the body, for replay protection). Submissions are readable by admin/editor roles only and never enter releases or AI context.
+Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in Contact form, or a Forms collection ID), rendered by `SiteForm`. It accepts JSON or a plain form POST (so it works without JavaScript), checks origin, a hidden trap field, a minimum fill time, Turnstile when configured and atomic per-sender and site-wide rate limits. `SiteForm` renders Turnstile itself (Cloudflare's explicit API), so the check also appears on forms reached by client navigation, is removed with the form and is renewed after a failed send (an answer is accepted once). The route validates against the released form definition, stores a Form Submission and sends optional SMTP notifications and signed webhooks (`X-DesignOS-Signature-256` signs the time with the body, for replay protection). Submissions are readable by admin/editor roles only and never enter releases or AI context.
 
 ## AI toolkit
 
