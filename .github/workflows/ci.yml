@@ -18,6 +18,8 @@ env:
   # Test-only authenticator secret for the seeded account (scripts/seed.ts, tests/e2e/auth.ts).
   SEED_TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
   AI_ENABLED: 'false'
+  # Test-only IndexNow key, so the browser tests check it is served at /<key>.txt.
+  INDEXNOW_KEY: ci-only-indexnow-key-0000
 jobs:
   verify:
     name: Linux · Node ${{ matrix.node }}

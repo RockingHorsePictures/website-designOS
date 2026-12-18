@@ -13,7 +13,11 @@ import { siteSectionSchemas } from '../../src/site/sections/schemas'
 import { siteSections } from '../../src/site/sections'
 import { auditContent } from '../../src/lib/quality'
 import { parseBlocks, plainText } from '../../src/lib/markdown'
-import { schemaFor, sectionSchemas as schemaGraph } from '../../src/lib/search/metadata'
+import {
+  schemaFor,
+  sectionSchemas as schemaGraph,
+  videoPosterIds,
+} from '../../src/lib/search/metadata'
 import { auditSite } from '../../src/lib/site-audit'
 import { imageSrc, reservedSlugs } from '../../src/lib/urls'
 import { changedPaths } from '../../src/lib/releases'
@@ -169,6 +173,50 @@ describe('structured data from sections', () => {
     expect((graph[0].mainEntity as unknown[]).length).toBe(1)
     ;(faq.props as { structuredData: boolean }).structuredData = false
     expect(schemaGraph({ root: {}, content: [faq] } as never, 'https://x.test/')).toEqual([])
+  })
+  it("gives every listed video a thumbnail: its poster, or YouTube's own", () => {
+    const video = (provider: string, poster: number | null) => ({
+      type: 'Video',
+      props: {
+        id: `v-${provider}-${poster}`,
+        heading: '',
+        provider,
+        videoId: 'abc123',
+        title: 'A film',
+        description: 'About it.',
+        transcript: '',
+        uploadDate: '2026-01-01',
+        poster: { image: poster, alt: '', decorative: false },
+      },
+    })
+    const graph = (content: unknown[]) =>
+      schemaGraph({ root: {}, content } as never, 'https://x.test/', {
+        7: '/api/media/file/poster.jpg',
+      })
+    // Vimeo has no fixed thumbnail address: without a poster the video isn't listed.
+    expect(graph([video('vimeo', null)])).toEqual([])
+    expect(graph([video('vimeo', 7)])[0]).toMatchObject({
+      '@type': 'VideoObject',
+      thumbnailUrl: expect.stringMatching(/^https?:\/\/[^/]+\/api\/media\/file\/poster\.jpg$/),
+      embedUrl: 'https://player.vimeo.com/video/abc123',
+    })
+    expect(graph([video('youtube', null)])[0].thumbnailUrl).toBe(
+      'https://i.ytimg.com/vi/abc123/hqdefault.jpg',
+    )
+    expect(graph([video('youtube', 7)])[0].thumbnailUrl).toMatch(/poster\.jpg$/)
+    const advice = (content: unknown[]) =>
+      auditContent({
+        title: 'T',
+        slug: 't',
+        composition: { root: { props: {} }, content },
+      } as never)
+        .map((f) => f.message)
+        .filter((m) => m.includes('poster image'))
+    expect(advice([video('vimeo', null)])).toHaveLength(1)
+    expect(advice([video('vimeo', 7), video('youtube', null)])).toEqual([])
+    expect(
+      videoPosterIds({ root: {}, content: [video('vimeo', 7), video('youtube', null)] } as never),
+    ).toEqual([7])
   })
   it('links the organisation, site, page and service by @id', () => {
     const schema = schemaFor(

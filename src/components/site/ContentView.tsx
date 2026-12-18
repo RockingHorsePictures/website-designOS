@@ -1,6 +1,7 @@
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { SiteRichText } from './SiteRichText'
 import { readComposition } from '@/editor/registry/diagnose'
+import type { Composition } from '@/editor/registry/schema'
 import { cookies, headers } from 'next/headers'
 import { SiteScripts } from './SiteChrome'
 import { consentItems } from '@/lib/consent'
@@ -10,7 +11,7 @@ import { accessCookie, hasPageAccess } from '@/lib/page-access'
 import { isCachedRender, siteCMS, siteLocale, siteText, siteView } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
-import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
+import { collectionIndex, schemaFor, serializeSchema, videoPosterIds } from '@/lib/search/metadata'
 import { type ContentCollection } from '@/lib/urls'
 import { localePath } from '@/lib/locales'
 
@@ -41,6 +42,23 @@ async function pageTrail(doc: { path?: unknown }) {
     name: titles.get(slug) || slug,
     path: `/${slugs.slice(0, i + 1).join('/')}`,
   }))
+}
+// The addresses of the page's video posters, for each VideoObject's thumbnail.
+async function videoPosters(composition: Composition | null) {
+  const ids = [...new Set(videoPosterIds(composition))]
+  if (!ids.length) return {}
+  const user = await previewUser()
+  const { docs } = await (
+    await siteCMS()
+  ).find({
+    collection: 'media',
+    where: { id: { in: ids } },
+    limit: ids.length,
+    depth: 0,
+    overrideAccess: false,
+    user,
+  })
+  return Object.fromEntries(docs.flatMap((d) => (d.url ? [[d.id, d.url]] : [])))
 }
 export async function ContentView({
   doc,
@@ -278,7 +296,16 @@ export async function ContentView({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: serializeSchema(
-            schemaFor(doc, collection, settings, composition, await siteLocale(), t, trail),
+            schemaFor(
+              doc,
+              collection,
+              settings,
+              composition,
+              await siteLocale(),
+              t,
+              trail,
+              await videoPosters(composition),
+            ),
           ),
         }}
       />
