@@ -37,7 +37,7 @@ Open http://localhost:3000 and http://localhost:3000/admin. The first sign-in as
 
 **AI tools:** `npm run ai:check`, `npm run ai:context`, `npm run ai:health -- local`, `npm run sections -- catalog`, `npm run audit -- http://localhost:3000`, `npm run mcp`. See [docs/AI_TOOLKIT.md](docs/AI_TOOLKIT.md).
 
-**Schema changes:** edit the collections, run `npm run generate:types`, then `npm run payload -- migrate:create name` and review the migration (keep it additive where possible; see docs/OPERATIONS.md → Migrations). Migrations run automatically on deploy (`scripts/vercel-build.mjs`).
+**Schema changes:** edit the collections, run `npm run generate:types`, then `npm run payload -- migrate:create name` and review the migration (keep it additive where possible; see docs/OPERATIONS.md → Migrations). `npm run check:schema` confirms the code and the newest snapshot in `src/migrations` agree. Migrations run automatically on deploy (`scripts/vercel-build.mjs`).
 
 ## Documentation
 

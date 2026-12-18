@@ -380,6 +380,11 @@ function pullRequestBody(from, to, plan, manual = [], destructive = [], checks =
           `- This site changed ${plan.undeclared.length} Design OS file(s) outside the places sites customise (\`customisationRoots\` in \`designos-release.json\`, and \`src/site/\`). Future updates may conflict with them. Move each change into \`src/site/\`, or declare the file in \`designos-overrides.json\` with a reason (docs/SECTIONS.md, "Where site code lives"):\n${plan.undeclared.map((name) => `  - \`${name}\``).join('\n')}`,
         ]
       : []),
+    ...(plan.payload
+      ? [
+          `- This update upgrades Payload (${plan.payload.from} → ${plan.payload.to}), and this site has its own migrations. The new Payload may expect more of your own tables, such as an index. After merging, run \`npm run migrate\` then \`npm run check:schema\` against a copy of your database. If it lists changes to your own tables, create a migration for them (\`npm run payload -- migrate:create <name>\`).`,
+        ]
+      : []),
     ...checksSection(
       checks,
       process.env.GITHUB_RUN_ID &&
@@ -556,6 +561,18 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
       !releaseMigrations.has(`${migrationDir}/${n}.ts`) &&
       !installation.files[`${migrationDir}/${n}.ts`],
   )
+  // A new Payload can expect more of a site's own tables than its own migrations made (an index,
+  // say), which only the site's database shows: the pull request asks for the check.
+  const payloadVersion = (dir) =>
+    JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')).dependencies?.payload ?? null
+  if (
+    existsSync(path.join(root, 'package.json')) &&
+    existsSync(path.join(nextRoot, 'package.json'))
+  ) {
+    const payload = { from: payloadVersion(root), to: payloadVersion(nextRoot) }
+    if (ownMigrations.length && payload.from && payload.to && payload.from !== payload.to)
+      plan.payload = payload
+  }
   const newSnapshots = plan.changes
     .filter((c) => c.action === 'write' && /^src\/migrations\/\d{8}_\d{6}_.+\.json$/.test(c.path))
     .filter((c) => !installation.files[c.path])

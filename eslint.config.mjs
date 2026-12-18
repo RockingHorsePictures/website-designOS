@@ -52,5 +52,7 @@ export default defineConfig([
     'src/migrations/**',
     'src/app/(payload)/admin/importMap.js',
     'next-env.d.ts',
+    // Code the upgrade rehearsal copies into an older release's site (rehearsal/README.md).
+    'rehearsal/fixture/**',
   ]),
 ])

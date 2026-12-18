@@ -179,6 +179,28 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: upgrade rehearsal
+
+- **What it is:** `rehearsal/run.mjs <tag>` proves that a website made from an earlier release survives an update to the current commit. `.github/workflows/upgrade-rehearsal.yml` runs every release from v0.4.0 in parallel: weekly, on demand, and on pull requests that change the updater, migrations, dependencies, `payload.config.ts` or the rehearsal. Only the Design OS repository has it; updates and starter exports leave it out.
+- **One rehearsal:**
+  - Makes a site from the release's exported starter, in its own repository.
+  - Adds what its developer would have then: an Awards collection; a section using `awardIds`, added to Design OS's own registry, composer fields and renderer (there was no `src/site/` before 1.0); the generated types; and its own migration, made with that release's Payload.
+  - Content: migrate and seed, then two awards and a page in English and French. The page has every section whose defaults are valid alone (all 25 at v0.4.0, Awards included). It is published to Live with the release's own publishing code. The roadmap said "import", but content import only exists from v0.6.0, so the release's own API makes it.
+  - Updates with the current updater (`--apply`, so any conflict fails), then: `npm ci`, migrate, the schema check, build, every record and global in every language compared with before, the Live page published by the old release rendered, and the contract tests.
+- **Found and fixed:**
+  - **No schema snapshot after the four hand-written migrations since `search_data`.** The next migration any site generated would add the backup job's name again and fail. `20261217_160000_backup_job_snapshot` records the snapshot, dated just after the previous one so a site's own later snapshots sort after it. `npm run check:schema` (in CI after migrate) now fails when the code and the newest snapshot disagree.
+  - **A newer Payload can expect more of a site's own tables.** Payload 3.96 indexes a localized collection's translations; Design OS's tables got it in `20261215_155413_payload_3_96`, a site's own don't. An update pull request that upgrades Payload on a site with its own migrations now asks for `npm run check:schema` after merging (docs/DEPLOY.md). The rehearsal makes that migration as the developer would, and fails if Design OS's own tables differ.
+  - **Ordering from v0.4.0:** v0.5.0 replaced each list's numeric `order` with a drag-and-drop key. The comparison accepts that only when every record has the new key and the records list in the same order. They do; a swapped pair fails the check.
+  - Older releases seeded the test account before two-step sign-in existed; the rehearsal runs the current seed after the content comparison, which only adds what the account lacks.
+- **Fixture placement:** each edit sits next to a line every release has once, at a spot no later release changed. v0.6.0 added an import straight after the Blocks import, so an Awards import there conflicts in any three-way merge, and the update rightly stopped.
+- **Docs:** rehearsal/README.md; docs/TESTING.md "Upgrade rehearsal"; README and docs/OPERATIONS.md (`check:schema`, snapshots for hand-written migrations); docs/DEPLOY.md (Payload upgrades).
+- **Verified:**
+  - In CI (run 50206159643), all 13 releases from v0.4.0 to v0.8.1 pass end to end, contract tests included. Locally: v0.4.0, v0.5.0, v0.6.0 and v0.8.1.
+  - `check:schema` passes on a fresh database, and fails (naming `backupSite`) without the new snapshot, leaving no files behind.
+  - The comparison's own tests (`node --test rehearsal/*.test.mjs`, run first in the workflow): new fields allowed; changed, shortened or missing values reported; the order replacement accepted only in the same order.
+  - Updater tests (33), including a new one: the Payload note appears when Payload changes on a site with its own migrations, and not otherwise; with the note switched off, the test fails.
+  - Unit tests (605), tsc and lint.
+
 ## Unreleased — 1.0 Phase 10: integration tests on Node's test runner
 
 - **What changed:** the 22 integration scripts (`scripts/test-*.ts`, `scripts/integration.ts`) used to stop at their first failed assertion, so CI showed one error and hid the rest. They now run on Node's test runner, with `--import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec`.

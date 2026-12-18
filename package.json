@@ -45,6 +45,7 @@
     "version:check": "node scripts/version.mjs check",
     "release:notes": "node scripts/release-notes.mjs",
     "check:content": "tsx scripts/check-content.ts",
+    "check:schema": "node scripts/check-schema.mjs",
     "ai:connect": "node scripts/ai.mjs connect",
     "ai:check": "node scripts/ai.mjs check",
     "ai:context": "node scripts/ai.mjs context",

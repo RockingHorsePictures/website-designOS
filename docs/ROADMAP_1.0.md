@@ -364,12 +364,12 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 Build these suites and run them in CI. Each phase's PR adds tests for what it changes.
 
-1. [ ] **Upgrade rehearsal workflow.**
-   - [ ] Build a fixture site: a bespoke `awards` collection, a bespoke section using `awardIds`, one site migration dated after the release's migrations, a customised core file, and a content bundle covering every section in two languages.
-   - [ ] For every release tag from v0.4.0 to HEAD: install the tag, apply the fixture, migrate, seed, import, run the HEAD updater, `npm ci`, migrate, build, then run contract tests.
-   - [ ] Compare content exports before and after: identical apart from expected new fields.
-   - [ ] Render old release formats.
-   - [ ] Assert that `migrate:create` reports no schema changes.
+1. [x] **Upgrade rehearsal workflow.** _(#147: `rehearsal/run.mjs`, and `.github/workflows/upgrade-rehearsal.yml` for every release in parallel, weekly and on pull requests that touch updates. All 13 releases from v0.4.0 to v0.8.1 pass in CI.)_
+   - [x] Build a fixture site: a bespoke `awards` collection, a bespoke section using `awardIds`, one site migration dated after the release's migrations, a customised core file, and a content bundle covering every section in two languages. _(#147: Design OS's own registry, composer, renderer and config files are customised, as before `src/site/`. The page has every section valid with its defaults (25 at v0.4.0), in English and French. The release's own API makes the content, because import only exists from v0.6.0.)_
+   - [x] For every release tag from v0.4.0 to HEAD: install the tag, apply the fixture, migrate, seed, import, run the HEAD updater, `npm ci`, migrate, build, then run contract tests. _(#147: `--apply`, so any conflict fails.)_
+   - [x] Compare content exports before and after: identical apart from expected new fields. _(#147: every record and global in every language. v0.5.0's numeric order, replaced by the drag-and-drop key, must list records in the same order.)_
+   - [x] Render old release formats. _(#147: the Live page published by the old release renders after the update.)_
+   - [x] Assert that `migrate:create` reports no schema changes. _(#147: `npm run check:schema`, also in CI. It found the snapshot missing after four hand-written migrations, now fixed. A newer Payload can expect a site's own tables to change: the rehearsal makes that migration, as the site's developer would, and update pull requests now say so.)_
 2. [x] **Contract tests, separated from the starter demo content.** Current e2e tests assert demo strings, so they break on every real site. Use a fixture page with all sections and variants, plus axe with `wcag22aa` tags at 390 and 1440 px, keyboard order and reduced motion. A unit test fails if a registered section is missing from the fixture. Sites keep the contract tests and may delete the starter tests. _(#144: `tests/contract` makes its own records. It checks axe WCAG 2.2 AA, keyboard order and visible focus, and that nothing moves or stays hidden with reduced motion, at 390 and 1440px. docs/TESTING.md says how a site deletes the starter tests.)_
 3. [x] **Security suite:** _(#136–#138)_
    - [x] a role × collection × operation access matrix generated from the config (admin, editor, AI, anonymous), including AI rules and human-only fields; _(#136: every role, collection, global and field with its own rule, against a reviewed snapshot, plus invariants. It found that anyone signed in could stop scheduled jobs; fixed there.)_

@@ -22,6 +22,9 @@ export const productOnly = [
   'docs/history/',
   // Design OS's own look: a site with its own design makes its own (docs/SECTIONS.md).
   'tests/e2e/visual.spec.ts-snapshots/',
+  // The upgrade rehearsal needs Design OS's release tags (rehearsal/README.md).
+  'rehearsal/',
+  '.github/workflows/upgrade-rehearsal.yml',
 ]
 // Core files sites change as a matter of course, managed by the updater's own merge rules.
 const managed = [

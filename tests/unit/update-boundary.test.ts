@@ -12,6 +12,10 @@ describe('update boundary', () => {
     expect(isProductOnly('docs/ROADMAP_1.0.md')).toBe(true)
     expect(isProductOnly(shot)).toBe(true)
     expect(isProductOnly('tests/e2e/visual.spec.ts')).toBe(false)
+    // The upgrade rehearsal needs Design OS's release tags.
+    expect(isProductOnly('rehearsal/run.mjs')).toBe(true)
+    expect(isProductOnly('.github/workflows/upgrade-rehearsal.yml')).toBe(true)
+    expect(isProductOnly('.github/workflows/ci.yml')).toBe(false)
     const plan = {
       changes: [
         { path: shot, action: 'write' },
