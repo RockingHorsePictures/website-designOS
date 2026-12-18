@@ -35,7 +35,19 @@ export type AIChange = {
   rationale: string | null
   batch_id: string | null
 }
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+// Logged values come back from jsonb with their object keys reordered, so values are compared
+// with keys sorted (and a missing value counts as null).
+const sorted = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(sorted)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [key, sorted((value as Record<string, unknown>)[key])]),
+        )
+      : (value ?? null)
+const same = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b))
 const time = (value: unknown) => (value ? new Date(String(value)).getTime() : NaN)
 
 // Whether the record was saved after the AI's last logged write to it (by a person, or by an undo).

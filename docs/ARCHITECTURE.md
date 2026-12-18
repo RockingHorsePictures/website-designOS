@@ -124,7 +124,14 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
     - **Request:** image descriptions ask for structured output (`{text, reason}`) at low effort, with refusal fallback (`fallbacks: "default"`) on models that support it.
     - **Caching:** the fixed instructions come first, with a cache breakpoint. They are cached once long enough for the model's minimum; prompts that add site context will be.
     - **Errors:** a refusal comes back as an empty suggestion, so a person writes the description.
-  - **HTTPS contract** (`AI_BASE_URL`): any service answering `POST <AI_BASE_URL>/alt-text` with `{model,input:{image:{base64,mimeType},context,approvedFacts},rules}` and responding `{text,reason?}`.
+  - **HTTPS contract** (`AI_BASE_URL`): any service answering `POST <AI_BASE_URL>/alt-text` with `{model,input:{image:{base64,mimeType},context,approvedFacts},rules}` and responding `{text,reason?}`. For suggestions it also answers `POST <AI_BASE_URL>/suggest` with `{model,input:{kind,instructions,context,schema,maxOutput,effort}}`, responding `{data,refused?}` where `data` matches `schema`.
+- **Suggestions** (`src/lib/ai/suggest.ts` pure rules, `src/lib/ai/suggest-run.ts` server, `/api/ai-suggest`, `src/editor/Suggestions.tsx`):
+  - **Kinds:** search title, search description, FAQs, internal links, structured data gaps, translation and claim check. Alt text stays with image descriptions.
+  - **Who:** admins, editors and contributors.
+  - **Input:** the AI gets the record's text as that person reads it, verified Approved Facts, the Search Strategy and, for links, a list of indexable records. Each suggestion cites fact IDs.
+  - **Checks:** `checkSuggestion` re-checks every suggestion against the record when it is shown and again on Accept. A suggestion can only touch the fields its kind allows (`changeFor`).
+  - **Accept:** writes through `runAIRequest` in live mode as the "AI — suggestions" account. It is saved as a draft with `expectedUpdatedAt`, logged in `designos_ai_changes` with the accepting person in the rationale, and undone from Overview → Changes by AI. Nothing is published.
+  - **Paused or off:** with AI off the panel says so and the API answers 503; at a limit or cap it answers 429. Manual editing is unaffected.
 - **Budgets** (`src/lib/ai/budget.ts`, `src/lib/ai/spend.ts`) are enforced atomically in PostgreSQL (`ai_usage`) across instances:
   - **Call limit:** `AI_DAILY_LIMIT` calls a day.
   - **Spend caps:** `AI_DAILY_BUDGET_USD` and `AI_MONTHLY_BUDGET_USD`, default $2 and $20 (owner decision), for providers that report usage (Anthropic). Spend is in millionths of a dollar, priced from `src/lib/ai/pricing.ts`. An unlisted model uses `AI_PRICE_INPUT`/`AI_PRICE_OUTPUT`, or the dearest listed rate.

@@ -312,12 +312,12 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [x] **Use the strategy fields.** Make the per-page check use the fields that are currently collected but ignored: `seo.intent`, `seo.questions`, and Search Strategy's customer questions, prohibited claims and approved terminology. Report findings such as "question X is not answered on this page" and "prohibited claim found". _(#118)_
 - [x] **Per-page SEO/AEO/GEO score** with one-click links to each fix, plus a site-wide view. _(#119)_
 - [x] **Runtime AI.** Add a first-party Anthropic provider (`@anthropic-ai/sdk`, `AI_PROVIDER=anthropic`, a configurable model with a sensible default from the current Claude 5 family, and prompt caching). Keep the HTTPS contract as an alternative. Budget by tokens and cost with daily and monthly caps, using the existing atomic counter. _(#120: default claude-opus-5-5, $2/day and $20/month)_
-- [ ] **"Suggest" buttons** for titles, descriptions, FAQs, alt text, internal links, schema gaps, translations (using approved terminology) and claim checks against Approved Facts. Rules:
-  - [ ] suggestions only, citing fact IDs;
-  - [ ] accept or reject;
-  - [ ] accepted changes saved as drafts through the existing AI change log with Undo;
-  - [ ] never auto-published;
-  - [ ] manual editing keeps working when AI is off or fails.
+- [x] **"Suggest" buttons** for titles, descriptions, FAQs, alt text, internal links, schema gaps, translations (using approved terminology) and claim checks against Approved Facts. Rules: _(#121: one panel under Page check plus Suggest beside the search fields; admins, editors and contributors)_
+  - [x] suggestions only, citing fact IDs;
+  - [x] accept or reject;
+  - [x] accepted changes saved as drafts through the existing AI change log with Undo;
+  - [x] never auto-published;
+  - [x] manual editing keeps working when AI is off or fails.
 - [ ] **Scheduled audits and alerts.**
   - [ ] Scheduled Site health and crawl via cron, with history and trends on Overview.
   - [ ] Alerts for facts due for review, broken links (with one-click redirect suggestions), missing alt text, thin pages and unanswered questions.

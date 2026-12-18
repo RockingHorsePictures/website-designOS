@@ -5,6 +5,7 @@ import type { Finding } from '../lib/quality'
 import { areaOf, areas, fixTarget, pageScore } from '../lib/page-score'
 import { ScoreCard } from './ScoreCard'
 import { goToField } from './go-to-field'
+import { SuggestionsPanel } from './Suggestions'
 
 const levels = [
   ['blocker', 'Must fix'],
@@ -122,6 +123,7 @@ export function QualityPanel() {
           <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(schema, null, 2)}</pre>
         </details>
       ) : null}
+      <SuggestionsPanel />
     </div>
   )
 }

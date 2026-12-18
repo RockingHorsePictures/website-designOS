@@ -68,6 +68,7 @@ jobs:
       - run: npm run test:ai
       - run: npm run test:ai-live
       - run: npm run test:ai-budget
+      - run: npm run test:ai-suggest
       - run: npm run test:security
       - run: npm run test:storage
       - run: npm run test:migrations
@@ -121,6 +122,7 @@ jobs:
       - run: npm run test:ai
       - run: npm run test:ai-live
       - run: npm run test:ai-budget
+      - run: npm run test:ai-suggest
       - run: npm run test:security
       - run: npm run test:storage
       - run: npm run test:migrations

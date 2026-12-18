@@ -179,6 +179,43 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: AI suggestions, accepted as drafts with Undo
+
+Branch `feature/1.0-phase7-suggest`, stacked on #120.
+
+- **Before:**
+  - runtime AI only described images;
+  - people wrote titles, descriptions, FAQs, links, structured data fields and translations by hand, and checked claims against Approved Facts themselves.
+- **Where:**
+  - an **AI suggestions** panel under Page check (Search & quality) for FAQs, internal links, structured data gaps, translation and claim check;
+  - a **Suggest** button beside Search title and Search description (owner decision).
+  - Alt text keeps its existing upload draft and Regenerate.
+- **Who:** admins, editors and contributors (owner decision). Reviewers and AI accounts can't ask.
+- **What the AI is given** (`src/lib/ai/suggest.ts`, `src/lib/ai/suggest-run.ts`):
+  - the record's own text, read as the person asking (draft, in their language, no fallback);
+  - verified Approved Facts only;
+  - the Search Strategy (customer questions, prohibited claims, approved terminology);
+  - for links, up to 40 indexable records per collection.
+- **Checking each suggestion:** every suggestion is checked against the record before it is shown, and again on Accept:
+  - fact IDs that aren't verified facts are dropped;
+  - links only go to listed records;
+  - structured data only fills empty fields from a fixed list per collection;
+  - a translation needs a filled source field and another language the site offers;
+  - a claim's sentence must be in the record, and a "supported" claim needs a fact;
+  - FAQs are capped at 40.
+- **Accepting:**
+  - Accept goes through the existing AI change log (`runAIRequest`, live mode) as a separate "AI — suggestions" account. It is saved as a draft, with the person's name, the reason and the fact IDs in the rationale, and can be undone from Overview → Changes by AI.
+  - The record must not have changed since the form loaded (409 otherwise). Unsaved form changes block Accept until saved.
+  - Nothing is published, approved, verified or marked reviewed.
+  - **FAQs** (owner decision): on pages, appended to the first FAQ section in the composition, or a new FAQ section; elsewhere, added to "Questions this page answers".
+  - **Links** (owner decision): fill the Related, Services or Case studies fields. Links to pages show the page and anchor text as advice only.
+  - **Claims:** prohibited and unsupported sentences are rewritten or removed; supported ones add the fact to Evidence.
+- **AI off or failing:** the panel says AI suggestions are off, the field buttons are hidden, and the API answers 503 (off) or 429 (limit or budget) with a plain message. Editing by hand is unaffected.
+- **Cost:** each request goes through the same call limit and spend caps as image descriptions (`askForSuggestions` in `src/lib/ai/spend.ts`), estimated from the context size and the kind's output cap. Claim checks use medium effort; the rest use low.
+- **Providers:** Anthropic uses structured output with a cached rules block. The HTTPS contract gains `POST <AI_BASE_URL>/suggest`.
+- **Fixed on the way:** Undo compared logged values by key order, so a group read back from jsonb in a different order counted as "changed since". Values are now compared with sorted keys.
+- **Verified:** 477 unit tests, including `tests/unit/suggest.test.ts` (19: request building, mapping, every check, each kind's change, and each kind passing its own check again after a round trip through JSON). `npm run test:ai-suggest` (new, in CI) on a fresh database through a stand-in Anthropic endpoint: a reviewer is refused; a contributor asks; unknown fact IDs are dropped; the request carries the record, verified facts and strategy; an accepted title is a draft logged with the person's name and facts, and Undo restores it; a stale form and a forged field are refused; structured data, claim rewrite, claim evidence, links, a page FAQ into the composition and a French translation each apply; at the budget it pauses and with AI off it is off, with no API call. In the running app against a stand-in API, at desktop, mobile and dark: asking, cited facts, Accept from the field button (field updated, message shown, the panel's other suggestions kept across the reload), and advice-only page links. New browser test for the off state. Full browser suite on a fresh database (p144): 165 passed, 1 skipped. Every database suite and the content check on a fresh database (p143) passed. Typecheck, lint and prettier clean. No call to Anthropic's real API was made.
+
 ## Unreleased — 1.0 Phase 7: runtime AI through Anthropic, with spend caps
 
 Branch `feature/1.0-phase7-runtime-ai`, stacked on #119.

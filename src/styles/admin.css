@@ -2307,3 +2307,123 @@ html[data-theme='dark'] .dos-serp__title {
 .dos-table-scroll {
   overflow-x: auto;
 }
+
+/* AI suggestions (src/editor/Suggestions.tsx) */
+.dos-suggestions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--dos-border);
+}
+.dos-suggestions h3 {
+  margin: 0;
+}
+.dos-suggestions > p {
+  margin: 0;
+  color: var(--dos-muted);
+  line-height: 1.6;
+}
+.dos-suggestions-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.dos-suggestions-translate {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.dos-suggestions-translate label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.dos-suggestions-translate select {
+  min-height: 44px;
+  border: 1px solid var(--dos-border);
+  border-radius: 8px;
+  background: var(--dos-surface);
+  color: var(--theme-text);
+  padding: 0 10px;
+  font: inherit;
+}
+.dos-suggestions-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-suggestion {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dos-border);
+  border-left: 4px solid var(--dos-accent);
+  border-radius: 8px;
+  background: var(--dos-surface);
+  overflow-wrap: anywhere;
+}
+.dos-suggestion[data-verdict='supported'] {
+  border-left-color: #12b76a;
+}
+.dos-suggestion[data-verdict='unsupported'] {
+  border-left-color: #f79009;
+}
+.dos-suggestion[data-verdict='prohibited'] {
+  border-left-color: #f04438;
+}
+.dos-suggestion p,
+.dos-suggestion blockquote {
+  margin: 0;
+  line-height: 1.5;
+}
+.dos-suggestion blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--dos-border);
+  font-style: italic;
+}
+.dos-suggestion-kind {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dos-muted);
+}
+.dos-suggestion-text {
+  font-weight: 600;
+}
+.dos-suggestion-why,
+.dos-suggestion-note,
+.dos-suggestion-facts {
+  font-size: 13px;
+  color: var(--dos-muted);
+}
+.dos-suggestion-facts ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+.dos-suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.dos-suggestion-status:empty {
+  display: none;
+}
+.dos-suggestion-error {
+  margin: 0;
+  color: var(--theme-error-500);
+}
+.dos-suggest-field {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 4px;
+}
+.dos-suggest-field .dos-suggestions-list {
+  width: 100%;
+}
