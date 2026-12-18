@@ -170,8 +170,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a visual media picker drawer (thumbnails, search, folders, upload in place, no 1,000-image cap); _(#48)_
   - [x] an internal link picker for pages, records and anchors; _(#49)_
   - [x] Puck rich text and inline canvas editing instead of typed Markdown (a formatting toolbar and inline headings, Markdown kept underneath by owner decision); _(#50)_
-  - [ ] human labels on every field;
-  - [ ] conditional fields;
+  - [x] human labels on every field; _(#51)_
+  - [x] conditional fields; _(#51)_
   - [ ] section descriptions and thumbnails in the add panel;
   - [ ] video URL → ID parsing and date pickers;
   - [ ] validation errors that name the section and field;

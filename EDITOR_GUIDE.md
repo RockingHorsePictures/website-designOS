@@ -151,6 +151,8 @@ The media library accepts PNG, WebP, JPEG and AVIF (not SVG). Transparent PNG or
 
 **Images in the composer:** select a section and choose **Choose image** (or **Change image**). The whole library opens, newest first, with thumbnails. Search by description or file name, pick a folder, or choose **Show more images** to go further back. **Upload new image** adds a file and uses it straight away (into the folder you picked); give it a description in Media when you can.
 
+**Settings that apply:** a section only shows the settings that matter for its choices. For example, the list of posts to tick appears when **Which posts** is **Choose posts**, and **Order** appears only when the section picks for you. Hidden settings keep their values.
+
 **Formatting text:** text boxes have a toolbar: **B** (bold), _I_ (italic), **Link** (opens the link picker for the selected words), **H** (subheading), bulleted and numbered lists, and quote. Select words or lines first, then press a button; press it again to undo that formatting. Ctrl+B, Ctrl+I and Ctrl+K (⌘ on a Mac) work too. The text is saved as simple Markdown (`**bold**`, `[words](/page)`, `- item`), so it reads the same everywhere it's used. Leave a blank line between paragraphs.
 
 **Editing headings on the page:** click a section's heading on the page itself and type. The heading in the settings panel changes with it. Locked sections can't be edited this way.
