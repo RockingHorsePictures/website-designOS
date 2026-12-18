@@ -691,6 +691,71 @@ export const sectionRenderers: {
       </ol>
     </section>
   ),
+  KeyAnswer: ({ props }) => (
+    <section className="section section-key-answer">
+      <Heading level={2}>{props.question}</Heading>
+      <p className="key-answer">{props.answer}</p>
+      {props.points.some((p) => p.text.trim()) && (
+        <ul>
+          {props.points
+            .filter((p) => p.text.trim())
+            .map((p, i) => (
+              <li key={i}>{p.text}</li>
+            ))}
+        </ul>
+      )}
+    </section>
+  ),
+  Summary: ({ props }) => (
+    <section className="section section-summary">
+      <Heading level={2}>{props.heading}</Heading>
+      <ul>
+        {props.points
+          .filter((p) => p.text.trim())
+          .map((p, i) => (
+            <li key={i}>{p.text}</li>
+          ))}
+      </ul>
+    </section>
+  ),
+  Comparison: ({ props }) => {
+    const label = props.caption || props.heading
+    return (
+      <section className="section section-comparison">
+        <Heading level={2}>{props.heading}</Heading>
+        {props.intro && <Markdown source={props.intro} />}
+        {/* A wide table scrolls on its own on small screens; keyboard users can scroll it too. */}
+        <div
+          className="table-scroll"
+          {...(label ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}
+        >
+          <table>
+            {props.caption && <caption>{props.caption}</caption>}
+            <thead>
+              <tr>
+                <td />
+                {props.columns.map((column, i) => (
+                  <th key={i} scope="col">
+                    {column.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {props.rows.map((row, r) => (
+                <tr key={r}>
+                  <th scope="row">{row.label}</th>
+                  {props.columns.map((_, c) => (
+                    <td key={c}>{row.cells[c]?.value ?? ''}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  },
   Pricing: ({ props }) => (
     <section className="section section-pricing">
       <Heading level={2}>{props.heading}</Heading>
