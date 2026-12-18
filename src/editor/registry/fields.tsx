@@ -1,6 +1,7 @@
 import type { Field } from '@puckeditor/core'
 import type { MediaSummary } from '../../components/sections'
 import { MediaPickerField } from '../MediaPicker'
+import { DateField } from '../DateField'
 import { LinkPickerField } from '../LinkPicker'
 import { MarkdownField } from '../MarkdownField'
 export { AnchorField } from '../LinkPicker'
@@ -25,6 +26,14 @@ export const link = (label: string): Field => ({
     label: { type: 'text', label: 'Label (describe the destination)' },
     href: linkDestination('Destination'),
   },
+})
+// A calendar date, stored as YYYY-MM-DD ('' for none).
+export const dateField = (label: string): Field => ({
+  type: 'custom',
+  label,
+  render: ({ value, onChange, readOnly }) => (
+    <DateField label={label} value={value as string} onChange={onChange} readOnly={readOnly} />
+  ),
 })
 // A link destination: typed, or chosen from pages, records and section anchors.
 export const linkDestination = (label: string): Field => ({

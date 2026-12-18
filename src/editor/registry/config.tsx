@@ -19,9 +19,11 @@ import {
 } from '../../components/sections'
 import type { PublicForm } from '../../lib/form-definitions'
 import { siteSections } from '../../site/sections'
+import { parseVideo } from '../../lib/urls'
 import {
   AnchorField,
   body,
+  dateField,
   heading,
   idPicker,
   link,
@@ -181,11 +183,14 @@ export function sectionFields(data: EditorData): { [T in SectionType]: Fields<Pr
           ['youtube', 'YouTube'],
         ]),
       },
-      videoId: { type: 'text', label: 'Video ID (numbers/letters from the video URL)' },
+      videoId: {
+        type: 'text',
+        label: 'Video link or ID (paste the YouTube or Vimeo address)',
+      },
       title: { type: 'text', label: 'Video title' },
       description: body('Description'),
       transcript: { type: 'textarea', label: 'Transcript / accessible alternative' },
-      uploadDate: { type: 'text', label: 'Upload date (YYYY-MM-DD)' },
+      uploadDate: dateField('Upload date'),
       poster: media('Poster image'),
     },
     Features: {
@@ -566,6 +571,19 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
           Props[typeof type]
         >,
         defaultProps: sectionMeta[type].defaults as Props[typeof type],
+        // A pasted YouTube or Vimeo address becomes the video's ID and service.
+        resolveData:
+          type === 'Video'
+            ? (data: { props: Record<string, unknown> }) => {
+                const video = parseVideo(String(data.props.videoId || ''))
+                return video
+                  ? {
+                      ...data,
+                      props: { ...data.props, provider: video.provider, videoId: video.id },
+                    }
+                  : data
+              }
+            : undefined,
         resolveFields: hiddenFields[type]
           ? (data, { fields }) =>
               Object.fromEntries(
