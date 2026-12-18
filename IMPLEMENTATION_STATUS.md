@@ -179,6 +179,31 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: update pull requests are tested
+
+Branch `feature/1.0-phase2-test-update-prs`, stacked on the snapshot-merge branch.
+
+- **Verified problem:** update PRs are pushed with the Actions token, so GitHub never runs the site's CI on them, and nothing checked that a site's stored content still fitted the new sections. A GitHub App token would need the owner to create an App, so the checks run inside the update and in the code Preview instead.
+- **Now:**
+  - **In the update job.** With `--prepare` (the workflow) and `--pr`, the updater records the update first (the patch or commit), then runs `npm ci --ignore-scripts`, `npm run typecheck` and `npm test` on the updated code. They run offline, with an unreachable database address, and stop at the first failure. Results go at the end of the PR body, with the last lines of any failure and a link to the run. A failure adds "(needs review)" to the title. Files the checks leave behind are never part of the update.
+  - **`scripts/check-content.ts`** (`npm run check:content`, read-only) parses with `diagnoseComposition`:
+    - every page and reusable block composition (latest drafts, every enabled language);
+    - the current Live and Preview releases (format version, and each language's pages and blocks).
+
+    It lists each problem and exits 1.
+
+  - **Where it runs.** Code-preview builds run it after migrating their Neon branch, which is a copy of production, so an update whose sections don't fit the site's content fails its Preview, visibly on the PR. CI runs it on the seeded content.
+
+- **Tests:**
+  - **End to end:**
+    - the PR body carries the check results;
+    - a failing type check gives "(needs review)", its output, and skipped later checks;
+    - the checks run after the update commit, and their leftovers aren't committed.
+  - **On a site exported from v0.8.1:** the real checks pass offline (51 s). With a type error added, "Types check" fails with the TS error and unit tests are skipped.
+  - **Content check on a disposable seeded database:** 12 compositions pass. A draft with a wrong field type, a Preview release with an unknown setting, and a Live release in an unknown format are each reported, with exit 1.
+  - **Real `scripts/vercel-build.mjs` as a preview** on that database: built, migrated, then failed with the two release problems. After repair the check passes.
+- **Deviation from the roadmap:** the content check's result shows as the Preview deployment's status and log on the PR, not in the PR body. The build has no token to edit the PR, and the check needs the production copy that only the Preview has.
+
 ## Unreleased — 1.0 Phase 2: schema snapshots and generated files merge correctly (H4)
 
 Branch `feature/1.0-phase2-snapshot-merge`, stacked on the right-updater branch.

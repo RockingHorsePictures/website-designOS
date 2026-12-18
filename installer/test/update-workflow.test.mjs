@@ -93,6 +93,8 @@ test('the read-only job prepares a patch; the publish job opens the PR and close
     const request = JSON.parse(readFileSync(path.join(out, 'pr.json'), 'utf8'))
     assert.equal(request.tag, 'v2.0.0')
     assert.match(read(out, 'update.patch'), /new in 2/)
+    assert.match(request.body, /### Checks on this update\n- ✅ Unit tests \(`npm test`\)/)
+    assert.doesNotMatch(read(out, 'update.patch'), /Checks on this update/)
     // Nothing was pushed by the prepare step.
     assert.equal(git(site, 'ls-remote', '--heads', 'origin').includes('designos/update'), false)
 
@@ -210,6 +212,46 @@ writeFileSync('delegated.json', JSON.stringify({ argv: process.argv.slice(2), de
     assert.equal(marker.delegated, '1')
     assert.match(decodeURIComponent(marker.from), /source-v3\.0\.0\/scripts\/upgrade\.mjs$/)
     assert(existsSync(path.join(marker.temp, 'source-v3.0.0')))
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+test('failed checks mark the pull request for review and show their output', async () => {
+  const { temp, upstream, site } = setup()
+  try {
+    const github = fakeGitHub()
+    const ran = []
+    const options = {
+      ...testOptions(upstream, github),
+      runChecks: (root) => {
+        // The update is already committed when the checks run.
+        ran.push(git(root, 'log', '-1', '--format=%s').trim())
+        writeFileSync(path.join(root, 'check-output.txt'), 'left behind by a check')
+        return [
+          { name: 'Dependencies install', command: 'npm ci', ok: true },
+          {
+            name: 'Types check',
+            command: 'npm run typecheck',
+            ok: false,
+            detail: "src/x.ts(1,1): error TS2322: Type 'string' is not assignable",
+          },
+          { name: 'Unit tests', command: 'npm test', ok: null },
+        ]
+      },
+    }
+    await quietly(() => upgrade(['v2.0.0', '--pr'], site, options))
+    assert.deepEqual(ran, ['Update Design OS to v2.0.0'])
+    const [pr] = github.calls.created
+    assert.equal(pr.title, 'Update Design OS to v2.0.0 (needs review)')
+    assert.match(pr.body, /❌ Types check \(`npm run typecheck`\)/)
+    assert.match(pr.body, /error TS2322/)
+    assert.match(pr.body, /⏭️ not run Unit tests/)
+    // Files the checks leave behind are not part of the update.
+    assert.equal(
+      git(site, 'show', '--name-only', '--format=', 'HEAD').includes('check-output.txt'),
+      false,
+    )
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }

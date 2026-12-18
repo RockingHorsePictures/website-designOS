@@ -56,12 +56,19 @@ const failure = (error) =>
 
 // The update's files are in the working tree (with --pr) or already pushed: commit and push them if
 // the branch is new, make sure a pull request is open, and close the ones it replaces.
-export function publishPrepared(root, { tag, title, body }, github = githubCLI) {
+export function publishPrepared(
+  root,
+  { tag, title, body },
+  github = githubCLI,
+  { commit = true } = {},
+) {
   const branch = updateBranch(tag)
   const pushed = git(root, 'ls-remote', '--heads', 'origin', branch).trim()
   if (!pushed) {
-    git(root, 'add', '-A')
-    git(root, 'commit', '-m', `Update Design OS to ${tag}`)
+    if (commit) {
+      git(root, 'add', '-A')
+      git(root, 'commit', '-m', `Update Design OS to ${tag}`)
+    }
     git(root, 'push', '-u', 'origin', `HEAD:refs/heads/${branch}`)
   }
   let url = github.openFor(root, branch)[0]?.url

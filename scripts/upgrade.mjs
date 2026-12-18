@@ -124,21 +124,84 @@ export function mergeSnapshots(base, siteSnapshots, releaseSnapshots) {
 export const generatedFiles = ['src/payload-types.ts', 'src/app/(payload)/admin/importMap.js']
 // Installs the updated dependencies, then regenerates the generated files without any database:
 // the placeholder address is never reachable.
+// Commands the updater runs on the site's code never reach a database: the address is unreachable.
+const offlineEnv = () => ({
+  ...process.env,
+  DATABASE_URL: 'postgres://designos-update:unused@127.0.0.1:1/none',
+  DATABASE_URL_UNPOOLED: '',
+  PAYLOAD_SECRET: 'designos-update-placeholder-secret-never-stored-anywhere',
+  DATABASE_ENV: 'local',
+  SITE_ENV: 'local',
+  VERCEL_ENV: '',
+})
 export function regenerateGeneratedFiles(root) {
-  const env = {
-    ...process.env,
-    DATABASE_URL: 'postgres://designos-update:unused@127.0.0.1:1/none',
-    DATABASE_URL_UNPOOLED: '',
-    PAYLOAD_SECRET: 'designos-update-placeholder-secret-never-stored-anywhere',
-    DATABASE_ENV: 'local',
-    SITE_ENV: 'local',
-    VERCEL_ENV: '',
-  }
+  const env = offlineEnv()
   // Fixed command strings: npm is a .cmd script on Windows, which needs a shell.
   const run = (command) => execSync(command, { cwd: root, env, stdio: 'pipe', input: '' })
   run('npm ci --ignore-scripts --no-audit --no-fund')
   run('npm run generate:types')
   run('npm run generate:importmap')
+}
+// GitHub doesn't run a repository's own CI on pull requests the Actions token opens, so update
+// pull requests are checked here, on the updated code, and the results go in the pull request.
+// (Their code Preview checks the site's stored content: scripts/check-content.ts.)
+export const updateChecks = [
+  ['Dependencies install', 'npm ci --ignore-scripts --no-audit --no-fund'],
+  ['Types check', 'npm run typecheck'],
+  ['Unit tests', 'npm test'],
+]
+export function runUpdateChecks(root) {
+  const results = []
+  for (const [name, command] of updateChecks) {
+    // After a failure the rest can't say anything useful.
+    if (results.some((r) => !r.ok)) {
+      results.push({ name, command, ok: null })
+      continue
+    }
+    try {
+      execSync(command, {
+        cwd: root,
+        env: offlineEnv(),
+        stdio: 'pipe',
+        input: '',
+        maxBuffer: 64 * 1024 * 1024,
+      })
+      results.push({ name, command, ok: true })
+    } catch (error) {
+      const output = `${error.stdout || ''}${error.stderr || ''}`.trim().split('\n')
+      results.push({
+        name,
+        command,
+        ok: false,
+        detail: output
+          .slice(-30)
+          .map((l) => l.slice(0, 300))
+          .join('\n'),
+      })
+    }
+  }
+  return results
+}
+export function checksSection(results, runURL) {
+  if (!results) return []
+  const mark = (ok) => (ok ? '✅' : ok === false ? '❌' : '⏭️ not run')
+  return [
+    '',
+    '### Checks on this update',
+    ...results.map(
+      (r) =>
+        `- ${mark(r.ok)} ${r.name} (\`${r.command}\`)${
+          r.ok === false
+            ? `\n\n  <details><summary>Output (last lines)</summary>\n\n  \`\`\`\n${r.detail
+                .split('\n')
+                .map((line) => `  ${line}`)
+                .join('\n')}\n  \`\`\`\n  </details>\n`
+            : ''
+        }`,
+    ),
+    '- The code Preview also checks that every page and reusable block, and your current Live and Preview, still fit the updated sections. Its deployment fails if anything would not show as saved.',
+    ...(runURL ? [`- Full log: ${runURL}`] : []),
+  ]
 }
 // src/migrations/index.ts lists every migration in order; it is rebuilt from the files present, so
 // a site's own migrations and a release's new ones never conflict.
@@ -272,7 +335,7 @@ export function destructiveMigrations(existing, nextRoot) {
     )
     .sort()
 }
-function pullRequestBody(from, to, plan, manual = [], destructive = []) {
+function pullRequestBody(from, to, plan, manual = [], destructive = [], checks = null) {
   return [
     `Design OS **${to}** is available (this site is on ${from}).`,
     '',
@@ -300,6 +363,11 @@ function pullRequestBody(from, to, plan, manual = [], destructive = []) {
           `- GitHub does not let automated updates change workflow files. Copy these from the release by hand:\n${manual.map((c) => `  - \`${c.path}\``).join('\n')}`,
         ]
       : []),
+    ...checksSection(
+      checks,
+      process.env.GITHUB_RUN_ID &&
+        `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+    ),
     '',
     `Release notes: https://github.com/RockingHorsePictures/website-designOS/releases/tag/${to}`,
   ].join('\n')
@@ -546,10 +614,11 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     return plan
   }
   const manual = workflowPlan.changes
+  let checks = null
   const describe = () => ({
     tag,
-    title: `Update Design OS to ${tag}${plan.conflicts.length ? ' (needs review)' : ''}`,
-    body: pullRequestBody(installation.version, tag, plan, manual, destructive),
+    title: `Update Design OS to ${tag}${plan.conflicts.length || checks?.some((c) => c.ok === false) ? ' (needs review)' : ''}`,
+    body: pullRequestBody(installation.version, tag, plan, manual, destructive, checks),
   })
   let request = describe()
   const github = options.github || githubCLI
@@ -633,6 +702,7 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
         2,
       ) + '\n',
     )
+  // The update is recorded before the checks run, so nothing they leave behind is included.
   if (prepare) {
     // For the workflow's publish job, which applies this without running any release code.
     mkdirSync(outDir, { recursive: true })
@@ -644,6 +714,8 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
         maxBuffer: 512 * 1024 * 1024,
       }),
     )
+    checks = (options.runChecks || runUpdateChecks)(root)
+    request = describe()
     writeFileSync(path.join(outDir, 'pr.json'), JSON.stringify(request, null, 2))
     console.log(`Prepared the update to ${tag} (${plan.changes.length} file changes).`)
     return plan
@@ -654,7 +726,10 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     )
     return plan
   }
-  publishPrepared(root, request, github)
+  git(root, 'add', '-A')
+  git(root, 'commit', '-m', `Update Design OS to ${tag}`)
+  checks = (options.runChecks || runUpdateChecks)(root)
+  publishPrepared(root, describe(), github, { commit: false })
   return plan
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

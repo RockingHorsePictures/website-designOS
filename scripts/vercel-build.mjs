@@ -67,6 +67,10 @@ if (migrate && process.env.DATABASE_URL) {
       run(process.execPath, ['node_modules/payload/bin.js', 'migrate'])
     }),
   )
+  // A code preview runs on a copy of the live database: check this code reads all of its content
+  // (an update pull request whose sections don't fit the site's content fails its Preview).
+  if (vercel === 'preview')
+    run(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/check-content.ts'])
 }
 // Remember which database server is live, so previews can prove they are not using it.
 if (vercel === 'production' && process.env.DATABASE_ENV === 'production' && databaseURL) {

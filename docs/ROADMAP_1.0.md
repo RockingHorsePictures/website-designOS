@@ -115,7 +115,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Validate the hash algorithm.
   - [x] Add workflow concurrency.
 - [x] **Snapshot merge (H4).** Fix the schema snapshot merge so the base-to-next diff is also applied to every site snapshot that sorts after the release's. Regenerate `payload-types.ts` and `importMap.js` rather than text-merging them.
-- [ ] **Testing update PRs.** Make sure update PRs are actually tested. Use a GitHub App token so CI triggers, or run checks inside the update job: `npm ci`, typecheck, unit tests, and a check that every stored composition and the current Live/Preview snapshots parse against the new schemas, run on the Neon preview branch (a copy of production). Put the results in the PR body.
+- [x] **Testing update PRs.** Make sure update PRs are actually tested. Use a GitHub App token so CI triggers, or run checks inside the update job: `npm ci`, typecheck, unit tests, and a check that every stored composition and the current Live/Preview snapshots parse against the new schemas, run on the Neon preview branch (a copy of production). Put the results in the PR body. _Update-job checks are in the body. The content check runs in the code Preview build on its Neon branch, so its result is the Preview's status and log on the PR._
 - [ ] **Section prop versioning.**
   - [ ] Add `version` and `migrate(props, from)` upcasters to each section.
   - [ ] Apply them on read for the workspace and releases.
