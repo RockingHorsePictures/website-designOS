@@ -17,6 +17,7 @@ export const Navigation: GlobalConfig = {
   fields: ['primary', 'secondary', 'footer'].map((name) => ({
     name,
     type: 'array',
+    labels: { singular: 'Link', plural: 'Links' },
     fields: linkFields,
   })),
 }

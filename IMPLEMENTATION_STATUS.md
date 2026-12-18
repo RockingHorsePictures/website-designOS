@@ -179,6 +179,21 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: row labels on every list
+
+Branch `feature/1.0-phase4-row-labels`, stacked on the private images branch (#64). Part of the roadmap's Navigation item.
+
+- **Before:** list rows in the admin (menu links, form fields and options, credits, capabilities, gallery images, questions, reference URLs, social and legal links) were labelled "Row 01", "Row 02"…
+- **Now:**
+  - A config plugin (`src/cms/row-labels.ts`) gives every array field in every collection and global a row label, nested arrays and a site's own (`src/site`) collections included. An array that sets its own `RowLabel` keeps it.
+  - `src/editor/RowLabel.tsx` shows the row's own text (label, title, question, statement, contribution, name, URL or value), else "Link 2", "Credit 1" and so on. The singular comes from the array's `labels.singular`, or its name.
+  - Navigation lists and the case-study gallery get explicit singular labels ("Link", "Image").
+  - No schema change: the drift check reports no changes.
+- **Tests:**
+  - Unit `row-labels.test.ts`: singular names, nesting through tabs, keeping an array's own label, row text, and that collections and globals are both covered.
+  - e2e `row-labels.spec.ts`: Navigation footer rows show their link labels and no "Row N"; a form's fields show their labels.
+- **Verified in the running app:** screenshots of Navigation (desktop) and a form with nested options (mobile).
+
 ## Unreleased — 1.0 Phase 4: unreleased images show in the composer and workspace preview
 
 Branch `feature/1.0-phase4-private-images`, stacked on the per-use images branch (#63). This is a pre-existing bug found while verifying #63.

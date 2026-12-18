@@ -7,6 +7,7 @@ import { breachedMessage } from './src/lib/auth/breached-password'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { vercelBlobStorage } from './src/cms/storage/vercel-blob-oidc'
+import { rowLabels } from './src/cms/row-labels'
 import sharp from 'sharp'
 import { Users } from './src/cms/collections/Users'
 import { Pages } from './src/cms/collections/Pages'
@@ -296,6 +297,8 @@ export default buildConfig({
   },
   typescript: { outputFile: path.resolve(dirname, 'src/payload-types.ts') },
   plugins: [
+    // Lists in the admin name their rows after their content (src/cms/row-labels.ts).
+    rowLabels,
     // Without Blob (local development) files are stored in the media/ and font-files/ folders.
     ...(blobToken || blobStoreID
       ? [

@@ -2,6 +2,7 @@ import { PageLinks as PageLinks_bc3bb0760a2ece75e321ba1a0e7f8332 } from '../../.
 import { ChangedCell as ChangedCell_bc3bb0760a2ece75e321ba1a0e7f8332 } from '../../../../src/editor/PageStatus'
 import { LockLabel as LockLabel_332495d0b733ca7b982aa168cc60bbe2 } from '../../../../src/editor/LockBadge'
 import { CompositionField as CompositionField_64112cfcd012c4b9bc97ea3818e4159a } from '../../../../src/editor/CompositionField'
+import { RowLabel as RowLabel_fa17f8d77ec49447f1b8c8a62b769474 } from '../../../../src/editor/RowLabel'
 import { QualityPanel as QualityPanel_3b8342939f5192e87d588a687f346775 } from '../../../../src/editor/QualityPanel'
 import { ProtectionPanel as ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2 } from '../../../../src/editor/ProtectionPanel'
 import { ListMemory as ListMemory_af6402ed020a44a63f51a9dcd9c03025 } from '../../../../src/editor/RecordNav'
@@ -59,6 +60,7 @@ export const importMap = {
   '/src/editor/LockBadge#LockLabel': LockLabel_332495d0b733ca7b982aa168cc60bbe2,
   '/src/editor/CompositionField#CompositionField':
     CompositionField_64112cfcd012c4b9bc97ea3818e4159a,
+  '/src/editor/RowLabel#RowLabel': RowLabel_fa17f8d77ec49447f1b8c8a62b769474,
   '/src/editor/QualityPanel#QualityPanel': QualityPanel_3b8342939f5192e87d588a687f346775,
   '/src/editor/ProtectionPanel#ProtectionPanel': ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2,
   '/src/editor/RecordNav#ListMemory': ListMemory_af6402ed020a44a63f51a9dcd9c03025,

@@ -75,7 +75,7 @@ Code:     pull request  ──▶  code preview (read-only)  ──▶  merge
 - Sections showing services, case studies, people, clients or posts use those records, so edit the record once and every page updates. Link figures and testimonials to an **Approved Fact**.
 - **Page header → Hide** lets the first section (a Hero) act as the page title.
 
-Every page has a title, a web address (slug) and a summary. On **Team** records, **Active** decides whether a person appears on the site. Add new pages to **Navigation** so visitors can find them. Changing a published page's address creates a redirect automatically. **Include in site releases** leaves a page out of the next Preview without deleting it.
+Every page has a title, a web address (slug) and a summary. On **Team** records, **Active** decides whether a person appears on the site. Add new pages to **Navigation** so visitors can find them. In any list (menu links, form fields, questions, credits) each row is named after its own text, so you can find a row without opening it. Changing a published page's address creates a redirect automatically. **Include in site releases** leaves a page out of the next Preview without deleting it.
 
 - **Page template**: tick this on a page to make it a starting point for new pages. Templates are never published.
 - **Password protected**: visitors must enter the page password (set it on the page) to see it. Useful for client previews or private information. Protected pages are hidden from search engines, search results and feeds.
