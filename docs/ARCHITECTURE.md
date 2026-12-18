@@ -83,7 +83,7 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
 - `scripts/ai.mjs` + `scripts/ai-client.ts`: restricted CMS bridge (check, context, request, health) for production (read-only), preview and local profiles. Each profile verifies its own database identity and account scope.
 - `scripts/mcp.mjs`: dependency-free stdio MCP server wrapping the bridge, the section catalog/validator (`scripts/sections.ts`), site health (`src/lib/site-audit.ts`) and the crawler (`scripts/audit.ts` + `src/lib/audit/analyze.ts`).
 - `.claude/skills` and `.claude/agents`: Claude Code workflows and read-only specialist reviewers. See docs/AI_TOOLKIT.md.
-- Discovery: robots.txt has separate groups for search engines, AI answer engines and AI training crawlers (`src/lib/search/crawlers.ts`); `/llms.txt` lists the release's indexable pages; IndexNow is notified with the changed paths when a release goes Live, not on workspace saves.
+- Discovery: robots.txt has separate groups for search engines, AI answer engines and AI training crawlers (`src/lib/search/crawlers.ts`); `/llms.txt` maps the release's indexable pages (the blog under Optional, with organisation details, contact and each language's copy) and `/llms-full.txt` gives services in full, the questions pages answer visibly (FAQ and Key answer sections) and citable facts, both in every published language through a proxy rewrite (`/fr/llms.txt`; `src/lib/llms.ts`, `src/lib/llms-data.ts`); IndexNow is notified with the changed paths when a release goes Live, not on workspace saves.
 
 ## Media and optional AI
 

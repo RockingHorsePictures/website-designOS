@@ -179,6 +179,27 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: llms.txt, llms-full.txt and languages
+
+Branch `feature/1.0-phase7-llms`, stacked on #115.
+
+- **Before:**
+  - `/llms.txt` listed the release's pages under English headings with the company description and contact;
+  - there was no full-text file;
+  - `/fr/llms.txt` was not found, since root files passed through the proxy without a route.
+- **Richer llms.txt** (`src/lib/llms.ts`, formatting only):
+  - organisation details: location, areas served, expertise and languages;
+  - a link to `llms-full.txt`;
+  - pages, services and case studies, with the blog under **Optional** (which readers may skip, per llmstxt.org);
+  - each other language's copy, and contact details with the website address.
+- **llms-full.txt** contains:
+  - each service with its address, summary and full visible text (clipped at 6,000 characters);
+  - every question the site answers visibly, once each: FAQ sections and Key answers that ask one, with the page address;
+  - the verified facts a person allows to be cited (#114), with their public sources and never their notes.
+- **Languages:** the proxy serves `/fr/llms.txt` and `/fr/llms-full.txt` from the same routes in that language, with that language's addresses. A language the site doesn't publish is not found.
+- **Gating:** both files come from the release visitors see (`src/lib/llms-data.ts`). On the live production site they are not found while answer engines are off in Search Profile.
+- **Verified:** 427 unit tests; `tests/e2e/llms.spec.ts` on a production build (both files in English and French, an unpublished language not found); full browser suite on a fresh database (p133): 160 passed, 1 skipped; every database suite plus migrations, storage and content checks on a fresh database (p134) passed; the output read by eye; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: answer-first sections
 
 Branch `feature/1.0-phase7-answer-first`, stacked on #114.

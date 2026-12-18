@@ -13,7 +13,7 @@ The button creates your own private repository, hosting, database and image stor
 - **Workspace** at `/admin`: dashboard, pages, blog, forms and enquiries, media, brand (colours, fonts, logos), navigation, team, languages, Sign in with Google, approvals and locks.
 - **Page composer**: drag, reorder and edit sections with live mobile/tablet/desktop preview. Includes columns, reusable blocks, page templates and entrance animations. Your site's own bespoke sections appear alongside the base set ([docs/SECTIONS.md](docs/SECTIONS.md)).
 - **Publishing**: Save to Preview captures the whole site; Publish to Live releases exactly what you reviewed; unpublish any time.
-- **Search and AI visibility**: metadata, structured data, sitemap, RSS, `hreflang`, `/llms.txt`, generated share images, and separate controls for search engines, AI answer engines and AI training crawlers. **Site health** checks everything from the dashboard.
+- **Search and AI visibility**: metadata, structured data, sitemap, RSS, `hreflang`, `/llms.txt` and `/llms-full.txt` in every language, generated share images, and separate controls for search engines, AI answer engines and AI training crawlers. **Site health** checks everything from the dashboard.
 - **AI toolkit** for Claude Code, Claude Desktop and Cowork: an MCP server, skills for building, content and audits (SEO, AEO/GEO, schema, accessibility, content, structure), specialist reviewers, and an optional Claude Design stage ([docs/AI_TOOLKIT.md](docs/AI_TOOLKIT.md)).
 
 ## Build your website with AI
