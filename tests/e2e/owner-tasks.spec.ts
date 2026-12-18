@@ -236,10 +236,11 @@ test('in the composer, sections move, duplicate and go', async ({ page, undo }) 
 
   await page.goto(`/editor/${id}`)
   const preview = page.frameLocator('iframe').first()
-  const frame = (await page.locator('iframe').first().boundingBox())!
   // Drag the last section above the first.
   const section = (heading: string) => preview.getByRole('button', { name: new RegExp(heading) })
   await expect(section('Heading c')).toBeVisible()
+  // Measure the preview only once its sections show: until it is laid out it has no box.
+  const frame = (await page.locator('iframe').first().boundingBox())!
   const from = (await section('Heading c').boundingBox())!
   const to = (await section('Heading a').boundingBox())!
   const x = frame.x + frame.width / 2
