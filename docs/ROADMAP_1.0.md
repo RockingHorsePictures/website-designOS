@@ -224,11 +224,11 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 ## Phase 5: Public rendering, performance and resilience
 
 - [ ] **Caching.** Stop re-reading and re-parsing the whole release snapshot (up to 8 MB, all languages) on every request.
-  - [ ] Cache per immutable release ID: parsed body per language, plus id→doc maps that replace the linear `.find()` in `populate()`.
+  - [x] Cache per immutable release ID: parsed body per language, plus id→doc maps that replace the linear `.find()` in `populate()`. _(#86)_
   - [ ] Use `use cache` / `cacheTag` with `revalidateTag` from `changePublication()`.
   - [ ] Move toward static or ISR Live pages served from the CDN.
-  - [ ] Serve the last good release if the database is unavailable.
-  - [ ] Set a Postgres pool size suited to serverless.
+  - [ ] Serve the last good release if the database is unavailable. _#86: each running server instance keeps serving the last release it read while the database is down (verified with the database refusing connections). A newly started instance has no copy yet; that needs the CDN-cached Live pages below._
+  - [x] Set a Postgres pool size suited to serverless. _(#86)_
 - [ ] **Error pages:** branded `error.tsx` and `global-error.tsx`. Return 503 with `Retry-After` for "Coming soon".
 - [ ] **Rich text:** release-aware Lexical converters. Inline images currently render `null`, and internal links render `href="#"`.
 - [ ] **Images:**

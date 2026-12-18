@@ -10,6 +10,7 @@ import { notifyIndexNow } from './search/indexnow'
 import { contentCollections, contentPath } from './urls'
 import { defaultLocale, enabledLocales } from './locales'
 import { designosVersion, releaseFormat } from './release-format'
+import { channelRelease } from './release-cache'
 import { siteCollections } from '../site/collections'
 import { siteGlobals } from '../site/globals'
 
@@ -244,12 +245,9 @@ async function releaseSnapshot(payload: Payload, req: PayloadRequest, value: unk
   return release.snapshot as Snapshot
 }
 // The Live or Preview release outside a page request (for example in API routes).
+// Read once per server process and shared: never change it in place.
 export async function currentSnapshot(payload: Payload, channel: 'live' | 'preview') {
-  const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
-  const id = releaseID(channel === 'preview' ? state.previewRelease : state.liveRelease)
-  if (!id) return null
-  const release = await payload.findByID({ collection: 'site-releases', id, depth: 0 })
-  return release.snapshot as Snapshot
+  return (await channelRelease(payload, channel))?.snapshot ?? null
 }
 export async function changePublication(
   payload: Payload,

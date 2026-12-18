@@ -204,7 +204,16 @@ export default buildConfig({
     },
   },
   db: postgresAdapter({
-    pool: { connectionString: process.env.DATABASE_URL },
+    pool: {
+      connectionString: process.env.DATABASE_URL,
+      // On Vercel many short-lived instances share the database, so each keeps a few connections
+      // and lets idle ones go (Neon's DATABASE_URL is already its pooled connection). Waiting is
+      // bounded, so an unreachable database fails fast and the public site can fall back to the
+      // last good release (src/lib/release-cache.ts). DATABASE_POOL_MAX overrides the size.
+      max: Number(process.env.DATABASE_POOL_MAX) || (process.env.VERCEL ? 5 : 10),
+      idleTimeoutMillis: process.env.VERCEL ? 5_000 : 30_000,
+      connectionTimeoutMillis: 8_000,
+    },
     push: process.env.SITE_ENV === 'local' && process.env.DB_PUSH === 'true',
     migrationDir: path.resolve(dirname, 'src/migrations'),
   }),
@@ -361,6 +370,11 @@ export default buildConfig({
   onInit: async (payload) => {
     restrictAPIKeySignIn(payload)
     requireSecondFactor(payload)
+    // A pooled connection the database drops (restart, failover, outage) is replaced on the next
+    // query; without a listener it would surface as an uncaught exception.
+    ;(payload.db as unknown as { pool?: import('pg').Pool }).pool?.on('error', (error) =>
+      payload.logger.warn(`Database connection closed: ${error.message}`),
+    )
     if (!process.env.VERCEL) return
     const users = await payload.count({ collection: 'users' })
     if (!users.totalDocs) {

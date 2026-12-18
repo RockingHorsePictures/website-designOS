@@ -6,15 +6,9 @@ import { notFound, redirect } from 'next/navigation'
 import { previewPolicy, shareCookie, verifyShareToken } from './preview-access'
 import type { Field, CollectionSlug, GlobalSlug } from 'payload'
 import { cms, currentUser } from './cms'
-import {
-  releaseID,
-  type Snapshot,
-  type SnapshotBody,
-  type ReleaseCollection,
-  type ReleaseGlobal,
-} from './releases'
+import type { SnapshotBody, ReleaseCollection, ReleaseGlobal } from './releases'
 import { defaultLocale, enabledLocales, isLocale, type LocaleCode } from './locales'
-import { readReleaseSnapshot } from './release-format'
+import { channelRelease, findInRelease } from './release-cache'
 import { tokenDefaults } from '../design-system/tokens'
 import { typographyDefaults } from '../design-system/typography'
 export const siteView = cache(async () => {
@@ -36,44 +30,11 @@ export const siteView = cache(async () => {
   redirect(`/preview-access?next=${encodeURIComponent(next)}`)
 })
 export const siteSnapshot = cache(async () => {
-  const payload = await cms()
   const view = await siteView()
   if (view === 'workspace') return null
-  const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
-  const id = releaseID(view === 'preview' ? state.previewRelease : state.liveRelease)
-  if (!id) return null
-  const release = await payload.findByID({ collection: 'site-releases', id, depth: 0 })
-  // Never throws: an unreadable release shows no published content rather than an error page.
-  const snapshot = readReleaseSnapshot(release)
-  return snapshot ? withoutStorageFolders(snapshot) : null
+  // Each release is read and prepared once per server process (src/lib/release-cache.ts).
+  return (await channelRelease(await cms(), view))?.public ?? null
 })
-// Released uploads keep their storage folder (`_objectKey`) so their files can be served, but
-// pages never need it and it must not reach the browser.
-function withoutStorageFolders(snapshot: Snapshot): Snapshot {
-  const withoutFolder = (doc: Record<string, unknown>) => {
-    const copy = { ...doc }
-    delete copy._objectKey
-    return copy
-  }
-  const strip = <T extends SnapshotBody | undefined>(body: T): T =>
-    body && {
-      ...body,
-      collections: {
-        ...body.collections,
-        media: (body.collections.media || []).map(withoutFolder),
-        fonts: (body.collections.fonts || []).map(withoutFolder),
-      },
-    }
-  return {
-    ...snapshot,
-    ...strip(snapshot),
-    ...(snapshot.translations && {
-      translations: Object.fromEntries(
-        Object.entries(snapshot.translations).map(([locale, body]) => [locale, strip(body)]),
-      ),
-    }),
-  }
-}
 // The language of this request, from the /<code>/ prefix the proxy removed.
 export const siteLocale = cache(async (): Promise<LocaleCode> => {
   const value = (await headers()).get('x-designos-locale')
@@ -156,9 +117,7 @@ function populate(
       const resolve = (id: unknown) => {
         const relation = typeof field.relationTo === 'string' ? field.relationTo : null
         if (!relation) return id
-        const match = snapshot.collections[relation as ReleaseCollection]?.find(
-          (item) => item.id === id,
-        )
+        const match = findInRelease(snapshot, relation, id)
         return match
           ? populate(
               match,
