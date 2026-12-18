@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // The entity graph on Live: the organisation's address, hours, people and expertise on the home
 // page; a service's kind and areas; a person linked by the same @id from every page.

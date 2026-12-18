@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // An image not yet in any release is private: only a signed-in browser can load it. The composer
 // canvas and the workspace preview load it directly rather than through the image optimizer,

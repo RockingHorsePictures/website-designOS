@@ -7,8 +7,8 @@ import path from 'node:path'
 import { chromium, expect, test } from '@playwright/test'
 import sharp from 'sharp'
 import { contractFixture } from '../../src/editor/registry/fixture'
-import { login } from '../e2e/auth'
-import { publishWorkspace } from '../e2e/helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 import { npx } from './npx'
 
 // Performance budgets on Live, measured by Lighthouse (pinned, as in the performance-auditor agent)

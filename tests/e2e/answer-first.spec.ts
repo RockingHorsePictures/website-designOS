@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Answer-first patterns on Live: the direct answer first, a summary, and a comparison as a real
 // table (column and row headers, a caption), with the key answer in the page's FAQPage.

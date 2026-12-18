@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Consent Mode v2 (src/lib/consent.ts, ConsentBanner in src/components/site/SiteChrome.tsx):
 // nothing that sets cookies runs until the visitor answers; Accept all and Reject all weigh the

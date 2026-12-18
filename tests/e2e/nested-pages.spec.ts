@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Nested pages (src/lib/page-paths.ts): a page under another lives at the parent's address plus
 // its own, with breadcrumbs through its parents; asked for anywhere else, it sends visitors to

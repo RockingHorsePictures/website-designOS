@@ -167,7 +167,7 @@ describe('${type} section', () => {
     expect(render(${camel}Schema.example)).toContain('Example heading')
     expect(render(${camel}Schema.defaults)).not.toContain('<h2')
   })
-  // Its example, and any \`variants\`, are on the contract fixture page (tests/e2e/contract.spec.ts).
+  // Its example, and any \`variants\`, are on the contract fixture page (tests/contract/contract.spec.ts).
   it('is on the contract fixture page', () => {
     const fixture = contractFixture({ image: 1, form: 1, block: 1 })
     expect(fixture.content.some((s) => s.type === ${json(type)})).toBe(true)

@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from '@playwright/test'
 import pg from 'pg'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Reading what is on Live never takes the site down (src/lib/release-format.ts and
 // readComposition): a release in a newer format with the same shape is served as this one, a

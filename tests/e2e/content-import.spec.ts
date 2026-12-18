@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import { writeBundle } from '../../src/lib/content-transfer/bundle'
 
 // 1×1 PNG.

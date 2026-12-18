@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Appearance options every section has (src/lib/appearance.ts): a background tone that keeps the
 // theme's contrast pairs, spacing, and which screens show it. Chosen in the composer from lists

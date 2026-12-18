@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
-import { apiSignIn, login, seedEmail } from './auth'
+import { apiSignIn, login, seedEmail } from '../support/auth'
 
 type Entry = { action: string; summary: string; actorEmail?: string | null }
 

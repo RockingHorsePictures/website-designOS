@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Optimise on Overview (src/editor/Optimise.tsx) on a site without AI: it says it needs the AI,
 // and its route refuses to start and checks where requests come from. Planning, fixing in one

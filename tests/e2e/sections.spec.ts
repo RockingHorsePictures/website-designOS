@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import AxeBuilder from '@axe-core/playwright'
-import { publishWorkspace, resetFormLimits } from './helpers'
+import { publishWorkspace, resetFormLimits } from '../support/helpers'
 
 test('every base section renders accessibly with structured data from visible content @mobile', async ({
   page,

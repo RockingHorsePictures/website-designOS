@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Search engines confirm the IndexNow key at the site root, where it covers every page and
 // robots.txt doesn't block it (src/proxy.ts). CI sets a test key.

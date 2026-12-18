@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
-import { freshCode, login, passwordSignIn } from './auth'
+import { freshCode, login, passwordSignIn } from '../support/auth'
 
 // Contributors and reviewers (src/lib/roles.ts) as they see the admin. The server's rules are
 // checked in scripts/test-security.ts (section 22).

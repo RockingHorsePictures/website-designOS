@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
 import pg from 'pg'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Rate limits (src/lib/rate-limit.ts) through the real routes. Each case makes one request so the
 // route creates its own count (keys are salted hashes of the address), raises that count to the

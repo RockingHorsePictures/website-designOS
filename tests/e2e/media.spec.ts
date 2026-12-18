@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import sharp from 'sharp'
 
 const png = (background: string) =>

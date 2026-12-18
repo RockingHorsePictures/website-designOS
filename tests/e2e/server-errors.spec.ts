@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Server errors on Overview (src/editor/ServerErrors.tsx, src/lib/error-log.ts): editors see each
 // group with where and how often it happened, the bell announces a new one, and Mark fixed moves

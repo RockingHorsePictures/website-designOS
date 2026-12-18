@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
-import { openWorkspacePreview } from './helpers'
+import { openWorkspacePreview } from '../support/helpers'
 
 test('AI handoff, font upload and brand assets work across editor and website', async ({
   page,

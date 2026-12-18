@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { resetFormLimits } from './helpers'
+import { login } from '../support/auth'
+import { resetFormLimits } from '../support/helpers'
 
 // Enquiries by status, downloaded as a spreadsheet, and replied to (src/editor/EnquiryFilters.tsx,
 // EnquiryReply.tsx, src/lib/enquiry-csv.ts).

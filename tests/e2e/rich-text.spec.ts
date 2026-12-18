@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Formatting and inline editing in the composer (src/editor/MarkdownField.tsx): a toolbar writes
 // the Markdown the site renders, links come from the link picker, and headings can be edited on

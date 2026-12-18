@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Inviting a teammate (src/lib/invitation.ts). The test server has no email, so the dialog shows
 // the set-password link; it opens the set-password page, and the new person then sets up their

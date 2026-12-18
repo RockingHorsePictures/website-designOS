@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The command palette (src/editor/CommandPalette.tsx): Ctrl+K opens it anywhere in the admin;
 // it jumps to screens, starts a new page, and finds content inside page sections.

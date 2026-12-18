@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from '../e2e/auth'
-import { resetFormLimits } from '../e2e/helpers'
+import { login } from '../support/auth'
+import { resetFormLimits } from '../support/helpers'
 import { npx } from './npx'
 
 // A load smoke test (autocannon, pinned): a cached Live page, and the forms endpoint flooded by

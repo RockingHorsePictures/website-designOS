@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Search on Overview (src/editor/SearchPerformance.tsx) before Search Console and Bing are
 // connected: it says so and how to connect, and the data route never exposes keys. Fetching,

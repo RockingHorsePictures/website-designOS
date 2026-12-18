@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // llms.txt and llms-full.txt on Live: built from the release, in each published language, with
 // services in full, the questions pages answer and verified facts that can be cited only.

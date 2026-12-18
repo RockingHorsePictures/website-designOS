@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Entrance animations (MotionObserver in src/components/site/SiteChrome.tsx): what is on screen as
 // the page appears stays as it is; only sections further down animate in.

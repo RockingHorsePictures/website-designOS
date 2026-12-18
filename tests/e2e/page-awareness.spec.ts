@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Per-page awareness: list badges, the edit screen's "On the site" box, the composer's links and
 // the signed-in edit bar on the public site (src/lib/site-state.ts).

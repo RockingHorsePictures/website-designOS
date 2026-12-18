@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
 import { currentStep, totp } from '../../src/lib/auth/totp'
-import { apiSignIn, freshCode, login, passwordSignIn } from './auth'
+import { apiSignIn, freshCode, login, passwordSignIn } from '../support/auth'
 
 // Two-step sign-in (src/lib/auth/two-factor.ts) for a new person: setting it up, signing in with a
 // code or a recovery code, each code counting once, and an administrator's reset.

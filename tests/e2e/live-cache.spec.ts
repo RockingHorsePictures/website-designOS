@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Live pages are rendered once and served from the cache (at the CDN on Vercel) until the next
 // publish, which renders them again from the new release (src/app/(site), src/lib/releases.ts).

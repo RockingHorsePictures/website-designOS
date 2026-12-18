@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // A request whose body is not JSON is the sender's mistake: the editor's API routes answer 400
 // and do not record it as a server error (src/lib/error-log.ts).

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { contractFixture, sectionsWithoutSamples } from '../../src/editor/registry/fixture'
-import { allSections, sectionTypes } from '../../src/editor/registry/schema'
+import { allSections, motionPresets, sectionTypes } from '../../src/editor/registry/schema'
 import { checkSiteSection } from '../../src/editor/registry/define'
 
 // The contract fixture page (src/editor/registry/fixture.ts) must show every registered section.
@@ -15,6 +15,10 @@ describe('contract fixture page', () => {
       sectionsWithoutSamples(),
       'give these site sections an `example` (src/site/sections/schemas.ts)',
     ).toEqual([])
+  })
+  it('shows each entrance motion, for the reduced-motion check', () => {
+    const shown = new Set(fixture.content.map((s) => s.props.motion))
+    expect(motionPresets.filter((m) => m !== 'none' && !shown.has(m))).toEqual([])
   })
   it('names every top-level section, uniquely, and every nested one', () => {
     const anchors = fixture.content.map((s) => s.props.anchor)

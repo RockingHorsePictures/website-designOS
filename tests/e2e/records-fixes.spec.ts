@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { enterCode, login, seedEmail, seedSecret } from './auth'
+import { enterCode, login, seedEmail, seedSecret } from '../support/auth'
 
 // Screens that sent people to the wrong place, Overview's loading state when its data cannot
 // load, and fields owners should not see.

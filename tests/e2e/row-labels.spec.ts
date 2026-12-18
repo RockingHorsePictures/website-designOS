@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Lists in the admin name their rows after their content (src/cms/row-labels.ts).
 test('list rows show their own labels', async ({ page }) => {

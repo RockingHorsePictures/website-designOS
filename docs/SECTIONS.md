@@ -166,7 +166,14 @@ Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17).
 - Design OS's sections are listed in that file.
 - A site's own come from each definition's `example` and `variants`, so `npm run section:new` puts a new section on it.
 
-Contract tests render the fixture on Live at 390 and 1440px (`tests/e2e/contract.spec.ts`). Every section must appear, nothing may run off the side of a phone, and axe must report no WCAG 2.2 AA violations. The test creates the image, form and reusable block the fixture shows. The record lists need at least one published service, team member, project, client and post.
+Contract tests (`tests/contract/contract.spec.ts`, `npm run test:contract`) open the fixture on Live as a visitor, at 390 and 1440px:
+
+- every section appears, and nothing runs off the side of a phone;
+- axe reports no WCAG 2.2 AA violations;
+- the keyboard reaches every link and control in reading order, focus is always on screen and visible, and Tab leaves the page at the end;
+- with reduced motion, nothing animates, no video plays and every section is fully shown.
+
+The test makes everything the fixture shows (`tests/support/fixture-site.ts`): the image, form, reusable block and fact, and one client, service, project, team member and post, which the fixture's lists show alone. So it passes on any site, whatever its content ([TESTING.md](TESTING.md)).
 
 Visual regression tests (`tests/e2e/visual.spec.ts`) photograph the fixture on Live, and one service, case study, post and team member, at 390, 768 and 1440px. Each photo is compared with the reviewed one in `tests/e2e/visual.spec.ts-snapshots/`.
 

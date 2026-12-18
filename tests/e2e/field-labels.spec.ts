@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Composer fields have human labels and only appear when they apply (hiddenFields in
 // src/editor/registry/config.tsx).

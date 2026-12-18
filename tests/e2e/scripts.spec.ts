@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Script slots (Site Settings → Scripts, src/lib/site-scripts.ts): administrators add scripts
 // from allowed hosts; each runs site-wide or on chosen pages, after the visitor allows its kind

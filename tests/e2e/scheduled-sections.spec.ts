@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Scheduled sections (src/lib/schedule.ts): Live leaves out sections outside their window, and a
 // job queued at each start or end renders the cached Live pages again then

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Each use of an image can set its own focal point and a different image for phones
 // (src/editor/FocalField.tsx, MediaImage in src/components/sections).

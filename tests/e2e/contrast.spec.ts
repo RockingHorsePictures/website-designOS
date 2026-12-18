@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Theme → Colours: what each colour is for, and a live contrast check
 // (src/editor/ContrastCheck.tsx, src/design-system/contrast.ts).

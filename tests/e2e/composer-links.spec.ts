@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The record screen's "Open … composer" link opens that record, in the language being edited: a
 // reusable block used to open the page with the same ID instead.

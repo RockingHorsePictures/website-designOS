@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // A pasted YouTube or Vimeo address becomes the video's ID and service, and dates use a date
 // picker (src/editor/registry/config.tsx, src/editor/DateField.tsx).

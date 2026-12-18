@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { resetFormLimits } from './helpers'
+import { login } from '../support/auth'
+import { resetFormLimits } from '../support/helpers'
 
 // The notifications bell (src/editor/Notifications.tsx, src/lib/notifications.ts): a new enquiry
 // shows as new, opening the bell marks everything seen, and each item links to its record.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Edits have one Save. Payload's draft/publish split, status label and per-record scheduling are
 // hidden: the site goes to Preview, then Live, from the status bar (docs: EDITOR_GUIDE.md).

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The composer has one header bar (src/editor/ComposerHeader.tsx) in place of Puck's: page,
 // site state and status, then the panel toggles, undo, redo and Save.

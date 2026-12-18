@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 const themeKeys = ['bodyFont', 'headingFont', 'bodyFontFiles', 'headingFontFiles', 'bodyWeight']
 const inter = 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'

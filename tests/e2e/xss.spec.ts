@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login } from './auth'
-import { publishWorkspace, resetFormLimits } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace, resetFormLimits } from '../support/helpers'
 
 // Hostile text through every way content reaches HTML: Markdown fields, rich text, the page's
 // title and summary (meta tags and JSON-LD), FAQ structured data, form labels, and an enquiry read

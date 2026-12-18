@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The page check and Site health use Search Strategy and each page's own search fields.
 test('page check and Site health report strategy findings', async ({ page }) => {

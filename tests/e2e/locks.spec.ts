@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
-import { apiSignIn, login, seedEmail } from './auth'
+import { apiSignIn, login, seedEmail } from '../support/auth'
 
 // Locks (src/cms/protection.ts, src/app/api/protection/route.ts): a badge beside each field, a
 // locked field read-only at once without reloading, the whole record in one click, refusals that

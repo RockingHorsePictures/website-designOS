@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 const intro = (id: string, heading: string) => ({
   type: 'Intro',

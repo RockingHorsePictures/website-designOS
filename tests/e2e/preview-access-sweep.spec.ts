@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
-import { publishWorkspace } from './helpers'
+import { login } from '../support/auth'
+import { publishWorkspace } from '../support/helpers'
 
 // Private Preview (src/lib/preview-access.ts) from every side a visitor who is not signed in could
 // try: the page, its files, the workspace view, the CMS API, forged and malformed share links. A

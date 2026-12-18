@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
-import { resetFormLimits } from './helpers'
+import { login } from '../support/auth'
+import { resetFormLimits } from '../support/helpers'
 
 // An enquiry shows each answer under its question (src/editor/EnquiryAnswers.tsx).
 test('an enquiry shows readable answers @mobile', async ({ page }, info) => {

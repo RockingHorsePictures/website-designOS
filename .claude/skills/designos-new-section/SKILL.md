@@ -45,7 +45,7 @@ A section in Design OS's own library (only when changing Design OS itself) is re
 5. **Data.** If it needs a new record type, extend `SectionData`, `EditorData` (`src/app/(composer)/editor/[id]/page.tsx`) and `sectionData()` in `src/components/site/Sections.tsx`.
 6. **Audits.** If it carries claims, links or media, check `src/lib/quality.ts` covers them; add structured data in `sectionSchemas()` of `src/lib/search/metadata.ts` only for visible content.
 7. **Samples.** Keep a filled-in `example`, and add `variants` for each layout or option that looks different: they put the section on the contract fixture page (docs/SECTIONS.md, "The contract fixture page").
-8. **Verify.** `npm run typecheck && npm run lint && npm test`, then `npx playwright test tests/e2e/contract.spec.ts` (every section at 390 and 1440px, WCAG 2.2 AA), then open `/editor/<page id>`, add the section, save a draft and check `/workspace-preview/<slug>` at 390/768/1440px. Run `npm run sections -- catalog` to confirm it is listed for AI tools.
+8. **Verify.** `npm run typecheck && npm run lint && npm test`, then `npx playwright test tests/contract/contract.spec.ts` (every section at 390 and 1440px, WCAG 2.2 AA), then open `/editor/<page id>`, add the section, save a draft and check `/workspace-preview/<slug>` at 390/768/1440px. Run `npm run sections -- catalog` to confirm it is listed for AI tools.
 
 ## Changing an existing section
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // A focal point set in Media reaches every rendering of the image (src/lib/focal.ts), so any crop
 // keeps it in view.

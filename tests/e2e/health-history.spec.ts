@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The daily Site health check on Overview: run it now, see the score and the alerts, and add the
 // suggested redirect for a broken link in one click. (Scheduling, the crawl and the bell are in

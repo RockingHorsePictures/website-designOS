@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Find and replace (src/editor/FindReplace.tsx, src/lib/find-replace.ts): a preview with before
 // and after, locked fields kept and labelled, a confirmation, and the change saved to the

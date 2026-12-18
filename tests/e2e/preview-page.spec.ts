@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Preview page saves unsaved changes, then opens the page's draft as visitors would see it, in a
 // tab of its own (src/editor/PageComposer.tsx, src/app/api/preview/route.ts).

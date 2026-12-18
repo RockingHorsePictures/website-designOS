@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // The composer's image picker (src/editor/MediaPicker.tsx): the whole library with thumbnails,
 // search, folders and paging, upload in place, and the canvas showing the choice at once.

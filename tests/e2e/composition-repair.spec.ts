@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import pg from 'pg'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // A stored composition that no longer matches the section rules (after an update, an import or
 // a restored version) opens a repair screen, never an empty composer whose Save would wipe the

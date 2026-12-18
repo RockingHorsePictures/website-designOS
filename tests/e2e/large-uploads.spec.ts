@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { login } from './auth'
+import { login } from '../support/auth'
 
 // Images over the hosted upload limit are shrunk in the browser before upload
 // (src/lib/fit-upload.ts): from the composer's picker and from Media's own upload field.

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { login } from './auth'
+import { login } from '../support/auth'
 import AxeBuilder from '@axe-core/playwright'
 
 test('admin workspace remains accessible on mobile, in dark mode and with keyboard navigation', async ({
