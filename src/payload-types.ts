@@ -85,6 +85,7 @@ export interface Config {
     'form-submissions': FormSubmission;
     'site-releases': SiteRelease;
     'audit-log': AuditLog;
+    'session-details': SessionDetail;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-folders': FolderInterface;
@@ -116,6 +117,7 @@ export interface Config {
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     'site-releases': SiteReleasesSelect<false> | SiteReleasesSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
+    'session-details': SessionDetailsSelect<false> | SessionDetailsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -1179,7 +1181,9 @@ export interface AuditLog {
     | 'unlocked'
     | 'import'
     | 'demo-removed'
-    | 'deleted';
+    | 'deleted'
+    | 'session-ended'
+    | 'signed-out-everywhere';
   summary: string;
   actorEmail?: string | null;
   actorRole?: string | null;
@@ -1196,6 +1200,20 @@ export interface AuditLog {
     | number
     | boolean
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "session-details".
+ */
+export interface SessionDetail {
+  id: number;
+  sid: string;
+  userId: number;
+  device?: string | null;
+  ip?: string | null;
+  method?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1386,6 +1404,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-log';
         value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'session-details';
+        value: number | SessionDetail;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -2009,6 +2031,19 @@ export interface AuditLogSelect<T extends boolean = true> {
   targetId?: T;
   ip?: T;
   detail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "session-details_select".
+ */
+export interface SessionDetailsSelect<T extends boolean = true> {
+  sid?: T;
+  userId?: T;
+  device?: T;
+  ip?: T;
+  method?: T;
   updatedAt?: T;
   createdAt?: T;
 }

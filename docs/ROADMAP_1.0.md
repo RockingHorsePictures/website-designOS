@@ -84,7 +84,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] TOTP or passkey 2FA for password accounts _(TOTP with one-time recovery codes, required for every person who signs in with a password, the owner's decision of 2026-12-15. Google sign-in relies on Google's own two-step check; AI connection accounts are exempt. Passkeys are not included)_;
   - [x] a breached-password check _(Have I Been Pwned's range API, the owner's decision of 2026-12-15. If the service cannot be reached, the password is allowed and a warning is logged)_;
   - [x] a human audit log (publish, approve/unlock, role changes, sign-ins, imports, deletes) _(Administration → Audit log, administrators only; entries kept for 12 months, the period the owner chose for enquiries on 2026-12-15)_;
-  - [ ] a session list with revoke and "sign out everywhere";
+  - [x] a session list with revoke and "sign out everywhere" _(account screen; administrators also on anyone's account)_;
   - [ ] alerts for new admins or AI connections;
   - [ ] expiry for AI read keys;
   - [ ] enquiry retention and deletion (GDPR).

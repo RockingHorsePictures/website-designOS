@@ -19,6 +19,7 @@ import * as migration_20261215_190000_ai_connect_requester from './20261215_1900
 import * as migration_20261215_200000_preview_access from './20261215_200000_preview_access';
 import * as migration_20261215_220427_two_factor from './20261215_220427_two_factor';
 import * as migration_20261215_225745_audit_log from './20261215_225745_audit_log';
+import * as migration_20261215_231423_sessions from './20261215_231423_sessions';
 
 export const migrations = [
   {
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261215_225745_audit_log.up,
     down: migration_20261215_225745_audit_log.down,
-    name: '20261215_225745_audit_log'
+    name: '20261215_225745_audit_log',
+  },
+  {
+    up: migration_20261215_231423_sessions.up,
+    down: migration_20261215_231423_sessions.down,
+    name: '20261215_231423_sessions'
   },
 ];

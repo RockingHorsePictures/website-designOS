@@ -1193,7 +1193,11 @@ try {
       const fact = await payload.create({
         collection: 'approved-facts',
         overrideAccess: true,
-        data: { statement: `${stamp} fact`, category: 'company', sourceNote: 'Audit test.' } as never,
+        data: {
+          statement: `${stamp} fact`,
+          category: 'company',
+          sourceNote: 'Audit test.',
+        } as never,
       })
       await payload.update({
         collection: 'approved-facts',
@@ -1263,8 +1267,154 @@ try {
     }
   }
 
+  // 17. Signed-in sessions: people see and end their own; administrators anyone's; ending one
+  //     removes it at once; "everywhere else" keeps this one; each is in the audit log.
+  {
+    const { sessionEndpoints } = await import('../src/cms/auth/session-endpoints')
+    const { listSessions } = await import('../src/lib/auth/sessions')
+    const savedURL = process.env.PWNED_PASSWORDS_URL
+    process.env.PWNED_PASSWORDS_URL = 'http://127.0.0.1:9'
+    try {
+      const owner = await person('editor')
+      const other = await person('editor')
+      const admin17 = await person('admin')
+      const ai17 = await person('ai')
+      const password = randomBytes(18).toString('base64url')
+      await payload.update({
+        collection: 'users',
+        id: owner.id,
+        overrideAccess: true,
+        data: { password } as never,
+      })
+      const browsers = [
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0',
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        'curl/8.9.1',
+      ]
+      const sids: string[] = []
+      for (const ua of browsers) {
+        const req = await createLocalReq({}, payload)
+        req.payloadAPI = 'REST'
+        req.headers = new Headers({ 'user-agent': ua })
+        const result = await payload.login({
+          collection: 'users',
+          data: { email: owner.email, password },
+          req,
+        })
+        sids.push(JSON.parse(Buffer.from(result.token!.split('.')[1], 'base64url').toString()).sid)
+      }
+      const [edge, iphone, script] = sids
+      const call = async (
+        name: 'list' | 'end' | 'end-all',
+        user: Record<string, unknown> | null,
+        target: number | string,
+        data: Record<string, unknown> = {},
+      ) => {
+        const endpoint = sessionEndpoints.find((e) =>
+          name === 'list' ? e.method === 'get' : e.path.endsWith(`/${name}`),
+        )!
+        const req = await createLocalReq({ user: user as never }, payload)
+        req.routeParams = { id: String(target) }
+        req.json = async () => data
+        const res = await endpoint.handler(req)
+        return { status: res.status, body: await res.json(), cookies: res.headers.getSetCookie() }
+      }
+      const as = (who: typeof owner, sid?: string) => ({ ...who, collection: 'users', _sid: sid })
+
+      // The list: newest first, named, with this device marked.
+      const listed = await call('list', as(owner, edge), owner.id)
+      assert.equal(listed.status, 200)
+      assert.deepEqual(
+        listed.body.sessions.map((s: { device: string }) => s.device),
+        ['A script or app', 'Safari on iPhone', 'Edge on Windows'],
+      )
+      assert.deepEqual(
+        listed.body.sessions.map((s: { current: boolean }) => s.current),
+        [false, false, true],
+      )
+      assert(listed.body.sessions.every((s: { method: string }) => s.method === 'password'))
+      // Others' sessions: administrators only, and never an AI account's.
+      assert.equal((await call('list', as(other), owner.id)).status, 403, 'not another editor')
+      assert.equal((await call('list', as(admin17), owner.id)).status, 200, 'an administrator')
+      assert.equal((await call('list', as(admin17), ai17.id)).status, 403, 'no AI accounts')
+      assert.equal(
+        (await call('end-all', as(other), owner.id)).status,
+        403,
+        'another editor cannot sign them out',
+      )
+
+      // Ending one session removes it (and its details) at once; this browser stays signed in.
+      const one = await call('end', as(owner, edge), owner.id, { sid: script })
+      assert.equal(one.status, 200)
+      assert.equal(one.body.signedOut, false)
+      assert.equal(one.cookies.length, 0, 'this browser keeps its cookie')
+      const rows = async () =>
+        (
+          (
+            await db.execute(
+              sql`SELECT id FROM users_sessions WHERE _parent_id = ${owner.id} ORDER BY id`,
+            )
+          ).rows as { id: string }[]
+        ).map((r) => r.id)
+      assert.deepEqual(await rows(), [edge, iphone].sort())
+      assert.equal(
+        (await db.execute(sql`SELECT 1 FROM session_details WHERE sid = ${script}`)).rows.length,
+        0,
+        'the ended session’s details go too',
+      )
+      assert.equal(
+        (await call('end', as(owner, edge), owner.id, { sid: script })).status,
+        404,
+        'an ended session cannot be ended again',
+      )
+      // Everywhere else: only this one is left.
+      const rest = await call('end-all', as(owner, edge), owner.id, { keepCurrent: true })
+      assert.equal(rest.body.ended, 1)
+      assert.deepEqual(await rows(), [edge])
+      // An administrator signs them out everywhere, including the last one.
+      const all = await call('end-all', as(admin17), owner.id, { keepCurrent: true })
+      assert.equal(all.body.ended, 1, 'keepCurrent means nothing for someone else’s sessions')
+      assert.deepEqual(await rows(), [])
+      assert.equal((await listSessions(payload, owner.id)).length, 0)
+      // Ending your own current session signs this browser out.
+      const again = await payload.login({
+        collection: 'users',
+        data: { email: owner.email, password },
+        req: Object.assign(await createLocalReq({}, payload), { payloadAPI: 'REST' as const }),
+      })
+      const sid = JSON.parse(Buffer.from(again.token!.split('.')[1], 'base64url').toString()).sid
+      const self = await call('end', as(owner, sid), owner.id, { sid })
+      assert.equal(self.body.signedOut, true)
+      assert(
+        self.cookies.some((c) => /payload-token=;/.test(c)),
+        'the session cookie is cleared',
+      )
+
+      const log = (
+        await payload.find({
+          collection: 'audit-log',
+          where: { targetId: { equals: String(owner.id) } },
+          sort: 'createdAt',
+          overrideAccess: true,
+          depth: 0,
+          limit: 50,
+        })
+      ).docs.map((d) => `${d.action}: ${d.summary}`)
+      assert(log.includes('session-ended: Signed out one of their sessions (A script or app)'))
+      assert(
+        log.includes('signed-out-everywhere: Signed out everywhere except this device (1 session)'),
+      )
+      assert(
+        log.includes(`signed-out-everywhere: Signed ${owner.email} out everywhere (1 session)`),
+      )
+    } finally {
+      if (savedURL === undefined) delete process.env.PWNED_PASSWORDS_URL
+      else process.env.PWNED_PASSWORDS_URL = savedURL
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged.',
   )
 } catch (error) {
   console.error(error)

@@ -179,6 +179,52 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: signed-in sessions
+
+Branch `feature/1.0-phase1-sessions`, stacked on the audit-log branch.
+
+- **Before:**
+  - nobody could see where an account was signed in;
+  - nobody could end one session without resetting two-step sign-in;
+  - the admin's own logout ended only the current browser.
+- **Now:**
+  - **The list.** The account screen lists every signed-in session: the device ("Edge on Windows", "Safari on iPhone", "A script or app"), when and how it signed in (password, Google or setup), and the network address on hosted sites.
+  - **Signing out.** Each session can be signed out, or all but this one, or all of them. Signing yourself out here also clears this browser's cookies.
+  - **Administrators** see and sign out anyone's sessions on that person's account. AI accounts have no sessions here.
+  - **Effect.** Signing out deletes Payload's session row, so the token stops working at once.
+  - **Audit.** Each sign-out is recorded in the audit log.
+- **Migration:**
+  - adds the `session_details` table (closed to the API);
+  - adds two audit-log action values;
+  - adds a column on Payload's locked-documents relations table.
+
+  Nothing existing changes. Sessions from before the update show as "Unknown device".
+
+- **Tests:**
+  - **Unit:** device names; reading the session ID from a token.
+  - **`test:security` section 17 (real database):**
+    - three sign-ins are listed newest first, named, with this device marked;
+    - another editor can neither list nor end someone's sessions, and nobody can list an AI account's;
+    - ending one session removes it and its details at once;
+    - an ended session cannot be ended twice;
+    - "everywhere else" keeps only this one;
+    - an administrator ends the rest;
+    - ending your own current session clears the cookie;
+    - every sign-out is in the audit log.
+  - **E2E (`sessions.spec.ts`):**
+    - an editor signed in by a script and in a browser sees both;
+    - "Sign out everywhere else" stops the script's session at once;
+    - an administrator signs the editor out everywhere from their account, and the browser is sent to sign-in;
+    - both are in the audit log.
+- **Verified locally:**
+  - lint and typecheck;
+  - unit tests;
+  - every database suite on a fresh database;
+  - no schema drift;
+  - production build;
+  - the full Playwright suite on a fresh database;
+  - a screenshot of the panel.
+
 ## Unreleased — 1.0 Phase 1: audit log
 
 Branch `feature/1.0-phase1-audit-log`, stacked on the breached-password branch.

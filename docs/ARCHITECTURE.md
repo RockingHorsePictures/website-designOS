@@ -99,6 +99,11 @@ See README for setup/deployment and OPERATIONS for recovery procedures and remai
   - **Codes count once.** A code from a step at or before the last accepted one is refused, with one step of clock drift either way. The SQL update that accepts a code or recovery code is also the check that nobody used it first.
   - **Throttling.** Code attempts are limited per account and per address.
   - **Account screen.** People make new recovery codes after a recent sign-in. Administrators reset someone's setup, which ends their sessions. `npm run two-factor:reset -- <email>` is the break-glass for a site's last administrator.
+- **Signed-in sessions** (`src/lib/auth/sessions.ts`, `src/cms/auth/session-endpoints.ts`, `src/editor/SessionsPanel.tsx`):
+  - **Where.** The account screen lists the person's sessions: the device, the time of sign-in, the method (password, Google or setup) and, on hosted sites, the network address.
+  - **Signing out.** Any one session can be signed out, or all of them, or all but this one. Administrators see and sign out anyone's sessions from that person's account.
+  - **How it works.** Payload's own session rows (`users_sessions`) decide whether a token works, so signing out deletes the row and the token stops at once, on every server. The `session-details` collection holds only the description, is closed to the API, and loses rows for ended sessions at the person's next sign-in.
+  - **Audit.** Each sign-out is in the audit log.
 - **Audit log** (`src/lib/audit`, `src/cms/collections/AuditLog.ts`; Administration → Audit log): one entry, with who, when and from where, for each security-relevant action:
   - **Sign-ins.** Password sign-ins, refused sign-ins, two-step codes (entered, refused, set up, recovery codes) and Google sign-ins.
   - **Accounts.** Accounts created, role changes, password changes and resets, and two-step resets.

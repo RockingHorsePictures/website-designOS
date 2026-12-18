@@ -21,6 +21,7 @@ const excluded = new Set([
   'site-releases',
   'publication',
   'audit-log',
+  'session-details',
 ])
 // Which release is Preview and Live belongs to each site and never moves.
 export const transferableGlobals = (payload: Payload): string[] =>

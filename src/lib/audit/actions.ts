@@ -19,5 +19,7 @@ export const auditActions = [
   { value: 'import', label: 'Content import started' },
   { value: 'demo-removed', label: 'Demo content removed' },
   { value: 'deleted', label: 'Deleted' },
+  { value: 'session-ended', label: 'Session signed out' },
+  { value: 'signed-out-everywhere', label: 'Signed out everywhere' },
 ] as const
 export type AuditAction = (typeof auditActions)[number]['value']

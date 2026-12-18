@@ -670,3 +670,30 @@ a.dos-record-nav__link:focus-visible {
 .dos-record-nav__count {
   color: var(--theme-elevation-500);
 }
+
+/* Signed-in sessions on an account screen (src/editor/SessionsPanel.tsx). */
+.dos-session-list {
+  list-style: none;
+  margin: 0 0 var(--base, 1rem);
+  padding: 0;
+}
+.dos-session-list li {
+  align-items: center;
+  border-bottom: 1px solid var(--theme-elevation-100);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+}
+.dos-session-list small {
+  color: var(--theme-elevation-500);
+}
+.dos-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.dos-session-list .btn,
+.dos-session-actions .btn {
+  margin: 0;
+}
