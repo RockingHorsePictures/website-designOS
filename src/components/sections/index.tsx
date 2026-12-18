@@ -787,14 +787,16 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
         }
       : ctx,
   })
+  // The opening section is on screen as the page appears, so it never animates in.
   return (
-    <MotionWrap motion={motion} anchor={anchor}>
+    <MotionWrap motion={ctx.aboveFold ? undefined : motion} anchor={anchor}>
       {inner}
     </MotionWrap>
   )
 }
-// Entrance animations are code-defined presets; see src/styles/proof.css and Motion.tsx. A
-// section's anchor name becomes the wrapper's id, so `#name` links scroll to it.
+// Entrance animations are code-defined presets; see src/styles/proof.css and MotionObserver in
+// src/components/site/SiteChrome.tsx. A section's anchor name becomes the wrapper's id, so
+// `#name` links scroll to it.
 export function MotionWrap({
   motion,
   anchor,

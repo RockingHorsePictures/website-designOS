@@ -37,7 +37,7 @@ The base library below exists so owners can keep building pages after launch. **
 
 List sections (`SelectedProjects`, `Services`, `Team`, `Logos`, `Posts`) take an optional `order`: `default` (Site Settings → Listing order), `custom`, `newest`, `oldest`, `az` or `za`. Hand-picked records (`mode: 'manual'`) keep the order they were chosen in, and `latest` means newest. Bespoke list sections should use `pick()` or `sortDocs()` from `src/lib/ordering.ts` rather than sorting by hand, so the owner's order choices keep working.
 
-Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`). Presets are defined in CSS and disabled for reduced-motion users. An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it.
+Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`). Presets are defined in CSS and disabled for reduced-motion users. Only what starts below the screen animates: the page's opening section never does, and sections already on screen when the page appears stay as they are. An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it.
 
 `npm run sections -- catalog` prints every section's props as JSON schema. That output, not this table, is authoritative, and it includes bespoke sections once they are registered.
 
