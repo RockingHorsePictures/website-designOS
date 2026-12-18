@@ -44,7 +44,13 @@ Secrets remain in ignored local environment files and encrypted hosting variable
 
 ## Dependency audit
 
-The initial critical/high findings in Vitest and sharp were updated. The remaining audit chain is Payload's migration tooling → drizzle-kit → deprecated esbuild-kit → esbuild 0.18 (moderate development-server advisory). The app does not run the esbuild-kit development server. Keep migration tooling confined to trusted environments and update when Payload/Drizzle replace the dependency; no unsupported forced override is applied. ESLint 9 is retained for Next plugin peer compatibility.
+**Lockfile.** Regenerate `package-lock.json` with npm 10 (`npx --yes npm@10 install --package-lock-only --ignore-scripts`). Node 22 ships npm 10, which rejects a lockfile written by npm 11 or 12 (their optional-peer handling differs) with "`npm ci` can only install packages when your package.json and package-lock.json are in sync". A lockfile from npm 10 is accepted by npm 10, 11 and 12. CI's Node 22 job catches a mismatch.
+
+CI fails when `npm audit --omit=dev --audit-level=high` reports anything, and in the Design OS repository a weekly **Dependency audit** workflow opens an issue when a new high or critical advisory appears, so a patched release can go out to every site. CodeQL also scans the code on every pull request.
+
+Two transitive advisories are fixed with npm `overrides` in package.json, because their parents pin vulnerable versions: `happy-dom` 21.0.4 (used by Lexical and Puck's rich-text HTML conversion) and `zod` 4.6.7 inside `@vercel/cli-config` (pulled in by `@vercel/blob` → `@vercel/oidc`). Remove each override once its parent depends on a fixed version.
+
+The remaining audit chain is moderate: Payload's migration tooling → drizzle-kit → deprecated esbuild-kit → esbuild 0.18 (a development-server advisory). The app never runs the esbuild-kit development server. Keep migration tooling confined to trusted environments and update when Payload/Drizzle replace the dependency. ESLint 9 is retained for Next plugin peer compatibility.
 
 ## Release verification record
 

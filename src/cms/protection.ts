@@ -58,27 +58,42 @@ async function keepReleasedFiles(req: PayloadRequest, collection: 'media' | 'fon
   const names = [doc.filename, ...Object.values(doc.sizes || {}).map((s) => s?.filename)].filter(
     (n): n is string => Boolean(n),
   )
-  const kept: { file: string; data: Buffer }[] = []
+  const kept: KeptFile[] = []
   for (const name of names) {
     const file = path.join(dir, name)
     if (existsSync(file) && (await fileInAnyRelease(req.payload, collection, name)))
       kept.push({ file, data: await readFile(file) })
   }
-  if (kept.length)
-    req.context.keptFiles = [
-      ...((req.context.keptFiles as { file: string; data: Buffer }[] | undefined) || []),
-      ...kept,
-    ]
+  if (kept.length) {
+    // Kept per record: a bulk delete or update runs its records concurrently on the same request,
+    // and one record's afterDelete must not restore (and forget) another record's files before
+    // Payload has removed them.
+    const all = (req.context.keptFiles as Record<string, KeptFile[]> | undefined) || {}
+    const key = keptKey(collection, id)
+    req.context.keptFiles = { ...all, [key]: [...(all[key] || []), ...kept] }
+  }
 }
-const restoreKeptFiles = async ({ doc, req }: { doc: unknown; req: PayloadRequest }) => {
-  const kept = req.context.keptFiles as { file: string; data: Buffer }[] | undefined
+type KeptFile = { file: string; data: Buffer }
+const keptKey = (collection: string, id: unknown) => `${collection}:${String(id)}`
+const restoreKeptFiles = async ({
+  doc,
+  req,
+  collection,
+}: {
+  doc: unknown
+  req: PayloadRequest
+  collection: { slug: string }
+}) => {
+  const all = req.context.keptFiles as Record<string, KeptFile[]> | undefined
+  const key = keptKey(collection.slug, (doc as { id?: unknown } | undefined)?.id)
+  const kept = all?.[key]
   if (kept) {
     for (const { file, data } of kept)
       if (!existsSync(file)) {
         await mkdir(path.dirname(file), { recursive: true })
         await writeFile(file, data)
       }
-    delete req.context.keptFiles
+    delete all[key]
   }
   return doc
 }

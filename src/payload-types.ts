@@ -350,6 +350,7 @@ export interface Page {
  */
 export interface Media {
   id: number;
+  _objectKey?: string | null;
   alt?: string | null;
   decorative?: boolean | null;
   caption?: string | null;
@@ -916,6 +917,7 @@ export interface Block {
  */
 export interface Font {
   id: number;
+  _objectKey?: string | null;
   /**
    * For example: Brand Sans Regular, Brand Sans Bold, or Brand Sans Variable.
    */
@@ -991,11 +993,13 @@ export interface User {
   enableAPIKey?: boolean | null;
   apiKey?: string | null;
   apiKeyIndex?: string | null;
+  hasAPIKey?: boolean | null;
   email: string;
   resetPasswordToken?: string | null;
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -1711,6 +1715,7 @@ export interface ClientsSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  _objectKey?: T;
   alt?: T;
   decorative?: T;
   caption?: T;
@@ -1760,6 +1765,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "fonts_select".
  */
 export interface FontsSelect<T extends boolean = true> {
+  _objectKey?: T;
   name?: T;
   weightFrom?: T;
   weightTo?: T;
@@ -1825,11 +1831,13 @@ export interface UsersSelect<T extends boolean = true> {
   enableAPIKey?: T;
   apiKey?: T;
   apiKeyIndex?: T;
+  hasAPIKey?: T;
   email?: T;
   resetPasswordToken?: T;
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -2501,7 +2509,10 @@ export interface TaskSchedulePublish {
           value: number | Service;
         } | null);
     global?: string | null;
-    user?: (number | null) | User;
+    user?: {
+      relationTo: 'users';
+      value: number | User;
+    } | null;
   };
   output?: unknown;
 }

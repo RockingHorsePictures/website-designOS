@@ -1,7 +1,7 @@
 import nextEnv from '@next/env'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { changePublication, releaseID, type Snapshot } from '../src/lib/releases'
 import { policyApproval } from '../src/cms/protection'
@@ -400,6 +400,36 @@ try {
           overrideAccess: false,
         }),
       )
+      // Payload runs a bulk delete's records concurrently. Replay the interleaving that lost a
+      // released file (CI, 2026-12-15): both records stash their files, the first record's file is
+      // removed and its afterDelete runs before the second record's file is removed.
+      {
+        const media = payload.collections.media.config
+        const bulk = await createLocalReq({ user: admin }, payload)
+        bulk.transactionID = (await payload.db.beginTransaction()) ?? undefined
+        const run = async (hooks: unknown[] | undefined, args: object) => {
+          for (const hook of (hooks || []) as ((a: object) => unknown)[])
+            await hook({ collection: media, context: bulk.context, req: bulk, ...args })
+        }
+        const files = doomed.map((m) => path.join('media', m.filename!))
+        const backup = await Promise.all(files.map((f) => readFile(f)))
+        try {
+          for (const m of doomed) await run(media.hooks.beforeDelete, { id: m.id })
+          await unlink(files[0])
+          await run(media.hooks.afterDelete, { id: doomed[0].id, doc: doomed[0] })
+          await unlink(files[1])
+          await run(media.hooks.afterDelete, { id: doomed[1].id, doc: doomed[1] })
+          const kept = files.map((f) => existsSync(f))
+          // Put any lost file back so the rest of this suite runs on a consistent library.
+          for (const [i, f] of files.entries()) if (!kept[i]) await writeFile(f, backup[i])
+          for (const [i, f] of files.entries()) {
+            assert(kept[i], `concurrent delete keeps released file ${i + 1}`)
+            assert.deepEqual(await readFile(f), backup[i])
+          }
+        } finally {
+          await payload.db.rollbackTransaction(bulk.transactionID!)
+        }
+      }
       const removed = await payload.delete({
         collection: 'media',
         where: { id: { in: doomed.map((m) => m.id) } },

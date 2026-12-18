@@ -5,7 +5,8 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'no
 import os from 'node:os'
 import path from 'node:path'
 
-export const liveFile = '.designos/ai-live.json'
+// DESIGNOS_AI_LIVE_FILE lets tests use a throwaway file instead of the developer's real connection.
+export const liveFile = process.env.DESIGNOS_AI_LIVE_FILE || '.designos/ai-live.json'
 export const hasLive = () => existsSync(liveFile)
 const siteOf = (input) => {
   const value = String(input || '').trim()
@@ -62,7 +63,7 @@ export async function connectLive(address) {
           ? 'The connection was declined.'
           : 'The request expired. Run it again.',
       )
-    mkdirSync('.designos', { recursive: true })
+    mkdirSync(path.dirname(liveFile), { recursive: true })
     writeFileSync(
       liveFile,
       JSON.stringify({ site, key: result.key, connectedAt: new Date().toISOString() }),

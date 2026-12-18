@@ -44,7 +44,7 @@ test('dashboard, new page dialog and composer', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('blog, feed, search and structured data', async ({ page, request }) => {
+test('blog, feed, search and structured data @mobile', async ({ page, request }) => {
   await login(page)
   await publishWorkspace(page)
   await page.goto('/blog')
@@ -97,7 +97,7 @@ test('builder forms store answers and never trust foreign origins', async ({ pag
     await page.request.delete(`/api/form-submissions/${doc.id}`, { headers: origin(page) })
 })
 
-test('password-protected pages reveal content only after the password', async ({
+test('password-protected pages reveal content only after the password @mobile', async ({
   page,
   browser,
 }) => {

@@ -1,0 +1,412 @@
+# Design OS 1.0 roadmap. A secure, update-safe, AI-native platform for bespoke, best-in-class company websites
+
+> **How this file is used.** This is the living checklist for Design OS 1.0. An item is ticked only once it is verified, in tests **and** in the running app, and the pull request that delivered it is noted beside it. Any new conversation continues from the first unticked item of the earliest unfinished phase. The audit findings below were recorded on 2026-12-15 against v0.8.1.
+
+## Mission
+
+Design OS (this repository, currently v0.8.1) is our internal framework for building bespoke, polished, fast and secure company websites with Claude Code. Each site is its own repository. Non-technical owners then run the site themselves: they edit, lock, approve, unlock, upload, rearrange, translate and publish all content without code. AI can work across the whole site safely.
+
+Take Design OS from 0.8.1 to a complete, feature-rich 1.0 that:
+
+1. produces sites that are excellent for SEO, AEO and GEO, with AI tooling that builds, optimises and automates those improvements, both in the build and in the admin UI;
+2. gives owners an editing experience at least as clear and pleasant as Webflow, Framer or Squarespace;
+3. makes the path between workspace edits, Preview and Live obvious;
+4. updates existing customised sites automatically and safely, with migrations that never break or damage an instance.
+
+A full audit was carried out on 2026-12-15. Its findings are below. Treat each one as a requirement: verify it against the code, then fix it. Add whatever else you find is needed for the platform to be full and complete.
+
+## Non-negotiables (read before writing code)
+
+- Follow AGENTS.md, START_HERE.md, AI_SITE_CONTRACT.md and IMPLEMENTATION_STATUS.md. This Next.js version differs from your training data: read the relevant guide in `node_modules/next/dist/docs/` before using any Next API (caching, `use cache`, `cacheTag`/`revalidateTag`, proxy, images, metadata). Heed deprecations.
+- Payload owns editorial data. Never hard-code replaceable copy. Records are referenced by ID. Never put secrets or approvals in public data. Locks are enforced server-side. AI can never approve, unlock, delete, verify facts, tick "claims reviewed" or publish. Visitor-data destinations are human-only fields.
+- Preserve every existing site's data. Every schema or prop change ships with a migration, compatibility code and tests. Keep migrations expand-only, and ship destructive steps one release later.
+- Work on feature branches with pull requests into `main`. Do not tag releases, move `stable`, deploy production, or touch any real site's database (including rhp-website) without my explicit approval. Ask first.
+- Never kill the process on port 3001 (my own site's dev server). Follow the local-dev notes for the embedded Postgres on Windows.
+- Keep IMPLEMENTATION_STATUS.md, EDITOR_GUIDE.md and docs/\* accurate as you go. Record what was verified and how.
+- This is a multi-session effort. Keep a living checklist of these phases in `docs/ROADMAP_1.0.md`, ticking items as they are verified, so any new conversation can pick up where the last one stopped.
+
+## Phase 0: Baseline, dependencies and green checks (do first)
+
+- [ ] `npm audit` reports 3 critical and 10 high advisories. The worst are in the pinned core:
+  - [ ] **Next 16.3.5:** RCE in Image Optimization with SVG, RCE in `next/og`, SSRF, cache poisoning, and a draft-mode leak.
+  - [ ] **Payload 3.89.0:** RCE through first-register, API-key disclosure, field-access and relationship-query bypasses, weak PBKDF2 iterations, and SVG sanitisation bypass.
+  - [ ] **Also affected:** nodemailer, sharp, undici, ws, zod, and cross-spawn (Windows command injection).
+- [ ] Upgrade to the latest patched versions (Next 16.5.x, Payload 3.96.x and all `@payloadcms/*` together, Puck 0.24.x, sharp, undici, zod, nodemailer, React patch). Read each changelog and migration note, regenerate types and the importmap, and re-run everything.
+- [ ] Add `jose` as a declared dependency. Remove the unused `@payloadcms/storage-vercel-blob`.
+- [ ] Fix the failing tests:
+  - [ ] `tests/unit/platform.test.ts`: the Blob OIDC dynamic import times out at 5 s.
+  - [ ] `installer/test/env.test.mjs`: deepStrictEqual fails on prototype only.
+- [ ] Add dependency scanning to CI (`npm audit --omit=dev` gate plus Dependabot or Renovate), CodeQL, and SHA-pinned actions.
+- [ ] Expand CI:
+  - [ ] a Windows job (unit, installer, integration);
+  - [ ] a Node 22 job;
+  - [ ] a pinned `wait-on`;
+  - [ ] Playwright mobile projects;
+  - [ ] one retry in CI with a flake report.
+
+## Phase 1: Security and data-loss fixes
+
+**Security**
+
+- [ ] **API keys (high).** Any signed-in user can `PATCH /api/users/<self>` with `{"apiKey": "..."}` and get a permanent hidden API key. The guard in `src/cms/collections/Users.ts` only checks `enableAPIKey`. Fix it as follows:
+  - [ ] Reject any request touching `apiKey`, `enableAPIKey` or `apiKeyIndex` except the server-side AI connection path.
+  - [ ] Reject API-key auth for any user who is not `role: ai` with `aiConnection: live`.
+  - [ ] Add a migration that clears `apiKeyIndex` for every non-AI user.
+  - [ ] Add regression tests.
+- [ ] **AI writes outside the bridge.** The live AI key can call Payload REST, version restore, `/api/composition` and `/api/pages/new` directly. Those calls skip `expectedUpdatedAt`, the change log and Undo.
+  - [ ] Enforce a bridge marker in hooks, or move logging and conflict checks into hooks so every AI write is logged and undoable.
+  - [ ] Make the stale check, write and log one transaction under an advisory lock.
+  - [ ] Add idempotency keys (`requestId`) so retried creates never duplicate.
+- [ ] **Approvals that survive AI edits.** Reset `verification`/`verifiedAt` on Approved Facts, and `claimsReviewed`, whenever the content they vouch for changes.
+- [ ] **Locks on referenced content.** Locks don't extend to referenced content (media file replacement, reusable blocks, forms, team members used by a locked page). Treat such content as protected, or at least block AI replacement and warn humans.
+- [ ] **AI connection approval.** It is phishable. The owner must type the code shown by their own tool, see the requester's IP, user agent and age, and be warned that approving replaces the existing connection. Email all admins on approval.
+- [ ] **`/preview` access.** `/preview` and Preview-only assets are public on the live domain. Require a session or an expiring signed share link, with a setting.
+- [ ] **Lockouts and setup.**
+  - [ ] Password lockout must not block Google sign-in. Replace hard lockout with per-IP and per-account throttling.
+  - [ ] Recommend `PASSWORD_SIGN_IN=admins` once Google is set up.
+  - [ ] Require a setup code of 16+ random characters plus a global attempt cap.
+- [ ] **Secrets.**
+  - [ ] Stop deriving `PAYLOAD_SECRET` from the full `DATABASE_URL`: rotating credentials silently breaks sessions, API keys, AI connections and page-password cookies. Generate and store a random secret (the Deploy Button generates one, with a migration path for existing sites).
+  - [ ] Derive per-purpose keys with HKDF.
+  - [ ] Document rotation.
+- [ ] **Low-severity fixes:**
+  - [ ] hide page-password hashes from release reads;
+  - [ ] add a timestamp to webhook signatures (replay protection);
+  - [ ] close the open redirect in the page-access Referer check;
+  - [ ] make enquiry fields immutable over the API;
+  - [ ] require re-authentication for email or password changes;
+  - [ ] give login errors one generic response;
+  - [ ] use random suffixes for Blob keys;
+  - [ ] set `graphQL.disable: true`;
+  - [ ] use a full CSP with nonces (public site and admin) and HSTS preload;
+  - [ ] add `security.txt`.
+- [ ] **Missing security features:**
+  - [ ] TOTP or passkey 2FA for password accounts;
+  - [ ] a breached-password check;
+  - [ ] a human audit log (publish, approve/unlock, role changes, sign-ins, imports, deletes);
+  - [ ] a session list with revoke and "sign out everywhere";
+  - [ ] alerts for new admins or AI connections;
+  - [ ] expiry for AI read keys;
+  - [ ] enquiry retention and deletion (GDPR).
+
+**Data-loss and correctness bugs**
+
+- [x] _(Found in CI during Phase 0; fixed in the Phase 1 API keys PR.)_ Bulk-deleting released images could delete a file the Live or Preview release still shows. Payload deletes a bulk operation's records concurrently, and every record's kept files shared one list on the request, so the first record's `afterDelete` restored and then forgot the second record's file before Payload had removed it. Kept files are now held per record. `test:releases` replays the interleaving deterministically, and fails on the old code.
+- [ ] `src/editor/CompositionField.tsx` links blocks to `/editor/${id}` without `?collection=blocks`, which opens the page with the same ID. Pass the collection and locale.
+- [ ] The composer opens an invalid composition as empty, and Save then wipes the page. Refuse to open it, name the failing section, and offer repair or removal of just that section.
+- [ ] A stale composer save forces a reload that loses the owner's work. Offer "keep mine / load theirs", keep a local backup, and stop the Page-settings form from overwriting sections.
+- [ ] Undoing an AI-created record must refuse if a human has edited it since, and must check references before deleting media.
+- [ ] AI alt text is marked `manual`. Mark AI-written values `ai-draft` / needs review.
+
+## Phase 2: Updates and migrations that can't break a site
+
+- [ ] **Production migrations.** They currently run before the build with no backup or lock (`scripts/vercel-build.mjs`).
+  - [ ] Take a pre-migration Neon branch snapshot, or a dump to Blob, named for the commit.
+  - [ ] Wrap migrate in `pg_advisory_lock`.
+  - [ ] Make the rule expand-only, with a `destructive: true` release flag that holds auto-merge and explains the backup step.
+  - [ ] Make sure a failed deploy never leaves the old code on an incompatible schema.
+- [ ] **Blocking unresolved conflicts.** Production builds and CI must fail while any `*.designos-upstream` file exists. Record unresolved paths in a `pendingConflicts` manifest so the next update re-applies them. Today a merged update PR with conflicts silently and permanently loses upstream changes, including security fixes.
+- [ ] **Running the right updater.** Sites currently run their own old `scripts/upgrade.mjs`. Run the target release's updater, by cloning the verified tag or using a versioned `npx` package. Verify releases by commit SHA or signature.
+  - [ ] Run export and merge without a write token, and commit from a separate job.
+  - [ ] Close superseded update PRs.
+  - [ ] Fail loudly when a PR can't be created.
+  - [ ] Use a GitHub token for version checks.
+  - [ ] Refuse downgrades.
+  - [ ] Validate the hash algorithm.
+  - [ ] Add workflow concurrency.
+- [ ] **Snapshot merge (H4).** Fix the schema snapshot merge so the base-to-next diff is also applied to every site snapshot that sorts after the release's. Regenerate `payload-types.ts` and `importMap.js` rather than text-merging them.
+- [ ] **Testing update PRs.** Make sure update PRs are actually tested. Use a GitHub App token so CI triggers, or run checks inside the update job: `npm ci`, typecheck, unit tests, and a check that every stored composition and the current Live/Preview snapshots parse against the new schemas, run on the Neon preview branch (a copy of production). Put the results in the PR body.
+- [ ] **Section prop versioning.**
+  - [ ] Add `version` and `migrate(props, from)` upcasters to each section.
+  - [ ] Apply them on read for the workspace and releases.
+  - [ ] Render valid sections and skip and log invalid ones; never blank a page.
+  - [ ] Store `designosVersion` on releases, and upcast old release formats on read instead of throwing (today an unknown `formatVersion` takes the whole site down).
+- [ ] **A real core/site boundary, so customised sites stop conflicting.**
+  - [ ] Add site-owned extension registries: `src/site/sections/*` through a `defineSection({type, version, schema, defaults, fields, render, load?, migrate?, client?})` API, `src/site/collections.ts`, `globals.ts`, `migrations/`, `styles.css`, and layout and slot overrides.
+  - [ ] Core never ships files under `src/site`, and the updater never touches them. Make `customisationRoots` actually enforced.
+  - [ ] Add a `designos-overrides.json` for intentionally deleted or owned core files.
+  - [ ] Exclude product-only files (IMPLEMENTATION_STATUS, site-workspace.json, demo docs) from site updates.
+  - [ ] Write an ADR evaluating core as a versioned npm package (`@designos/core`) for later.
+- [ ] **One version source.** Use a single source for the version (package.json, designos-release.json, installer/release.json, installer/package.json), checked by a test. Automate release notes that flag migrations.
+
+## Phase 3: A clear Preview and Live path
+
+Owners found this confusing. There are about ten meanings of "preview" and three of "live". Implement this model everywhere: UI, labels, docs, skills and the MCP server.
+
+- [ ] **Three places, one path: Edits → Preview → Live.**
+  - [ ] **Edits:** everything saved in /admin by people or AI. Use one **Save** button. Hide Payload's draft/publish split, the "Published" status labels and per-record "Schedule publish" (it never runs on hosted sites).
+  - [ ] **Preview (vN, date, by):** a frozen copy at /preview to check and share.
+  - [ ] **Live (vM, date, by):** what visitors see.
+- [ ] **A persistent status bar on every admin screen,** for example: "12 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)". It has [Save to Preview], [View Preview], [Publish to Live] and [View Live], plus "What changed": a page list and field-level diff from Workspace to Preview and from Preview to Live.
+  - [ ] Compute this over every released collection and global, including navigation, media, fonts, redirects and deletions.
+  - [ ] Split today's single "unpublished changes" state into three states.
+- [ ] **Per-page awareness.**
+  - [ ] A "Changed since Live" badge in lists.
+  - [ ] "Open in Preview", "Open on Live" and "Edit this page" on edit screens and in the composer.
+  - [ ] A signed-in bar on the public site linking back to edit.
+- [ ] **Release history.** Show version, date, author and Live/Preview markers, with "Make this the Preview" and "Restore Live to vN" (rollback). Name the record and link to it in every Save to Preview blocker, and list all blockers rather than only the first.
+- [ ] **Whole-site scheduled publishing,** using a hosted cron and an authenticated job endpoint, documented per plan.
+- [ ] **Renames:**
+  - [ ] Payload "Live Preview" → "Side-by-side view".
+  - [ ] Badge "Production workspace" → "Live site".
+  - [ ] AI env `preview` → `installer-preview-db`, removed from default write targets.
+  - [ ] Fix every doc and skill that says otherwise (designos-audit, designos-build, AI_TOOLKIT.md, START_HERE.md, AI_SITE_CONTRACT.md wording, code-preview text, composer text).
+- [ ] **Code is separate:** PR ▸ read-only "Code preview" ▸ merge. Content never moves with code. State this in one short, consistent paragraph in EDITOR_GUIDE.md and START_HERE.md, with a diagram.
+
+## Phase 4: Owner editing experience
+
+- [ ] **Locks:**
+  - [ ] a lock badge on every field;
+  - [ ] locked fields read-only in Payload and the composer;
+  - [ ] lock or unlock a whole page or record in one click;
+  - [ ] per-section locks inside compositions;
+  - [ ] a site-wide "Locked content" view;
+  - [ ] a setting for who may unlock (admins only, optionally);
+  - [ ] automatic form refresh after a protection change, with no "reload this record";
+  - [ ] clear refusal messages that name the field and offer to request an unlock;
+  - [ ] upload system fields kept off the lockable list;
+  - [ ] wording fixes (delete says "approved" where it means "locked").
+- [ ] **Composer:**
+  - [ ] a visual media picker drawer (thumbnails, search, folders, upload in place, no 1,000-image cap);
+  - [ ] an internal link picker for pages, records and anchors;
+  - [ ] Puck rich text and inline canvas editing instead of typed Markdown;
+  - [ ] human labels on every field;
+  - [ ] conditional fields;
+  - [ ] section descriptions and thumbnails in the add panel;
+  - [ ] video URL → ID parsing and date pickers;
+  - [ ] validation errors that name the section and field;
+  - [ ] a dark-mode composer;
+  - [ ] one header bar;
+  - [ ] a "Preview page" button;
+  - [ ] a language indicator showing when a translation is behind the main language.
+- [ ] **Media:**
+  - [ ] direct browser-to-Blob uploads, or in-browser resizing, so phone photos over 4.5 MB work on Vercel;
+  - [ ] state the limits;
+  - [ ] make focal points actually affect rendering;
+  - [ ] per-use crop and art direction;
+  - [ ] search by description, with a "missing alt text" column and filter;
+  - [ ] Replace image without losing unsaved edits.
+- [ ] **Navigation:** nested menus (dropdowns and mega menus), page pickers, open in a new tab, row labels on all arrays, and "add to navigation" when creating a page.
+- [ ] **Forms and enquiries:**
+  - [ ] derive field keys from labels;
+  - [ ] a readable answers view;
+  - [ ] statuses, CSV export and reply;
+  - [ ] in-app notifications;
+  - [ ] a branded invitation email with a 7-day link, instead of the default 1-hour reset email.
+- [ ] **Records:**
+  - [ ] automatic slugs from titles;
+  - [ ] Duplicate produces a valid slug;
+  - [ ] no "Title." default summary;
+  - [ ] SEO character counters and a search-result preview;
+  - [ ] colour tokens with descriptions and a live contrast check;
+  - [ ] labelled Search Strategy fields;
+  - [ ] the `demo` flag hidden from owners;
+  - [ ] the dashboard's endless loading state on API failure fixed;
+  - [ ] fix links that point to the wrong screen (logos, Google sign-in).
+- [ ] **Site-wide tools:**
+  - [ ] a command palette;
+  - [ ] content search across the site;
+  - [ ] find-and-replace (respecting locks);
+  - [ ] a human activity log with readable before/after;
+  - [ ] an AI changes view showing before/after values, "Undo all", confirmation before deletions, and a rationale and batch ID per AI change;
+  - [ ] roles beyond admin and editor (contributor without publish, reviewer, per-collection permissions);
+  - [ ] an onboarding tour and contextual help on each screen;
+  - [ ] comments on the Preview;
+  - [ ] a content calendar for posts.
+- [ ] **Docs:** make EDITOR_GUIDE.md match the code exactly. The audit found 7 mismatches: reusable blocks, rename redirects, enquiry deletion, editor permissions, media deletion rules, the logo link, and upload limits.
+
+## Phase 5: Public rendering, performance and resilience
+
+- [ ] **Caching.** Stop re-reading and re-parsing the whole release snapshot (up to 8 MB, all languages) on every request.
+  - [ ] Cache per immutable release ID: parsed body per language, plus id→doc maps that replace the linear `.find()` in `populate()`.
+  - [ ] Use `use cache` / `cacheTag` with `revalidateTag` from `changePublication()`.
+  - [ ] Move toward static or ISR Live pages served from the CDN.
+  - [ ] Serve the last good release if the database is unavailable.
+  - [ ] Set a Postgres pool size suited to serverless.
+- [ ] **Error pages:** branded `error.tsx` and `global-error.tsx`. Return 503 with `Retry-After` for "Coming soon".
+- [ ] **Rich text:** release-aware Lexical converters. Inline images currently render `null`, and internal links render `href="#"`.
+- [ ] **Images:**
+  - [ ] AVIF and WebP;
+  - [ ] preload the LCP image only, using the non-deprecated API;
+  - [ ] eager-load the page-header hero;
+  - [ ] blur placeholders;
+  - [ ] an `ImageBox`/`Picture` primitive using focal points;
+  - [ ] serve released assets directly from Blob with long cache lifetimes;
+  - [ ] a proper 1200×630 crop for Open Graph.
+- [ ] **Fonts:**
+  - [ ] preload the active faces;
+  - [ ] metric-matched fallbacks (`size-adjust` and related overrides);
+  - [ ] load only the selected built-in families;
+  - [ ] serve released fonts directly.
+- [ ] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold.
+- [ ] **Video:** lite click-to-play embeds with posters.
+- [ ] **Third-party scripts:**
+  - [ ] Turnstile rendered explicitly, so it works after client navigation;
+  - [ ] Consent Mode v2 with versioned, categorised consent and translated banner text;
+  - [ ] human-only, allowlisted per-site and per-page script slots with CSP nonces and consent gating.
+- [ ] **i18n:**
+  - [ ] localised canonicals and hreflang on index, team and custom-canonical pages;
+  - [ ] localised breadcrumbs and IndexNow paths;
+  - [ ] an interface-strings dictionary per language (no hard-coded English UI copy);
+  - [ ] keep the language prefix after a page-password redirect.
+- [ ] **Smaller fixes:**
+  - [ ] `siteCMS()` must throw on unsupported `where` operators and options instead of silently returning unfiltered data, and must honour `pagination:false`;
+  - [ ] unique IDs for contact and form sections;
+  - [ ] no empty `<h2>`;
+  - [ ] Markdown italics and URL edge cases;
+  - [ ] `metadataBase`, `title.template`, viewport and `themeColor`.
+- [ ] **Blog:**
+  - [ ] load only the posts needed;
+  - [ ] RSS sorted by date with full content, author, category and image;
+  - [ ] reading time, author pages, related posts and previous/next;
+  - [ ] sitemap: no noindex categories, and include `/team`;
+  - [ ] nested pages (parent/child URLs);
+  - [ ] paginated sitemaps.
+- [ ] **Search:** an index built at release time, with snippets, stemming and typo tolerance.
+
+## Phase 6: Bespoke design power (so the AI produces outstanding, unique sites)
+
+- [ ] **Sections:** the `defineSection` API from Phase 2, plus `npm run section:new <Type>`, which scaffolds schema, fields, renderer, CSS module, test, fixture entry and catalog entry. Sections should also support:
+  - [ ] async server data loaders;
+  - [ ] lazy client islands (`next/dynamic`), so heavy interactive sections only ship JS where used;
+  - [ ] shared appearance options from code-defined lists (tone or background, spacing, anchor ID, visibility per breakpoint);
+  - [ ] nesting deeper than one level where safe.
+- [ ] **Tokens:** a full token system (type scale, spacing, radius, shadow, motion durations and easings). Values stay in code; editors choose from approved palettes and modes, including dark mode and `color-scheme`. Use CSS `@layer` to separate base and site styles.
+- [ ] **Global chrome:** composable header and footer regions, nested navigation with active state, and a responsive menu primitive.
+- [ ] **Motion toolkit:**
+  - [ ] staggered and scroll-linked presets via `animation-timeline`;
+  - [ ] a `useReducedMotion` hook;
+  - [ ] View Transitions between pages;
+  - [ ] a documented, performance-budgeted pattern for GSAP or Motion, 3D and scroll effects that stays off the critical path.
+- [ ] **Optional:** section-level A/B variants and scheduled sections.
+- [ ] **Docs:** update docs/SECTIONS.md and docs/DESIGN_HANDOFF.md, and the designos-build, designos-new-section and designos-import-design skills, to use these APIs. Include the `<collection>Id(s)` naming rule, `localized` fields, link checking for bespoke prop names, and adding every new section to the contract fixture page.
+
+## Phase 7: SEO, AEO and GEO: best-in-class output, plus AI optimisation in the build and the UI
+
+**Build output**
+
+- [ ] Fix IndexNow: the key is currently served at `/api/indexnow-key`, which only authorises `/api/*`, and robots disallows `/api`. Serve `/<key>.txt` at the root.
+- [ ] Add `thumbnailUrl` to Vimeo VideoObject. Our own audit currently flags it.
+- [ ] **Entity graph:**
+  - [ ] structured PostalAddress (locality, postcode, country);
+  - [ ] LocalBusiness fields (geo, opening hours, areaServed);
+  - [ ] Service `areaServed` and `serviceType`;
+  - [ ] team member pages with Person `@id`, `url`, `sameAs` and `worksFor`;
+  - [ ] authors linked by `@id`;
+  - [ ] Organization `founder`, `employee`, `knowsAbout` and `sameAs`;
+  - [ ] `primaryImageOfPage` and an image sitemap.
+- [ ] **E-E-A-T and freshness:** a visible "Last updated" date, `lastReviewed` and `reviewedBy` fields, and author bios.
+- [ ] **Citations:** Citation and Source blocks tied to Approved Facts (visible sources plus `citation` markup).
+- [ ] **Answer-first patterns:** "Key answer" and summary blocks, comparison tables, and Q&A structures. FAQPage stays as AEO structure, without promising rich results.
+- [ ] **llms.txt:** an `llms-full.txt` (services, FAQs, verified key facts), llms.txt per language, and a richer llms.txt.
+- [ ] **Crawlers:** review the crawler list each release (Google-Extended-style controls, Applebot-Extended, Amazonbot, and new answer engines), with a test that fails when the list is older than the release.
+
+**Owner UI, AI and automation**
+
+- [ ] **Use the strategy fields.** Make the per-page check use the fields that are currently collected but ignored: `seo.intent`, `seo.questions`, and Search Strategy's customer questions, prohibited claims and approved terminology. Report findings such as "question X is not answered on this page" and "prohibited claim found".
+- [ ] **Per-page SEO/AEO/GEO score** with one-click links to each fix, plus a site-wide view.
+- [ ] **Runtime AI.** Add a first-party Anthropic provider (`@anthropic-ai/sdk`, `AI_PROVIDER=anthropic`, a configurable model with a sensible default from the current Claude 5 family, and prompt caching). Keep the HTTPS contract as an alternative. Budget by tokens and cost with daily and monthly caps, using the existing atomic counter.
+- [ ] **"Suggest" buttons** for titles, descriptions, FAQs, alt text, internal links, schema gaps, translations (using approved terminology) and claim checks against Approved Facts. Rules:
+  - [ ] suggestions only, citing fact IDs;
+  - [ ] accept or reject;
+  - [ ] accepted changes saved as drafts through the existing AI change log with Undo;
+  - [ ] never auto-published;
+  - [ ] manual editing keeps working when AI is off or fails.
+- [ ] **Scheduled audits and alerts.**
+  - [ ] Scheduled Site health and crawl via cron, with history and trends on Overview.
+  - [ ] Alerts for facts due for review, broken links (with one-click redirect suggestions), missing alt text, thin pages and unanswered questions.
+- [ ] **Measurement:**
+  - [ ] Search Console and Bing Webmaster connections (queries, coverage, question and keyword gaps);
+  - [ ] Core Web Vitals from real users (Speed Insights or `useReportWebVitals`);
+  - [ ] AI-referral tracking (referrer and UTM filters for chatgpt.com, perplexity.ai, claude.ai, copilot and gemini) in the analytics summary.
+- [ ] **AI fix batch.** `/designos-audit` and an in-admin "Optimise" action apply safe fixes as one named, reviewable draft batch. The owner reviews it, undoes or keeps items, then runs Save to Preview → Publish.
+
+## Phase 8: AI that can work across the whole site
+
+- [ ] **MCP and bridge:**
+  - [ ] `describe_collection`, returning a JSON Schema field tree with protection state and AI-writable flags, including bespoke collections;
+  - [ ] `limit`, `select`, `sort` and `depth` on reads, with `totalDocs` and `hasNextPage`, and large results written to `.designos/tmp/`;
+  - [ ] a `batch` action (up to 25 operations in one transaction, through the lock hooks);
+  - [ ] `validate_composition` that sets `isError`, resolves referenced IDs against an environment and checks block compositions;
+  - [ ] Pages validation errors that return zod issue paths;
+  - [ ] correct exit-code handling, so timeouts don't surface as JSON parse errors;
+  - [ ] full validation details on `local`;
+  - [ ] 400 instead of 500 for bad JSON;
+  - [ ] protocol version negotiation;
+  - [ ] the alt-text budget charged after the size check;
+  - [ ] a long-lived local bridge, so each call isn't a cold start;
+  - [ ] image import from URL;
+  - [ ] SVG handled safely (sanitised) or refused clearly.
+- [ ] **Visual verification:**
+  - [ ] `scripts/screenshot.ts` and an MCP `preview_page` tool: full-page screenshots at 390, 768 and 1440 px, with reduced motion on and off, from local or via a draft-preview token on live;
+  - [ ] a `design-reviewer` subagent (type scale, rhythm, spacing, contrast in context, focus, motion, crops, layout breaks);
+  - [ ] a `performance-auditor` subagent (Lighthouse and Core Web Vitals);
+  - [ ] a token contrast check in the crawler.
+- [ ] **Skills and docs.** Make every skill, subagent and doc agree with the contract. Live (drafts while AI editing is on) is the default write target, then local, otherwise give the owner the exact change. Add a unit test that fails on stale environment wording or references to files and commands that don't exist. Remove or narrow the local `.agents/skills/neon*` skills that encourage direct database work.
+
+## Phase 9: Fleet operations
+
+- [ ] A fleet view: a GitHub App or registry listing every site with its version, update-PR status, health, last deploy and last backup, and urgent security-update dispatch.
+- [ ] A signed version and health endpoint per site.
+- [ ] Error reporting (Sentry, or `instrumentation.ts` with a log drain).
+- [ ] Uptime checks.
+- [ ] Automated, encrypted database and media backups, with a documented and rehearsed restore drill.
+- [ ] Installer sites get per-PR preview databases (no shared preview DB).
+- [ ] The identity guard runs at runtime as well as at build, and fails closed when no record exists on hosted previews.
+
+## Phase 10: Testing, so we can be confident
+
+Build these suites and run them in CI. Each phase's PR adds tests for what it changes.
+
+1. [ ] **Upgrade rehearsal workflow.**
+   - [ ] Build a fixture site: a bespoke `awards` collection, a bespoke section using `awardIds`, one site migration dated after the release's migrations, a customised core file, and a content bundle covering every section in two languages.
+   - [ ] For every release tag from v0.4.0 to HEAD: install the tag, apply the fixture, migrate, seed, import, run the HEAD updater, `npm ci`, migrate, build, then run contract tests.
+   - [ ] Compare content exports before and after: identical apart from expected new fields.
+   - [ ] Render old release formats.
+   - [ ] Assert that `migrate:create` reports no schema changes.
+2. [ ] **Contract tests, separated from the starter demo content.** Current e2e tests assert demo strings, so they break on every real site. Use a fixture page with all sections and variants, plus axe with `wcag22aa` tags at 390 and 1440 px, keyboard order and reduced motion. A unit test fails if a registered section is missing from the fixture. Sites keep the contract tests and may delete the starter tests.
+3. [ ] **Security suite:**
+   - [ ] a role × collection × operation access matrix generated from the config (admin, editor, AI, anonymous), including AI rules and human-only fields;
+   - [ ] the API-key regression;
+   - [ ] an origin-check sweep over every POST route;
+   - [ ] XSS payloads through Markdown, rich text, embeds, JSON-LD and forms;
+   - [ ] Google OIDC with a mock JWKS (state, nonce, `hd`, `email_verified`);
+   - [ ] webhook signatures and replay;
+   - [ ] rate limits;
+   - [ ] `/preview` access;
+   - [ ] secret rotation.
+4. [ ] **AI suite:**
+   - [ ] an MCP stdio harness covering every tool, timeouts and `isError`;
+   - [ ] live multipart upload;
+   - [ ] idempotent creates;
+   - [ ] concurrent-update races;
+   - [ ] AI writes outside the bridge are logged or refused;
+   - [ ] `ai-draft` provenance;
+   - [ ] Undo safety;
+   - [ ] suggestion budgets;
+   - [ ] provider-down fallback.
+5. [ ] **Publishing suite:** the three-state status across every collection and global, diff accuracy, rollback, scheduled whole-site publish, the per-section invalid-prop fallback, and release-format upcasting.
+6. [ ] **Visual regression:** Playwright screenshots of the fixture and record templates at 3 widths.
+7. [ ] **Lighthouse CI budgets:** LCP under 2.5 s, CLS under 0.1, TBT under 200 ms, JS under about 150 kB per page, fonts preloaded.
+8. [ ] **Load test:** a k6 or autocannon smoke test against a cached Live page and the forms endpoint.
+9. [ ] **E2E hygiene:**
+   - [ ] point the AI-live e2e at a temporary config directory (it currently deletes the developer's real `.designos/ai-live.json`);
+   - [ ] use `afterEach` cleanup instead of inline restores;
+   - [ ] convert the integration scripts to a real test runner with per-case reporting.
+
+## Working method
+
+- Work phase by phase in the order above. Phase 0 and Phase 1 security fixes come first because the core dependencies have critical advisories. Group work into reviewable PRs of a sensible size, each with tests, docs and an IMPLEMENTATION_STATUS entry describing what was verified and how.
+- Before changing a flow, run the app and look at it: `npm run dev` on a port other than 3001, and screenshot the admin and the site at desktop and mobile. After changing it, verify it in the real UI as well as in tests.
+- When a requirement is ambiguous, or a choice would change owner-facing behaviour substantially (core as an npm package, the roles model, the 2FA method, the fleet App design), propose options with a recommendation and ask me.
+- Keep every existing site upgradeable: each PR states its migration impact, and the upgrade rehearsal must pass before merge.
+
+## Definition of done (1.0)
+
+- [ ] `npm audit --omit=dev` shows no high or critical advisories. CI is green on Linux and Windows and on Node 22 and 24.
+- [ ] The full test pyramid above runs in CI. The upgrade rehearsal passes from every release since 0.4.0. The coverage report shows every route, collection, section and AI tool exercised.
+- [ ] An owner can do every task in EDITOR_GUIDE.md without code or AI, always knows what is in Edits, Preview and Live, and can roll back.
+- [ ] A new bespoke site, built with `/designos-build` from a brief, scores at least 95 in Lighthouse (performance, accessibility, best practices, SEO) on mobile, passes the contract and axe suites, has a complete and valid entity graph, `llms.txt`/`llms-full.txt` and a clean site-health report, and gets update PRs that merge without conflicts in core files.
+- [ ] AI can read, plan, write as drafts, upload, compose, screenshot, audit and batch-fix across the whole site through MCP, always within locks and the owner's publish gate.
+- [ ] The docs, skills and IMPLEMENTATION_STATUS.md accurately describe the shipped system.
+- [ ] No release is tagged until I approve it.

@@ -179,6 +179,37 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 0: patched dependencies and stronger CI
+
+Work toward Design OS 1.0 is tracked in docs/ROADMAP_1.0.md (from the 2026-12-15 audit). Phase 0 is on branch `feature/1.0-phase0-baseline`.
+
+- **Security upgrades.** `npm audit` reported 3 critical and 10 high advisories, mostly in the pinned core: Next 16.3.5 (remote code execution in image optimisation and `next/og`, SSRF, cache poisoning, a draft-mode leak) and Payload 3.89.0 (remote code execution through first-register, API-key disclosure, access-control bypasses, weak password hashing, SVG sanitisation). Now on Next 16.5.1, Payload 3.96.0 (all `@payloadcms/*`), Puck 0.24.3 (stored XSS fix in rich text), React 19.3.1, sharp 0.35.6, undici 6.29.2, zod 4.6.7 and nodemailer 10 (via Payload). `happy-dom` and a nested `zod` are fixed with npm `overrides` (docs/OPERATIONS.md → Dependency audit). Production dependencies now have no high or critical advisories; only the known moderate esbuild advisory in drizzle-kit's migration tooling remains.
+- **Node.** Payload 3.94+ needs Node `^22.23.5 || ^24.22.3 || >=26.13.1`. `package.json`, `installer/package.json` and the installer's start-up check now use that range (installer tests check they agree).
+- **Migration** `20261215_155413_payload_3_96` (additive and idempotent): `users.reset_password_requested_at` (Payload's forgot-password throttle) and parent-ID indexes on localized tables. Verified on a fresh database and on the long-lived local database; `migrate:create` afterwards reports no schema changes.
+- **Migration** `20261215_173540_storage_object_key` (additive and idempotent) adds `media._objectkey` and `fonts._objectkey`.
+  - **The bug:** Payload 3.96's Blob storage plugin adds a stored `_objectKey` field, but only when Blob is configured. Local development, where migrations are generated, never saw it. On every hosted site using Blob storage, every media and font query would have failed (`column media._objectkey does not exist`).
+  - **The fix:** the field is now declared on both upload collections everywhere (`src/cms/fields/storage.ts`), so one schema applies locally and on hosting.
+  - **The check:** `npm run test:storage` loads the configuration with Blob turned on and reads every upload collection. It fails on the previous code. `migrate:create` reports no changes with Blob on or off.
+- **Data-loss fix, backported from the Phase 1 API keys PR** so this branch is green on its own. Bulk-deleting released images could lose a file the Live or Preview release still shows. Payload deletes a bulk operation's records concurrently, and all records shared one list of files to keep. Kept files are now held per record (`src/cms/protection.ts`). `test:releases` replays the interleaving deterministically and fails on the old code. CI on Linux failed this check on this branch.
+- **Payload behaviour changes absorbed:** scheduled-publish jobs now take `user: { relationTo, value }` (integration test updated); API keys are no longer readable after creation (the AI connection generates and seals its own key, so it is unaffected); `jose` is now a declared dependency; the unused `@payloadcms/storage-vercel-blob` is removed.
+- **Fixed tests:** the Blob OIDC unit test timed out on Windows cold imports (vitest `testTimeout` 30 s); an installer test failed on Node 26 because `parseEnv` returns a null-prototype object. The seed now finds its demo image by marker, not exact filename: when an earlier local database left `demo-swatch.png` in `media/`, the new upload became `demo-swatch-1.png`, the demo pages lost their image and `test:releases` failed locally.
+- **Developer safety:** the AI-live browser test used to delete `.designos/ai-live.json`, a developer's real connection. The connection file path can now be set with `DESIGNOS_AI_LIVE_FILE`, and the test uses a temporary file.
+- **CI:**
+  - Linux on Node 22 and 24 (sites run Node 24 only);
+  - a Windows job (unit, installer and every database suite) in the Design OS repository;
+  - `npm audit --omit=dev --audit-level=high` gate;
+  - actions pinned to commit SHAs (also in the updates workflow, which gained a concurrency guard);
+  - pinned `wait-on`;
+  - Playwright `mobile` project (Pixel 7) for public-page tests tagged `@mobile`;
+  - one retry in CI, with flaky tests reported.
+  - The Design OS repository also runs CodeQL, plus a weekly **Dependency audit** that opens an issue when a high advisory appears. Both are guarded to this repository, so sites never receive them.
+- **Verified locally (Windows, Node 26.15, embedded PostgreSQL 18):**
+  - typecheck and lint;
+  - 62 unit tests and 17 installer tests;
+  - migrate and seed on a fresh database, plus the integration, releases, ordering, transfer, AI and AI-live suites;
+  - production build;
+  - 21 desktop and 4 mobile Playwright tests against the production build (Edge).
+
 ## 0.8.1 — Delete images freely; Previous / Next on edit screens
 
 - **Deleting:** people can delete images and fonts that a site release uses, singly or in bulk (Payload's list bulk delete previously failed with "An unknown error has occurred", and single deletes with "This file is retained by a site release"). The release keeps its files: the Blob adapter never deletes a released filename, local storage restores them after the delete, and visitors still load them by filename while a current release shows them. AI accounts still can't delete. A locked brand field still blocks changing or deleting its asset (now checked per record, so bulk edits and bulk deletes work). `protectReleasedAsset` became `protectBrandAsset`. A new upload never takes a filename a release still shows or another record uses (it gets `-1`, `-2`…), so Blob never overwrites a released file.

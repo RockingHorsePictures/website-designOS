@@ -117,7 +117,11 @@ try {
   )
   await payload.jobs.queue({
     task: 'schedulePublish',
-    input: { type: 'publish', doc: { relationTo: 'pages', value: page.id }, user: admin.id },
+    input: {
+      type: 'publish',
+      doc: { relationTo: 'pages', value: page.id },
+      user: { relationTo: 'users', value: admin.id },
+    },
   })
   await payload.jobs.run({ allQueues: true })
   assert.equal(
@@ -133,7 +137,11 @@ try {
   )
   await payload.jobs.queue({
     task: 'schedulePublish',
-    input: { type: 'unpublish', doc: { relationTo: 'pages', value: page.id }, user: admin.id },
+    input: {
+      type: 'unpublish',
+      doc: { relationTo: 'pages', value: page.id },
+      user: { relationTo: 'users', value: admin.id },
+    },
   })
   await payload.jobs.run({ allQueues: true })
   await assert.rejects(
