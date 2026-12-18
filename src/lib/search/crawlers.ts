@@ -42,11 +42,11 @@ export const trainingAgents = [
 // starts by checking the vendors' pages again (docs/OPERATIONS.md, "Preparing a Design OS
 // release"), then updating this record.
 export const crawlerReview = {
-  version: '0.8.1',
-  date: '2026-12-17',
+  version: '1.0.0',
+  date: '2026-12-18',
   sources: [
-    'https://platform.openai.com/docs/bots',
-    'https://support.anthropic.com/en/articles/8896518',
+    'https://developers.openai.com/api/docs/bots',
+    'https://support.claude.com/en/articles/8896518',
     'https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers',
     'https://support.apple.com/en-us/119829',
     'https://developer.amazon.com/amazonbot',

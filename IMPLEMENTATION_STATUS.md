@@ -179,7 +179,23 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
-## Unreleased — 1.0 Definition of done: a bespoke site from a brief, checked
+## 1.0.0 release record — 2026-12-18
+
+Released with the owner's approval on 2026-12-18. Every item in docs/ROADMAP_1.0.md is ticked, its Definition of done included. The 149 pull requests of the 1.0 stack (#4–#152) were merged into `main` in order, one merge commit each. The entries headed "1.0.0" below are those pull requests.
+
+- **Version:** 1.0.0 in every copy (`npm run version:check`).
+- **Crawler lists:** reviewed against the vendors' pages for 1.0.0. No token was renamed or retired. Three AI-related tokens were left out:
+  - Google-CloudVertexBot only crawls when a site's owner sets it up;
+  - OAI-AdsBot checks ad landing pages, so it is neither an answer engine nor a training crawler;
+  - Claude-Agent marks a browser that acts for a person. It is a `User-Agent` marker, not a robots.txt token.
+
+  OpenAI's and Anthropic's pages moved, and `crawlerReview.sources` points at their new addresses.
+
+- **Database:** 47 migrations since 0.8.1, all adding to the database (`npm run release:notes`), none destructive.
+- **Checks:** before the tag, CI is green on the release pull request: Linux on Node 22 and 24, Windows on Node 24, CodeQL, and the upgrade rehearsal from every release since v0.4.0. `npm audit --omit=dev` shows 0 critical and 0 high.
+- **Not done in this release:** a real installer run on a hosted account. It needs the owner's credentials.
+
+## 1.0.0 — 1.0 Definition of done: a bespoke site from a brief, checked
 
 - **The site.** Fernhollow Garden Studio, a fictional company (owner decision, 2026-12-18), built locally with `/designos-build` from a brief, and never published anywhere. It has:
   - its own tokens, header and footer;
@@ -216,7 +232,7 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
   - **`npm run dev` failed to compile `instrumentation.ts`** ("Can't resolve 'stream'", from busboy through `src/lib/error-report.ts`). The import followed an early return, so webpack still bundled it for Edge. It now sits inside the runtime check, as Next's instrumentation guide shows. The dev server compiles and serves pages.
 - **Note:** response headers in next.config, including the noindex header, are fixed when the site is built. A local Production check needs `SITE_ENV=production` at build time.
 
-## Unreleased — 1.0 Definition of done: the owner's tasks and the AI's workflow, checked
+## 1.0.0 — 1.0 Definition of done: the owner's tasks and the AI's workflow, checked
 
 - **Owner tasks without code or AI.** Every section of EDITOR_GUIDE.md now maps to browser tests that do the task in the admin (docs/TESTING.md → The owner's tasks). The new `tests/e2e/owner-tasks.spec.ts` covers what was only reached through the API before:
   - restoring an earlier version of one record from **Versions** (**Restore as draft** → **Confirm**); the workspace gets it and Live keeps the published wording;
@@ -238,7 +254,7 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
   - The browser test checks the refusal over MCP.
 - The browser test also cleans up properly now: it unlocks the page's title before deleting it, since locked content can't be deleted. Before, the locked page was left behind and blocked later tests' Save to Preview.
 
-## Unreleased — 1.0 Phase 5: released images and fonts, checked on real Blob storage
+## 1.0.0 — 1.0 Phase 5: released images and fonts, checked on real Blob storage
 
 - **Where:** a Vercel Preview deploy of the 1.0 stack, in the demo's project with its real Blob store. The deploy ran on a throwaway Neon branch of the demo database (owner decision, 2026-12-18). The demo database has not had the 1.0 migrations, and the product repository only migrates it when asked.
   - Only the copy was migrated; its content check passed (5 stored compositions fit).
@@ -255,7 +271,7 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
   - A session cookie only counts on requests that say where they come from (`Origin`). Browsers always do, and browser sign-in worked end to end, including the two-step code.
 - **Afterwards:** the three throwaway deployments, the five test files in the demo's Blob store and the Neon branch were all deleted. The project's access-bypass secret already existed and was not changed.
 
-## Unreleased — 1.0 Phase 9: a database for each code preview on installer sites
+## 1.0.0 — 1.0 Phase 9: a database for each code preview on installer sites
 
 - **Before:** the guided installer gave every code preview (all pull requests, update pull requests included) one shared preview database. Previews could see each other's changes, and update pull requests were checked against test content rather than the site's own.
 - **Now:** the installer makes one Neon database, for the live site and code previews, as Deploy Button sites have (owner decision, 2026-12-18).
@@ -278,11 +294,11 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
 
   Mutation checks fail them: keeping the live address in the preview settings (4 failures), and skipping the pause (3). A real installer run on a hosted account is still to come, with the owner's approval.
 
-## Unreleased — 1.0 Phase 2: the pre-migration backup, checked on a real Neon project
+## 1.0.0 — 1.0 Phase 2: the pre-migration backup, checked on a real Neon project
 
 The production deploy's backup (`neonBackup` in `scripts/production-migrations.mjs`, #28) was run once against the Design OS demo's Neon project (owner-approved, 2026-12-18), with the owner's API key read from `.env.local` and never printed. It made `designos-before-realchk-<time>` from the default branch: a branch with no compute endpoint. The check confirmed it, then deleted it; the project was back to its one branch. Older-backup pruning was set not to remove anything during the check.
 
-## Unreleased — 1.0 Phase 10: test coverage report
+## 1.0.0 — 1.0 Phase 10: test coverage report
 
 - **What:** CI now checks that the tests reach everything there is: every route, collection and global, section and AI tool (the Definition of done's coverage report). How it works is in `docs/TESTING.md` § Coverage.
 - **Recording:** while `DESIGNOS_COVERAGE_FILE` names a file, the running app and the AI bridge note what each test reaches:
@@ -310,7 +326,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - CI (run 50255564150, Linux, Node 24): the report reached everything, apart from the 3 exceptions. Routes 78 of 79, collections 18 of 20, globals 5 of 5, sections 29 of 29, AI tools 12 of 12.
   - A full local run of every suite with recording on (designos_ci_p203), then the report. On this Windows machine, 32 browser tests failed for reasons unrelated to this change: two-step codes refused under load, and Playwright's own temporary files missing. The new and changed specs pass. The report: routes 78 of 79 (1 excepted), collections 18 of 20 (2 excepted), globals 5 of 5, sections 29 of 29, AI tools 12 of 12.
 
-## Unreleased — 1.0 Phase 10: upgrade rehearsal
+## 1.0.0 — 1.0 Phase 10: upgrade rehearsal
 
 - **What it is:** `rehearsal/run.mjs <tag>` proves that a website made from an earlier release survives an update to the current commit. `.github/workflows/upgrade-rehearsal.yml` runs every release from v0.4.0 in parallel: weekly, on demand, and on pull requests that change the updater, migrations, dependencies, `payload.config.ts` or the rehearsal. Only the Design OS repository has it; updates and starter exports leave it out.
 - **One rehearsal:**
@@ -332,7 +348,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - Updater tests (33), including a new one: the Payload note appears when Payload changes on a site with its own migrations, and not otherwise; with the note switched off, the test fails.
   - Unit tests (605), tsc and lint.
 
-## Unreleased — 1.0 Phase 10: integration tests on Node's test runner
+## 1.0.0 — 1.0 Phase 10: integration tests on Node's test runner
 
 - **What changed:** the 22 integration scripts (`scripts/test-*.ts`, `scripts/integration.ts`) used to stop at their first failed assertion, so CI showed one error and hid the rest. They now run on Node's test runner, with `--import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec`.
 - **Cases:** 319 named cases. Each is named for what it proves, and each is reported on its own.
@@ -348,7 +364,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - Access snapshot: a changed snapshot failed `test:access`, and `test:access:update` restored it.
   - Unit tests (605), tsc and lint all pass.
 
-## Unreleased — 1.0 Phase 10: cleanup after browser tests
+## 1.0.0 — 1.0 Phase 10: cleanup after browser tests
 
 - **`tests/support/test.ts`:** Playwright's `test` plus an `undo` fixture. A test registers how to put each change back as soon as it makes it.
   - After the test, pass or fail, the steps run newest first.
@@ -366,7 +382,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - tsc and lint clean.
 - **Still flaky:** the admin list's drag-to-reorder test (`ordering.spec.ts`) failed once in about five runs. CI's single retry covers it.
 
-## Unreleased — 1.0 Phase 10: contract tests
+## 1.0.0 — 1.0 Phase 10: contract tests
 
 - **Separated from the starter.** Contract tests now live in `tests/contract/` (`npm run test:contract`; also run by `npm run test:e2e`).
   - They make everything they show (`tests/support/fixture-site.ts`): an image, a form, a reusable block, a fact, and one client, service, project, team member and post. The fixture's lists show only those.
@@ -392,7 +408,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - Full browser suite on a fresh database: 183 passed, 2 skipped. The admin list's drag-to-reorder test failed once, then passed three times in a row on its own. It is flaky, and this change doesn't touch it.
   - Units: 108 files, 605 tests; tsc and lint clean.
 
-## Unreleased — 1.0 Phase 10: load smoke test
+## 1.0.0 — 1.0 Phase 10: load smoke test
 
 - **`tests/performance/load.spec.ts`** (autocannon 9.0.0), run by `npm run test:performance` after the Lighthouse budgets:
   - **Cached Live page:**
@@ -408,7 +424,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
 - **Shared runner:** both performance tests run their pinned tool through `tests/performance/npx.ts`, which calls npx through Node rather than a shell.
 - **Mutation check:** with the form limits removed, all 1,688 posts were accepted, and the test failed.
 
-## Unreleased — 1.0 Phase 10: performance budgets
+## 1.0.0 — 1.0 Phase 10: performance budgets
 
 - **Found and fixed:** every Live page downloaded 211 KB of JavaScript (compressed); it now downloads 176 KB.
   - **Every language's interface text (about 32 KB) reached every visitor.** The global error page took its look from `src/lib/coming-soon.ts`, which brings the interface text for all 25 languages with it. The look now lives in `src/lib/coming-soon-style.ts`, which has no imports.
@@ -435,7 +451,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - Each missing preload was named.
 - **Verified:** units 107 files, 601 tests; tsc and lint clean. The error-page unit test now renders the page inside its phrases, as the site layout does.
 
-## Unreleased — 1.0 Phase 10: visual regression
+## 1.0.0 — 1.0 Phase 10: visual regression
 
 - **`tests/e2e/visual.spec.ts`** photographs Live as a visitor sees it, with motion reduced, at 390, 768 and 1440px:
   - the contract fixture page (every section and variant);
@@ -451,7 +467,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - CI: 184 passed, with only the missing photos failing, before they were committed.
   - Unit tests: 108 files, 603 tests. Removing the product-only entry fails the new boundary test.
 
-## Unreleased — 1.0 Phase 10: publishing suite
+## 1.0.0 — 1.0 Phase 10: publishing suite
 
 - **Found and fixed: page edits listed a field nobody changed.** "What changed" listed `languageEdits` for every edited page and block. That hidden field records when each language last changed, so an owner saw a change they hadn't made, beside the real one. It is now left out of comparisons like the other save bookkeeping (`src/lib/site-changes.ts`), with a unit test.
 - **Every collection and global through the publishing path** (`npm run test:publishing`, in both CI jobs):
@@ -480,7 +496,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - `test:releases`, `test:publishing` and `test:integration`, run in CI order on a fresh database;
   - the full browser suite (see the PR).
 
-## Unreleased — 1.0 Phase 10: AI suite
+## 1.0.0 — 1.0 Phase 10: AI suite
 
 - **Found and fixed:**
   - **The edit window outlived its connection.** Approving a new AI connection kept the old one's edit window, so a newly connected tool (another computer, say) could save drafts at once, on permission given for a different tool. A new connection now starts read-only. The approval page's "This replaces your current AI connection" warning says AI edits are switched off until the owner allows them again (checked at 1440 and 390 px), and `docs/AI_CONNECTION.md` says so too.
@@ -515,7 +531,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - suggestion budgets (#121).
 - **Verified:** full browser suite on a fresh database: 183 passed, 1 skipped. 107 unit test files (600 tests), typecheck, lint and prettier clean.
 
-## Unreleased — Rotating the site secret no longer locks everyone out of two-step sign-in
+## 1.0.0 — Rotating the site secret no longer locks everyone out of two-step sign-in
 
 - **The problem (found by the Phase 10 rotation check).** Rotating the site secret as `docs/OPERATIONS.md` described would have locked everyone with two-step sign-in out, administrators included:
   - Each authenticator secret is sealed with a key derived from the site secret, and so are recovery-code hashes.
@@ -553,7 +569,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
     - after `npm run users:reset-two-factor`, sign-in led to setting up two-step sign-in again, and the audit log recorded an alert.
   - Full browser suite on a fresh database (p191): 183 passed, 1 skipped. 591 unit tests, typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 10: security suite, part 2 (XSS, Google sign-in, webhooks, rate limits, Preview)
+## 1.0.0 — 1.0 Phase 10: security suite, part 2 (XSS, Google sign-in, webhooks, rate limits, Preview)
 
 - **XSS** (`tests/e2e/xss.spec.ts`):
   - Hostile markup goes into a page's title, summary, Markdown, FAQ (with structured data) and form labels, into a post's rich text, and into an enquiry.
@@ -607,7 +623,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
 - **Found, for the next change:** rotating the site secret as documented would lock everyone out of two-step sign-in, administrators included. Authenticator secrets are sealed, and recovery codes keyed, with keys derived from the site secret. Fixed in the following PR.
 - **Verified:** Full browser suite on a fresh database (p189): 183 passed, 1 skipped. 591 unit tests, typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 10: the access matrix, a cross-site request sweep, and the job schedule locked
+## 1.0.0 — 1.0 Phase 10: the access matrix, a cross-site request sweep, and the job schedule locked
 
 - **Access matrix** (`npm run test:access`, in CI):
   - **What it records.** For anonymous visitors and each role (administrator, editor, contributor, reviewer, AI), what they may do with every collection, global and field that has its own access rule. It is generated from the config: 26 collections, 6 globals and 280 fields.
@@ -641,7 +657,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - New browser test: administrators read the job schedule but cannot change it; an editor can do neither, over HTTP.
   - Full browser suite on a fresh database (p188): 175 passed, 1 skipped, 1 failed. The failure was the new test's first version, which assumed the seeded account was an editor (it is an administrator). It was rewritten with a real editor account and passes. 577 unit tests, typecheck, lint and prettier clean.
 
-## Unreleased — Editor API: a request that isn't JSON gets 400, not a server error
+## 1.0.0 — Editor API: a request that isn't JSON gets 400, not a server error
 
 - **The bug:** three editor routes parsed the request body without a guard, so a body that wasn't JSON (or wasn't an object) from a signed-in person returned 500. With the server-error log (#133) each one also became a recorded server error. The routes:
   - `/api/quality`;
@@ -652,7 +668,7 @@ The production deploy's backup (`neonBackup` in `scripts/production-migrations.m
   - New browser test `tests/e2e/malformed-json.spec.ts`: for each route, a body that isn't JSON, `null`, or a bare string answers 400, and no server error is recorded. It failed on the code before the fix (500 from `/api/quality`).
   - Full browser suite on a fresh database (p186): 173 passed, 1 skipped. Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 9: nightly encrypted backups and a restore drill
+## 1.0.0 — 1.0 Phase 9: nightly encrypted backups and a restore drill
 
 Branch `feature/1.0-phase9-backups`, stacked on #133. Owner decision 2026-12-17: a separate Blob store, encrypted to a key the owner keeps offline, with 30 dailies and 12 monthlies.
 
@@ -697,7 +713,7 @@ Branch `feature/1.0-phase9-backups`, stacked on #133. Owner decision 2026-12-17:
   - Full browser suite on a fresh database (p184), with the test fleet key: 172 passed, 1 skipped.
   - Every database suite CI runs before and including the backups, in its order, passed on a fresh database (p187); integration, migrations, health, error log and the content check also on p185. 577 unit tests, the fleet tests, typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 9: server errors on Overview, in the bell and optionally in Sentry
+## 1.0.0 — 1.0 Phase 9: server errors on Overview, in the bell and optionally in Sentry
 
 Branch `feature/1.0-phase9-errors`, stacked on #132. Owner decision 2026-12-17: an in-app log, with optional Sentry.
 
@@ -729,7 +745,7 @@ Branch `feature/1.0-phase9-errors`, stacked on #132. Owner decision 2026-12-17: 
   - In the running app, a genuine server error went through Next's `onRequestError` into the log, and repeats were counted in one group. It came from `/api/quality` answering malformed JSON with a 500 instead of a 400, an existing bug. The panel was screenshotted at desktop and mobile.
   - Full browser suite on a fresh database (p178): 171 passed, 2 skipped (the fleet status test needs the test fleet key).
 
-## Unreleased — 1.0 Phase 9: signed status, the fleet and uptime checks
+## 1.0.0 — 1.0 Phase 9: signed status, the fleet and uptime checks
 
 Branch `feature/1.0-phase9-status`, stacked on #131. Owner decisions 2026-12-17: a registry repository with scheduled Actions, and uptime checked by it every 10 minutes.
 
@@ -756,7 +772,7 @@ Branch `feature/1.0-phase9-status`, stacked on #131. Owner decisions 2026-12-17:
   - The real fleet check against the running app learned the site's key, read its version, and reported only the missing health check on a fresh database. Its second check was held to the pinned key.
   - Full browser suite on a fresh database (p175): 170 passed, 1 skipped.
 
-## Unreleased — 1.0 Phase 9: the preview database check runs at start too, and fails closed
+## 1.0.0 — 1.0 Phase 9: the preview database check runs at start too, and fails closed
 
 Branch `feature/1.0-phase9-preview-guard`, stacked on #130.
 
@@ -773,7 +789,7 @@ Branch `feature/1.0-phase9-preview-guard`, stacked on #130.
   - In the running app, built and started as a hosted preview: with no record every page answered 500 and the log gave the explanation; with a copy's record the admin answered 200.
   - 560 unit tests. Integration, security, migrations and content check pass on a fresh database (p173). Full browser suite: 169 passed, 1 skipped (p173). Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 8: skills and docs agree with the contract
+## 1.0.0 — 1.0 Phase 8: skills and docs agree with the contract
 
 Branch `feature/1.0-phase8-skills-docs`, stacked on #129.
 
@@ -800,7 +816,7 @@ Branch `feature/1.0-phase8-skills-docs`, stacked on #129.
   - Full browser suite on a fresh database (p171): 169 passed, 1 skipped.
   - Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 8: visual verification
+## 1.0.0 — 1.0 Phase 8: visual verification
 
 Branch `feature/1.0-phase8-visual`, stacked on #128.
 
@@ -837,7 +853,7 @@ Branch `feature/1.0-phase8-visual`, stacked on #128.
   - Full browser suite on a fresh database (p167): 169 passed, 1 skipped. All database suites, security, the migration check and the content check passed on a fresh database (p168).
   - Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 8: a long-lived local bridge, and images from a URL
+## 1.0.0 — 1.0 Phase 8: a long-lived local bridge, and images from a URL
 
 Branch `feature/1.0-phase8-bridge-serve`, stacked on #127.
 
@@ -874,7 +890,7 @@ Branch `feature/1.0-phase8-bridge-serve`, stacked on #127.
   - The AI-connection browser test passed against the running app (p163). No app code changed since #127's full browser run (169 passed, 1 skipped).
   - Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 8: AI reads, describe_collection and batches
+## 1.0.0 — 1.0 Phase 8: AI reads, describe_collection and batches
 
 Branch `feature/1.0-phase8-bridge-reads`, stacked on #126.
 
@@ -909,7 +925,7 @@ Branch `feature/1.0-phase8-bridge-reads`, stacked on #126.
   - Full browser suite on a fresh database (p163): 169 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p164).
   - Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 8: AI bridge fixes
+## 1.0.0 — 1.0 Phase 8: AI bridge fixes
 
 Branch `feature/1.0-phase8-bridge-fixes`, stacked on #125. Each audit finding was checked against the code first.
 
@@ -941,7 +957,7 @@ Branch `feature/1.0-phase8-bridge-fixes`, stacked on #125. Each audit finding wa
   - Full browser suite on a fresh database (p160): 168 passed, 1 skipped, and 1 failure that depended on test order (fixed above, then re-run: passed). All database suites, the migration check and the content check passed on a fresh database (p161).
   - Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: Optimise, safe AI fixes in one named batch
+## 1.0.0 — 1.0 Phase 7: Optimise, safe AI fixes in one named batch
 
 Branch `feature/1.0-phase7-optimise`, stacked on #124.
 
@@ -974,7 +990,7 @@ Branch `feature/1.0-phase7-optimise`, stacked on #124.
   - Full browser suite on a fresh database (p157): 169 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p156).
   - Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: Search Console and Bing on Overview
+## 1.0.0 — 1.0 Phase 7: Search Console and Bing on Overview
 
 Branch `feature/1.0-phase7-search`, stacked on #123.
 
@@ -995,7 +1011,7 @@ Branch `feature/1.0-phase7-search`, stacked on #123.
 - **Awaiting:** a check against a real Search Console property and Bing site. That needs the owner's service account and API key.
 - **Verified:** 508 unit tests, including `tests/unit/search-data.test.ts` (9: gaps, merging both engines, strategy and brand exclusions, question detection, the settled window, Bing dates and sums, inspection rotation, key parsing, and an RS256 assertion verified with the public key). `npm run test:search` (new, in CI) runs the daily check on a fresh database against stand-in Google and Bing servers that verify the assertion's signature and the API key. It covers: totals, searches, pages, sitemaps, inspections and Bing's crawl stored; gaps found across both engines; inspections rotating and kept; refusals explained while the check still runs; nothing fetched when not connected; and Add to Search Strategy adding a line once, as an editor, after which the gap clears. New browser test for the not-connected state, the guidance and the route's checks; no key appears in responses. In the running app against a stand-in at desktop, mobile and dark: the daily check filled Search, and Add to Search Strategy added a topic. Full browser suite on a fresh database (p154): 168 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p153). Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: page speed and visits from AI assistants
+## 1.0.0 — 1.0 Phase 7: page speed and visits from AI assistants
 
 Branch `feature/1.0-phase7-measure`, stacked on #122.
 
@@ -1013,7 +1029,7 @@ Branch `feature/1.0-phase7-measure`, stacked on #122.
 - **Next:** Search Console (service account) and Bing Webmaster Tools (API key), with search gaps offered as "Add to Search Strategy" (owner decisions 2026-12-17), complete the Measurement item.
 - **Verified:** 499 unit tests, including `tests/unit/measure.test.ts` (12: assistant detection by referrer and tag, look-alike hosts refused, path cleaning, threshold-exact buckets, the 75th percentile, and the beacon keeping only what is stored). `npm run test:measure` (new, in CI) on a fresh database covers: visits, assistants and pages summarised; the 75th percentile and ratings on phones and computers; slow pages only with enough visits; the 28-day window; concurrent beacons adding up; the 1,000-pages-a-day cap; and removal after 400 days. New browser test: a Live visit tagged from Claude sends only path, landing, referrer and tag, sets no cookies, leaving the page sends its vitals, and Overview shows both. Screenshots at desktop and mobile in light and dark. Full browser suite on a fresh database (p152): 167 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p150). Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: daily Site health with history, trends and alerts
+## 1.0.0 — 1.0 Phase 7: daily Site health with history, trends and alerts
 
 Branch `feature/1.0-phase7-health`, stacked on #121.
 
@@ -1037,7 +1053,7 @@ Branch `feature/1.0-phase7-health`, stacked on #121.
 - **Migration** (expand-only): `site_health_runs`, Payload's `payload_jobs_stats` and `payload_jobs.meta` (used by scheduling), and the new task's enum values.
 - **Verified:** 487 unit tests, including `tests/unit/health-alerts.test.ts` (redirect suggestions, every alert kind, grouping and existing redirects, new-alert detection, Live 404/410 links, the audit's structured issues, and the trend geometry). `npm run test:health` (new, in CI) on a fresh database: a run against a stand-in Live site records the crawl (3 pages, 1 broken), a due fact, a broken workspace link with its suggested redirect and a 404 on Live; old runs are removed; editors get the bell notification and contributors don't; a repeat run has no new alerts; reviewing the fact and adding the redirect clears both; Payload's scheduler queues one job for the next 05:00 UTC, and running it records a scheduled run. In the running app at desktop, mobile and dark: run now, score and change, trend hover and arrow keys, alerts, and the one-click redirect. New browser test for run now, alerts and the redirect. Full browser suite on a fresh database (p148): 166 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p147). Typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: AI suggestions, accepted as drafts with Undo
+## 1.0.0 — 1.0 Phase 7: AI suggestions, accepted as drafts with Undo
 
 Branch `feature/1.0-phase7-suggest`, stacked on #120.
 
@@ -1074,7 +1090,7 @@ Branch `feature/1.0-phase7-suggest`, stacked on #120.
 - **Fixed on the way:** Undo compared logged values by key order, so a group read back from jsonb in a different order counted as "changed since". Values are now compared with sorted keys.
 - **Verified:** 477 unit tests, including `tests/unit/suggest.test.ts` (19: request building, mapping, every check, each kind's change, and each kind passing its own check again after a round trip through JSON). `npm run test:ai-suggest` (new, in CI) on a fresh database through a stand-in Anthropic endpoint: a reviewer is refused; a contributor asks; unknown fact IDs are dropped; the request carries the record, verified facts and strategy; an accepted title is a draft logged with the person's name and facts, and Undo restores it; a stale form and a forged field are refused; structured data, claim rewrite, claim evidence, links, a page FAQ into the composition and a French translation each apply; at the budget it pauses and with AI off it is off, with no API call. In the running app against a stand-in API, at desktop, mobile and dark: asking, cited facts, Accept from the field button (field updated, message shown, the panel's other suggestions kept across the reload), and advice-only page links. New browser test for the off state. Full browser suite on a fresh database (p144): 165 passed, 1 skipped. Every database suite and the content check on a fresh database (p143) passed. Typecheck, lint and prettier clean. No call to Anthropic's real API was made.
 
-## Unreleased — 1.0 Phase 7: runtime AI through Anthropic, with spend caps
+## 1.0.0 — 1.0 Phase 7: runtime AI through Anthropic, with spend caps
 
 Branch `feature/1.0-phase7-runtime-ai`, stacked on #119.
 
@@ -1097,7 +1113,7 @@ Branch `feature/1.0-phase7-runtime-ai`, stacked on #119.
   - **Callers:** both the upload hook and the regenerate route go through `describeImage` (`src/lib/ai/spend.ts`).
 - **Verified:** 458 unit tests, including `tests/unit/runtime-ai.test.ts` (prices, caps, provider choice, and the request sent through the SDK with a mock fetch: structured output, low effort, cache breakpoint, fallbacks, refusals, error charging). `npm run test:ai-budget` (new, in CI) on a fresh database: caps, settling, the month cap leaving the day untouched, 20 concurrent reservations with one allowed, and a full description through a stand-in Anthropic endpoint, then pausing at the cap without a call. In the running app, with the provider pointed at a stand-in API: an upload gets an AI draft description and Regenerate returns a suggestion, both sent as `claude-opus-5-5` with fallbacks. Full browser suite on a fresh database (p141): 163 passed, 1 skipped. Every database suite and the content check on a fresh database (p140) passed. `npm audit --audit-level=high` clean; typecheck, lint and prettier clean. No call to Anthropic's real API was made.
 
-## Unreleased — 1.0 Phase 7: page scores and links to each fix
+## 1.0.0 — 1.0 Phase 7: page scores and links to each fix
 
 Branch `feature/1.0-phase7-score`, stacked on #118.
 
@@ -1125,7 +1141,7 @@ Branch `feature/1.0-phase7-score`, stacked on #118.
   - the score table scrolls inside a labelled, focusable region.
 - **Verified:** 448 unit tests, including `tests/unit/page-score.test.ts`; `tests/e2e/page-score.spec.ts` at desktop and mobile (score card, Go to field across tabs, the site-wide table, and the Site health link opening the field); full browser suite on a fresh database (p137): 163 passed, 1 skipped; every database suite plus the content check on a fresh database (p138) passed; the panel and table checked by eye at desktop, mobile and in dark mode; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: the page check uses Search Strategy
+## 1.0.0 — 1.0 Phase 7: the page check uses Search Strategy
 
 Branch `feature/1.0-phase7-strategy`, stacked on #117.
 
@@ -1142,7 +1158,7 @@ Branch `feature/1.0-phase7-strategy`, stacked on #117.
 - **Language:** the page check uses the editor's language for stemming. Site health uses the main language.
 - **Verified:** 444 unit tests, including `tests/unit/strategy-check.test.ts`; `tests/e2e/strategy.spec.ts` on a production build; full browser suite on a fresh database (p135): 161 passed, 1 skipped; every database suite plus the content check on a fresh database (p136) passed; the panel checked by eye at desktop and mobile; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: crawler list review
+## 1.0.0 — 1.0 Phase 7: crawler list review
 
 Branch `feature/1.0-phase7-crawlers`, stacked on #116.
 
@@ -1157,7 +1173,7 @@ Branch `feature/1.0-phase7-crawlers`, stacked on #116.
   - that the major answer engines and training controls are present.
 - **Verified:** 431 unit tests, including `tests/unit/crawlers.test.ts`; robots.txt read from a production-mode build (`SITE_ENV=production`, port 3002) showing the search, answer-engine and training groups with every new agent; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: llms.txt, llms-full.txt and languages
+## 1.0.0 — 1.0 Phase 7: llms.txt, llms-full.txt and languages
 
 Branch `feature/1.0-phase7-llms`, stacked on #115.
 
@@ -1178,7 +1194,7 @@ Branch `feature/1.0-phase7-llms`, stacked on #115.
 - **Gating:** both files come from the release visitors see (`src/lib/llms-data.ts`). On the live production site they are not found while answer engines are off in Search Profile.
 - **Verified:** 427 unit tests; `tests/e2e/llms.spec.ts` on a production build (both files in English and French, an unpublished language not found); full browser suite on a fresh database (p133): 160 passed, 1 skipped; every database suite plus migrations, storage and content checks on a fresh database (p134) passed; the output read by eye; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: answer-first sections
+## 1.0.0 — 1.0 Phase 7: answer-first sections
 
 Branch `feature/1.0-phase7-answer-first`, stacked on #114.
 
@@ -1195,7 +1211,7 @@ Branch `feature/1.0-phase7-answer-first`, stacked on #114.
 - **Contract fixture:** includes all three sections, so they are checked for overflow and WCAG 2.2 AA at 390 and 1440px.
 - **Verified:** 423 unit tests; `tests/e2e/answer-first.spec.ts` (Live and the composer) and the contract fixture on a production build; full browser suite on a fresh database (p131): 159 passed, 1 skipped; every database suite plus migrations, storage and content checks on a fresh database (p132) passed; the page at 1440 and 390px, the composer list and the comparison fields screenshotted; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: citations
+## 1.0.0 — 1.0 Phase 7: citations
 
 Branch `feature/1.0-phase7-citations`, stacked on #113.
 
@@ -1217,7 +1233,7 @@ Branch `feature/1.0-phase7-citations`, stacked on #113.
 - **Migration:** `20261217_120923_citable_facts` (expand-only).
 - **Verified:** 420 unit tests; `tests/e2e/citations.spec.ts` and the contract fixture (now with a citable fact, WCAG 2.2 AA at 390 and 1440px) on a production build; full browser suite on a fresh database (p129): 157 passed, 1 skipped; every database suite on a fresh database (p128) passed, with `test:releases` checking that a release holds only the public projection and `test:ai` that AI cannot make a fact citable; migrations, storage and content checks (p130) passed; the Live page, the fact fields (390px) and the composer screenshotted; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: E-E-A-T and freshness
+## 1.0.0 — 1.0 Phase 7: E-E-A-T and freshness
 
 Branch `feature/1.0-phase7-eeat`, stacked on #112.
 
@@ -1236,7 +1252,7 @@ Branch `feature/1.0-phase7-eeat`, stacked on #112.
 - **Migration:** `20261217_114058_review_freshness` (expand-only).
 - **Verified:** 416 unit tests; `tests/e2e/freshness.spec.ts` on a production build; full browser suite on a fresh database (p126): 154 passed, 1 skipped, with the 2 foundation failures caused by a leftover Team member from a screenshot script and passing once it was removed; every database suite plus migrations, storage and content checks (p127) passed, with `test:ai` now checking AI cannot record a review; the service, post and admin fields screenshotted at 1440 and 390px; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: the entity graph
+## 1.0.0 — 1.0 Phase 7: the entity graph
 
 Branch `feature/1.0-phase7-entity-graph`, stacked on #111.
 
@@ -1262,7 +1278,7 @@ Branch `feature/1.0-phase7-entity-graph`, stacked on #111.
 - **Image sitemap:** each sitemap entry lists the images its page shows as content (lead image and section images, not decorative ones or phone versions; portraits for people), from the release.
 - **Verified:** 411 unit tests; `tests/e2e/entity-graph.spec.ts` on a production build (Live home page, service and person page); full browser suite on a fresh database (p124): 155 passed, 1 skipped; every database suite plus migrations, storage and content checks (p125) passed; the Site settings fields screenshotted at 1440 and 390px; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 7: IndexNow key at the root; Vimeo thumbnails
+## 1.0.0 — 1.0 Phase 7: IndexNow key at the root; Vimeo thumbnails
 
 Branch `feature/1.0-phase7-indexnow`, stacked on #110.
 
@@ -1274,7 +1290,7 @@ Branch `feature/1.0-phase7-indexnow`, stacked on #110.
   - **Now:** the section's poster is the thumbnail for both providers (YouTube's own otherwise). A Vimeo video without a poster isn't listed, and the page checks recommend adding one.
 - **Verified:** unit tests (402); `tests/e2e/search-output.spec.ts` on a production build with a test key (the key at `/<key>.txt`, 404 for another name; a published Vimeo video listed with the release's copy of its poster, and one without a poster not listed); full browser suite on a fresh database (p121): 154 passed, 1 skipped; every database suite (p122) passed; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 6: the contract fixture page, and the docs for Phase 6
+## 1.0.0 — 1.0 Phase 6: the contract fixture page, and the docs for Phase 6
 
 Branch `feature/1.0-phase6-docs`, stacked on #109. It completes Phase 6.
 
@@ -1299,7 +1315,7 @@ Branch `feature/1.0-phase6-docs`, stacked on #109. It completes Phase 6.
   - `section:new` was run for a throwaway section: its generated tests, including the fixture check, passed, and the section was removed;
   - full browser suite on a fresh database (p119): 152 passed, 1 skipped; every database suite (p120) passed; 398 unit tests; typecheck, lint and prettier clean.
 
-## Unreleased — 1.0 Phase 6: scheduled sections
+## 1.0.0 — 1.0 Phase 6: scheduled sections
 
 Branch `feature/1.0-phase6-scheduled`, stacked on #108. The owner chose scheduled sections for 1.0 and A/B variants after it (2026-12-17).
 
@@ -1329,7 +1345,7 @@ Branch `feature/1.0-phase6-scheduled`, stacked on #108. The owner chose schedule
     - after the start time the cached page still hid the section, until the job ran, then Live showed it;
   - full e2e suite on a fresh database: 151 passed, 1 phone-only skip. Every database suite passes, migrations included. 395 unit tests; typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 6: motion toolkit
+## 1.0.0 — 1.0 Phase 6: motion toolkit
 
 Branch `feature/1.0-phase6-motion`, stacked on #107.
 
@@ -1361,7 +1377,7 @@ Branch `feature/1.0-phase6-motion`, stacked on #107.
   - with `pageTransition: 'rise'` set temporarily (since reverted), following a menu link started a view transition with the main content carrying the `rise` class, and the rules were in the page's styles;
   - full e2e suite on a fresh database: 150 passed, 1 phone-only skip; 388 unit tests; typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 6: global chrome
+## 1.0.0 — 1.0 Phase 6: global chrome
 
 Branch `feature/1.0-phase6-chrome`, stacked on #106.
 
@@ -1395,7 +1411,7 @@ Branch `feature/1.0-phase6-chrome`, stacked on #106.
     - screenshots checked;
   - full e2e suite on a fresh database: 149 passed, 1 phone-only skip; 386 unit tests; typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 6: tokens, dark colours and cascade layers
+## 1.0.0 — 1.0 Phase 6: tokens, dark colours and cascade layers
 
 Branch `feature/1.0-phase6-tokens`, stacked on #105.
 
@@ -1434,7 +1450,7 @@ Branch `feature/1.0-phase6-tokens`, stacked on #105.
     - screenshots checked.
   - Full e2e suite on a fresh database: 147 passed, 1 phone-only skip. Every database suite passes, migrations included. 384 unit tests; typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 6: containers, nested up to three deep
+## 1.0.0 — 1.0 Phase 6: containers, nested up to three deep
 
 Branch `feature/1.0-phase6-nesting`, stacked on #104.
 
@@ -1486,7 +1502,7 @@ Branch `feature/1.0-phase6-nesting`, stacked on #104.
   - **What happened:** the tour looked up the part each step explains once, when the step opened. If that part was still loading (seen on CI, as a failed `tour.spec.ts` on #101's Node 24 job), the step showed no highlight.
   - **The fix:** it now watches the page for up to 5 seconds and highlights the part when it appears.
 
-## Unreleased — 1.0 Phase 6: section appearance options
+## 1.0.0 — 1.0 Phase 6: section appearance options
 
 Branch `feature/1.0-phase6-appearance`, stacked on #103.
 
@@ -1517,7 +1533,7 @@ Branch `feature/1.0-phase6-appearance`, stacked on #103.
     - screenshots checked.
   - Full e2e suite on a fresh database: 146 passed, 1 phone-only skip. 372 unit tests; typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 6: section:new and client islands
+## 1.0.0 — 1.0 Phase 6: section:new and client islands
 
 Branch `feature/1.0-phase6-section-scaffold`, stacked on #102.
 
@@ -1545,7 +1561,7 @@ Branch `feature/1.0-phase6-section-scaffold`, stacked on #102.
     - below the fold its island waited, and scrolled near it fetched one chunk and became interactive;
     - the home page never loaded that chunk.
 
-## Unreleased — 1.0 Phase 5: site search index
+## 1.0.0 — 1.0 Phase 5: site search index
 
 Branch `feature/1.0-phase5-search`, stacked on #101.
 
@@ -1577,7 +1593,7 @@ Branch `feature/1.0-phase5-search`, stacked on #101.
     - phone screenshot checked.
   - Every database suite passes on a fresh database. Full e2e suite: 145 passed, 1 phone-only skip. 362 unit tests; typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 5: nested pages and paginated sitemaps
+## 1.0.0 — 1.0 Phase 5: nested pages and paginated sitemaps
 
 Branch `feature/1.0-phase5-nested-pages`, stacked on #100.
 
@@ -1618,7 +1634,7 @@ Branch `feature/1.0-phase5-nested-pages`, stacked on #100.
     - the canonical is the nested path.
   - Every database suite passes on a fresh database. Full e2e suite: 142 passed, 1 phone-only skip. 354 unit tests; typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 5: blog (posts, authors, feed)
+## 1.0.0 — 1.0 Phase 5: blog (posts, authors, feed)
 
 Branch `feature/1.0-phase5-blog`, stacked on #99.
 
@@ -1661,7 +1677,7 @@ Branch `feature/1.0-phase5-blog`, stacked on #99.
   - Every database suite passes on fresh databases.
   - Full e2e suite on a fresh database: 139 passed, 1 phone-only skip. Typecheck, lint and prettier pass.
 
-## Unreleased — 1.0 Phase 5: script slots
+## 1.0.0 — 1.0 Phase 5: script slots
 
 Branch `feature/1.0-phase5-scripts`, stacked on #98. Owner decision: administrators only, from an allowlist, behind consent, never AI.
 
@@ -1693,7 +1709,7 @@ Branch `feature/1.0-phase5-scripts`, stacked on #98. Owner decision: administrat
     - the admin shows both validation messages at desktop and phone width (screenshots checked).
   - Full e2e suite on a fresh database: 135 passed, 1 phone-only skip, and one failure: a hydration race in #97's Interface text admin test, fixed there (10 of 10 repeated runs pass). Typecheck and lint pass.
 
-## Unreleased — 1.0 Phase 5: cookie consent (Consent Mode v2)
+## 1.0.0 — 1.0 Phase 5: cookie consent (Consent Mode v2)
 
 Branch `feature/1.0-phase5-consent`, stacked on #97. Owner decisions: Accept / Reject / Choose, and ask again when a service is added.
 
@@ -1721,7 +1737,7 @@ Branch `feature/1.0-phase5-consent`, stacked on #97. Owner decisions: Accept / R
   - Full e2e suite on a fresh database: 133 passed, 1 phone-only skip. Typecheck and lint pass.
   - Banner screenshots checked at desktop and phone width.
 
-## Unreleased — 1.0 Phase 5: languages (interface text, canonicals, breadcrumbs, password return)
+## 1.0.0 — 1.0 Phase 5: languages (interface text, canonicals, breadcrumbs, password return)
 
 Branch `feature/1.0-phase5-i18n`, stacked on #96. Each audit finding was checked against the code first.
 
@@ -1740,7 +1756,7 @@ Branch `feature/1.0-phase5-i18n`, stacked on #96. Each audit finding was checked
   - New `tests/e2e/interface-text.spec.ts`: a French page reads in French with the site's own wording where set; the form API answers in French; `/fr/services` has a localised canonical, hreflang and breadcrumbs; a French password page returns to `/fr/…`; the Site Settings editor works at desktop and phone width (screenshots checked).
   - Full e2e suite on a fresh database: 131 passed, 1 phone-only skip. Every database suite passes on a fresh database. Typecheck and lint pass.
 
-## Unreleased — 1.0 Phase 5: smaller fixes (queries, anchors, headings, Markdown, head)
+## 1.0.0 — 1.0 Phase 5: smaller fixes (queries, anchors, headings, Markdown, head)
 
 Branch `feature/1.0-phase5-small-fixes`, stacked on #95. Each audit finding was checked against the code first.
 
@@ -1768,7 +1784,7 @@ Branch `feature/1.0-phase5-small-fixes`, stacked on #95. Each audit finding was 
   - Full e2e suite on a fresh database: 128 passed, 1 phone-only skip.
   - Every database suite passes on a fresh database. Typecheck and lint pass.
 
-## Unreleased — 1.0 Phase 5: Turnstile rendered by the form
+## 1.0.0 — 1.0 Phase 5: Turnstile rendered by the form
 
 Branch `feature/1.0-phase5-turnstile`, stacked on #94.
 
@@ -1789,7 +1805,7 @@ Branch `feature/1.0-phase5-turnstile`, stacked on #94.
   - The full e2e suite with the test key set: every other test passes (126 passed, 1 phone-only skip). The new test passes on repeat.
   - Typecheck and lint pass.
 
-## Unreleased — 1.0 Phase 5: videos load their player only when played
+## 1.0.0 — 1.0 Phase 5: videos load their player only when played
 
 Branch `feature/1.0-phase5-video`, stacked on #93.
 
@@ -1811,7 +1827,7 @@ Branch `feature/1.0-phase5-video`, stacked on #93.
   - Full e2e suite: 126 passed, 1 phone-only skip. 316 unit tests pass; typecheck and lint pass.
   - Desktop and phone screenshots checked.
 
-## Unreleased — 1.0 Phase 5: entrance animations only below the screen
+## 1.0.0 — 1.0 Phase 5: entrance animations only below the screen
 
 Branch `feature/1.0-phase5-motion`, stacked on #92.
 
@@ -1832,7 +1848,7 @@ Branch `feature/1.0-phase5-motion`, stacked on #92.
   - Against the previous build, the test fails: the section at the edge of the window stays hidden.
   - Full e2e suite on a fresh database: 125 passed, 1 phone-only skip. 316 unit tests pass; typecheck and lint pass.
 
-## Unreleased — 1.0 Phase 5: fonts load only when used, preloaded, with matched fallbacks
+## 1.0.0 — 1.0 Phase 5: fonts load only when used, preloaded, with matched fallbacks
 
 Branch `feature/1.0-phase5-fonts`, stacked on #91 (it relies on #91's release-pinned file addresses).
 
@@ -1869,7 +1885,7 @@ Branch `feature/1.0-phase5-fonts`, stacked on #91 (it relies on #91's release-pi
   - Screens checked: the admin Theme sample and the composer preview show Lora headings and Inter text, loaded from the new rules.
 - **Not yet checked on a hosted site:** CDN caching of Live font responses. The roadmap's "serve released fonts directly" stays unticked until then.
 
-## Unreleased — 1.0 Phase 5: image loading, placeholders and sharing crops
+## 1.0.0 — 1.0 Phase 5: image loading, placeholders and sharing crops
 
 Branch `feature/1.0-phase5-images`, stacked on rich text (#90).
 
@@ -1926,7 +1942,7 @@ Branch `feature/1.0-phase5-images`, stacked on rich text (#90).
   - Home page screenshots at desktop and phone sizes look the same as before.
   - Nothing deployed; no real site's database touched.
 
-## Unreleased — 1.0 Phase 5: rich text from the release
+## 1.0.0 — 1.0 Phase 5: rich text from the release
 
 Branch `feature/1.0-phase5-rich-text`, stacked on the error pages (#89).
 
@@ -1950,7 +1966,7 @@ Branch `feature/1.0-phase5-rich-text`, stacked on the error pages (#89).
   - All database suites and lint pass.
 - **Docs:** EDITOR_GUIDE (body text images and links).
 
-## Unreleased — 1.0 Phase 5: error pages and Coming soon with 503
+## 1.0.0 — 1.0 Phase 5: error pages and Coming soon with 503
 
 Branch `feature/1.0-phase5-error-pages`, stacked on CDN-cached Live pages (#88).
 
@@ -1969,7 +1985,7 @@ Branch `feature/1.0-phase5-error-pages`, stacked on CDN-cached Live pages (#88).
   - Full e2e suite: 119 passed, 1 phone-only skip. All database suites and lint pass.
   - **Database outage, cold start:** the cached home page was served (HIT), and a page never cached showed the global error page (500) at desktop and mobile, with no policy violations.
 
-## Unreleased — 1.0 Phase 5: Live pages cached at the CDN
+## 1.0.0 — 1.0 Phase 5: Live pages cached at the CDN
 
 Branch `feature/1.0-phase5-cdn-live`, stacked on pages without inline scripts (#87). Owner decision (2026-12-16): Live pages are cached at the CDN under a nonce-free policy and refresh on publish; Preview, admin and forms keep nonces.
 
@@ -1993,7 +2009,7 @@ Branch `feature/1.0-phase5-cdn-live`, stacked on pages without inline scripts (#
   - **Database outage on a cold start:** the server was restarted with the database refusing connections. Home, blog and team were served from the cache (HIT). Pages never cached return 500 until the branded error pages (next roadmap item).
   - Screenshots at desktop and mobile: home, blog and the not-found page render as before.
 
-## Unreleased — 1.0 Phase 5: pages without inline scripts
+## 1.0.0 — 1.0 Phase 5: pages without inline scripts
 
 Branch `feature/1.0-phase5-no-inline-scripts`, stacked on the release cache (#86). This is the groundwork for CDN-cached Live pages under a hash-based policy, an owner decision (2026-12-16).
 
@@ -2011,7 +2027,7 @@ Branch `feature/1.0-phase5-no-inline-scripts`, stacked on the release cache (#86
   - New e2e check: home, blog and a page have no executable inline script, have the `<template>` data, and carry integrity hashes on Next.js scripts.
   - The full e2e suite passes against this build (116 passed, 1 phone-only skip).
 
-## Unreleased — 1.0 Phase 5: release cache and database resilience
+## 1.0.0 — 1.0 Phase 5: release cache and database resilience
 
 Branch `feature/1.0-phase5-release-cache`, stacked on the `src/site` guide (#85).
 
@@ -2039,7 +2055,7 @@ Branch `feature/1.0-phase5-release-cache`, stacked on the `src/site` guide (#85)
   - per-language ID lookups.
 - **Not in this change:** I tried `use cache` / `cacheTag` (Cache Components). It needs the 11 `dynamic = 'force-dynamic'` exports removed, and every route that reads the request moved inside `<Suspense>`, starting with the composer. That and CDN-cached Live pages are the next PR.
 
-## Unreleased — 1.0 Phase 4: content calendar
+## 1.0.0 — 1.0 Phase 4: content calendar
 
 Branch `feature/1.0-phase4-calendar`, stacked on the Preview comments branch (#83). This completes Phase 4's site-wide tools.
 
@@ -2059,7 +2075,7 @@ Branch `feature/1.0-phase4-calendar`, stacked on the Preview comments branch (#8
     - Move puts it on another day and saves the date;
     - months change and come back.
 
-## Unreleased — 1.0 Phase 4: Preview comments
+## 1.0.0 — 1.0 Phase 4: Preview comments
 
 Branch `feature/1.0-phase4-preview-comments`, stacked on the tour branch (#82).
 
@@ -2091,7 +2107,7 @@ Branch `feature/1.0-phase4-preview-comments`, stacked on the tour branch (#82).
     - Help on a custom screen;
     - the author deleting a comment.
 
-## Unreleased — 1.0 Phase 4: onboarding tour and contextual help
+## 1.0.0 — 1.0 Phase 4: onboarding tour and contextual help
 
 Branch `feature/1.0-phase4-tour`, stacked on the Changes by AI branch (#81).
 
@@ -2113,7 +2129,7 @@ Branch `feature/1.0-phase4-tour`, stacked on the Changes by AI branch (#81).
     - Help on Pages explains Pages and replays the tour to Done;
     - Esc closes Help.
 
-## Unreleased — 1.0 Phase 4: Changes by AI view
+## 1.0.0 — 1.0 Phase 4: Changes by AI view
 
 Branch `feature/1.0-phase4-ai-changes`, stacked on the activity-log branch (#80).
 
@@ -2141,7 +2157,7 @@ Branch `feature/1.0-phase4-ai-changes`, stacked on the activity-log branch (#80)
   - Security AI-bridge requests now send a rationale.
   - e2e `ai-live.spec.ts`: the CLI sends reasons and batches; Changes by AI shows a task's reasons and before/after; Undo all asks before removing and undoes both; the Overview card asks before removing an addition.
 
-## Unreleased — 1.0 Phase 4: activity log
+## 1.0.0 — 1.0 Phase 4: activity log
 
 Branch `feature/1.0-phase4-activity-log`, stacked on the find-and-replace branch (#79).
 
@@ -2172,7 +2188,7 @@ Branch `feature/1.0-phase4-activity-log`, stacked on the find-and-replace branch
   - Section 7 also checks that AI writes never appear here.
   - e2e `activity.spec.ts`, desktop and mobile.
 
-## Unreleased — 1.0 Phase 4: find and replace
+## 1.0.0 — 1.0 Phase 4: find and replace
 
 Branch `feature/1.0-phase4-find-replace`, stacked on the command palette branch (#78).
 
@@ -2198,7 +2214,7 @@ Branch `feature/1.0-phase4-find-replace`, stacked on the command palette branch 
   - e2e `find-replace.spec.ts`, desktop and mobile.
 - **Known gap:** like Locked content, this custom admin screen doesn't show the header's Search button, bell and workspace badge, because Payload renders header actions per view. Ctrl+K still works there.
 
-## Unreleased — 1.0 Phase 4: command palette and content search
+## 1.0.0 — 1.0 Phase 4: command palette and content search
 
 Branch `feature/1.0-phase4-command-palette`, stacked on the notifications branch (#77).
 
@@ -2223,7 +2239,7 @@ Branch `feature/1.0-phase4-command-palette`, stacked on the notifications branch
     - desktop: Ctrl+K to Theme, finding text inside a home page section, Esc, the header button, New page;
     - phone: from the menu.
 
-## Unreleased — 1.0 Phase 4: in-app notifications
+## 1.0.0 — 1.0 Phase 4: in-app notifications
 
 Branch `feature/1.0-phase4-notifications`, stacked on the roles branch (#76). This follows the owner decision of 2026-12-16: notifications are in-app only, with no new emails.
 
@@ -2246,7 +2262,7 @@ Branch `feature/1.0-phase4-notifications`, stacked on the roles branch (#76). Th
   - e2e `notifications.spec.ts`, desktop and mobile: a new enquiry shows as new, opening the bell links to it, and after a reload nothing is new.
 - **Docs:** the EDITOR_GUIDE Overview, and the contract.
 
-## Unreleased — 1.0 Phase 4: contributor and reviewer roles
+## 1.0.0 — 1.0 Phase 4: contributor and reviewer roles
 
 Branch `feature/1.0-phase4-roles`, stacked on the guide fixes branch (#75). The roles follow the owner decision; per-collection permissions come after 1.0.
 
@@ -2276,7 +2292,7 @@ Branch `feature/1.0-phase4-roles`, stacked on the guide fixes branch (#75). The 
   - e2e `roles.spec.ts` covers the reviewer at desktop and mobile, and the contributor at desktop.
 - **Screenshots:** a reviewer's record and approvals view.
 
-## Unreleased — 1.0 Phase 4: the editor guide matches the code
+## 1.0.0 — 1.0 Phase 4: the editor guide matches the code
 
 Branch `feature/1.0-phase4-guide-fixes`, stacked on the colour contrast branch (#74). Each of the audit's seven EDITOR_GUIDE mismatches was checked against the code. Some were already fixed by earlier Phase 4 PRs; the rest are fixed here.
 
@@ -2295,7 +2311,7 @@ Branch `feature/1.0-phase4-guide-fixes`, stacked on the colour contrast branch (
   - Fixed: images up to 4 MB upload untouched. Bigger ones are shrunk, because the host limit is 4.5 MB including the rest of the request.
   - The media library's note says 4 MB too (`uploadLimitNote`).
 
-## Unreleased — 1.0 Phase 4: colour descriptions and a live contrast check
+## 1.0.0 — 1.0 Phase 4: colour descriptions and a live contrast check
 
 Branch `feature/1.0-phase4-colour-contrast`, stacked on the search preview branch (#73).
 
@@ -2313,7 +2329,7 @@ Branch `feature/1.0-phase4-colour-contrast`, stacked on the search preview branc
   - e2e `contrast.spec.ts`: descriptions, and the check updating as a colour changes and changes back (desktop and mobile).
 - **Screenshots:** desktop and mobile.
 
-## Unreleased — 1.0 Phase 4: search counters, a result preview and a labelled Search Strategy
+## 1.0.0 — 1.0 Phase 4: search counters, a result preview and a labelled Search Strategy
 
 Branch `feature/1.0-phase4-seo-preview`, stacked on the records fixes branch (#72).
 
@@ -2335,7 +2351,7 @@ Branch `feature/1.0-phase4-seo-preview`, stacked on the records fixes branch (#7
     - Search Strategy labels and groups.
 - **Screenshots:** the search tab at desktop and mobile, and Search Strategy.
 
-## Unreleased — 1.0 Phase 4: right screens, Overview loading and hidden internal fields
+## 1.0.0 — 1.0 Phase 4: right screens, Overview loading and hidden internal fields
 
 Branch `feature/1.0-phase4-records-fixes`, stacked on the slugs branch (#71).
 
@@ -2358,7 +2374,7 @@ Branch `feature/1.0-phase4-records-fixes`, stacked on the slugs branch (#71).
     - no Demo flag or AI field for people.
 - **Screenshots:** Overview's failure state at desktop and mobile.
 
-## Unreleased — 1.0 Phase 4: web addresses from titles, Duplicate and summaries
+## 1.0.0 — 1.0 Phase 4: web addresses from titles, Duplicate and summaries
 
 Branch `feature/1.0-phase4-slugs`, stacked on the invitations branch (#70).
 
@@ -2385,7 +2401,7 @@ Branch `feature/1.0-phase4-slugs`, stacked on the invitations branch (#70).
     - in the New page dialog, hyphens are kept and the summary is empty.
 - **Screenshots:** the New page dialog at desktop and mobile, and the service edit view.
 
-## Unreleased — 1.0 Phase 4: branded invitations with a 7-day link
+## 1.0.0 — 1.0 Phase 4: branded invitations with a 7-day link
 
 Branch `feature/1.0-phase4-invitations`, stacked on the enquiry tools branch (#69).
 
@@ -2411,7 +2427,7 @@ Branch `feature/1.0-phase4-invitations`, stacked on the enquiry tools branch (#6
   - e2e `invitation.spec.ts` (desktop and mobile): Overview → Invite a teammate shows the link. The new person opens it signed out and sets a password, signs in, and is taken to two-step setup.
 - **Verified:** the rendered email at desktop and phone width, and the invite dialog.
 
-## Unreleased — 1.0 Phase 4: enquiry statuses, spreadsheet download and replies
+## 1.0.0 — 1.0 Phase 4: enquiry statuses, spreadsheet download and replies
 
 Branch `feature/1.0-phase4-enquiry-tools`, stacked on the readable answers branch (#68).
 
@@ -2438,7 +2454,7 @@ Branch `feature/1.0-phase4-enquiry-tools`, stacked on the readable answers branc
   - Tests that send enquiries now reset the form rate-limit counts first (`resetFormLimits`), so the suite no longer depends on the 10-minute window.
 - **Verified in the running app:** screenshots of the list and an enquiry at desktop and mobile.
 
-## Unreleased — 1.0 Phase 4: readable enquiry answers
+## 1.0.0 — 1.0 Phase 4: readable enquiry answers
 
 Branch `feature/1.0-phase4-enquiry-answers`, stacked on the form keys branch (#67).
 
@@ -2460,7 +2476,7 @@ Branch `feature/1.0-phase4-enquiry-answers`, stacked on the form keys branch (#6
   - e2e `enquiry-answers.spec.ts` (desktop and mobile): a visitor submission to the demo form shows "Under £5k", "Yes", a mailto link and both lines of the message.
 - **Verified in the running app:** screenshots of an enquiry at desktop and mobile.
 
-## Unreleased — 1.0 Phase 4: form keys from labels, and saving forms in the admin
+## 1.0.0 — 1.0 Phase 4: form keys from labels, and saving forms in the admin
 
 Branch `feature/1.0-phase4-form-keys`, stacked on the navigation branch (#66).
 
@@ -2485,7 +2501,7 @@ Branch `feature/1.0-phase4-form-keys`, stacked on the navigation branch (#66).
     - reading and deleting one form at `/api/forms/:id`.
 - **Verified in the running app:** a screenshot of the form editor with a filled-in key.
 
-## Unreleased — 1.0 Phase 4: menus, page pickers, new tabs and adding new pages to menus
+## 1.0.0 — 1.0 Phase 4: menus, page pickers, new tabs and adding new pages to menus
 
 Branch `feature/1.0-phase4-nav-menus`, stacked on the row labels branch (#65). This completes the roadmap's Navigation item, with the owner's decisions:
 
@@ -2517,7 +2533,7 @@ Branch `feature/1.0-phase4-nav-menus`, stacked on the row labels branch (#65). T
     - New page adds to the footer, and the French label is kept.
 - **Verified in the running app:** screenshots of the menu editor, the picker dialog in the admin, New page (mobile) and open menus on the site (mobile).
 
-## Unreleased — 1.0 Phase 4: row labels on every list
+## 1.0.0 — 1.0 Phase 4: row labels on every list
 
 Branch `feature/1.0-phase4-row-labels`, stacked on the private images branch (#64). Part of the roadmap's Navigation item.
 
@@ -2532,7 +2548,7 @@ Branch `feature/1.0-phase4-row-labels`, stacked on the private images branch (#6
   - e2e `row-labels.spec.ts`: Navigation footer rows show their link labels and no "Row N"; a form's fields show their labels.
 - **Verified in the running app:** screenshots of Navigation (desktop) and a form with nested options (mobile).
 
-## Unreleased — 1.0 Phase 4: unreleased images show in the composer and workspace preview
+## 1.0.0 — 1.0 Phase 4: unreleased images show in the composer and workspace preview
 
 Branch `feature/1.0-phase4-private-images`, stacked on the per-use images branch (#63). This is a pre-existing bug found while verifying #63.
 
@@ -2552,7 +2568,7 @@ Branch `feature/1.0-phase4-private-images`, stacked on the per-use images branch
   - The full Playwright suite passes on a fresh database (78 tests), as do all database suites.
 - **Verified in the running app:** screenshots of the composer and the mobile workspace preview showing the image.
 
-## Unreleased — 1.0 Phase 4: per-use focal points and phone images
+## 1.0.0 — 1.0 Phase 4: per-use focal points and phone images
 
 Branch `feature/1.0-phase4-per-use-images`, stacked on the large uploads branch (#62).
 
@@ -2583,7 +2599,7 @@ Branch `feature/1.0-phase4-per-use-images`, stacked on the large uploads branch 
 - **Verified in the running app:** desktop and mobile screenshots of the fields.
 - **Found while verifying (pre-existing, fixed in the next branch):** images not yet released appear broken in the composer canvas and the workspace preview. The image optimizer fetches them without the editor's session, and gets 403.
 
-## Unreleased — 1.0 Phase 4: large images are shrunk to fit the upload limit
+## 1.0.0 — 1.0 Phase 4: large images are shrunk to fit the upload limit
 
 Branch `feature/1.0-phase4-large-uploads`, stacked on the Replace image branch (#61).
 
@@ -2605,7 +2621,7 @@ Branch `feature/1.0-phase4-large-uploads`, stacked on the Replace image branch (
     - a Bulk Upload file is stored under 4 MB.
 - **Verified in the running app:** desktop and mobile screenshots of the create form after shrinking (14.8 MB to 4.0 MB).
 
-## Unreleased — 1.0 Phase 4: Replace image keeps unsaved edits
+## 1.0.0 — 1.0 Phase 4: Replace image keeps unsaved edits
 
 Branch `feature/1.0-phase4-replace-image`, stacked on the media list branch (#60).
 
@@ -2616,7 +2632,7 @@ Branch `feature/1.0-phase4-replace-image`, stacked on the media list branch (#60
   - The panel text says unsaved changes are saved first.
 - **Tests:** e2e `replace-image.spec.ts`: edit the caption without saving, replace the file, then check that the reloaded page and the stored record keep the caption and show the new 64×48 file.
 
-## Unreleased — 1.0 Phase 4: the media list searches descriptions and filters missing ones
+## 1.0.0 — 1.0 Phase 4: the media list searches descriptions and filters missing ones
 
 Branch `feature/1.0-phase4-media-alt-search`, stacked on the focal points branch (#59).
 
@@ -2632,7 +2648,7 @@ Branch `feature/1.0-phase4-media-alt-search`, stacked on the focal points branch
   - the **Needs a description** filter (with a count and `aria-current`) shows only an image whose description was cleared.
 - **Verified in the running app:** desktop and mobile screenshots.
 
-## Unreleased — 1.0 Phase 4: focal points reach every image
+## 1.0.0 — 1.0 Phase 4: focal points reach every image
 
 Branch `feature/1.0-phase4-focal-points`, stacked on the translation branch (#58).
 
@@ -2651,7 +2667,7 @@ Branch `feature/1.0-phase4-focal-points`, stacked on the translation branch (#58
   - e2e `focal-points.spec.ts`: a focal point set on a library image reaches the draft page and the composer canvas as `object-position: 20% 80%`. The original focal point is restored afterwards.
 - **Verified in the running app:** a desktop screenshot of the picker.
 
-## Unreleased — 1.0 Phase 4: the composer marks translations behind the main language
+## 1.0.0 — 1.0 Phase 4: the composer marks translations behind the main language
 
 Branch `feature/1.0-phase4-translation-behind`, stacked on the Preview page branch (#57). This completes the roadmap's **Composer** list.
 
@@ -2679,7 +2695,7 @@ Branch `feature/1.0-phase4-translation-behind`, stacked on the Preview page bran
   - The drift check finds no schema changes.
 - **Verified in the running app:** desktop and mobile screenshots of the marker.
 
-## Unreleased — 1.0 Phase 4: a "Preview page" button in the composer
+## 1.0.0 — 1.0 Phase 4: a "Preview page" button in the composer
 
 Branch `feature/1.0-phase4-preview-button`, stacked on the one header branch (#56).
 
@@ -2696,7 +2712,7 @@ Branch `feature/1.0-phase4-preview-button`, stacked on the one header branch (#5
   - reusable blocks have no Preview page button.
 - **Verified in the running app:** desktop and mobile screenshots of the bar and the opened preview tab.
 
-## Unreleased — 1.0 Phase 4: one composer header bar, and undo for the first edit
+## 1.0.0 — 1.0 Phase 4: one composer header bar, and undo for the first edit
 
 Branch `feature/1.0-phase4-one-header`, stacked on the dark composer branch (#55).
 
@@ -2722,7 +2738,7 @@ Branch `feature/1.0-phase4-one-header`, stacked on the dark composer branch (#55
 
 - **Verified in the running app:** desktop and mobile screenshots.
 
-## Unreleased — 1.0 Phase 4: the composer follows the admin's light or dark theme
+## 1.0.0 — 1.0 Phase 4: the composer follows the admin's light or dark theme
 
 Branch `feature/1.0-phase4-dark-composer`, stacked on the validation errors branch (#54).
 
@@ -2737,7 +2753,7 @@ Branch `feature/1.0-phase4-dark-composer`, stacked on the validation errors bran
 - **Tests:** e2e `dark-composer.spec.ts` covers chosen Dark, chosen Light on a dark system, and Automatic on a dark system, and checks the preview frame keeps the same colours in all three.
 - **Verified in the running app:** dark screenshots of the add panel, fields, the formatting toolbar and the link dialog, with the admin in dark beside them.
 
-## Unreleased — 1.0 Phase 4: validation errors that name the section and field
+## 1.0.0 — 1.0 Phase 4: validation errors that name the section and field
 
 Branch `feature/1.0-phase4-validation-errors`, stacked on the add panel branch (#53).
 
@@ -2753,7 +2769,7 @@ Branch `feature/1.0-phase4-validation-errors`, stacked on the add panel branch (
   - Unit `issues.test.ts`: labels and fallbacks, nested Columns, list numbering, counts.
   - e2e `validation-errors.spec.ts`: the REST API refusal and the composer message name the section and field.
 
-## Unreleased — 1.0 Phase 4: section outlines and descriptions in the add panel
+## 1.0.0 — 1.0 Phase 4: section outlines and descriptions in the add panel
 
 Branch `feature/1.0-phase4-add-panel`, stacked on the video links branch (#52).
 
@@ -2767,7 +2783,7 @@ Branch `feature/1.0-phase4-add-panel`, stacked on the video links branch (#52).
   - e2e `add-panel.spec.ts`: the panel shows the outline and description, and dragging a section onto the page and saving stores it.
 - **Verified in the running app:** desktop screenshots. On phones Puck keeps the panel behind the header toggle, as before.
 
-## Unreleased — 1.0 Phase 4: video links and date pickers
+## 1.0.0 — 1.0 Phase 4: video links and date pickers
 
 Branch `feature/1.0-phase4-video-dates`, stacked on the field labels branch (#51).
 
@@ -2783,7 +2799,7 @@ Branch `feature/1.0-phase4-video-dates`, stacked on the field labels branch (#51
   - Unit `video-links.test.ts`: address forms; IDs, other hosts and unsafe values are left alone.
   - e2e `video-dates.spec.ts`: paste, the ID and service change, pick a date, and the saved values are correct.
 
-## Unreleased — 1.0 Phase 4: field labels and conditional fields
+## 1.0.0 — 1.0 Phase 4: field labels and conditional fields
 
 Branch `feature/1.0-phase4-field-labels`, stacked on the formatting toolbar branch (#50).
 
@@ -2801,7 +2817,7 @@ Branch `feature/1.0-phase4-field-labels`, stacked on the formatting toolbar bran
   - Unit: labels and the conditional rules.
   - e2e `field-labels.spec.ts`: a Posts section shows and hides its fields as Which posts changes.
 
-## Unreleased — 1.0 Phase 4: formatting toolbar and inline headings
+## 1.0.0 — 1.0 Phase 4: formatting toolbar and inline headings
 
 Branch `feature/1.0-phase4-rich-text`, stacked on the link picker branch (#49).
 
@@ -2823,7 +2839,7 @@ Branch `feature/1.0-phase4-rich-text`, stacked on the link picker branch (#49).
   - e2e `rich-text.spec.ts`: bold, list and link from the toolbar, with the canvas updating; an inline heading edit updates the panel; the saved Markdown; a locked section's heading is plain text with no toolbar, and is editable again once unlocked.
 - **Verified in the running app:** screenshots at desktop and phone sizes.
 
-## Unreleased — 1.0 Phase 4: link picker and section anchors
+## 1.0.0 — 1.0 Phase 4: link picker and section anchors
 
 Branch `feature/1.0-phase4-link-picker`, stacked on the image picker branch (#48).
 
@@ -2844,7 +2860,7 @@ Branch `feature/1.0-phase4-link-picker`, stacked on the image picker branch (#48
   - e2e `link-picker.spec.ts`: naming a section; the canvas id; choosing another page's section, then this page's section; refusing an unsafe typed link; saving stores both; the site renders the anchor id.
 - **Verified in the running app:** screenshots of the field, the dialog and the anchor field.
 
-## Unreleased — 1.0 Phase 4: the composer's image picker
+## 1.0.0 — 1.0 Phase 4: the composer's image picker
 
 Branch `feature/1.0-phase4-media-picker`, stacked on the section locks branch (#47).
 
@@ -2866,7 +2882,7 @@ Branch `feature/1.0-phase4-media-picker`, stacked on the section locks branch (#
   - reopening shows the image in the canvas and the field.
 - **Verified in the running app:** screenshots of the field and the dialog.
 
-## Unreleased — 1.0 Phase 4: section locks and Locked content
+## 1.0.0 — 1.0 Phase 4: section locks and Locked content
 
 Branch `feature/1.0-phase4-section-locks`, stacked on the locks branch (#46). This completes the roadmap's **Locks** item.
 
@@ -2906,7 +2922,7 @@ Branch `feature/1.0-phase4-section-locks`, stacked on the locks branch (#46). Th
   - `test:ai`: an AI account can change the sections around a locked one, never the section itself.
 - **Verified in the running app:** the composer, Locked content at desktop and phone sizes, and the panel.
 
-## Unreleased — 1.0 Phase 4: locks on every field
+## 1.0.0 — 1.0 Phase 4: locks on every field
 
 Branch `feature/1.0-phase4-locks`, stacked on the scheduled publishing branch.
 
@@ -2938,7 +2954,7 @@ Branch `feature/1.0-phase4-locks`, stacked on the scheduled publishing branch.
   - `publishing.spec` updated for the new confirmation.
 - **Verified in the running app:** badges and the read-only locked field at desktop and phone sizes.
 
-## Unreleased — 1.0 Phase 3: whole-site scheduled publishing
+## 1.0.0 — 1.0 Phase 3: whole-site scheduled publishing
 
 Branch `feature/1.0-phase3-scheduled-publish`, stacked on the renames branch.
 
@@ -2976,7 +2992,7 @@ Branch `feature/1.0-phase3-scheduled-publish`, stacked on the renames branch.
   - test:ai: AI accounts can't schedule or create jobs.
 - **Verified in the running app** (production build): the confirmation with Publish later, and the scheduled pill, at desktop and phone sizes.
 
-## Unreleased — 1.0 Phase 3: renames, wording and "Code is separate"
+## 1.0.0 — 1.0 Phase 3: renames, wording and "Code is separate"
 
 Branch `feature/1.0-phase3-renames`, stacked on the release history branch.
 
@@ -2993,7 +3009,7 @@ Branch `feature/1.0-phase3-renames`, stacked on the release history branch.
   - The unit test `ai-wording.test.ts` checks every skill, subagent and doc for the old environment name and for publishing from Overview, and checks the MCP write list and the CLI alias. It was shown to fail on the old wording.
   - The renamed profile was run end to end against a disposable database (`ai:health -- installer-preview-db`, and `-- preview` with the notice). The temporary connection files were removed.
 
-## Unreleased — 1.0 Phase 3: release history and rollback
+## 1.0.0 — 1.0 Phase 3: release history and rollback
 
 Branch `feature/1.0-phase3-release-history`, stacked on the per-page awareness branch.
 
@@ -3011,7 +3027,7 @@ Branch `feature/1.0-phase3-release-history`, stacked on the per-page awareness b
   - Two pages with broken sections are both named and linked when Save to Preview refuses.
 - **Verified in the running app** (production build): the history panel and its confirmation at desktop and phone sizes.
 
-## Unreleased — 1.0 Phase 3: per-page awareness
+## 1.0.0 — 1.0 Phase 3: per-page awareness
 
 Branch `feature/1.0-phase3-page-awareness`, stacked on the status bar branch.
 
@@ -3034,7 +3050,7 @@ Branch `feature/1.0-phase3-page-awareness`, stacked on the status bar branch.
   - e2e `page-awareness.spec.ts` (desktop and phone) follows a new page: a list badge, then the box, then publishing, with links to the right addresses; then an edit after Live, the composer's links, and the public edit bar on Live and Preview. It also checks that a visitor with a leftover mark gets 401, no bar, and the mark cleared.
 - **Verified in the running app** (production build): the list column, the edit screen box, the composer links and the public bar at desktop and phone sizes.
 
-## Unreleased — 1.0 Phase 3: the status bar
+## 1.0.0 — 1.0 Phase 3: the status bar
 
 Branch `feature/1.0-phase3-status-bar`, stacked on the one-Save branch.
 
@@ -3066,7 +3082,7 @@ Branch `feature/1.0-phase3-status-bar`, stacked on the one-Save branch.
   - `publishing.spec.ts` now publishes from the bar and checks What changed for a theme setting.
 - **Verified in the running app** (production build): the bar, What changed, and Overview at desktop and phone sizes.
 
-## Unreleased — 1.0 Phase 3: one Save
+## 1.0.0 — 1.0 Phase 3: one Save
 
 Branch `feature/1.0-phase3-one-save`, stacked on the update-workflow fixes branch.
 
@@ -3091,7 +3107,7 @@ Branch `feature/1.0-phase3-one-save`, stacked on the update-workflow fixes branc
   - Unit: the badge wording.
 - **Verified in the running app** (production build): before and after screenshots of the page editor and list at desktop and phone sizes.
 
-## Unreleased — 1.0 Phase 2: the update workflow's first real run, and what it found
+## 1.0.0 — 1.0 Phase 2: the update workflow's first real run, and what it found
 
 Branch `feature/1.0-phase2-old-release-updater`, stacked on the ADR branch.
 
@@ -3111,7 +3127,7 @@ Branch `feature/1.0-phase2-old-release-updater`, stacked on the ADR branch.
   - 32 installer tests and the workflow-copy unit test pass.
 - **Still to verify:** the hand-over itself has only run against local releases. It first runs on GitHub with the first release that includes it.
 
-## Unreleased — 1.0 Phase 2: ADR on core as an npm package
+## 1.0.0 — 1.0 Phase 2: ADR on core as an npm package
 
 Branch `feature/1.0-phase2-core-package-adr`, stacked on the site registries branch.
 
@@ -3125,7 +3141,7 @@ Branch `feature/1.0-phase2-core-package-adr`, stacked on the site registries bra
   - treat the registry types as a public API.
 - The ADR is linked from docs/ARCHITECTURE.md.
 
-## Unreleased — 1.0 Phase 2: a site's own sections, collections, layout and styles
+## 1.0.0 — 1.0 Phase 2: a site's own sections, collections, layout and styles
 
 Branch `feature/1.0-phase2-site-registries`, stacked on the core/site boundary branch.
 
@@ -3159,7 +3175,7 @@ Branch `feature/1.0-phase2-site-registries`, stacked on the core/site boundary b
   - after a composer save and Preview → Live, the public page shows only the chosen award, with the site's border colour and the `afterMain` region, at 1280 and 390 px;
   - the release snapshot carries the `awards` records, and the content check accepts the stored section.
 
-## Unreleased — 1.0 Phase 2: updates keep to the core/site boundary
+## 1.0.0 — 1.0 Phase 2: updates keep to the core/site boundary
 
 Branch `feature/1.0-phase2-site-boundary`, stacked on the Dependabot branch.
 
@@ -3185,7 +3201,7 @@ Branch `feature/1.0-phase2-site-boundary`, stacked on the Dependabot branch.
   - 31 installer and 150 unit tests pass.
   - A starter export has no roadmap or history, and its installation record doesn't hash the generated status file.
 
-## Unreleased — 1.0 Phase 0 follow-up: Dependabot, and `.github` files that never block updates
+## 1.0.0 — 1.0 Phase 0 follow-up: Dependabot, and `.github` files that never block updates
 
 Branch `feature/1.0-phase0-dependabot`, stacked on the version-source branch.
 
@@ -3206,7 +3222,7 @@ Branch `feature/1.0-phase0-dependabot`, stacked on the version-source branch.
   - 29 installer tests pass.
   - An exported starter has no `dependabot.yml`, and its versions agree.
 
-## Unreleased — 1.0 Phase 2: one version source, and release notes that flag migrations
+## 1.0.0 — 1.0 Phase 2: one version source, and release notes that flag migrations
 
 Branch `feature/1.0-phase2-version-source`, stacked on the section-versions branch.
 
@@ -3226,7 +3242,7 @@ Branch `feature/1.0-phase2-version-source`, stacked on the section-versions bran
     - `v0.4.2..HEAD` uses its declared reason;
     - `v0.8.1..HEAD` lists the 13 additive 1.0 migrations.
 
-## Unreleased — 1.0 Phase 2: section versions, and pages and releases that never go blank
+## 1.0.0 — 1.0 Phase 2: section versions, and pages and releases that never go blank
 
 Branch `feature/1.0-phase2-section-versions`, stacked on the test-update-prs branch.
 
@@ -3260,7 +3276,7 @@ Branch `feature/1.0-phase2-section-versions`, stacked on the test-update-prs bra
     - After restoring the release, all 10 show.
   - 45 Playwright tests, every database suite and the content check pass; the drift check finds no schema changes.
 
-## Unreleased — 1.0 Phase 2: update pull requests are tested
+## 1.0.0 — 1.0 Phase 2: update pull requests are tested
 
 Branch `feature/1.0-phase2-test-update-prs`, stacked on the snapshot-merge branch.
 
@@ -3285,7 +3301,7 @@ Branch `feature/1.0-phase2-test-update-prs`, stacked on the snapshot-merge branc
   - **Real `scripts/vercel-build.mjs` as a preview** on that database: built, migrated, then failed with the two release problems. After repair the check passes.
 - **Deviation from the roadmap:** the content check's result shows as the Preview deployment's status and log on the PR, not in the PR body. The build has no token to edit the PR, and the check needs the production copy that only the Preview has.
 
-## Unreleased — 1.0 Phase 2: schema snapshots and generated files merge correctly (H4)
+## 1.0.0 — 1.0 Phase 2: schema snapshots and generated files merge correctly (H4)
 
 Branch `feature/1.0-phase2-snapshot-merge`, stacked on the right-updater branch.
 
@@ -3305,7 +3321,7 @@ Branch `feature/1.0-phase2-snapshot-merge`, stacked on the right-updater branch.
     - unchanged output for an unchanged site;
     - after adding an `awards` collection, the regenerated types include it. The import map only changed order.
 
-## Unreleased — 1.0 Phase 2: sites run the release's own updater, checked, without write access
+## 1.0.0 — 1.0 Phase 2: sites run the release's own updater, checked, without write access
 
 Branch `feature/1.0-phase2-right-updater`, stacked on the pending-conflicts branch.
 
@@ -3339,7 +3355,7 @@ Branch `feature/1.0-phase2-right-updater`, stacked on the pending-conflicts bran
 
 - **Not verified yet:** the two-job workflow hasn't run on a real site's GitHub, which needs a site repository and the owner's go-ahead. Existing sites receive the new workflow as a file to copy by hand, as for any workflow change.
 
-## Unreleased — 1.0 Phase 2: unmerged update changes block deploys and are never lost
+## 1.0.0 — 1.0 Phase 2: unmerged update changes block deploys and are never lost
 
 Branch `feature/1.0-phase2-pending-conflicts`, stacked on the safe-migrations branch.
 
@@ -3358,7 +3374,7 @@ Branch `feature/1.0-phase2-pending-conflicts`, stacked on the safe-migrations br
     - Reverting the fix makes the second update plan nothing for the file, which is exactly the old loss.
   - **Simulated production build:** with a copy present it exits 1 before building.
 
-## Unreleased — 1.0 Phase 2: production migrations that can't break a site
+## 1.0.0 — 1.0 Phase 2: production migrations that can't break a site
 
 Branch `feature/1.0-phase2-safe-migrations`, stacked on the AI alt-text branch. Owner decisions of 2026-12-16: Neon branch backups, stop the deploy if the backup fails, and hold destructive migrations until confirmed.
 
@@ -3394,7 +3410,7 @@ Branch `feature/1.0-phase2-safe-migrations`, stacked on the AI alt-text branch. 
 
 - **Follow-up:** the installer does not ask for a Neon API key yet. Owners add it as the update PR and build log explain.
 
-## Unreleased — 1.0 Phase 1: AI image descriptions stay drafts until a person confirms them
+## 1.0.0 — 1.0 Phase 1: AI image descriptions stay drafts until a person confirms them
 
 Branch `feature/1.0-phase1-ai-alt-text`, stacked on the AI-undo branch.
 
@@ -3424,7 +3440,7 @@ Branch `feature/1.0-phase1-ai-alt-text`, stacked on the AI-undo branch.
   - production build;
   - the full Playwright suite on a fresh database.
 
-## Unreleased — 1.0 Phase 1: undoing AI additions never deletes later work or used records
+## 1.0.0 — 1.0 Phase 1: undoing AI additions never deletes later work or used records
 
 Branch `feature/1.0-phase1-ai-undo`, stacked on the stale-composer branch.
 
@@ -3451,7 +3467,7 @@ Branch `feature/1.0-phase1-ai-undo`, stacked on the stale-composer branch.
   - production build;
   - the full Playwright suite on a fresh database.
 
-## Unreleased — 1.0 Phase 1: stale composer saves keep everyone's work
+## 1.0.0 — 1.0 Phase 1: stale composer saves keep everyone's work
 
 Branch `feature/1.0-phase1-stale-composer`, stacked on the composition-repair branch.
 
@@ -3484,7 +3500,7 @@ Branch `feature/1.0-phase1-stale-composer`, stacked on the composition-repair br
   - production build;
   - the full Playwright suite on a fresh database.
 
-## Unreleased — 1.0 Phase 1: invalid compositions are repaired, never opened empty
+## 1.0.0 — 1.0 Phase 1: invalid compositions are repaired, never opened empty
 
 Branch `feature/1.0-phase1-composition-repair`, stacked on the composer-links branch.
 
@@ -3517,7 +3533,7 @@ Branch `feature/1.0-phase1-composition-repair`, stacked on the composer-links br
   - the full Playwright suite on a fresh database;
   - a screenshot of the repair screen.
 
-## Unreleased — 1.0 Phase 1: composer links open the right record
+## 1.0.0 — 1.0 Phase 1: composer links open the right record
 
 Branch `feature/1.0-phase1-composer-links`, stacked on the enquiry-retention branch.
 
@@ -3536,7 +3552,7 @@ Branch `feature/1.0-phase1-composer-links`, stacked on the enquiry-retention bra
   - production build;
   - the full Playwright suite on a fresh database.
 
-## Unreleased — 1.0 Phase 1: enquiry retention and deletion
+## 1.0.0 — 1.0 Phase 1: enquiry retention and deletion
 
 Branch `feature/1.0-phase1-enquiry-retention`, stacked on the AI-key-expiry branch.
 
@@ -3579,7 +3595,7 @@ Branch `feature/1.0-phase1-enquiry-retention`, stacked on the AI-key-expiry bran
   - the full Playwright suite on a fresh database;
   - screenshots of the Overview notice and the list panel.
 
-## Unreleased — 1.0 Phase 1: AI connection key expiry
+## 1.0.0 — 1.0 Phase 1: AI connection key expiry
 
 Branch `feature/1.0-phase1-ai-key-expiry`, stacked on the security-alerts branch.
 
@@ -3623,7 +3639,7 @@ Branch `feature/1.0-phase1-ai-key-expiry`, stacked on the security-alerts branch
   - production build;
   - the full Playwright suite on a fresh database.
 
-## Unreleased — 1.0 Phase 1: security alerts
+## 1.0.0 — 1.0 Phase 1: security alerts
 
 Branch `feature/1.0-phase1-security-alerts`, stacked on the sessions branch.
 
@@ -3651,7 +3667,7 @@ Branch `feature/1.0-phase1-security-alerts`, stacked on the sessions branch.
   - the full Playwright suite on a fresh database;
   - a screenshot of Overview.
 
-## Unreleased — 1.0 Phase 1: signed-in sessions
+## 1.0.0 — 1.0 Phase 1: signed-in sessions
 
 Branch `feature/1.0-phase1-sessions`, stacked on the audit-log branch.
 
@@ -3697,7 +3713,7 @@ Branch `feature/1.0-phase1-sessions`, stacked on the audit-log branch.
   - the full Playwright suite on a fresh database;
   - a screenshot of the panel.
 
-## Unreleased — 1.0 Phase 1: audit log
+## 1.0.0 — 1.0 Phase 1: audit log
 
 Branch `feature/1.0-phase1-audit-log`, stacked on the breached-password branch.
 
@@ -3744,7 +3760,7 @@ Branch `feature/1.0-phase1-audit-log`, stacked on the breached-password branch.
   - the full Playwright suite on a fresh database;
   - screenshots of the list and entry screens.
 
-## Unreleased — 1.0 Phase 1: breached-password check
+## 1.0.0 — 1.0 Phase 1: breached-password check
 
 Branch `feature/1.0-phase1-breached-passwords`, stacked on the two-step sign-in branch. The owner decided on 2026-12-15: use Have I Been Pwned's range API; if it cannot be reached, allow the password and log it.
 
@@ -3768,7 +3784,7 @@ Branch `feature/1.0-phase1-breached-passwords`, stacked on the two-step sign-in 
   - the full Playwright suite on a fresh database;
   - `/setup` on an empty database: a breached password shows the reason, a strong one creates the owner and goes to two-step setup.
 
-## Unreleased — 1.0 Phase 1: two-step sign-in
+## 1.0.0 — 1.0 Phase 1: two-step sign-in
 
 Branch `feature/1.0-phase1-two-factor`, stacked on the CSP branch. The first of Phase 1's missing security features. The owner decided on 2026-12-15: authenticator codes, required for every person who signs in with a password.
 
@@ -3821,7 +3837,7 @@ Branch `feature/1.0-phase1-two-factor`, stacked on the CSP branch. The first of 
   - screenshots of the setup page, the recovery codes and the account panel;
   - the account screen with no hydration error (its date now has one fixed format, the same on the server and in the browser).
 
-## Unreleased — 1.0 Phase 1: nonce-based Content Security Policy, opt-in HSTS preload
+## 1.0.0 — 1.0 Phase 1: nonce-based Content Security Policy, opt-in HSTS preload
 
 Branch `feature/1.0-phase1-csp`, stacked on the Blob keys branch. This completes the Phase 1 low-severity list.
 
@@ -3855,7 +3871,7 @@ Branch `feature/1.0-phase1-csp`, stacked on the Blob keys branch. This completes
   - production build;
   - the full Playwright suite (33 tests) runs under the new policy.
 
-## Unreleased — 1.0 Phase 1: unguessable Blob file addresses
+## 1.0.0 — 1.0 Phase 1: unguessable Blob file addresses
 
 Branch `feature/1.0-phase1-blob-keys`, stacked on the hardening branch.
 
@@ -3891,7 +3907,7 @@ Branch `feature/1.0-phase1-blob-keys`, stacked on the hardening branch.
   - `migrate:create` reports no schema changes, with Blob on and off;
   - production build and 32 Playwright tests on a fresh database.
 
-## Unreleased — 1.0 Phase 1: smaller hardening
+## 1.0.0 — 1.0 Phase 1: smaller hardening
 
 Branch `feature/1.0-phase1-hardening`, stacked on the secrets branch. Eight of the ten low-severity items. Random Blob keys and the nonce-based CSP get their own PRs.
 
@@ -3911,7 +3927,7 @@ Branch `feature/1.0-phase1-hardening`, stacked on the secrets branch. Eight of t
   - All database suites on a fresh database; 80 unit tests; production build; 31 Playwright tests.
   - In the admin UI: changing a password straight after signing in works. After the session was aged by 20 minutes in the database, the account screen showed "For your safety, sign out and sign in again…".
 
-## Unreleased — 1.0 Phase 1: a site secret that survives credential changes
+## 1.0.0 — 1.0 Phase 1: a site secret that survives credential changes
 
 Branch `feature/1.0-phase1-secrets`, stacked on the lockouts branch.
 
@@ -3939,7 +3955,7 @@ Branch `feature/1.0-phase1-secrets`, stacked on the lockouts branch.
   - The production server runs with no `PAYLOAD_SECRET` and stores the legacy value. A session made then still works after restarting with a different database address.
   - Playwright passes (below).
 
-## Unreleased — 1.0 Phase 1: throttling instead of lockout, stronger setup
+## 1.0.0 — 1.0 Phase 1: throttling instead of lockout, stronger setup
 
 Branch `feature/1.0-phase1-lockouts`, stacked on the Preview access branch.
 
@@ -3963,7 +3979,7 @@ Branch `feature/1.0-phase1-lockouts`, stacked on the Preview access branch.
 - **Verified locally:** all database suites on a fresh database; `migrate:create` reports no drift; 71 unit tests; production build; 24 desktop and 4 mobile Playwright tests.
 - **Not covered by an automated test:** the Google callback, which needs a Google account. The change there removes one check.
 
-## Unreleased — 1.0 Phase 1: private Preview with share links
+## 1.0.0 — 1.0 Phase 1: private Preview with share links
 
 Branch `feature/1.0-phase1-preview-access`, stacked on the AI connection branch. Owner decisions (2026-12-15): Preview is private by default, existing sites included, and share links last 7 days by default.
 
@@ -3980,7 +3996,7 @@ Branch `feature/1.0-phase1-preview-access`, stacked on the AI connection branch.
   - A browser test covers the private notice, opening a share link and navigating, revoke-all, and public Preview. The publishing test now reads Preview signed in, and checks that an anonymous visitor is sent to the notice.
 - **Verified locally:** all database suites on a fresh database; 70 unit tests; production build; 24 desktop and 4 mobile Playwright tests on a fresh database.
 
-## Unreleased — 1.0 Phase 1: AI connection approval that can't be phished by a link
+## 1.0.0 — 1.0 Phase 1: AI connection approval that can't be phished by a link
 
 Branch `feature/1.0-phase1-ai-connect`, stacked on the reference-locks branch.
 
@@ -3995,7 +4011,7 @@ Branch `feature/1.0-phase1-ai-connect`, stacked on the reference-locks branch.
   - The AI-live browser test checks that a code in a link is not filled in, that a wrong code is refused, and that typing the code (in any case) shows the details before **Connect**.
 - **Verified locally:** all database suites on a fresh database; `migrate:create` reports no drift; production build; 23 desktop and 4 mobile Playwright tests.
 
-## Unreleased — 1.0 Phase 1: locks cover the records locked content shows
+## 1.0.0 — 1.0 Phase 1: locks cover the records locked content shows
 
 Branch `feature/1.0-phase1-reference-locks`, stacked on the approvals branch.
 
@@ -4012,7 +4028,7 @@ Branch `feature/1.0-phase1-reference-locks`, stacked on the approvals branch.
 - **Verified locally:** all database suites on a fresh database; 66 unit tests; production build; 23 desktop and 4 mobile Playwright tests on a fresh database.
 - **Cost:** each AI update or delete of one of these records reads the protection of every protected record, then the full record only where something is locked. That is fine at the current site sizes. A reverse index can replace it if sites grow large.
 
-## Unreleased — 1.0 Phase 1: sign-offs reset when AI changes what they vouch for
+## 1.0.0 — 1.0 Phase 1: sign-offs reset when AI changes what they vouch for
 
 Branch `feature/1.0-phase1-approvals`, stacked on the AI bridge branch.
 
@@ -4026,7 +4042,7 @@ Branch `feature/1.0-phase1-approvals`, stacked on the AI bridge branch.
   - The AI-live browser test checks that an AI edit marks the record AI-assisted and unreviewed.
 - **Verified locally:** all database suites on a fresh database; production build; 22 desktop and 4 mobile Playwright tests.
 
-## Unreleased — 1.0 Phase 1: every AI change goes through the bridge
+## 1.0.0 — 1.0 Phase 1: every AI change goes through the bridge
 
 Branch `feature/1.0-phase1-ai-writes`, stacked on the API keys branch.
 
@@ -4055,7 +4071,7 @@ Branch `feature/1.0-phase1-ai-writes`, stacked on the API keys branch.
   - production build;
   - 22 desktop and 4 mobile Playwright tests, including the live AI connect, approve, edit and undo flow.
 
-## Unreleased — 1.0 Phase 1: API keys only for the live AI connection
+## 1.0.0 — 1.0 Phase 1: API keys only for the live AI connection
 
 Security fix, high severity (confirmed against the code). Branch `feature/1.0-phase1-security`.
 
@@ -4083,7 +4099,7 @@ Security fix, high severity (confirmed against the code). Branch `feature/1.0-ph
   - **Fix:** kept files are held per record (`collection:id`) in `src/cms/protection.ts`, for deletes and file replacements alike.
   - **Test:** `test:releases` now replays the exact interleaving through the real hooks. It deterministically fails on the old code ("concurrent delete keeps released file 2") and passes on the new.
 
-## Unreleased — 1.0 Phase 0: patched dependencies and stronger CI
+## 1.0.0 — 1.0 Phase 0: patched dependencies and stronger CI
 
 Work toward Design OS 1.0 is tracked in docs/ROADMAP_1.0.md (from the 2026-12-15 audit). Phase 0 is on branch `feature/1.0-phase0-baseline`.
 
