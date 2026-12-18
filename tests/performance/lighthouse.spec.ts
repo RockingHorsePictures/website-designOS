@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { get } from 'node:https'
 import { get as getPlain } from 'node:http'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import { contractFixture } from '../../src/editor/registry/fixture'
 import { login } from '../e2e/auth'
 import { publishWorkspace } from '../e2e/helpers'
+import { npx } from './npx'
 
 // Performance budgets on Live, measured by Lighthouse (pinned, as in the performance-auditor agent)
 // on a phone with its standard simulated slow network, on a production build. Each page is
@@ -168,24 +169,18 @@ test('Live pages stay inside the performance budgets on a phone', async ({ page 
       for (let run = 0; run < runs; run++) {
         const output = path.join(work, `${run}.json`)
         try {
-          execFileSync(
-            process.platform === 'win32' ? 'npx.cmd' : 'npx',
+          npx(
             [
-              '--yes',
               lighthouse,
               `${origin}${pagePath}`,
-              `--chrome-flags=${chromeFlags.join(' ')}`,
               '--only-categories=performance',
               '--output=json',
               `--output-path=${output}`,
+              `--chrome-flags=${chromeFlags.join(' ')}`,
               '--quiet',
             ],
             {
               stdio: 'inherit',
-              // npx is a .cmd file on Windows, which runs only through the shell. The arguments are
-              // fixed, apart from the page address made above.
-              shell: process.platform === 'win32',
-              timeout: 180_000,
               // Lighthouse starts Playwright's own Chromium (npx playwright install chromium).
               env: { ...process.env, CHROME_PATH: chromium.executablePath() },
             },

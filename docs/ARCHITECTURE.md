@@ -219,7 +219,7 @@ First-party measurement on Live (`src/lib/measure.ts`, pure; `src/lib/measure-st
   - the 75th percentile of LCP, INP and CLS on phones and computers, rated Good / Needs improvement / Poor with a glyph and label;
   - pages whose 75th percentile isn't good, once they have at least 20 visits.
 
-## Performance budgets
+## Performance budgets and load
 
 `npm run test:performance` (`tests/performance/lighthouse.spec.ts`, CI on Node 24 after the browser tests) measures Live on a production build. It runs Lighthouse 13.9.0 (the version the performance-auditor agent pins) on a phone with its standard simulated slow network.
 
@@ -241,6 +241,10 @@ First-party measurement on Live (`src/lib/measure.ts`, pure; `src/lib/measure-st
 
 - **Fonts:** the upright file of each font must be preloaded. An italic loads when a page has italic text.
 - **When a budget fails,** the report lists each page's largest scripts beyond React and Next.js.
+- **Load smoke test** (`tests/performance/load.spec.ts`, autocannon 9.0.0, in the same command):
+  - **A cached Live page:** the home page must be a cache hit. Then 20 connections for 10 seconds must have no errors, timeouts or non-2xx answers, at least 100 requests a second, and 99% within 500 ms. Locally it serves about 700 a second, 99% within 45 ms.
+  - **The forms endpoint, flooded by one sender:** 10 connections for 10 seconds. Exactly 5 enquiries are kept (the per-sender limit); every other post gets 429. There are no errors or timeouts, 99% answer within 500 ms, and the site still answers afterwards.
+  - The test clears the form limits and deletes its enquiries afterwards.
 - **What reaches the browser.** Browser code must not import a module that brings large server-side data with it.
   - Interface text for every language (`src/lib/interface-text`) once reached every visitor through the global error page. That page now takes its look from `src/lib/coming-soon-style.ts`, which has no imports.
   - Visitors get only the phrases their page needs, already resolved, from the site layout. The composer provides English.
