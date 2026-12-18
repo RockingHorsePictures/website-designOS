@@ -2,6 +2,7 @@ import { cms, currentUser } from '@/lib/cms'
 import { editableFields, policyApproval, type Policies } from '@/cms/protection'
 import { createLocalReq, type CollectionSlug, type GlobalSlug } from 'payload'
 import { advisoryLock } from '@/lib/transaction'
+import { lockedUses } from '@/lib/references'
 
 async function target(request: Request) {
   const user = await currentUser()
@@ -31,13 +32,22 @@ async function target(request: Request) {
 }
 export async function GET(request: Request) {
   try {
-    const { doc, fields, user } = await target(request)
+    const { doc, fields, user, payload, collection, id } = await target(request)
+    const uses = collection ? await lockedUses(payload, { collection, id }) : []
     return Response.json(
       {
         fields: fields.map((field) => ({ ...field, value: doc[field.name as keyof typeof doc] })),
         policies: doc.protection || {},
         canApprove: user.role !== 'ai',
         updatedAt: doc.updatedAt,
+        // Locked content elsewhere that shows this record (src/lib/references).
+        lockedUses: uses.map((use) => ({
+          title: use.title,
+          field: use.field,
+          href: use.global
+            ? `/admin/globals/${use.global}`
+            : `/admin/collections/${use.collection}/${use.id}`,
+        })),
       },
       { headers: { 'Cache-Control': 'private, no-store' } },
     )

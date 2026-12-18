@@ -6,6 +6,7 @@ type Info = {
   policies: Record<string, { state: string; by?: string; at?: string }>
   canApprove: boolean
   updatedAt: string
+  lockedUses?: { title: string; field: string; href: string }[]
 }
 export function ProtectionPanel() {
   const { id, collectionSlug, globalSlug } = useDocumentInfo()
@@ -50,45 +51,62 @@ export function ProtectionPanel() {
       setBusy(false)
     }
   }
+  const uses = info.lockedUses || []
   return (
-    <details className="dos-protection">
-      <summary>Approvals & locks</summary>
-      <p>
-        Defaults are editable starting points. Approved values remain editable. Locked values cannot
-        change until a person unlocks them. Save your form before changing approvals.
-      </p>
-      <div role="status">{message}</div>
-      <div className="dos-policy-list">
-        {info.fields.map((field) => {
-          const policy = info.policies[field.name]
-          const state = policy?.state || 'default'
-          return (
-            <div className="dos-policy" key={field.name}>
-              <div>
-                <strong>{field.label}</strong>
-                <span>
-                  {state === 'default'
-                    ? 'Editable starting point'
-                    : state === 'locked'
-                      ? 'Locked — approval required'
-                      : 'Approved — editable'}
-                </span>
-                {policy?.by && <small>By {policy.by}</small>}
+    <>
+      {uses.length > 0 && (
+        <div className="dos-locked-uses" role="note">
+          <strong>Shown by locked content.</strong> Changes here also change:{' '}
+          {uses.map((use, i) => (
+            <span key={`${use.href}-${use.field}`}>
+              {i > 0 && ', '}
+              <a href={use.href}>
+                {use.title} ({use.field})
+              </a>
+            </span>
+          ))}
+          . Your AI cannot change this, and it cannot be deleted, until that is unlocked.
+        </div>
+      )}
+      <details className="dos-protection">
+        <summary>Approvals & locks</summary>
+        <p>
+          Defaults are editable starting points. Approved values remain editable. Locked values
+          cannot change until a person unlocks them. Save your form before changing approvals.
+        </p>
+        <div role="status">{message}</div>
+        <div className="dos-policy-list">
+          {info.fields.map((field) => {
+            const policy = info.policies[field.name]
+            const state = policy?.state || 'default'
+            return (
+              <div className="dos-policy" key={field.name}>
+                <div>
+                  <strong>{field.label}</strong>
+                  <span>
+                    {state === 'default'
+                      ? 'Editable starting point'
+                      : state === 'locked'
+                        ? 'Locked — approval required'
+                        : 'Approved — editable'}
+                  </span>
+                  {policy?.by && <small>By {policy.by}</small>}
+                </div>
+                <select
+                  aria-label={`${field.label} approval`}
+                  value={state}
+                  disabled={busy || !info.canApprove}
+                  onChange={(event) => void change(field.name, event.target.value)}
+                >
+                  <option value="default">Editable default</option>
+                  <option value="approved">Approved</option>
+                  <option value="locked">Locked</option>
+                </select>
               </div>
-              <select
-                aria-label={`${field.label} approval`}
-                value={state}
-                disabled={busy || !info.canApprove}
-                onChange={(event) => void change(field.name, event.target.value)}
-              >
-                <option value="default">Editable default</option>
-                <option value="approved">Approved</option>
-                <option value="locked">Locked</option>
-              </select>
-            </div>
-          )
-        })}
-      </div>
-    </details>
+            )
+          })}
+        </div>
+      </details>
+    </>
   )
 }

@@ -26,3 +26,88 @@ test('a signed-in person cannot give themselves an API key', async ({ request })
   expect(me.apiKey).toBeUndefined()
   expect(me.enableAPIKey).toBeFalsy()
 })
+
+test('a record shown by locked content says where, and cannot be deleted', async ({ page }) => {
+  await page.goto('/admin/login')
+  await page
+    .getByRole('textbox', { name: 'Email *', exact: true })
+    .fill(process.env.SEED_EMAIL || 'editor@example.test')
+  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
+  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin$/)
+  const headers = { Origin: new URL(page.url()).origin }
+  const stamp = `lock${Date.now()}`
+  const member = (
+    await (
+      await page.request.post('/api/team-members', {
+        headers,
+        data: { name: `${stamp} Ada`, role: 'Director' },
+      })
+    ).json()
+  ).doc as { id: number }
+  let teamPage: { id: number } | undefined
+  try {
+    const created = await page.request.post('/api/pages', {
+      headers,
+      data: {
+        title: `${stamp} team`,
+        slug: `${stamp}-team`,
+        summary: 'Shows a team member.',
+        composition: {
+          root: { props: {} },
+          content: [
+            {
+              type: 'Team',
+              props: {
+                id: 'team',
+                heading: 'Team',
+                mode: 'manual',
+                order: 'default',
+                memberIds: [member.id],
+                limit: 24,
+              },
+            },
+          ],
+        },
+      },
+    })
+    expect(created.ok(), await created.text()).toBe(true)
+    teamPage = (await created.json()).doc as { id: number }
+    const protection = `/api/protection?collection=pages&id=${teamPage!.id}`
+    const lock = async (state: string) => {
+      const { updatedAt } = await (await page.request.get(protection)).json()
+      const res = await page.request.post(protection, {
+        headers,
+        data: { field: 'composition', state, updatedAt },
+      })
+      expect(res.ok(), await res.text()).toBe(true)
+    }
+    await lock('locked')
+
+    await page.goto(`/admin/collections/team-members/${member.id}`)
+    const note = page.getByRole('note').filter({ hasText: 'Shown by locked content' })
+    await expect(note).toBeVisible()
+    await expect(note.getByRole('link', { name: `${stamp} team (Composition)` })).toHaveAttribute(
+      'href',
+      `/admin/collections/pages/${teamPage!.id}`,
+    )
+    const refused = await page.request.delete(`/api/team-members/${member.id}`, { headers })
+    expect(await refused.text()).toContain('shown by locked content')
+    await lock('default')
+  } finally {
+    // Clean up even when a check fails, so later tests see the demo content only.
+    if (teamPage) {
+      const res = await page.request.get(`/api/protection?collection=pages&id=${teamPage.id}`)
+      const { updatedAt, policies } = await res.json()
+      if (policies?.composition?.state === 'locked')
+        await page.request.post(`/api/protection?collection=pages&id=${teamPage.id}`, {
+          headers,
+          data: { field: 'composition', state: 'default', updatedAt },
+        })
+      await page.request.delete(`/api/pages/${teamPage.id}`, { headers })
+    }
+    expect((await page.request.delete(`/api/team-members/${member.id}`, { headers })).ok()).toBe(
+      true,
+    )
+  }
+})

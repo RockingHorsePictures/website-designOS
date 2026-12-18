@@ -58,7 +58,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Make the stale check, write and log one transaction under an advisory lock.
   - [x] Add idempotency keys (`requestId`) so retried creates never duplicate.
 - [x] **Approvals that survive AI edits.** _(Phase 1 PR: approvals.)_ Reset `verification`/`verifiedAt` on Approved Facts, and `claimsReviewed`, whenever the content they vouch for changes.
-- [ ] **Locks on referenced content.** Locks don't extend to referenced content (media file replacement, reusable blocks, forms, team members used by a locked page). Treat such content as protected, or at least block AI replacement and warn humans.
+- [x] **Locks on referenced content.** Locks don't extend to referenced content (media file replacement, reusable blocks, forms, team members used by a locked page). Treat such content as protected, or at least block AI replacement and warn humans.
 - [ ] **AI connection approval.** It is phishable. The owner must type the code shown by their own tool, see the requester's IP, user agent and age, and be warned that approving replaces the existing connection. Email all admins on approval.
 - [ ] **`/preview` access.** `/preview` and Preview-only assets are public on the live domain. Require a session or an expiring signed share link, with a setting.
 - [ ] **Lockouts and setup.**

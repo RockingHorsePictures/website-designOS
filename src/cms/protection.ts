@@ -14,7 +14,10 @@ import path from 'node:path'
 import { isAI, readOnlyAI } from './access'
 import { requireAIBridge } from './ai-bridge'
 import { resetApprovalsOnAIEdit } from './approvals'
+import { describeUses, inlineCollections, lockedUses } from '../lib/references'
 import { codePreview, codePreviewMessage } from '../lib/code-preview'
+
+const shownInline = (slug: string) => (inlineCollections as readonly string[]).includes(slug)
 
 function requireWritable(req: PayloadRequest) {
   if (codePreview()) throw new APIError(codePreviewMessage(), 403)
@@ -275,7 +278,28 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
             : originalDoc
           if (originalDoc?.id && ['media', 'fonts'].includes(config.slug))
             await protectBrandAsset(req, config.slug as 'media' | 'fonts', originalDoc.id)
-          return checkProtection({ data, originalDoc: latest, req, fields: config.fields })
+          const checked = await checkProtection({
+            data,
+            originalDoc: latest,
+            req,
+            fields: config.fields,
+          })
+          // A record shown by locked content (an image, a reusable block, a team member in a
+          // section) is part of what the owner locked: AI accounts cannot change it. People can,
+          // and the Approvals & locks panel tells them where it is used.
+          if (isAI(req.user) && originalDoc?.id && shownInline(config.slug)) {
+            const uses = await lockedUses(
+              req.payload,
+              { collection: config.slug, id: originalDoc.id },
+              req,
+            )
+            if (uses.length)
+              throw new APIError(
+                `This is shown by locked content (${describeUses(uses)}). Ask its owner to unlock it in Approvals & locks before changing it.`,
+                423,
+              )
+          }
+          return checked
         },
         resetApprovalsOnAIEdit,
         ...(config.hooks?.beforeChange || []),
@@ -296,6 +320,14 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
             )
           )
             throw new APIError('Unlock approved fields before deleting this record.', 423)
+          if (shownInline(config.slug)) {
+            const uses = await lockedUses(req.payload, { collection: config.slug, id }, req)
+            if (uses.length)
+              throw new APIError(
+                `This is shown by locked content (${describeUses(uses)}). Unlock that first, or remove it from there, before deleting this.`,
+                423,
+              )
+          }
           if (['media', 'fonts'].includes(config.slug)) {
             await protectBrandAsset(req, config.slug as 'media' | 'fonts', id)
             await keepReleasedFiles(req, config.slug as 'media' | 'fonts', id)

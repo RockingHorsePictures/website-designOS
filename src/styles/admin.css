@@ -526,6 +526,14 @@ body {
 .dos-publish-confirm p {
   width: 100%;
 }
+.dos-locked-uses {
+  border: 1px solid var(--dos-border);
+  border-inline-start: 4px solid var(--dos-accent);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-block: 24px 0;
+  max-width: 80ch;
+}
 .dos-protection summary {
   font-size: 18px;
   font-weight: 600;
