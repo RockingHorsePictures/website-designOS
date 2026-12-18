@@ -279,11 +279,11 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] nesting deeper than one level where safe. _(#105: containers with `slots`, three deep)_
 - [x] **Tokens:** _(#106: scale tokens in code, dark colours offered per site with a remembered switch, `@layer` separation; editors keep the contrast-checked colours of Theme → Colours)_ a full token system (type scale, spacing, radius, shadow, motion durations and easings). Values stay in code; editors choose from approved palettes and modes, including dark mode and `color-scheme`. Use CSS `@layer` to separate base and site styles.
 - [x] **Global chrome:** _(#107: header and footer parts to compose, `path` with `linkState`/`itemActive` and `aria-current`, `ResponsiveMenu`; regions from #63)_ composable header and footer regions, nested navigation with active state, and a responsive menu primitive.
-- [ ] **Motion toolkit:**
-  - [ ] staggered and scroll-linked presets via `animation-timeline`;
-  - [ ] a `useReducedMotion` hook;
-  - [ ] View Transitions between pages;
-  - [ ] a documented, performance-budgeted pattern for GSAP or Motion, 3D and scroll effects that stays off the critical path.
+- [x] **Motion toolkit:** _(#108)_
+  - [x] staggered and scroll-linked presets via `animation-timeline`;
+  - [x] a `useReducedMotion` hook;
+  - [x] View Transitions between pages (a site opts in with `pageTransition`);
+  - [x] a documented, performance-budgeted pattern for GSAP or Motion, 3D and scroll effects that stays off the critical path.
 - [ ] **Optional:** section-level A/B variants and scheduled sections.
 - [ ] **Docs:** update docs/SECTIONS.md and docs/DESIGN_HANDOFF.md, and the designos-build, designos-new-section and designos-import-design skills, to use these APIs. Include the `<collection>Id(s)` naming rule, `localized` fields, link checking for bespoke prop names, and adding every new section to the contract fixture page.
 

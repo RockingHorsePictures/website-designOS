@@ -367,6 +367,18 @@ export function MotionObserver() {
   // nothing visible fades out and back in.
   useLayoutEffect(() => {
     const items = [...document.querySelectorAll<HTMLElement>('.motion:not(.is-in)')]
+    // "One part after another": number the parts that appear in turn. A section marks its own
+    // with data-motion-item; otherwise they are the children of the section's outer element.
+    for (const el of items.filter((item) => item.dataset.motion === 'stagger')) {
+      const marked = el.querySelectorAll<HTMLElement>('[data-motion-item]')
+      const parts = marked.length
+        ? [...marked]
+        : ([...(el.firstElementChild?.children ?? [])] as HTMLElement[])
+      parts.forEach((part, index) => {
+        part.setAttribute('data-motion-item', '')
+        part.style.setProperty('--motion-index', String(Math.min(index, 8)))
+      })
+    }
     if (
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
       !('IntersectionObserver' in window)

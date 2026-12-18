@@ -24,7 +24,7 @@ const order = z.enum(sectionOrders).optional()
 
 // Entrance animation presets, defined in code (src/styles/proof.css). Optional on every section;
 // reduced-motion preferences always turn them off.
-export const motionPresets = ['none', 'fade', 'rise', 'zoom', 'slide'] as const
+export const motionPresets = ['none', 'fade', 'rise', 'zoom', 'slide', 'stagger', 'scroll'] as const
 // Tone, spacing and which screens show it, from lists in code (src/lib/appearance.ts and the
 // site's src/site/appearance.ts). Stored values need only be safe names: one a site no longer
 // lists has no effect rather than making the section invalid.

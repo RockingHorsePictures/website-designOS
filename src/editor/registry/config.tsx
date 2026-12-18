@@ -500,13 +500,20 @@ const orderField: Field = {
     ...listingOrderOptions,
   ],
 }
+// What each entrance animation does, as editors see it (styles: src/styles/proof.css).
+const motionLabels: Record<(typeof motionPresets)[number], string> = {
+  none: 'None',
+  fade: 'Fade',
+  rise: 'Rise',
+  zoom: 'Zoom',
+  slide: 'Slide',
+  stagger: 'One part after another',
+  scroll: 'Rise with scrolling',
+}
 const motionField: Field = {
   type: 'select',
   label: 'Entrance animation',
-  options: motionPresets.map((m) => ({
-    value: m,
-    label: m === 'none' ? 'None' : m[0].toUpperCase() + m.slice(1),
-  })),
+  options: motionPresets.map((m) => ({ value: m, label: motionLabels[m] })),
 }
 
 // Tone, spacing and screens, from the lists in code (src/lib/appearance.ts, src/site/appearance.ts).

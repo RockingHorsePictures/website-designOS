@@ -37,7 +37,7 @@ The base library below exists so owners can keep building pages after launch. **
 
 List sections (`SelectedProjects`, `Services`, `Team`, `Logos`, `Posts`) take an optional `order`: `default` (Site Settings → Listing order), `custom`, `newest`, `oldest`, `az` or `za`. Hand-picked records (`mode: 'manual'`) keep the order they were chosen in, and `latest` means newest. Bespoke list sections should use `pick()` or `sortDocs()` from `src/lib/ordering.ts` rather than sorting by hand, so the owner's order choices keep working.
 
-Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`). Presets are defined in CSS and disabled for reduced-motion users. Only what starts below the screen animates: the page's opening section never does, and sections already on screen when the page appears stay as they are. An optional `appearance` sets its tone, spacing and screens (`{ tone, spacing, show }`, see "Appearance" below). An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it. Without one, the page's first Contact or Form section is named `contact` (so `/#contact` links work), unless another section already uses that name; no other section gets an `id` by default. A section with no heading text renders no heading element.
+Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`, `stagger`, `scroll`; see "Motion" below). Presets are defined in CSS and disabled for reduced-motion users. Only what starts below the screen animates: the page's opening section never does, and sections already on screen when the page appears stay as they are. An optional `appearance` sets its tone, spacing and screens (`{ tone, spacing, show }`, see "Appearance" below). An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it. Without one, the page's first Contact or Form section is named `contact` (so `/#contact` links work), unless another section already uses that name; no other section gets an `id` by default. A section with no heading text renders no heading element.
 
 `npm run sections -- catalog` prints every section's props as JSON schema. That output, not this table, is authoritative, and it includes bespoke sections once they are registered.
 
@@ -223,6 +223,52 @@ Rules:
   - `src/site/styles.css` and section CSS modules stay unlayered, so they win over Design OS's styles whatever their specificity;
   - don't put site CSS in a Design OS layer.
 - **Motion:** entrance presets use `--duration-slow` and `--ease-enter`, so changing those retimes them.
+
+## Motion
+
+Motion stays in code, follows the motion tokens (`--duration-*`, `--ease-*`) and always respects reduced motion.
+
+- **Entrance presets.** Editors pick one per section (`motion`): Fade, Rise, Zoom and Slide; "One part after another" (`stagger`); and "Rise with scrolling" (`scroll`).
+  - `stagger` keeps the section in place and brings its parts in turn. The parts are the children of the section's outer element, or the elements the renderer marks with `data-motion-item` (cards, list items), up to nine steps 90ms apart.
+  - `scroll` ties the rise to the section's position on screen with a scroll-driven animation (`animation-timeline: view()`). Browsers without scroll-driven animations get an ordinary rise as it arrives.
+- **`useReducedMotion()`** (`@/lib/use-reduced-motion`): in a client component, check it before starting anything CSS can't turn off by itself, such as a timeline, a 3D scene, smooth scrolling or autoplaying video. It answers `true` on the server and during hydration, so nothing moves before the visitor's setting is known.
+- **Page transitions.** Set `pageTransition` in `src/site/layout.tsx` to `'fade'` or `'rise'`, or to your own class name, styled in `styles.css`:
+
+  ```css
+  ::view-transition-old(.slide-left) {
+    animation: var(--duration-fast) var(--ease-exit) both my-slide-out;
+  }
+  ::view-transition-new(.slide-left) {
+    animation: var(--duration-normal) var(--ease-enter) both my-slide-in;
+  }
+  ```
+
+  The main content changes with a view transition when a visitor follows a link; the header and footer stay put. Browsers without view transitions simply change the page, and reduced motion turns them off. Page transitions are off by default. For an element that should move between pages (a thumbnail that becomes a hero image), wrap both in React's `<ViewTransition name="…">`. See `node_modules/next/dist/docs/app/guides/view-transitions.md`.
+
+- **Animation, 3D and scroll libraries** (GSAP, Motion, Three.js and React Three Fiber, Lenis, Lottie). These stay off the critical path:
+  - Import them only in a lazily loaded file: an island's `Interactive.tsx` (`npm run section:new -- <Type> --island`) or a `*.lazy.tsx` file, shown through `WhenVisible`. A lint rule refuses them anywhere else.
+  - The server-rendered section is the fallback: complete, readable and the same size. So the page is usable before the library arrives, and nothing shifts when it does.
+  - Check `useReducedMotion()` first. When it's true, show the still version and don't load the library at all.
+  - Animate only `transform` and `opacity` (and WebGL), never layout properties. Pause work off screen, for example with a timeline's scroll trigger or by stopping a 3D render loop when the section leaves the screen.
+  - **Budget:** each lazy chunk under about 80 kB compressed, no change to the page's first-load JavaScript (the Lighthouse budgets in Phase 10 check under 150 kB a page), and no layout shift.
+
+  ```tsx
+  // src/site/sections/Showcase/Island.tsx
+  'use client'
+  import { lazy, type ReactNode } from 'react'
+  import { WhenVisible } from '@/components/sections/WhenVisible'
+  import { useReducedMotion } from '@/lib/use-reduced-motion'
+  const Interactive = lazy(() => import('./Interactive')) // the only file importing gsap
+  export function ShowcaseIsland({ children }: { children: ReactNode }) {
+    const still = useReducedMotion()
+    if (still) return children
+    return (
+      <WhenVisible fallback={children}>
+        <Interactive>{children}</Interactive>
+      </WhenVisible>
+    )
+  }
+  ```
 
 ## Appearance
 
