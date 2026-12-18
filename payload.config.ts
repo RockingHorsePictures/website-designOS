@@ -144,8 +144,14 @@ export default buildConfig({
         '/src/components/site/CodePreviewBanner#CodePreviewBanner',
         '/src/editor/SignIn#GoogleSignIn',
       ],
-      beforeNavLinks: ['/src/editor/Workspace#WorkspaceNav'],
+      beforeNavLinks: [
+        '/src/editor/CommandPalette#MenuPaletteButton',
+        '/src/editor/Workspace#WorkspaceNav',
+      ],
+      // Ctrl+K / ⌘K anywhere in the admin (src/editor/CommandPalette.tsx).
+      providers: ['/src/editor/CommandPalette#CommandPaletteProvider'],
       actions: [
+        '/src/editor/CommandPalette#HeaderPaletteButton',
         '/src/editor/Notifications#NotificationBell',
         '/src/editor/Workspace#EnvironmentBadge',
       ],

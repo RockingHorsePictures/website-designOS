@@ -179,6 +179,31 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: command palette and content search
+
+Branch `feature/1.0-phase4-command-palette`, stacked on the notifications branch (#77).
+
+- **Palette:** `src/editor/CommandPalette.tsx` is mounted as an admin provider.
+  - It opens with Ctrl+K / ⌘K anywhere, from a compact **Search** button in the header on wider screens, or from **Search and go to…** at the top of the side menu (phones; the menu closes behind it).
+  - It is a native modal `<dialog>` with a combobox and listbox: ↑/↓ choose, Enter opens, Esc closes. A status line announces the result count.
+  - Commands (`src/editor/palette-commands.ts`) only open screens, filtered by role:
+    - enquiries for editors and administrators;
+    - People and Audit log for administrators;
+    - the Create commands (New page, New blog post, New service, New case study) for those who can edit.
+  - New page opens the dashboard's existing New page dialog (`/admin?new=page`).
+- **Search:** `src/lib/admin-search.ts` with `GET /api/admin-search` (people only).
+  - It covers 13 content collections plus the navigation and Site Settings, in the workspace (latest drafts) and in the language being edited.
+  - It reads as the person searching (`overrideAccess: false`), so contributors and reviewers never find enquiries.
+  - Text comes from every content string, rich text and page section. Approvals, ids, settings keys, ordering keys and timestamps are left out.
+  - Every word must match; title matches rank first; accents are ignored. Each result has an extract around the match.
+  - Each collection is read whole, up to 500 records, which suits company sites.
+- **Tests:**
+  - Unit `admin-search.test.ts`: the text extraction (including that page compositions have a root of their own), scoring, extracts, commands per role, command matching.
+  - Security section 24: drafts are found; enquiries are found by editors, never by contributors.
+  - e2e `command-palette.spec.ts`:
+    - desktop: Ctrl+K to Theme, finding text inside a home page section, Esc, the header button, New page;
+    - phone: from the menu.
+
 ## Unreleased — 1.0 Phase 4: in-app notifications
 
 Branch `feature/1.0-phase4-notifications`, stacked on the roles branch (#76). This follows the owner decision of 2026-12-16: notifications are in-app only, with no new emails.

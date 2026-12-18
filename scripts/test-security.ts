@@ -2149,8 +2149,54 @@ try {
     }
   }
 
+  // 24. Content search (src/lib/admin-search.ts) reads as the person searching: unsaved drafts are
+  //     found, and enquiries only by those who may read them (approval records are left out of the
+  //     text: tests/unit/admin-search.test.ts).
+  {
+    const { searchSite } = await import('../src/lib/admin-search')
+    const editor24 = await person('editor')
+    const contributor24 = await person('contributor')
+    const word = `zq${stamp}`
+    const page = await payload.create({
+      collection: 'pages',
+      overrideAccess: true,
+      draft: true,
+      data: {
+        title: `${stamp} search page`,
+        slug: `${stamp}-search`,
+        summary: `Draft text ${word}`,
+      } as never,
+    })
+    const enquiry = await payload.create({
+      collection: 'form-submissions',
+      overrideAccess: true,
+      data: { name: `Visitor ${word}`, email: 'visitor@example.test', status: 'new' } as never,
+    })
+    try {
+      const kinds = async (user: unknown) =>
+        (await searchSite(payload, user as never, word)).map((hit) => hit.href)
+      const forEditor = await kinds(editor24)
+      assert(forEditor.includes(`/admin/collections/pages/${page.id}`), 'drafts are found')
+      assert(forEditor.includes(`/admin/collections/form-submissions/${enquiry.id}`))
+      const forContributor = await kinds(contributor24)
+      assert(forContributor.includes(`/admin/collections/pages/${page.id}`))
+      assert(
+        !forContributor.some((href) => href.includes('form-submissions')),
+        'contributors never find enquiries',
+      )
+      assert.deepEqual(
+        await searchSite(payload, editor24 as never, 'a'),
+        [],
+        'one letter is not a search',
+      )
+    } finally {
+      await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
+      await payload.delete({ collection: 'form-submissions', id: enquiry.id, overrideAccess: true })
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open.',
   )
 } catch (error) {
   console.error(error)

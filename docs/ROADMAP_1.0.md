@@ -210,8 +210,8 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] the dashboard's endless loading state on API failure fixed; _(#72)_
   - [x] fix links that point to the wrong screen (logos, Google sign-in). _(#72)_
 - [ ] **Site-wide tools:**
-  - [ ] a command palette;
-  - [ ] content search across the site;
+  - [x] a command palette; _(#78)_
+  - [x] content search across the site; _(#78)_
   - [ ] find-and-replace (respecting locks);
   - [ ] a human activity log with readable before/after;
   - [ ] an AI changes view showing before/after values, "Undo all", confirmation before deletions, and a rationale and batch ID per AI change;
