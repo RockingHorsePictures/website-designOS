@@ -20,6 +20,7 @@ import { Navigation, SiteSettings, Theme, SearchProfile } from './src/cms/global
 import { AIUsage } from './src/cms/collections/AIUsage'
 import { SiteHealthRuns } from './src/cms/collections/SiteHealthRuns'
 import { healthCheckTask } from './src/lib/health-runs'
+import { backupSiteTask } from './src/lib/backup/run'
 import { Releases, Publication } from './src/cms/collections/Releases'
 import { AuditLog } from './src/cms/collections/AuditLog'
 import { SessionDetails } from './src/cms/collections/SessionDetails'
@@ -349,8 +350,8 @@ export default buildConfig({
   jobs: {
     // Whole-site scheduled publishing (src/lib/scheduled-publish.ts) and refreshing Live when a
     // scheduled section starts or stops showing (src/lib/schedule-refresh.ts), and the daily Site
-    // health check (src/lib/health-runs.ts).
-    tasks: [publishSiteTask, refreshLiveTask, healthCheckTask],
+    // health check (src/lib/health-runs.ts), and the nightly backup (src/lib/backup/run.ts).
+    tasks: [publishSiteTask, refreshLiveTask, healthCheckTask, backupSiteTask],
     access: {
       run: ({ req }) =>
         req.user?.role === 'admin' ||

@@ -166,6 +166,20 @@ describe('fleet check', () => {
     assert.deepEqual(kinds(result), ['migrations', 'health', 'health', 'backup', 'version'])
     const noBackup = await check(fakeSite({ status: { backup: null } }))
     assert.deepEqual(kinds(noBackup), ['backup'])
+    const failing = await check(
+      fakeSite({
+        status: {
+          backup: {
+            at: new Date().toISOString(),
+            problem: 'Backups are off: DESIGNOS_BACKUP_PUBLIC_KEY is not set.',
+          },
+        },
+      }),
+    )
+    assert.deepEqual(
+      failing.problems.map((p) => p.text),
+      ['Backups are off: DESIGNOS_BACKUP_PUBLIC_KEY is not set.'],
+    )
   })
 
   it('orders versions, pre-releases before releases', () => {

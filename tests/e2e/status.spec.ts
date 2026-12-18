@@ -48,6 +48,8 @@ test('anyone learns only whether the site is up; the fleet gets its signed statu
     database: { ok: true },
     migrations: { pending: [] },
     live: true,
+    // Backups are not set up in tests, and the status says why.
+    backup: { at: null, problem: expect.stringContaining('Backups are off') },
   })
   expect(status.version).toMatch(/^\d+\.\d+\.\d+/)
   expect(status.migrations!.applied).toBeGreaterThan(10)

@@ -112,5 +112,7 @@ export type FleetStatus = {
     score: number
     counts: { blocker: number; warning: number; recommendation: number }
   } | null
+  // The last good nightly backup, and why backups are off or the latest failed (null when fine).
+  backup: { at: string | null; problem: string | null }
   publicKey: string
 }

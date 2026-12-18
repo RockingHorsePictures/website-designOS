@@ -45,7 +45,7 @@ Nothing here can change a site. The fleet can read a site's status and start its
 | Signature  | The answer's signature does not match the site's key, or the key has changed.           |
 | Migrations | The deployed code has migrations the database has not applied.                          |
 | Health     | No health check in two days, or the last one found blockers.                            |
-| Backup     | No backup in two days (sites with automated backups).                                   |
+| Backup     | Backups are off or the latest one failed (with the reason), or none in two days.        |
 | Version    | A newer Design OS release exists (the site's update pull request will bring it).        |
 | Repository | The site's repository could not be read (check `FLEET_GITHUB_TOKEN`).                   |
 

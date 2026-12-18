@@ -128,7 +128,9 @@ export async function checkSite(site, options) {
       })
   }
   if (parsed.backup !== undefined) {
-    if (!parsed.backup?.at) problems.push({ kind: 'backup', text: 'No backup has been made yet.' })
+    if (parsed.backup?.problem) problems.push({ kind: 'backup', text: parsed.backup.problem })
+    else if (!parsed.backup?.at)
+      problems.push({ kind: 'backup', text: 'No backup has been made yet.' })
     else if (now - Date.parse(parsed.backup.at) > 2 * day)
       problems.push({
         kind: 'backup',

@@ -55,6 +55,8 @@ import * as migration_20261217_150054_measurements from './20261217_150054_measu
 import * as migration_20261217_154628_search_data from './20261217_154628_search_data';
 import * as migration_20261217_180000_optimise from './20261217_180000_optimise';
 import * as migration_20261218_090000_error_log from './20261218_090000_error_log';
+import * as migration_20261218_100000_backup_runs from './20261218_100000_backup_runs';
+import * as migration_20261218_110000_runtime_tables from './20261218_110000_runtime_tables';
 
 export const migrations = [
   {
@@ -341,5 +343,15 @@ export const migrations = [
     up: migration_20261218_090000_error_log.up,
     down: migration_20261218_090000_error_log.down,
     name: '20261218_090000_error_log',
+  },
+  {
+    up: migration_20261218_100000_backup_runs.up,
+    down: migration_20261218_100000_backup_runs.down,
+    name: '20261218_100000_backup_runs',
+  },
+  {
+    up: migration_20261218_110000_runtime_tables.up,
+    down: migration_20261218_110000_runtime_tables.down,
+    name: '20261218_110000_runtime_tables',
   },
 ];
