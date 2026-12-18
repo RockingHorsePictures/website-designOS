@@ -179,6 +179,42 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: production migrations that can't break a site
+
+Branch `feature/1.0-phase2-safe-migrations`, stacked on the AI alt-text branch. Owner decisions of 2026-12-16: Neon branch backups, stop the deploy if the backup fails, and hold destructive migrations until confirmed.
+
+- **Verified problems:** `scripts/vercel-build.mjs` migrated before building, with no backup and no lock. A build that failed after migrating left the old code on the new schema. Nothing stopped a migration from dropping or renaming what the live code reads.
+- **Now:**
+  - **Build first, then migrate.** A failed build never touches the database, and new code goes live only once both steps succeed. Checked: `next build` needs no database.
+  - **Lock.** Migrations run under a Postgres advisory lock (`scripts/migration-lock.mjs`). A second deployment waits, and gives up clearly after 15 minutes.
+  - **Expand-only.** `src/lib/migration-safety.mjs` flags drops, renames, type changes, newly required columns without defaults, and row deletions. `npm run test:migrations` (now in both CI jobs) fails for any migration that does this without `export const destructive = { reason }`. The two pre-1.0 destructive migrations are annotated.
+  - **Production checks** (`scripts/production-migrations.mjs`), only when a site's existing database has migrations to apply:
+    - pending destructive migrations stop the deploy until `DESIGNOS_CONFIRM_DESTRUCTIVE` names them;
+    - then the database is branched in Neon as `designos-before-<commit>-<time>`, using `NEON_API_KEY` and `NEON_PROJECT_ID`; the last 5 are kept, without compute;
+    - if the settings are missing or the backup fails, the deploy stops with instructions, and `DESIGNOS_SKIP_BACKUP=<commit>` skips the backup once;
+    - a new site's empty database needs neither check.
+  - **Update PRs** explain the backup settings, and warn with the exact confirmation for each destructive migration in the update.
+- **Tests:**
+  - **Unit** (`migration-safety.test.ts`, `production-migrations.test.ts`):
+    - classifier rules, including what stays allowed;
+    - Neon calls against a fake API: endpoint lookup, branch from the database's own branch, pruning to 5, and errors without the key;
+    - every gate path.
+  - **`test:migrations`:**
+    - every repository migration passes;
+    - lock waiting, timeout and release on failure;
+    - pending-migration detection on a real database.
+
+    A mutation that disables the lock fails it.
+
+  - **The real build script in simulated production:**
+    - a new empty database migrates fully;
+    - an existing site with a pending migration and no Neon settings stops before migrating;
+    - a pending destructive migration is held, with the database unchanged.
+
+    This run caught that a new site's first deploy would have been held.
+
+- **Follow-up:** the installer does not ask for a Neon API key yet. Owners add it as the update PR and build log explain.
+
 ## Unreleased — 1.0 Phase 1: AI image descriptions stay drafts until a person confirms them
 
 Branch `feature/1.0-phase1-ai-alt-text`, stacked on the AI-undo branch.

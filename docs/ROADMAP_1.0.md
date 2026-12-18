@@ -101,10 +101,10 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 ## Phase 2: Updates and migrations that can't break a site
 
 - [ ] **Production migrations.** They currently run before the build with no backup or lock (`scripts/vercel-build.mjs`).
-  - [ ] Take a pre-migration Neon branch snapshot, or a dump to Blob, named for the commit.
-  - [ ] Wrap migrate in `pg_advisory_lock`.
-  - [ ] Make the rule expand-only, with a `destructive: true` release flag that holds auto-merge and explains the backup step.
-  - [ ] Make sure a failed deploy never leaves the old code on an incompatible schema.
+  - [ ] Take a pre-migration Neon branch snapshot, or a dump to Blob, named for the commit. _Built as a Neon branch, `designos-before-<commit>-<time>`, keeping the last 5; the deploy stops if it fails (owner, 2026-12-16). Tested against a fake Neon API. Still needs one real Neon project check, with the owner's approval._
+  - [x] Wrap migrate in `pg_advisory_lock`.
+  - [x] Make the rule expand-only, with a `destructive: true` release flag that holds auto-merge and explains the backup step. _Updates are merged by hand, so the hold is on the production deploy, until `DESIGNOS_CONFIRM_DESTRUCTIVE` names the migration. The update PR warns and explains the backup._
+  - [x] Make sure a failed deploy never leaves the old code on an incompatible schema.
 - [ ] **Blocking unresolved conflicts.** Production builds and CI must fail while any `*.designos-upstream` file exists. Record unresolved paths in a `pendingConflicts` manifest so the next update re-applies them. Today a merged update PR with conflicts silently and permanently loses upstream changes, including security fixes.
 - [ ] **Running the right updater.** Sites currently run their own old `scripts/upgrade.mjs`. Run the target release's updater, by cloning the verified tag or using a versioned `npx` package. Verify releases by commit SHA or signature.
   - [ ] Run export and merge without a write token, and commit from a separate job.

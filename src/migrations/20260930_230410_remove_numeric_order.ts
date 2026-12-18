@@ -1,5 +1,11 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
+// Released before 1.0's expand-only rule (src/lib/migration-safety.mjs).
+export const destructive = {
+  reason:
+    'Removes the numeric order columns that drag-and-drop ordering (_order) replaced in 0.5.',
+}
+
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "pages" DROP COLUMN "order";

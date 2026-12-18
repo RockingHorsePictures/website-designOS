@@ -13,6 +13,7 @@ import {
 import path from 'node:path'
 import os from 'node:os'
 import { pathToFileURL } from 'node:url'
+import { declaresDestructive } from '../src/lib/migration-safety.mjs'
 
 export const hash = (bytes, name = '') =>
   createHash('sha256')
@@ -191,12 +192,29 @@ function releaseFiles(tag, temp, raw) {
 }
 // GitHub Actions tokens may not change workflow files, so PR mode leaves them for a person.
 const isWorkflow = (name) => name.startsWith('.github/workflows/')
-function pullRequestBody(from, to, plan, manual = []) {
+// Migrations the update adds that declare themselves destructive (src/lib/migration-safety.mjs).
+export function destructiveMigrations(existing, nextRoot) {
+  return migrationNames(nextRoot)
+    .filter((name) => !existing.includes(name))
+    .filter((name) =>
+      declaresDestructive(readFileSync(path.join(nextRoot, migrationDir, `${name}.ts`), 'utf8')),
+    )
+    .sort()
+}
+function pullRequestBody(from, to, plan, manual = [], destructive = []) {
   return [
     `Design OS **${to}** is available (this site is on ${from}).`,
     '',
     'Vercel builds a Preview of this pull request against a separate database branch. Check the Preview, then **merge** to update the live site; the database is migrated during the production deployment.',
     '',
+    'Before migrating, the production deployment backs the database up to a Neon branch (`designos-before-…`, the last 5 are kept). It needs `NEON_API_KEY` and `NEON_PROJECT_ID` in Vercel → Settings → Environment Variables (Production); without them the deployment stops and the live site stays as it is.',
+    '',
+    ...(destructive.length
+      ? [
+          `> [!WARNING]\n> This update includes ${destructive.length === 1 ? 'a migration' : 'migrations'} that remove${destructive.length === 1 ? 's' : ''} or change${destructive.length === 1 ? 's' : ''} stored data: ${destructive.map((d) => `\`${d}\``).join(', ')}. The production deployment stops before migrating until you confirm. After merging, check the backup branch exists in Neon, then add \`DESIGNOS_CONFIRM_DESTRUCTIVE=${destructive.join(',')}\` to the Production environment in Vercel and redeploy. Remove it afterwards.`,
+          '',
+        ]
+      : []),
     `- ${plan.changes.length} file(s) updated without touching your customisations.`,
     ...(plan.merged?.length
       ? [
@@ -249,6 +267,7 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     if (existsSync(filename)) current[name] = hash(readFileSync(filename), name)
   }
   const plan = planUpgrade(installation.files, current, nextInstallation.files)
+  const destructive = destructiveMigrations(migrationNames(root), nextRoot)
   // Update pull requests cannot change workflow files. Sites made with the Deploy Button only
   // have the updates workflow (added from the Overview); workflows a site doesn't have are not
   // its concern, and changes to ones it has are listed for a person to copy.
@@ -437,7 +456,7 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
         '--title',
         title,
         '--body',
-        pullRequestBody(installation.version, tag, plan, manual),
+        pullRequestBody(installation.version, tag, plan, manual, destructive),
         '--head',
         branch,
       ],

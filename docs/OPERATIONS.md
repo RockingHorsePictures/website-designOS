@@ -118,7 +118,15 @@ Default topology is GitHub → Vercel with separate managed PostgreSQL and Blob 
 1. Push the repository to a private GitHub repository and import it into Vercel as Next.js (the build command comes from `vercel.json`: `npm run vercel-build`).
 2. Provision separate PostgreSQL databases (Neon recommended, with preview branches) and Blob stores for Preview and Production. Never reuse a production connection in preview.
 3. Configure `.env.example` keys per environment. Hosted defaults derive `SITE_ENV`/`DATABASE_ENV` from Vercel's environment and signing secrets from the database credentials (`src/lib/env-defaults.mjs`); explicit values always win. Preview requires `DESIGNOS_PREVIEW_DATA=branch` (or explicit `DATABASE_ENV=preview`) so it can never run against production data.
-4. Migrations run during each deployment's build against that deployment's own database (`scripts/vercel-build.mjs`). Set `DESIGNOS_AUTO_MIGRATE=false` to run `npm run migrate` from a controlled terminal instead. Keep migrations additive where possible: during a production build the previous deployment keeps serving until the new one is ready. A migration that removes columns (such as 0.4's localization change) can briefly error the old deployment, so release those at a quiet time.
+4. Migrations run during each deployment's build, after `next build` succeeds, against that deployment's own database (`scripts/vercel-build.mjs`). Set `DESIGNOS_AUTO_MIGRATE=false` to run `npm run migrate` from a controlled terminal instead.
+   - **Only expand-only migrations.** During a production build the previous deployment keeps serving, and a failed deploy leaves it in place, so migrations must be expand-only (see Migrations below).
+   - **One at a time.** Migrations run under a Postgres advisory lock, so two deployments never migrate at once. A waiting build gives up after 15 minutes with a clear message.
+   - **Production checks before migrating.** In production, when a site's database has migrations to apply, the build first:
+     - stops for any pending migration that declares itself `destructive`, until `DESIGNOS_CONFIRM_DESTRUCTIVE` lists its name;
+     - backs the database up to a Neon branch `designos-before-<commit>-<time>`. This needs `NEON_API_KEY` and `NEON_PROJECT_ID`; the last 5 are kept, and the branches have no compute.
+
+     If the backup can't be made, the deployment stops and the live site is unchanged. `DESIGNOS_SKIP_BACKUP=<first 7+ characters of the commit>` skips it for that commit only. A new site's first deployment (an empty database) needs neither check.
+
 5. Create the first administrator at `/setup` (with `DESIGNOS_SETUP_CODE`), or temporarily with `BOOTSTRAP_EMAIL` and `BOOTSTRAP_PASSWORD` (16+ characters), removed after first start.
 6. Test a Preview: sign in, upload an image, save and publish a test page, redeploy, and confirm the upload persists. Preview must send noindex headers.
 7. Timed jobs: configure an authenticated scheduler calling `/api/payload-jobs/run?allQueues=true` with `Authorization: Bearer <CRON_SECRET>`. On a suitable Vercel plan, add `"crons": [{ "path": "/api/payload-jobs/run?allQueues=true", "schedule": "* * * * *" }]` to `vercel.json` (Vercel Cron runs only in Production; Hobby allows daily schedules only). Test before relying on timed publication.
@@ -128,6 +136,13 @@ Keep `.vercelignore`: the Vercel CLI does not apply every Git exclusion when upl
 ## Migrations
 
 Schema push is **off by default** everywhere. After changing schemas: `npm run generate:types`, then `npm run payload -- migrate:create descriptive_name`; inspect and commit the migration and snapshot, and test it against a disposable database. `DB_PUSH=true` is a local-only development shortcut and must never be used with hosted data. When a generated migration drops columns that hold content, add statements that copy the data first (see `src/migrations/20260930_000113_localization.ts`). If migration generation asks "created or renamed?" questions, split the change so each migration only adds or only removes columns.
+
+Migrations are **expand-only** (`src/lib/migration-safety.mjs`; `npm run test:migrations` checks every file in CI):
+
+- **Allowed:** adding tables, nullable or defaulted columns, enum values and indexes; dropping indexes or constraints; copying data.
+- **Not allowed:** dropping, renaming or retyping tables, columns or types; making a column required; deleting rows.
+
+Remove a column in a later release, once no deployed code reads it. A migration that must be destructive exports `export const destructive = { reason: '…' }`. Update pull requests then warn about it, and production holds it for a backup and a person's confirmation. The two pre-1.0 destructive migrations (0.4's localization, 0.5's ordering) are annotated.
 
 ## Local development on Windows
 
