@@ -208,10 +208,13 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
   - **The logo shifted the header.** `SiteLogo` sized the image `auto` until it loaded. It now gets its final size within 240 × 64 up front (`logoSize`, `site-logo.test.ts`).
   - **The logo's structured data lacked `contentUrl`,** which the audit requires of an `ImageObject`. It now has `url` (Google's) and `contentUrl`.
   - Also on this branch: site sections can open a page (`opening`: their heading becomes the h1, as Hero's does), and a scaffolded section's test typechecks.
-- **Seen, not yet fixed:**
-  - In this site, `next dev` (Turbopack) did not recognise a signed-in owner; the Production build did.
-  - `npm run dev` (webpack) failed to compile `instrumentation.ts` ("Can't resolve 'stream'", from busboy through `src/lib/error-report.ts`).
-  - Response headers in next.config, including the noindex header, are fixed when the site is built: a local Production check needs `SITE_ENV=production` at build time.
+- **Fixed: development servers.**
+  - **Nobody could finish signing in under `next dev`** (webpack or Turbopack). The second step answered "Sign in again." The Production build was unaffected.
+    - Cause: `requireSecondFactor` kept Payload's own session check in a module-level map. In development a route can hold its own copy of that module, or a fresh one after a hot reload, while Payload's instance is shared and stays wrapped. That copy's map was empty, so the second step used the wrapped check, which refuses an unfinished session.
+    - Fix: the check is kept on the strategy itself. `two-factor-reload.test.ts` loads the module twice against one Payload instance; it fails without the fix.
+    - Verified: sign-in, the second step and `/api/publication` work on both dev servers.
+  - **`npm run dev` failed to compile `instrumentation.ts`** ("Can't resolve 'stream'", from busboy through `src/lib/error-report.ts`). The import followed an early return, so webpack still bundled it for Edge. It now sits inside the runtime check, as Next's instrumentation guide shows. The dev server compiles and serves pages.
+- **Note:** response headers in next.config, including the noindex header, are fixed when the site is built. A local Production check needs `SITE_ENV=production` at build time.
 
 ## Unreleased — 1.0 Definition of done: the owner's tasks and the AI's workflow, checked
 

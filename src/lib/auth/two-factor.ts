@@ -101,15 +101,20 @@ export const clearMarkerCookie = () =>
 // Makes Payload's session check (cookie or bearer token) ignore a person's session until it has
 // completed the second step. Installed from the Payload config's onInit. Fails loudly if a Payload
 // update renames the strategy: better no sign-in than one without the second step.
-type Strategy = Payload['authStrategies'][number] & { designosSecondFactor?: boolean }
-const unchecked = new WeakMap<Payload, Strategy['authenticate']>()
+// Payload's own check is kept on the strategy itself (`designosUnchecked`), for the second-step
+// endpoints: in development the Payload instance outlives a hot reload of this module, so a
+// module-level map would come back empty while the strategy stays wrapped.
+type Strategy = Payload['authStrategies'][number] & {
+  designosSecondFactor?: boolean
+  designosUnchecked?: Payload['authStrategies'][number]['authenticate']
+}
 
 export function requireSecondFactor(payload: Payload) {
   const strategy = (payload.authStrategies as Strategy[]).find((s) => s.name === 'local-jwt')
   if (!strategy) throw new Error('Payload sign-in strategy not found: two-step sign-in cannot run.')
   if (strategy.designosSecondFactor) return
   const authenticate = strategy.authenticate
-  unchecked.set(payload, authenticate)
+  strategy.designosUnchecked = authenticate
   strategy.authenticate = async (args) => {
     const result = await authenticate(args)
     const user = result.user as Person | null
@@ -123,9 +128,8 @@ export function requireSecondFactor(payload: Payload) {
 // The person a request's session belongs to, whether or not it has completed the second step.
 // Only the two-step pages and endpoints use this.
 export async function signedInPerson(payload: Payload, headers: Headers) {
-  const authenticate =
-    unchecked.get(payload) ||
-    (payload.authStrategies as Strategy[]).find((s) => s.name === 'local-jwt')?.authenticate
+  const strategy = (payload.authStrategies as Strategy[]).find((s) => s.name === 'local-jwt')
+  const authenticate = strategy?.designosUnchecked || strategy?.authenticate
   if (!authenticate) return null
   const req = await createLocalReq({}, payload)
   const { user } = await authenticate({ headers, payload, req, strategyName: 'local-jwt' })
