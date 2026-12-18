@@ -52,7 +52,7 @@ test('whole-site release controls isolate edits, retain Preview and require unlo
     expect(await anonymousPreview.text()).not.toContain('--color-canvas:#112233')
     expect(await (await request.get('/')).text()).not.toContain('--color-canvas:#112233')
     await bar.getByRole('button', { name: 'Publish to Live', exact: true }).click()
-    await bar.getByRole('button', { name: 'Publish', exact: true }).click()
+    await bar.getByRole('button', { name: 'Publish now', exact: true }).click()
     await expect(bar.getByRole('status')).toContainText('Published to Live')
     await expect(bar.getByRole('button', { name: 'Publish to Live', exact: true })).toBeDisabled()
     expect(await (await request.get('/')).text()).toContain('--color-canvas:#112233')

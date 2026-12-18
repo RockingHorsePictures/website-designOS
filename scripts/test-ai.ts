@@ -8,6 +8,7 @@ const { aiBridge } = await import('../src/cms/ai-bridge')
 const { aiContext } = await import('../src/lib/ai-context')
 const { policyApproval } = await import('../src/cms/protection')
 const { changePublication } = await import('../src/lib/releases')
+const { changeSchedule } = await import('../src/lib/scheduled-publish')
 const payload = await getPayload({ config })
 const original = await payload.findGlobal({ slug: 'theme', depth: 0 })
 const admin = {
@@ -146,6 +147,26 @@ try {
   await assert.rejects(
     changePublication(payload, writeUser, 'preview', null),
     /Only|publish|person|editor/i,
+  )
+  // Nor schedule a publish, or queue a job any other way.
+  await assert.rejects(
+    changeSchedule(
+      payload,
+      writeUser,
+      'schedule',
+      null,
+      new Date(Date.now() + 3_600_000).toISOString(),
+    ),
+    /Only|publish|person|editor/i,
+  )
+  await assert.rejects(
+    payload.create({
+      collection: 'payload-jobs',
+      data: { taskSlug: 'publishSite', input: {} },
+      user: writeUser,
+      overrideAccess: false,
+    }),
+    /not allowed/i,
   )
   // AI accounts never delete, verify facts or sign off factual review.
   await assert.rejects(

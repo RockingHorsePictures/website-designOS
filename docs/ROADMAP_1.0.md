@@ -145,7 +145,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] "Open in Preview", "Open on Live" and "Edit this page" on edit screens and in the composer. _(#42)_
   - [x] A signed-in bar on the public site linking back to edit. _(#42)_
 - [x] **Release history.** Show version, date, author and Live/Preview markers, with "Make this the Preview" and "Restore Live to vN" (rollback). Name the record and link to it in every Save to Preview blocker, and list all blockers rather than only the first. _(#43)_
-- [ ] **Whole-site scheduled publishing,** using a hosted cron and an authenticated job endpoint, documented per plan.
+- [x] **Whole-site scheduled publishing,** using a hosted cron and an authenticated job endpoint, documented per plan. _(#45)_
 - [x] **Renames:**
   - [x] Payload "Live Preview" → "Side-by-side view". _(#40)_
   - [x] Badge "Production workspace" → "Live site". _(#40)_

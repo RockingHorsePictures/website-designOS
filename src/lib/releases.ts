@@ -1,6 +1,7 @@
 import { APIError, createLocalReq, type Payload, type PayloadRequest } from 'payload'
 import { codePreview, codePreviewMessage } from './code-preview'
 import { advisoryLock } from './transaction'
+import { cancelScheduledPublish, scheduledAction } from './scheduled-publish'
 import { audit } from './audit'
 import { auditContent } from './quality'
 import { indexable } from './search/metadata'
@@ -319,12 +320,17 @@ export async function changePublication(
         },
         req,
       )
-    } else if (action === 'use-as-preview' || action === 'restore') {
-      // A saved release from history becomes the Preview, or goes back on Live (a rollback).
-      const current = releaseID(action === 'restore' ? state.liveRelease : state.previewRelease)
+    } else if (action === 'use-as-preview' || action === 'restore' || action === scheduledAction) {
+      // A saved release from history becomes the Preview, or goes back on Live (a rollback), or a
+      // scheduled publish puts the reviewed release on Live (src/lib/scheduled-publish.ts).
+      const current = releaseID(
+        action === 'use-as-preview' ? state.previewRelease : state.liveRelease,
+      )
       if (current !== expected)
         throw new APIError(
-          `${action === 'restore' ? 'Live' : 'Preview'} changed in another session. Refresh first.`,
+          action === scheduledAction
+            ? 'Live changed after this was scheduled, so nothing was published.'
+            : `${action === 'restore' ? 'Live' : 'Preview'} changed in another session. Refresh first.`,
           409,
         )
       if (!chosen) throw new APIError('Choose a saved version.', 400)
@@ -367,7 +373,10 @@ export async function changePublication(
           payload,
           {
             action: 'publish',
-            summary: `Restored Live to release #${chosen}${current ? ` (was #${current})` : ''}`,
+            summary:
+              action === scheduledAction
+                ? `Published release #${chosen} to the live site, as scheduled`
+                : `Restored Live to release #${chosen}${current ? ` (was #${current})` : ''}`,
             target: { collection: 'site-releases', id: chosen },
           },
           req,
@@ -392,6 +401,9 @@ export async function changePublication(
         req,
       )
     } else throw new APIError('Unknown publication action.', 400)
+    // A schedule was made against the Live it would replace; any other change to Live ends it.
+    if (['publish', 'restore', 'unpublish'].includes(action))
+      await cancelScheduledPublish(payload, req, 'live-changed')
     await payload.db.commitTransaction(await req.transactionID)
   } catch (error) {
     await payload.db.rollbackTransaction(await req.transactionID)
