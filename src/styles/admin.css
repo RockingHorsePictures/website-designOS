@@ -1171,3 +1171,48 @@ a.dos-record-nav__link:focus-visible {
 .dos-link-url__choose:hover {
   border-color: var(--dos-accent);
 }
+
+/* An enquiry's answers (src/editor/EnquiryAnswers.tsx). */
+.dos-answers {
+  margin-bottom: calc(var(--base) * 1.5);
+}
+.dos-answers h2 {
+  margin: 0 0 calc(var(--base) * 0.5);
+  font-size: 1.15rem;
+}
+.dos-answers dl {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--dos-border);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-input-bg);
+}
+.dos-answers__row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 12px 16px;
+}
+.dos-answers__row + .dos-answers__row {
+  border-top: 1px solid var(--dos-border);
+}
+.dos-answers dt {
+  color: var(--dos-muted);
+  font-weight: 600;
+}
+.dos-answers dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dos-answers__row--long dd {
+  white-space: pre-wrap;
+}
+.dos-answers__row--empty dd {
+  color: var(--dos-muted);
+  font-style: italic;
+}
+@media (max-width: 640px) {
+  .dos-answers__row {
+    grid-template-columns: 1fr;
+  }
+}

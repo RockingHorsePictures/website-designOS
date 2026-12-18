@@ -29,6 +29,7 @@ import * as migration_20261216_103503_lock_controls from './20261216_103503_lock
 import * as migration_20261216_130215_language_edits from './20261216_130215_language_edits';
 import * as migration_20261216_144130_nav_menus from './20261216_144130_nav_menus';
 import * as migration_20261216_145510_form_keys from './20261216_145510_form_keys';
+import * as migration_20261216_151334_enquiry_questions from './20261216_151334_enquiry_questions';
 
 export const migrations = [
   {
@@ -184,6 +185,11 @@ export const migrations = [
   {
     up: migration_20261216_145510_form_keys.up,
     down: migration_20261216_145510_form_keys.down,
-    name: '20261216_145510_form_keys'
+    name: '20261216_145510_form_keys',
+  },
+  {
+    up: migration_20261216_151334_enquiry_questions.up,
+    down: migration_20261216_151334_enquiry_questions.down,
+    name: '20261216_151334_enquiry_questions'
   },
 ];

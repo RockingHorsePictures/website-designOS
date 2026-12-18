@@ -15,7 +15,7 @@ export const FormSubmissions: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'status', 'createdAt'],
     description:
-      'Messages sent through Contact sections. They are personal data: they are removed automatically after the period in Site Settings → Enquiries (12 months unless changed), and you can delete any sooner.',
+      'Messages sent through Contact and Form sections. They are personal data: they are removed automatically after the period in Site Settings → Enquiries (12 months unless changed), and you can delete any sooner.',
     components: { beforeList: ['/src/editor/EnquiryErasure#EnquiryErasure'] },
   },
   // Staff can delete enquiries, including everything from one person on request.
@@ -30,23 +30,39 @@ export const FormSubmissions: CollectionConfig = {
       required: true,
       admin: { position: 'sidebar' },
     },
+    // Each answer under its question (src/editor/EnquiryAnswers.tsx).
     {
-      name: 'form',
-      type: 'relationship',
-      relationTo: 'forms',
-      access: fixed,
-      admin: { readOnly: true },
+      name: 'answers',
+      type: 'ui',
+      admin: { components: { Field: '/src/editor/EnquiryAnswers#EnquiryAnswers' } },
     },
-    { name: 'name', type: 'text', access: fixed, admin: { readOnly: true } },
-    { name: 'email', type: 'email', access: fixed, admin: { readOnly: true } },
-    { name: 'message', type: 'textarea', access: fixed, admin: { readOnly: true } },
+    { name: 'notes', type: 'textarea', label: 'Internal notes' },
     {
-      name: 'data',
-      label: 'All answers',
-      type: 'json',
-      access: fixed,
-      admin: { readOnly: true },
+      type: 'collapsible',
+      label: 'As received',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'form',
+          type: 'relationship',
+          relationTo: 'forms',
+          access: fixed,
+          admin: { readOnly: true },
+        },
+        { name: 'name', type: 'text', access: fixed, admin: { readOnly: true } },
+        { name: 'email', type: 'email', access: fixed, admin: { readOnly: true } },
+        { name: 'message', type: 'textarea', access: fixed, admin: { readOnly: true } },
+        {
+          name: 'data',
+          label: 'All answers (as stored)',
+          type: 'json',
+          access: fixed,
+          admin: { readOnly: true },
+        },
+      ],
     },
+    // The questions as the visitor saw them, so later form changes don't relabel old answers.
+    { name: 'questions', type: 'json', access: fixed, admin: { hidden: true } },
     {
       name: 'delivery',
       label: 'Webhook delivery',
@@ -63,7 +79,6 @@ export const FormSubmissions: CollectionConfig = {
       access: fixed,
       admin: { readOnly: true, position: 'sidebar' },
     },
-    { name: 'notes', type: 'textarea', label: 'Internal notes' },
     // Salted hash used only for rate limiting; the address itself is never stored.
     { name: 'senderKey', type: 'text', index: true, access: fixed, admin: { hidden: true } },
   ],
