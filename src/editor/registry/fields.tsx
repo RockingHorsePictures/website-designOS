@@ -1,6 +1,8 @@
 import type { Field } from '@puckeditor/core'
 import type { MediaSummary } from '../../components/sections'
 import { MediaPickerField } from '../MediaPicker'
+import { LinkPickerField } from '../LinkPicker'
+export { AnchorField } from '../LinkPicker'
 
 // Composer field helpers, for Design OS's sections and a site's own (src/site/sections).
 export const options = <T extends string>(pairs: [T, string][]) =>
@@ -15,8 +17,21 @@ export const link = (label: string): Field => ({
   label,
   objectFields: {
     label: { type: 'text', label: 'Label (describe the destination)' },
-    href: { type: 'text', label: 'Destination (/page, https://…, mailto:)' },
+    href: linkDestination('Destination'),
   },
+})
+// A link destination: typed, or chosen from pages, records and section anchors.
+export const linkDestination = (label: string): Field => ({
+  type: 'custom',
+  label,
+  render: ({ value, onChange, readOnly }) => (
+    <LinkPickerField
+      label={label}
+      value={value as string}
+      onChange={onChange}
+      readOnly={readOnly}
+    />
+  ),
 })
 export function idPicker(label: string, items: { id: number; label: string }[]): Field<number[]> {
   return {

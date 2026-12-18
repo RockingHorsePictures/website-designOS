@@ -168,7 +168,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] wording fixes (delete says "approved" where it means "locked"). _(#46)_
 - [ ] **Composer:**
   - [x] a visual media picker drawer (thumbnails, search, folders, upload in place, no 1,000-image cap); _(#48)_
-  - [ ] an internal link picker for pages, records and anchors;
+  - [x] an internal link picker for pages, records and anchors; _(#49)_
   - [ ] Puck rich text and inline canvas editing instead of typed Markdown;
   - [ ] human labels on every field;
   - [ ] conditional fields;

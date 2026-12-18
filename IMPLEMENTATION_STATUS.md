@@ -179,6 +179,27 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: link picker and section anchors
+
+Branch `feature/1.0-phase4-link-picker`, stacked on the image picker branch (#48).
+
+- **Verified problems:**
+  - Link destinations were free text, with nothing to choose from.
+  - Sections had no anchors: they rendered no `id`, and `safeLink` refused `#name`, so a link couldn't go to a section.
+- **Now:**
+  - Every section has an optional **Anchor name** (`anchor`, `^[a-z][a-z0-9-]{0,47}$` or empty). It renders as the section wrapper's `id`, with `scroll-margin-top`.
+  - The composer field turns typed text into a valid name and flags a name already used on the page.
+  - `anchor` is reserved for site sections, like `id`, `motion` and `_v`.
+  - `safeLink` accepts `#name`.
+  - Link destinations (`linkDestination`, used by `link()` and Call to action) can still be typed, and are checked as you type.
+  - **Choose…** lists anchors on this page, and searches pages, services, case studies and blog posts by title (newest first, work in progress included). Choosing a page with named sections offers the whole page or one of its sections.
+  - Page checks: two sections with the same anchor is a blocker; a `#name` link with no matching section is a warning.
+  - The image picker's dialog chrome classes are now shared (`dos-picker-*`).
+- **Tests:**
+  - Unit `anchors.test.ts`: naming, `safeLink`, schema, duplicate and missing-anchor findings.
+  - e2e `link-picker.spec.ts`: naming a section; the canvas id; choosing another page's section, then this page's section; refusing an unsafe typed link; saving stores both; the site renders the anchor id.
+- **Verified in the running app:** screenshots of the field, the dialog and the anchor field.
+
 ## Unreleased — 1.0 Phase 4: the composer's image picker
 
 Branch `feature/1.0-phase4-media-picker`, stacked on the section locks branch (#47).

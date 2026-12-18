@@ -313,7 +313,7 @@
   gap: 6px;
 }
 .dos-media-actions button,
-.dos-media-more,
+.dos-picker-more,
 .dos-media-upload {
   padding: 6px 12px;
   border: 1px solid #d0d5dd;
@@ -323,7 +323,7 @@
   font-size: 13px;
   cursor: pointer;
 }
-.dos-media-dialog {
+.dos-picker-dialog {
   width: min(960px, 94vw);
   max-height: 88vh;
   padding: 20px;
@@ -331,38 +331,38 @@
   border-radius: 12px;
   box-shadow: 0 24px 64px rgb(15 23 42 / 0.25);
 }
-.dos-media-dialog::backdrop {
+.dos-picker-dialog::backdrop {
   background: rgb(15 23 42 / 0.45);
 }
-.dos-media-head {
+.dos-picker-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.dos-media-head h2 {
+.dos-picker-head h2 {
   margin: 0;
   font-size: 20px;
 }
-.dos-media-head button {
+.dos-picker-head button {
   border: 0;
   background: none;
   font-size: 24px;
   cursor: pointer;
 }
-.dos-media-filters {
+.dos-picker-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-block: 14px 6px;
 }
-.dos-media-filters input[type='search'] {
+.dos-picker-filters input[type='search'] {
   flex: 1 1 240px;
   padding: 8px 10px;
   border: 1px solid #d0d5dd;
   border-radius: 6px;
   font: inherit;
 }
-.dos-media-filters select {
+.dos-picker-filters select {
   padding: 8px;
   border: 1px solid #d0d5dd;
   border-radius: 6px;
@@ -381,7 +381,7 @@
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
-.dos-media-status {
+.dos-picker-status {
   min-height: 1.4em;
   margin: 0 0 8px;
   color: #5b6475;
@@ -424,7 +424,83 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dos-media-more {
+.dos-picker-more {
   display: block;
   margin: 14px auto 0;
+}
+
+/* Link destinations and anchor names (src/editor/LinkPicker.tsx). */
+.dos-link-field {
+  display: grid;
+  gap: 6px;
+}
+.dos-link-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dos-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.dos-link-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+.dos-link-row button {
+  padding: 6px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-link-hint,
+.dos-link-error {
+  margin: 0;
+  color: #5b6475;
+  font-size: 12px;
+}
+.dos-link-error {
+  color: #b42318;
+}
+.dos-picker-dialog h3 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+.dos-link-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dos-link-list button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dos-link-list button:hover,
+.dos-link-list button:focus-visible {
+  border-color: #2563eb;
+}
+.dos-link-list span {
+  color: #5b6475;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }

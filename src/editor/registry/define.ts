@@ -29,7 +29,7 @@ export type SiteSectionSchema<
   label: string
   category: SectionCategory
   description?: string
-  // Props besides id, motion and _v, which every section has.
+  // Props besides id, motion, anchor and _v, which every section has.
   schema: S
   // Starting values: neutral and empty, never copy.
   defaults: z.input<z.ZodObject<S>>
@@ -41,7 +41,7 @@ export function defineSectionSchema<T extends string, S extends z.ZodRawShape>(
   return definition
 }
 
-const reserved = ['id', 'motion', '_v']
+const reserved = ['id', 'motion', 'anchor', '_v']
 // Checks one site section against Design OS's rules; throws a message naming the section.
 export function checkSiteSection(definition: SiteSectionSchema, taken: Set<string>) {
   const where = `Site section "${definition.type}" (src/site/sections)`

@@ -37,7 +37,7 @@ The base library below exists so owners can keep building pages after launch. **
 
 List sections (`SelectedProjects`, `Services`, `Team`, `Logos`, `Posts`) take an optional `order`: `default` (Site Settings → Listing order), `custom`, `newest`, `oldest`, `az` or `za`. Hand-picked records (`mode: 'manual'`) keep the order they were chosen in, and `latest` means newest. Bespoke list sections should use `pick()` or `sortDocs()` from `src/lib/ordering.ts` rather than sorting by hand, so the owner's order choices keep working.
 
-Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`). Presets are defined in CSS and disabled for reduced-motion users.
+Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`). Presets are defined in CSS and disabled for reduced-motion users. An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it.
 
 `npm run sections -- catalog` prints every section's props as JSON schema. That output, not this table, is authoritative, and it includes bespoke sections once they are registered.
 
@@ -120,10 +120,10 @@ export const Awards = defineSection({
 
 How the pieces fit:
 
-- **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion` and `_v` are added for you. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
+- **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion`, `anchor` and `_v` are added for you. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
 - **Changing a site section's props.** Raise `version` and give `migrate(props, from)`, as for Design OS's sections (above).
 - **Props.** `define.ts` re-exports `z` and the prop helpers Design OS uses: `text`, `short`, `href`, `mediaRef`, `linkRef`, `idList`. Name ID props after their collection (`awardIds` for `awards`) and store numbers, so content transfer remaps them.
-- **Fields.** `fields(data)` gets the composer's data, including what each site section's loader returned (`data.site.<Type>`). `src/editor/registry/fields.tsx` has Design OS's field helpers (`idPicker`, `selectRecord`, `mediaField`, `link`, `body`).
+- **Fields.** `fields(data)` gets the composer's data, including what each site section's loader returned (`data.site.<Type>`). `src/editor/registry/fields.tsx` has Design OS's field helpers (`idPicker`, `selectRecord`, `mediaField`, `link`, `linkDestination`, `body`).
 - **Loading data.** `load({ find, findGlobal, locale, editing })` reads records through the `find` it is given:
   - On the public site, `find` reads the release being shown.
   - In the composer, `find` reads the workspace.

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { listingOrders } from '../../lib/ordering'
+import { anchorPattern } from '../../lib/urls'
 import { embedURL, emptyLink, emptyMedia, href, id, linkRef, mediaRef, short, text } from './props'
 import { siteSectionSchemas } from '../../site/sections/schemas'
 import { checkSiteSection, type SectionCategory } from './define'
@@ -30,6 +31,8 @@ const section = <T extends string, P extends z.ZodRawShape>(type: T, props: P) =
         .object({
           id: z.string().min(1),
           motion: z.enum(motionPresets).optional(),
+          // A name for links to this section (`#name`); empty for none.
+          anchor: z.union([z.literal(''), z.string().regex(anchorPattern)]).optional(),
           // The version of these settings (src/editor/registry/versions.ts); set when saved.
           _v: z.number().int().min(1).optional(),
           ...props,

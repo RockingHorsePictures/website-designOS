@@ -44,10 +44,23 @@ export const reservedSlugs = [
   // Language prefixes (/fr/…) are routes too.
   ...localeCodes,
 ]
+// A section's anchor name: lower-case letters, digits and hyphens, so `#name` links to it.
+export const anchorPattern = /^[a-z][a-z0-9-]{0,47}$/
+export function toAnchor(text: string) {
+  return text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^[^a-z]+/, '')
+    .replace(/-+$/, '')
+    .slice(0, 48)
+}
 export function safeLink(value: string): boolean {
   if (/^[\s]|[\\\u0000-\u001f]/.test(value)) return false
   return (
     /^\/(?!\/)/.test(value) ||
+    (value.startsWith('#') && anchorPattern.test(value.slice(1))) ||
     /^https?:\/\/[^\s]+$/i.test(value) ||
     /^mailto:[^\s@]+@[^\s@]+$/.test(value) ||
     /^tel:\+?[0-9 ()-]+$/.test(value)
