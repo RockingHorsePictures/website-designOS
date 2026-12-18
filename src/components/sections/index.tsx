@@ -7,6 +7,7 @@ import { columnSlots, type AnySection, type SectionProps } from '@/editor/regist
 import { contactForm, type PublicForm } from '@/lib/form-definitions'
 import { Markdown } from './Markdown'
 import { SiteForm } from './SiteForm'
+import { siteSections } from '@/site/sections'
 
 // Base section renderers. Deliberately neutral: they carry structure, semantics and accessibility,
 // not a visual design. A site's bespoke design restyles these (via class names and tokens) or
@@ -75,6 +76,8 @@ export type SectionData = {
   turnstileSiteKey?: string | null
   // This request's script nonce (src/lib/csp.ts), for scripts sections load.
   nonce?: string | null
+  // What each of the site's own sections loaded (src/site/sections), by section type.
+  site?: Record<string, unknown>
 }
 export const emptySectionData: SectionData = {
   media: {},
@@ -619,11 +622,30 @@ export const sectionRenderers: {
   },
 }
 
+type Render = (args: { props: unknown; ctx: SectionContext }) => ReactNode
+// The site's own sections render with what their loader returned.
+const siteRenderers: Record<string, Render> = Object.fromEntries(
+  siteSections.map((definition) => [
+    definition.type,
+    ({ props, ctx }: { props: unknown; ctx: SectionContext }) =>
+      definition.render({
+        props: props as never,
+        data: ctx.data.site?.[definition.type] as never,
+        ctx,
+      }),
+  ]),
+)
+// The renderer for a section type: Design OS's, or the site's own.
+export function rendererFor(type: string): Render | null {
+  return (
+    (Object.hasOwn(sectionRenderers, type)
+      ? (sectionRenderers[type as keyof typeof sectionRenderers] as Render)
+      : siteRenderers[type]) ?? null
+  )
+}
 export function SectionView({ section, ctx }: { section: AnySection; ctx: SectionContext }) {
-  const render = sectionRenderers[section.type] as (args: {
-    props: unknown
-    ctx: SectionContext
-  }) => ReactNode
+  const render = rendererFor(section.type)
+  if (!render) return null
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { id, motion, ...props } = section.props
   const slots = section.type === 'Columns' ? (section.props as Record<string, unknown>) : null

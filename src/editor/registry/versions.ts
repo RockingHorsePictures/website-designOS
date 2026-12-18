@@ -1,4 +1,5 @@
 import { sectionSchemas, sectionTypes, type SectionType } from './schema'
+import { siteSectionSchemas } from '../../site/sections/schemas'
 
 // Every section's stored-props version. Props saved by an older version of a section carry that
 // version in `props._v` (none means 1) and are upcast on read, so pages saved before a change to a
@@ -10,9 +11,11 @@ type Props = Record<string, unknown>
 export type SectionVersion = { version: number; migrate?: (props: Props, from: number) => Props }
 export type SectionVersions = Partial<Record<string, SectionVersion>>
 
-export const sectionVersions: Record<SectionType, SectionVersion> = Object.fromEntries(
-  sectionTypes.map((type) => [type, { version: 1 }]),
-) as Record<SectionType, SectionVersion>
+export const sectionVersions: Record<SectionType, SectionVersion> = Object.fromEntries([
+  ...sectionTypes.map((type) => [type, { version: 1 }]),
+  // The site's own sections carry their version and upcaster in their definition.
+  ...siteSectionSchemas.map(({ type, version, migrate }) => [type, { version, migrate }]),
+]) as Record<SectionType, SectionVersion>
 
 const slots = ['first', 'second', 'third'] as const
 const isObject = (value: unknown): value is Props =>

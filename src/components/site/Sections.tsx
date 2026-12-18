@@ -17,6 +17,7 @@ import {
 } from '@/editor/registry/schema'
 import { readComposition, type SkippedSection } from '@/editor/registry/diagnose'
 import { publicForm, type PublicForm } from '@/lib/form-definitions'
+import { loadSiteSections } from '@/lib/site-sections'
 import type { SiteSetting } from '@/payload-types'
 
 // Sections a page can't show are left out and reported in the server log, never shown blank.
@@ -111,7 +112,7 @@ export async function sectionData(
       ),
     }
   }
-  const [projects, services, team, clients, posts, forms] = await Promise.all([
+  const [projects, services, team, clients, posts, forms, site] = await Promise.all([
     types.has('SelectedProjects') ? listed('case-studies', 0) : null,
     types.has('Services') ? listed('services', 0) : null,
     types.has('Team') ? listed('team-members', 1) : null,
@@ -120,6 +121,14 @@ export async function sectionData(
     formIds.length
       ? payload.find({ collection: 'forms', where: { id: { in: formIds } }, depth: 0, ...read })
       : null,
+    // The site's own sections on this page, read from the same release (or workspace).
+    loadSiteSections(types, {
+      find: (options) => payload.find({ ...read, ...options } as never) as never,
+      findGlobal: (options) =>
+        payload.findGlobal({ ...options, user, overrideAccess: false } as never) as never,
+      locale,
+      editing: false,
+    }),
   ])
   const media: Record<number, MediaSummary> = {}
   const postList = (posts?.docs || []).map((p) => postSummary(p as never))
@@ -161,6 +170,7 @@ export async function sectionData(
     locale,
     turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
     nonce: (await headers()).get('x-nonce'),
+    site,
   }
 }
 

@@ -7,8 +7,10 @@ import {
   sectionSchemas,
   sectionTypes,
 } from '../../src/editor/registry/schema'
-import { sectionRenderers, pick } from '../../src/components/sections'
-import { sectionFields } from '../../src/editor/registry/config'
+import { rendererFor, pick } from '../../src/components/sections'
+import { allSectionFields } from '../../src/editor/registry/config'
+import { siteSectionSchemas } from '../../src/site/sections/schemas'
+import { siteSections } from '../../src/site/sections'
 import { auditContent } from '../../src/lib/quality'
 import { parseBlocks, plainText } from '../../src/lib/markdown'
 import { schemaFor, sectionSchemas as schemaGraph } from '../../src/lib/search/metadata'
@@ -35,10 +37,11 @@ const withDefaults = (type: (typeof sectionTypes)[number], id = `${type}-1`) => 
 })
 
 describe('section registry', () => {
+  // Runs in every site too: its own sections (src/site/sections) must keep the same rules.
   it('keeps schema, metadata, renderer and composer fields in step', () => {
-    const fields = sectionFields(editorData)
+    const fields = allSectionFields(editorData)
     for (const type of sectionTypes) {
-      expect(sectionRenderers[type], `${type} renderer`).toBeTypeOf('function')
+      expect(rendererFor(type), `${type} renderer`).toBeTypeOf('function')
       expect(fields[type], `${type} fields`).toBeTruthy()
       const props = Object.keys(sectionSchemas[type].shape.props.shape).filter(
         // id, motion and the stored version (_v) are not edited as section settings.
@@ -49,6 +52,15 @@ describe('section registry', () => {
       )
       expect(Object.keys(sectionMeta[type].defaults).sort()).toEqual(props.sort())
     }
+  })
+  it("lists the site's own sections in both registries, in the same order", () => {
+    expect(siteSections.map((s) => s.type)).toEqual(siteSectionSchemas.map((s) => s.type))
+    siteSections.forEach((section, i) => {
+      expect(section.version, `${section.type} version`).toBe(siteSectionSchemas[i].version)
+      expect(Object.keys(section.schema).sort()).toEqual(
+        Object.keys(siteSectionSchemas[i].schema).sort(),
+      )
+    })
   })
   it('accepts every section with its defaults and rejects unknown props', () => {
     const content = sectionTypes.map((type) => withDefaults(type))

@@ -5,7 +5,16 @@ description: Create or change an editable page section in a Design OS site — a
 
 # Add an editable section
 
-Design first, then expose the smallest useful editable API. Read `docs/SECTIONS.md` for the full contract. A section is registered in **four places that must agree** (a unit test enforces this):
+Design first, then expose the smallest useful editable API. Read `docs/SECTIONS.md` for the full contract.
+
+**A website's bespoke section goes in `src/site/sections/`** (docs/SECTIONS.md, "A site's own sections"). Design OS updates never touch that folder:
+
+- its shape goes in `schemas.ts` with `defineSectionSchema`;
+- its fields, renderer and loader go in `index.ts` with `defineSection`, in the same order.
+
+The steps below apply to it in the same way, except where they name Design OS's files. Its data comes from its own `load`, and its records can live in a `src/site/collections.ts` collection.
+
+A section in Design OS's own library (only when changing Design OS itself) is registered in **four places that must agree** (a unit test enforces this):
 
 | Where                            | What                                                                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

@@ -35,6 +35,9 @@ import { restrictAPIKeySignIn } from './src/cms/auth/api-key-guard'
 import { requireSecondFactor } from './src/lib/auth/two-factor'
 import { requireAIBridge } from './src/cms/ai-bridge'
 import { applySiteSecret } from './src/lib/site-secret'
+import { siteCollections } from './src/site/collections'
+import { siteGlobals } from './src/site/globals'
+import { withoutReleaseFlag } from './src/lib/site-registry'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 // PAYLOAD_SECRET from the environment, or the one kept in this site's database.
@@ -167,6 +170,11 @@ export default buildConfig({
     AIUsage,
     Forms,
     FormSubmissions,
+    // The site's own collections (src/site/collections.ts), in the Content group unless they say.
+    ...siteCollections.map(withoutReleaseFlag).map((collection) => ({
+      ...collection,
+      admin: { group: 'Content', ...collection.admin },
+    })),
   ]
     // Custom order (drag to arrange, or type a Position) for everything listed on the site.
     .map((collection) =>
@@ -221,7 +229,17 @@ export default buildConfig({
         },
       },
     })),
-  globals: [...[Navigation, SiteSettings, Theme, SearchProfile].map(protectGlobal), Publication],
+  globals: [
+    ...[
+      Navigation,
+      SiteSettings,
+      Theme,
+      SearchProfile,
+      // The site's own globals (src/site/globals.ts).
+      ...siteGlobals.map(withoutReleaseFlag),
+    ].map(protectGlobal),
+    Publication,
+  ],
   // Media folders: people and AI contributors may organise them; AI accounts never delete, and
   // read-only AI connections and code previews change nothing.
   folders: {

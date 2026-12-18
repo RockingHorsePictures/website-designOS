@@ -81,6 +81,66 @@ Sections are upcast whenever they are read: the composer, previews, the public s
 
 A page shows every section that fits its rules. A section that doesn't (an unknown type, an invalid setting, a repeated ID) is left out and reported in the server log as `[designos] pages #<id>: skipped …`; the rest of the page still shows. Open the page in the composer to repair or remove it. Releases work the same way: one in an older format is upcast (`releaseUpcasters` in `src/lib/release-format.ts`), and one that can't be read shows no published content rather than an error. Every release records the Design OS version that made it (`designosVersion`).
 
+## A site's own sections
+
+A site's bespoke sections live in `src/site/sections/`, not in Design OS's registry, so updates never touch them. Each is declared twice, in the same order (a unit test checks they agree):
+
+- **`src/site/sections/schemas.ts`** lists its stored shape with `defineSectionSchema`. This file stays pure, because the CMS configuration and the command-line tools load it.
+- **`src/site/sections/index.ts`** adds the composer fields, the renderer and an optional loader with `defineSection`.
+
+```ts
+// src/site/sections/Awards/schema.ts
+import { defineSectionSchema, idList, short } from '../../../editor/registry/define'
+export const awardsSchema = defineSectionSchema({
+  type: 'Awards',
+  version: 1,
+  label: 'Awards',
+  category: 'Proof',
+  description: 'Awards the company has won.',
+  schema: { heading: short, awardIds: idList() },
+  defaults: { heading: '', awardIds: [] },
+})
+
+// src/site/sections/Awards/index.tsx
+import { defineSection } from '../../../editor/registry/define-section'
+import { idPicker } from '../../../editor/registry/fields'
+import { awardsSchema } from './schema'
+type Award = { id: number; name: string }
+export const Awards = defineSection({
+  ...awardsSchema,
+  fields: (data) => ({
+    heading: { type: 'text', label: 'Heading' },
+    awardIds: idPicker('Awards', ((data.site.Awards as Award[]) || []).map((a) => ({ id: a.id, label: a.name }))),
+  }),
+  load: async ({ find }) =>
+    (await find({ collection: 'awards' })).docs.map((d) => ({ id: Number(d.id), name: String(d.name) })),
+  render: ({ props, data }) => <section className="site-awards">…</section>,
+})
+```
+
+How the pieces fit:
+
+- **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion` and `_v` are added for you. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
+- **Changing a site section's props.** Raise `version` and give `migrate(props, from)`, as for Design OS's sections (above).
+- **Props.** `define.ts` re-exports `z` and the prop helpers Design OS uses: `text`, `short`, `href`, `mediaRef`, `linkRef`, `idList`. Name ID props after their collection (`awardIds` for `awards`) and store numbers, so content transfer remaps them.
+- **Fields.** `fields(data)` gets the composer's data, including what each site section's loader returned (`data.site.<Type>`). `src/editor/registry/fields.tsx` has Design OS's field helpers (`idPicker`, `selectRecord`, `mediaField`, `link`, `body`).
+- **Loading data.** `load({ find, findGlobal, locale, editing })` reads records through the `find` it is given:
+  - On the public site, `find` reads the release being shown.
+  - In the composer, `find` reads the workspace.
+  - It runs only when the section is on the page.
+  - A loader that fails is logged, and the section renders without data.
+- **Rendering.** `render({ props, data, ctx })` runs in the composer (browser) and on the public site. Keep it free of server-only code; anything it needs comes through `load`.
+
+Scripts follow the nonce rule (AI_SITE_CONTRACT.md, rule 17). Interactive client islands for site sections come later (Phase 6); until then, a renderer can use a `'use client'` component of its own.
+
+## A site's own collections, globals, layout and styles
+
+- **`src/site/collections.ts` and `globals.ts`** add CMS collections and globals. They get the same protection as Design OS's: field approvals and locks, the audit log, drag ordering and AI-bridge access. Collections go in the Content group unless they say otherwise.
+  - Set `release: true` on anything the public site shows. It is then frozen into each site release, and loaders read it from there.
+  - After adding or changing one, run `npm run generate:types` and create a migration (`npx payload migrate:create <name>`).
+- **`src/site/layout.tsx`** can replace the header and footer, and add regions before or after every page's main content (`beforeMain`, `afterMain`). Each one receives the site settings, the navigation, the language and the language links. Anything left out uses Design OS's own (`src/components/site/SiteFrame.tsx`).
+- **`src/site/styles.css`** is loaded after Design OS's styles. Use the theme tokens (`var(--color-*)`) so editors' colour and font choices still apply.
+
 ## Where site code lives
 
 A website's own code stays out of Design OS's files, so updates apply without conflicts.
