@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     return Response.json({ error: 'The import step could not be read.' }, { status: 400 })
   }
   try {
-    return Response.json(await transferOperation(await cms(), user, op, file))
+    return Response.json(await transferOperation(await cms(), user, op, file, request.headers))
   } catch (error) {
     const status =
       error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'

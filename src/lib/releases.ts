@@ -1,11 +1,7 @@
-import {
-  APIError,
-  createLocalReq,
-  type Payload,
-  type PayloadRequest,
-} from 'payload'
+import { APIError, createLocalReq, type Payload, type PayloadRequest } from 'payload'
 import { codePreview, codePreviewMessage } from './code-preview'
 import { advisoryLock } from './transaction'
+import { audit } from './audit'
 import { auditContent } from './quality'
 import { indexable } from './search/metadata'
 import { collectAssets } from './release-assets'
@@ -235,6 +231,15 @@ export async function changePublication(
         req,
       })
       await payload.updateGlobal({ slug: 'publication', data: { previewRelease: release.id }, req })
+      await audit(
+        payload,
+        {
+          action: 'preview',
+          summary: `Saved a site Preview (release #${release.id})`,
+          target: { collection: 'site-releases', id: release.id },
+        },
+        req,
+      )
     } else if (action === 'publish') {
       if (!expected || releaseID(state.previewRelease) !== expected)
         throw new APIError('Preview changed. Review the current Preview before publishing.', 409)
@@ -251,6 +256,15 @@ export async function changePublication(
         },
         req,
       })
+      await audit(
+        payload,
+        {
+          action: 'publish',
+          summary: `Published release #${expected} to the live site`,
+          target: { collection: 'site-releases', id: expected },
+        },
+        req,
+      )
     } else if (action === 'unpublish') {
       if (releaseID(state.liveRelease) !== expected)
         throw new APIError('Live changed in another session. Refresh first.', 409)
@@ -260,6 +274,15 @@ export async function changePublication(
         data: { liveRelease: null, liveChangedAt: new Date().toISOString(), changedBy: user.email },
         req,
       })
+      await audit(
+        payload,
+        {
+          action: 'unpublish',
+          summary: `Took the live site offline (release #${expected} was live)`,
+          target: { collection: 'site-releases', id: expected ?? undefined },
+        },
+        req,
+      )
     } else throw new APIError('Unknown publication action.', 400)
     await payload.db.commitTransaction(await req.transactionID)
   } catch (error) {

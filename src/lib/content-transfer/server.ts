@@ -1,3 +1,4 @@
+import { audit } from '../audit'
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import { APIError, type Field, type Payload, type PayloadRequest } from 'payload'
 import { generateNKeysBetween } from 'payload/shared'
@@ -12,8 +13,15 @@ import pkg from '../../../package.json'
 // administrator (normal access rules, locks and hooks apply) and lands in the workspace: nothing
 // is published until the owner saves a Preview and publishes it.
 
-// Accounts, enquiries, releases and Payload's own records never move with content.
-const excluded = new Set(['users', 'ai-usage', 'form-submissions', 'site-releases', 'publication'])
+// Accounts, enquiries, releases, the audit log and Payload's own records never move with content.
+const excluded = new Set([
+  'users',
+  'ai-usage',
+  'form-submissions',
+  'site-releases',
+  'publication',
+  'audit-log',
+])
 // Which release is Preview and Live belongs to each site and never moves.
 export const transferableGlobals = (payload: Payload): string[] =>
   payload.config.globals.map((g) => g.slug as string).filter((slug) => slug !== 'publication')
@@ -175,7 +183,27 @@ export async function transferOperation(
   user: User,
   op: Operation,
   file?: { data: Buffer; name: string },
+  headers?: Headers,
 ): Promise<OpResult & Partial<Plan>> {
+  // The audit log records each import's start and end (src/lib/audit).
+  if (op.op === 'begin' || op.op === 'end') {
+    const sum = (counts: Record<string, number> = {}) =>
+      Object.values(counts).reduce((total, n) => total + (Number(n) || 0), 0)
+    await audit(payload, {
+      action: 'import',
+      actor: user,
+      summary:
+        op.op === 'begin'
+          ? `Started importing content: ${sum(op.records)} records from ${String(op.source || 'another site').slice(0, 80)}`
+          : `Finished importing content: ${sum(op.created)} created, ${sum(op.updated)} updated, ${Number(op.problems) || 0} problems`,
+      detail:
+        op.op === 'begin'
+          ? { records: op.records }
+          : { created: op.created, updated: op.updated, problems: op.problems },
+      headers,
+    })
+    return {}
+  }
   const slugs = transferable(payload)
   const known = (slug: string) => {
     if (!slugs.includes(slug)) throw new APIError(`This site has no “${slug}” collection.`, 400)
@@ -418,6 +446,12 @@ export async function transferOperation(
   }
 
   if (op.op === 'removeDemo') {
+    await audit(payload, {
+      action: 'demo-removed',
+      actor: user,
+      summary: 'Removed the demonstration content during an import',
+      headers,
+    })
     const removed: string[] = []
     const failed: string[] = []
     for (const slug of slugs) {

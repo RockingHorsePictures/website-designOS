@@ -16,6 +16,8 @@ import { ApprovedFacts, Redirects } from './src/cms/collections/Search'
 import { Navigation, SiteSettings, Theme, SearchProfile } from './src/cms/globals'
 import { AIUsage } from './src/cms/collections/AIUsage'
 import { Releases, Publication } from './src/cms/collections/Releases'
+import { AuditLog } from './src/cms/collections/AuditLog'
+import { auditRecords } from './src/lib/audit'
 import { protectCollection, protectGlobal } from './src/cms/protection'
 import { isAI, readOnlyAI } from './src/cms/access'
 import { codePreview } from './src/lib/code-preview'
@@ -194,7 +196,9 @@ export default buildConfig({
         ? collection
         : protectCollection(collection),
     )
-    .concat(Releases)
+    .concat(Releases, AuditLog)
+    // Deletions and human sign-offs go in the audit log (src/lib/audit).
+    .map(auditRecords)
     // Previous / Next on edit screens, following the list the editor came from.
     .map((collection) => ({
       ...collection,
