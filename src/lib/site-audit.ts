@@ -112,7 +112,7 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
     paths.has(path) ||
     redirects.has(path) ||
     ['/services', '/case-studies', '/team', '/blog', '/search'].includes(path) ||
-    /^\/blog\/category\/[a-z0-9-]+$/.test(path) ||
+    /^\/(blog\/category|team)\/[a-z0-9-]+$/.test(path) ||
     /^\/(api|admin)\//.test(path)
   for (const link of navigationLinks(input.navigation)) {
     const path = internalPath(link.url)

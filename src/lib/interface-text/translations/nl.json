@@ -84,5 +84,10 @@
   "marketing": "Marketing",
   "marketingHelp": "Gebruikt om advertenties te meten en te personaliseren.",
   "privacyPolicy": "Privacybeleid",
-  "cookieSettings": "Cookie-instellingen"
+  "cookieSettings": "Cookie-instellingen",
+  "readingTime": "{minutes} min leestijd",
+  "newerPost": "Nieuwer bericht",
+  "olderPost": "Ouder bericht",
+  "morePosts": "Meer berichten",
+  "postsBy": "Berichten van {name}"
 }

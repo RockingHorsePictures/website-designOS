@@ -328,7 +328,18 @@ export function schemaFor(
       ...(post.authors?.some((a) => typeof a === 'object')
         ? {
             author: post.authors.flatMap((a) =>
-              typeof a === 'object' ? [{ '@type': 'Person', name: a.name, jobTitle: a.role }] : [],
+              typeof a === 'object'
+                ? [
+                    {
+                      '@type': 'Person',
+                      name: a.name,
+                      jobTitle: a.role,
+                      ...(a.slug
+                        ? { url: absoluteURL(localePath(`/team/${a.slug}`, locale)) }
+                        : {}),
+                    },
+                  ]
+                : [],
             ),
           }
         : { author: { '@id': `${origin}#organization` } }),

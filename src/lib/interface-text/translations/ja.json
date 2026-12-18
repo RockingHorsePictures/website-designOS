@@ -84,5 +84,10 @@
   "marketing": "マーケティング",
   "marketingHelp": "広告の効果測定とパーソナライズに使用します。",
   "privacyPolicy": "プライバシーポリシー",
-  "cookieSettings": "Cookie設定"
+  "cookieSettings": "Cookie設定",
+  "readingTime": "{minutes}分で読めます",
+  "newerPost": "新しい記事",
+  "olderPost": "古い記事",
+  "morePosts": "その他の記事",
+  "postsBy": "{name}の記事"
 }

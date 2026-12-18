@@ -84,5 +84,10 @@
   "marketing": "Pemasaran",
   "marketingHelp": "Digunakan untuk mengukur dan mempersonalisasi iklan.",
   "privacyPolicy": "Kebijakan privasi",
-  "cookieSettings": "Pengaturan cookie"
+  "cookieSettings": "Pengaturan cookie",
+  "readingTime": "{minutes} menit membaca",
+  "newerPost": "Artikel lebih baru",
+  "olderPost": "Artikel lebih lama",
+  "morePosts": "Artikel lainnya",
+  "postsBy": "Artikel oleh {name}"
 }

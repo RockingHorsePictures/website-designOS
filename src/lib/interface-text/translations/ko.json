@@ -84,5 +84,10 @@
   "marketing": "마케팅",
   "marketingHelp": "광고 효과 측정 및 맞춤형 광고에 사용됩니다.",
   "privacyPolicy": "개인정보처리방침",
-  "cookieSettings": "쿠키 설정"
+  "cookieSettings": "쿠키 설정",
+  "readingTime": "{minutes}분 소요",
+  "newerPost": "최신 글",
+  "olderPost": "이전 글",
+  "morePosts": "더 많은 글",
+  "postsBy": "{name}의 글"
 }

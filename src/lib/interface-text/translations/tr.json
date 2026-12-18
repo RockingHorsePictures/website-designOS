@@ -84,5 +84,10 @@
   "marketing": "Pazarlama",
   "marketingHelp": "Reklamları ölçmek ve kişiselleştirmek için kullanılır.",
   "privacyPolicy": "Gizlilik politikası",
-  "cookieSettings": "Çerez ayarları"
+  "cookieSettings": "Çerez ayarları",
+  "readingTime": "{minutes} dk okuma",
+  "newerPost": "Daha yeni yazı",
+  "olderPost": "Daha eski yazı",
+  "morePosts": "Diğer yazılar",
+  "postsBy": "{name} yazıları"
 }

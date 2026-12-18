@@ -84,5 +84,10 @@
   "marketing": "שיווקיות",
   "marketingHelp": "משמשות למדידת פרסומות ולהתאמתן האישית.",
   "privacyPolicy": "מדיניות פרטיות",
-  "cookieSettings": "הגדרות עוגיות"
+  "cookieSettings": "הגדרות עוגיות",
+  "readingTime": "{minutes} דקות קריאה",
+  "newerPost": "פוסט חדש יותר",
+  "olderPost": "פוסט ישן יותר",
+  "morePosts": "פוסטים נוספים",
+  "postsBy": "פוסטים מאת {name}"
 }

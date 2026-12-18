@@ -5,7 +5,7 @@ import { cookies, headers } from 'next/headers'
 import { SiteScripts } from './SiteChrome'
 import { consentItems } from '@/lib/consent'
 import { pageScripts } from '@/lib/site-scripts'
-import type { Page, CaseStudy, Service, Post, SiteSetting } from '@/payload-types'
+import type { Page, CaseStudy, Service, Post, SiteSetting, TeamMember } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
 import { isCachedRender, siteLocale, siteText, siteView } from '@/lib/site'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
@@ -14,6 +14,8 @@ import { contentPath, type ContentCollection } from '@/lib/urls'
 import { localePath } from '@/lib/locales'
 
 import { ContentImage } from './ContentImage'
+import { adjacentPosts, suggestedPosts } from './Blog'
+import { readingMinutes } from '@/lib/reading-time'
 export { ContentImage }
 export async function ContentView({
   doc,
@@ -69,6 +71,11 @@ export async function ContentView({
   const formatDate = dateFormatter(await siteLocale())
   const post = collection === 'posts' ? (doc as Post) : null
   const postDate = post ? post.date || post.publishedAt || post.createdAt : null
+  const minutes = post ? readingMinutes(post.body) : 0
+  const authors = (post?.authors ?? []).filter((a): a is TeamMember => typeof a === 'object' && !!a)
+  const [neighbours, suggested] = post
+    ? await Promise.all([adjacentPosts(post.id), suggestedPosts(post)])
+    : [null, []]
   // Script slots chosen for this page (src/lib/site-scripts.ts); not in workspace previews.
   const scripts =
     collection === 'pages' && (await siteView()) !== 'workspace'
@@ -100,12 +107,19 @@ export async function ContentView({
           {post && (
             <p className="meta">
               {postDate && <time dateTime={postDate}>{formatDate(postDate)}</time>}
-              {post.authors?.some((a) => typeof a === 'object') && (
+              {authors.length > 0 && (
                 <>
                   {' · '}
-                  {post.authors.flatMap((a) => (typeof a === 'object' ? [a.name] : [])).join(', ')}
+                  {authors.map((a, i) => (
+                    <span key={a.id}>
+                      {i > 0 && ', '}
+                      {/* Releases made before people had addresses carry no slug. */}
+                      {a.slug ? <Link href={`/team/${a.slug}`}>{a.name}</Link> : a.name}
+                    </span>
+                  ))}
                 </>
               )}
+              {minutes > 0 && <> · {t('readingTime', { minutes })}</>}
             </p>
           )}
           <ContentImage asset={doc.heroMedia} preload />
@@ -125,21 +139,31 @@ export async function ContentView({
           )}
         </p>
       )}
-      {post?.related?.some((r) => typeof r === 'object') && (
-        <section>
+      {suggested.length > 0 && (
+        <section className="related-posts">
           <h2>{t('relatedPosts')}</h2>
           <ul>
-            {post.related.flatMap((r) =>
-              typeof r === 'object'
-                ? [
-                    <li key={r.id}>
-                      <Link href={`/blog/${r.slug}`}>{r.title}</Link>
-                    </li>,
-                  ]
-                : [],
-            )}
+            {suggested.map((r) => (
+              <li key={r.id}>
+                <Link href={`/blog/${r.slug}`}>{r.title}</Link>
+              </li>
+            ))}
           </ul>
         </section>
+      )}
+      {(neighbours?.newer || neighbours?.older) && (
+        <nav aria-label={t('morePosts')} className="post-pager">
+          {neighbours.newer && (
+            <Link href={`/blog/${neighbours.newer.slug}`} rel="prev">
+              <span>{t('newerPost')}</span> {neighbours.newer.title}
+            </Link>
+          )}
+          {neighbours.older && (
+            <Link href={`/blog/${neighbours.older.slug}`} rel="next">
+              <span>{t('olderPost')}</span> {neighbours.older.title}
+            </Link>
+          )}
+        </nav>
       )}
       {'client' in doc && typeof doc.client === 'object' && doc.client && (
         <p>Client: {doc.client.name}</p>

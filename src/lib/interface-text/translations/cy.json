@@ -84,5 +84,10 @@
   "marketing": "Marchnata",
   "marketingHelp": "Yn cael eu defnyddio i fesur a phersonoli hysbysebion.",
   "privacyPolicy": "Polisi preifatrwydd",
-  "cookieSettings": "Gosodiadau cwcis"
+  "cookieSettings": "Gosodiadau cwcis",
+  "readingTime": "{minutes} munud i’w ddarllen",
+  "newerPost": "Postiad mwy diweddar",
+  "olderPost": "Postiad hŷn",
+  "morePosts": "Rhagor o bostiadau",
+  "postsBy": "Postiadau gan {name}"
 }

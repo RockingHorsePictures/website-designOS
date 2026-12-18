@@ -84,5 +84,10 @@
   "marketing": "Markkinointi",
   "marketingHelp": "Käytetään mainonnan mittaamiseen ja kohdentamiseen.",
   "privacyPolicy": "Tietosuojaseloste",
-  "cookieSettings": "Evästeasetukset"
+  "cookieSettings": "Evästeasetukset",
+  "readingTime": "{minutes} min lukuaika",
+  "newerPost": "Uudempi kirjoitus",
+  "olderPost": "Vanhempi kirjoitus",
+  "morePosts": "Lisää kirjoituksia",
+  "postsBy": "Kirjoittanut {name}"
 }

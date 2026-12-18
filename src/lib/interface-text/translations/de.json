@@ -84,5 +84,10 @@
   "marketing": "Marketing",
   "marketingHelp": "Dient der Messung und Personalisierung von Werbung.",
   "privacyPolicy": "Datenschutzerklärung",
-  "cookieSettings": "Cookie-Einstellungen"
+  "cookieSettings": "Cookie-Einstellungen",
+  "readingTime": "{minutes} Min. Lesezeit",
+  "newerPost": "Neuerer Beitrag",
+  "olderPost": "Älterer Beitrag",
+  "morePosts": "Weitere Beiträge",
+  "postsBy": "Beiträge von {name}"
 }

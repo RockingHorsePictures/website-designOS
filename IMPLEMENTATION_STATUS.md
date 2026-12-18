@@ -179,6 +179,49 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: blog (posts, authors, feed)
+
+Branch `feature/1.0-phase5-blog`, stacked on #99.
+
+- **Before:**
+  - Every blog page loaded up to 1,000 posts with their images and relations, then sliced 12.
+  - The feed followed the listing order (which can be custom or by title) and carried only a summary.
+  - Post pages had no reading time and no previous/next. Related posts showed only when chosen by hand.
+  - Authors were plain names, and team members had no pages.
+  - The sitemap listed empty categories, which are hidden from search engines, and no team pages.
+- **Now:**
+  - **Loading** (`src/components/site/Blog.tsx`): one light read per request (only the fields listing, ordering and filtering need: `select`, which released content ignores), then the page's own posts in full.
+  - **Post pages:**
+    - reading time (`src/lib/reading-time.ts`: about 220 words a minute; Chinese, Japanese and Korean by character);
+    - authors linked to their pages;
+    - **Related posts:** chosen ones, else up to three recent posts sharing a category;
+    - **Newer/Older post** links, named by date whatever the listing order (`src/lib/blog.ts`).
+  - **Author pages:**
+    - Team members get a **Web address**, made from the name. Migration `team_slugs` fills it in for existing people; the column stays nullable so the previous release can still add people while a deploy runs.
+    - `/team/<slug>` shows the person, their links and their posts, with ProfilePage/Person data. Post data links each author to their page.
+    - Inactive people have no page. Demo people's pages are noindex.
+  - **Feed** (`src/public-site/feed.ts`):
+    - the 30 newest posts by date;
+    - `content:encoded` with the full body. It is rendered by Payload's HTML converters, with links and images resolved from the release like the page (`src/lib/rich-text-targets.ts`, now shared with `SiteRichText`) and every address absolute;
+    - `dc:creator`, `category` and an image `enclosure`.
+  - **Sitemap:** only categories with posts, plus `/team` and each person's page.
+  - **Interface text:** five new phrases in all 26 languages.
+- **Verified:**
+  - Unit tests: `tests/unit/blog.test.ts` covers reading time, previous/next in either order, and same-category suggestions. `snapshot-query` now accepts `select`. 347 unit tests in all.
+  - `test:migrations` replays `team_slugs` on accented, repeated and symbol-only names, and checks the unique index.
+  - `tests/e2e/blog.spec.ts`:
+    - post pages show reading time, the pager, related posts and author links;
+    - the author page lists their posts and carries ProfilePage data;
+    - an unknown person is a 404;
+    - the feed is in date order with escaped full text, author, category and enclosure;
+    - in the admin, a new person's address follows their name at desktop and phone width (screenshots checked).
+  - **Production-mode sitemap** (a one-off check against a `SITE_ENV=production` server):
+    - lists the post, its category, `/team` and the person's page;
+    - leaves out an empty category, an inactive person and the demo people;
+    - the person's page is indexable.
+  - Every database suite passes on fresh databases.
+  - Full e2e suite on a fresh database: 139 passed, 1 phone-only skip. Typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 5: script slots
 
 Branch `feature/1.0-phase5-scripts`, stacked on #98. Owner decision: administrators only, from an allowlist, behind consent, never AI.

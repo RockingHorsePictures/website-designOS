@@ -84,5 +84,10 @@
   "marketing": "Μάρκετινγκ",
   "marketingHelp": "Χρησιμοποιούνται για τη μέτρηση και την εξατομίκευση των διαφημίσεων.",
   "privacyPolicy": "Πολιτική απορρήτου",
-  "cookieSettings": "Ρυθμίσεις cookies"
+  "cookieSettings": "Ρυθμίσεις cookies",
+  "readingTime": "{minutes} λεπτά ανάγνωσης",
+  "newerPost": "Νεότερη ανάρτηση",
+  "olderPost": "Παλαιότερη ανάρτηση",
+  "morePosts": "Περισσότερες αναρτήσεις",
+  "postsBy": "Αναρτήσεις από {name}"
 }

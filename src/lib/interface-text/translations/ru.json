@@ -84,5 +84,10 @@
   "marketing": "Маркетинговые",
   "marketingHelp": "Используются для оценки эффективности и персонализации рекламы.",
   "privacyPolicy": "Политика конфиденциальности",
-  "cookieSettings": "Настройки файлов cookie"
+  "cookieSettings": "Настройки файлов cookie",
+  "readingTime": "{minutes} мин чтения",
+  "newerPost": "Более новая запись",
+  "olderPost": "Более старая запись",
+  "morePosts": "Другие записи",
+  "postsBy": "Записи автора: {name}"
 }

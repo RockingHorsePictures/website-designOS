@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import { siteCMS, siteView, siteLocale, localeContext, siteText } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import { SiteLink as Link } from '@/components/site/SiteLink'
-import { ContentImage } from '@/components/site/ContentView'
+import { ContentImage } from './ContentImage'
+import { readingMinutes } from '@/lib/reading-time'
+import { neighbours, sameCategory } from '@/lib/blog'
 import { absoluteURL } from '@/lib/urls'
 import { localePath } from '@/lib/locales'
 import {
@@ -18,10 +21,72 @@ import { listingOrder, querySort, sortDocs } from '@/lib/ordering'
 import type { Category, Post } from '@/payload-types'
 
 export const PAGE_SIZE = 12
-const dateOf = (p: Post) => p.date || p.publishedAt || p.createdAt
+const dateOf = (p: Pick<Post, 'date' | 'publishedAt' | 'createdAt'>) =>
+  p.date || p.publishedAt || p.createdAt
 
-// Published posts in the site's order (newest first unless changed), optionally in one category.
-export async function blogPosts(categoryId?: number) {
+// The fields listing, ordering and filtering need: no body, images or populated relations.
+const listFields = {
+  title: true,
+  slug: true,
+  summary: true,
+  date: true,
+  publishedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  categories: true,
+  authors: true,
+  _status: true,
+  demo: true,
+  seo: true,
+  _order: true,
+} as const
+export type ListedPost = Pick<
+  Post,
+  | 'id'
+  | 'title'
+  | 'slug'
+  | 'summary'
+  | 'date'
+  | 'publishedAt'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'categories'
+  | 'authors'
+  | '_status'
+  | 'demo'
+  | 'seo'
+>
+const idOf = (value: unknown) =>
+  value && typeof value === 'object' ? (value as { id: unknown }).id : value
+
+// Every published post, light (listFields only), in the site's order (newest first unless
+// changed): one read per request, shared by the index, pagination, previous/next and the feed.
+const listedPosts = cache(async (): Promise<ListedPost[]> => {
+  const user = await previewUser()
+  const payload = await siteCMS()
+  const { docs } = await payload.find({
+    collection: 'posts',
+    overrideAccess: false,
+    user,
+    draft: Boolean(user),
+    pagination: false,
+    depth: 0,
+    select: listFields,
+  })
+  const settings = await payload.findGlobal({ slug: 'site-settings' })
+  return sortDocs(docs as ListedPost[], 'posts', listingOrder('posts', settings))
+})
+// Published posts in the site's order, optionally in one category or by one author (light).
+export async function blogPosts(filter: { category?: number; author?: number } = {}) {
+  return (await listedPosts()).filter(
+    (p) =>
+      (!filter.category || p.categories?.some((c) => idOf(c) === filter.category)) &&
+      (!filter.author || p.authors?.some((a) => idOf(a) === filter.author)),
+  )
+}
+// The given posts in full (images, authors and categories populated), in the order given.
+export async function loadPosts(posts: { id: number }[]): Promise<Post[]> {
+  if (!posts.length) return []
   const user = await previewUser()
   const { docs } = await (
     await siteCMS()
@@ -30,16 +95,23 @@ export async function blogPosts(categoryId?: number) {
     overrideAccess: false,
     user,
     draft: Boolean(user),
-    limit: 1000,
+    where: { id: { in: posts.map((p) => p.id) } },
+    limit: posts.length,
     depth: 1,
   })
-  const visible = (docs as Post[]).filter(
-    (p) =>
-      (p as { visibility?: string }).visibility !== 'password' &&
-      (!categoryId || p.categories?.some((c) => (typeof c === 'object' ? c.id : c) === categoryId)),
-  )
-  const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
-  return sortDocs(visible, 'posts', listingOrder('posts', settings))
+  const byID = new Map((docs as Post[]).map((p) => [p.id, p]))
+  return posts.flatMap((p) => byID.get(p.id) ?? [])
+}
+// The posts either side of one in the site's order (src/lib/blog.ts).
+export async function adjacentPosts(id: number) {
+  return neighbours(await listedPosts(), id)
+}
+// Posts to suggest after one: those chosen on the post, else up to three recent posts sharing a
+// category with it.
+export async function suggestedPosts(post: Post): Promise<Post[]> {
+  const chosen = (post.related ?? []).filter((r): r is Post => typeof r === 'object' && !!r)
+  if (chosen.length) return chosen
+  return loadPosts(sameCategory(await listedPosts(), post))
 }
 export async function blogCategories() {
   const payload = await siteCMS()
@@ -95,7 +167,7 @@ export async function BlogIndex({
   category?: Category
 }) {
   const [posts, categories, settings, locale, { t }] = await Promise.all([
-    blogPosts(category?.id),
+    blogPosts({ category: category?.id }),
     blogCategories(),
     (await siteCMS()).findGlobal({ slug: 'site-settings' }),
     siteLocale(),
@@ -103,7 +175,7 @@ export async function BlogIndex({
   ])
   const pages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE))
   if (page > pages) notFound()
-  const shown = posts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const shown = await loadPosts(posts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE))
   const formatDate = dateFormatter(locale)
   const url = absoluteURL(localePath(path, locale))
   const schema = {
@@ -164,6 +236,9 @@ export async function BlogIndex({
             </h2>
             <p className="meta">
               <time dateTime={dateOf(post)}>{formatDate(dateOf(post))}</time>
+              {readingMinutes(post.body) > 0 && (
+                <> · {t('readingTime', { minutes: readingMinutes(post.body) })}</>
+              )}
             </p>
             <p>{post.summary}</p>
           </li>

@@ -262,10 +262,10 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] Markdown italics and URL edge cases; _(#96)_
   - [x] `metadataBase`, `title.template`, viewport and `themeColor`. _(#96)_
 - [ ] **Blog:**
-  - [ ] load only the posts needed;
-  - [ ] RSS sorted by date with full content, author, category and image;
-  - [ ] reading time, author pages, related posts and previous/next;
-  - [ ] sitemap: no noindex categories, and include `/team`;
+  - [x] load only the posts needed; _(#100)_
+  - [x] RSS sorted by date with full content, author, category and image; _(#100)_
+  - [x] reading time, author pages, related posts and previous/next; _(#100)_
+  - [x] sitemap: no noindex categories, and include `/team`; _(#100)_
   - [ ] nested pages (parent/child URLs);
   - [ ] paginated sitemaps.
 - [ ] **Search:** an index built at release time, with snippets, stemming and typo tolerance.

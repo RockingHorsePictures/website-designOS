@@ -29,7 +29,9 @@ import {
   serializeSchema,
 } from '@/lib/search/metadata'
 import { listingOrder, querySort, sortDocs } from '@/lib/ordering'
-import { absoluteURL, contentCollections, type ContentCollection } from '@/lib/urls'
+import { absoluteURL, contentCollections, safeLink, type ContentCollection } from '@/lib/urls'
+import { SiteRichText } from '@/components/site/SiteRichText'
+import { dateFormatter } from '@/components/site/Sections'
 import { defaultLocale, localePath, sitePrefix } from '@/lib/locales'
 import { searchDocuments } from '@/lib/site-search'
 import { PageFrame } from './frame'
@@ -192,7 +194,7 @@ export async function categoryMetadata({ params, searchParams }: CategoryRoute) 
     found.title,
     `/blog/category/${found.slug}`,
     await listingPage(route, searchParams),
-    (await blogPosts(found.id)).length,
+    (await blogPosts({ category: found.id })).length,
   )
 }
 export async function CategoryPage({ params, searchParams }: CategoryRoute) {
@@ -277,6 +279,7 @@ export async function TeamPage({ params }: Route) {
               '@type': 'Person',
               name: p.name,
               jobTitle: p.role,
+              ...(p.slug ? { url: absoluteURL(localePath(`/team/${p.slug}`, locale)) } : {}),
               worksFor: { '@id': org['@id'] },
             },
           })),
@@ -291,7 +294,7 @@ export async function TeamPage({ params }: Route) {
         <ul>
           {docs.map((p) => (
             <li key={p.id}>
-              <h2>{p.name}</h2>
+              <h2>{p.slug ? <Link href={`/team/${p.slug}`}>{p.name}</Link> : p.name}</h2>
               <p>{p.role}</p>
               <ContentImage asset={p.portrait} />
               <p>{p.bio}</p>
@@ -303,6 +306,131 @@ export async function TeamPage({ params }: Route) {
           dangerouslySetInnerHTML={{ __html: serializeSchema(schema) }}
         />
       </section>
+    </PageFrame>
+  )
+}
+
+// A person's page: who they are and the posts they wrote (/team/<slug>).
+type PersonRoute = Route<{ slug: string }>
+async function person(slug: string) {
+  return (await people()).find((p) => p.slug === slug && p.active !== false) || null
+}
+export async function personMetadata({ params }: PersonRoute): Promise<Metadata> {
+  const route = await params
+  const path = `/team/${route.slug}`
+  enterSite(route, path)
+  const found = await person(route.slug)
+  const { t } = await siteText()
+  if (!found) return { title: t('pageNotFound'), robots: { index: false } }
+  const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
+  const live = (await siteView()) === 'live' && process.env.SITE_ENV === 'production'
+  return {
+    title: { absolute: `${found.name} | ${settings.companyName}` },
+    description: found.bio || `${found.name}, ${found.role} at ${settings.companyName}.`,
+    alternates: languageAlternates(path, await localeContext()),
+    robots: { index: live && !found.demo, follow: live },
+  }
+}
+export async function PersonPage({ params }: PersonRoute) {
+  const route = await params
+  const path = `/team/${route.slug}`
+  enterSite(route, path)
+  await requireLocale()
+  const found = await person(route.slug)
+  if (!found) notFound()
+  const [settings, locale, { t }, written] = await Promise.all([
+    (await siteCMS()).findGlobal({ slug: 'site-settings' }),
+    siteLocale(),
+    siteText(),
+    blogPosts({ author: found.id }),
+  ])
+  const formatDate = dateFormatter(locale)
+  const url = absoluteURL(localePath(path, locale))
+  const org = organizationSchema(settings)
+  const links = (found.links ?? []).filter((l) => l.url && safeLink(l.url))
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      org,
+      breadcrumbSchema(
+        [
+          { name: settings.companyName, path: '/' },
+          { name: t('team'), path: '/team' },
+          { name: found.name, path },
+        ],
+        locale,
+      ),
+      {
+        '@type': 'ProfilePage',
+        '@id': `${url}#page`,
+        url,
+        name: found.name,
+        inLanguage: locale !== defaultLocale ? locale : settings.language || 'en',
+        mainEntity: {
+          '@type': 'Person',
+          '@id': `${url}#person`,
+          name: found.name,
+          jobTitle: found.role,
+          ...(found.bio ? { description: found.bio } : {}),
+          worksFor: { '@id': org['@id'] },
+          ...(links.some((l) => /^https?:/i.test(l.url!))
+            ? { sameAs: links.filter((l) => /^https?:/i.test(l.url!)).map((l) => l.url) }
+            : {}),
+        },
+      },
+    ],
+  }
+  return (
+    <PageFrame path={path}>
+      <article className="person">
+        <nav aria-label={t('breadcrumb')} className="breadcrumb">
+          <Link href="/">{t('home')}</Link>
+          {' / '}
+          <Link href="/team">{t('team')}</Link>
+          {' / '}
+          <span aria-current="page">{found.name}</span>
+        </nav>
+        <header className="page-header">
+          <h1>{found.name}</h1>
+          <p>{found.role}</p>
+          <ContentImage asset={found.portrait} preload />
+        </header>
+        {found.longBio ? <SiteRichText data={found.longBio} /> : found.bio && <p>{found.bio}</p>}
+        {links.length > 0 && (
+          <ul className="person-links">
+            {links.map((l) => (
+              <li key={l.id}>
+                <Link
+                  href={l.url!}
+                  {...(l.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {written.length > 0 && (
+          <section>
+            <h2>{t('postsBy', { name: found.name })}</h2>
+            <ul>
+              {written.map((p) => {
+                const date = p.date || p.publishedAt || p.createdAt
+                return (
+                  <li key={p.id}>
+                    <Link href={`/blog/${p.slug}`}>{p.title}</Link>{' '}
+                    <time dateTime={date}>{formatDate(date)}</time>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeSchema(schema) }}
+        />
+      </article>
     </PageFrame>
   )
 }

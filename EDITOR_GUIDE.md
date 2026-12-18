@@ -147,6 +147,10 @@ Imported content goes into your workspace, not the live site. Links between reco
 
 **Blog posts** have a title, address, summary, image, body text, authors (from Team), categories and related posts. They appear at `/blog`, with a page per category, an RSS feed at `/blog/feed.xml`, and a **Blog posts** section you can add to any page. **Publication date shown** overrides the date displayed.
 
+Each post shows its reading time (worked out from the body text) and its authors, linked to their pages. At the end are **Related posts**: the ones you chose, or else up to three recent posts from the same categories. Below those are links to the newer and older posts. The feed lists the 30 newest posts by date, with their full text, authors, categories and image, so feed readers can show the whole post.
+
+Every **Team** member has a page at `/team/<web address>`, with their portrait, longer bio, links and the posts they wrote. The web address is made from their name; existing people got theirs when the site updated. People marked **Demo** have a page but it is hidden from search engines, and people who aren't **Active** have none.
+
 In body text (posts, and the longer text of services and case studies), images you insert appear on the site. Links to another page, service, case study or post follow its address. If that content isn't on Live (or is left out of releases), the words show as plain text instead of a broken link.
 
 **Calendar** (in the menu) shows a month of blog posts, each on the day it shows as published: its **Publication date shown**, or else when it first went live, or else when it was created (the calendar says which). Each says whether it is **On Live**, **Changed since Live** or **Not on Live yet**, and the day a **Publish later** is due shows when the site will publish. **Move** changes a post's Publication date shown to the day you pick (anyone who edits can do this; a locked date stays put). Like any change, it reaches visitors with your next Preview and Live. On a phone the calendar is a list of the days that have posts.

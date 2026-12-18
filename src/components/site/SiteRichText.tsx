@@ -7,57 +7,21 @@ import type {
   SerializedEditorState,
   SerializedLexicalNode,
 } from '@payloadcms/richtext-lexical/lexical'
-import type { Media } from '@/payload-types'
 import { SiteLink as Link } from '@/components/site/SiteLink'
-import { siteCMS, siteText } from '@/lib/site'
-import { contentCollections, contentPath, imageSrc, safeLink } from '@/lib/urls'
+import { siteText } from '@/lib/site'
+import { richTextTargets } from '@/lib/rich-text-targets'
+import { imageSrc, safeLink } from '@/lib/urls'
 import { ContentImage } from './ContentImage'
-import { idOf, isContent, key, references, type LexicalNode } from '@/lib/rich-text'
+import type { LexicalNode } from '@/lib/rich-text'
 
-// Rich text read from the release being shown (Live, Preview or the signed-in workspace), so
-// images and links to other content resolve the way the rest of the page does. Releases store
-// related documents by ID: the converters below look them up instead of rendering nothing, and
-// a link to content that isn't published renders as plain text rather than a broken link.
+// Rich text read from the release being shown, with images and links to other content resolved
+// (src/lib/rich-text-targets.ts).
 type NodesToJSX = JSXConverterArgs['nodesToJSX']
-const numeric = (ids: Iterable<string>) =>
-  [...ids].map((id) => (/^\d+$/.test(id) ? Number(id) : id))
 
 export async function SiteRichText({ data }: { data?: SerializedEditorState | null }) {
   if (!data?.root) return null
-  const { media, targets } = references(data.root as unknown as LexicalNode)
-  const payload = await siteCMS()
+  const { image: imageOf, target } = await richTextTargets(data.root)
   const { t } = await siteText()
-  const images = new Map<string, Media>()
-  if (media.size)
-    for (const doc of (
-      await payload.find({
-        collection: 'media',
-        where: { id: { in: numeric(media) } },
-        limit: media.size,
-        depth: 0,
-      })
-    ).docs)
-      images.set(String(doc.id), doc as Media)
-  const paths = new Map<string, { path: string; title: string }>()
-  for (const collection of contentCollections) {
-    const ids = [...targets.values()].filter((t) => t.collection === collection).map((t) => t.id)
-    if (!ids.length) continue
-    for (const doc of (
-      await payload.find({
-        collection,
-        where: { id: { in: numeric(ids) } },
-        limit: ids.length,
-        depth: 0,
-      })
-    ).docs as { id: unknown; slug?: string; title?: string; name?: string }[])
-      if (doc.slug)
-        paths.set(key(collection, doc.id), {
-          path: contentPath(collection, doc.slug),
-          title: doc.title || doc.name || doc.slug,
-        })
-  }
-  const target = (collection: unknown, value: unknown) =>
-    isContent(collection) ? paths.get(key(collection, idOf(value))) : undefined
   const converters: JSXConvertersFunction = ({ defaultConverters }) => {
     const link = (node: { children: SerializedLexicalNode[] }, nodesToJSX: NodesToJSX) => {
       const { fields } = node as unknown as LexicalNode
@@ -86,7 +50,7 @@ export async function SiteRichText({ data }: { data?: SerializedEditorState | nu
       autolink: ({ node, nodesToJSX }) => link(node, nodesToJSX),
       upload: ({ node }) => {
         const { value, fields } = node as unknown as LexicalNode
-        const image = images.get(String(idOf(value)))
+        const image = imageOf(value)
         if (!image?.url) return null
         if (!image.mimeType?.startsWith('image/'))
           return (

@@ -84,5 +84,10 @@
   "marketing": "تسويقية",
   "marketingHelp": "تُستخدم لقياس الإعلانات وتخصيصها.",
   "privacyPolicy": "سياسة الخصوصية",
-  "cookieSettings": "إعدادات ملفات تعريف الارتباط"
+  "cookieSettings": "إعدادات ملفات تعريف الارتباط",
+  "readingTime": "{minutes} دقائق للقراءة",
+  "newerPost": "مقالة أحدث",
+  "olderPost": "مقالة أقدم",
+  "morePosts": "مزيد من المقالات",
+  "postsBy": "مقالات {name}"
 }

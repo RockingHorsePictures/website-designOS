@@ -84,5 +84,10 @@
   "marketing": "Margaíocht",
   "marketingHelp": "Úsáidtear iad chun fógraíocht a thomhas agus a phearsantú.",
   "privacyPolicy": "Beartas príobháideachais",
-  "cookieSettings": "Socruithe fianán"
+  "cookieSettings": "Socruithe fianán",
+  "readingTime": "{minutes} nóim. léitheoireachta",
+  "newerPost": "Post níos nuaí",
+  "olderPost": "Post níos sine",
+  "morePosts": "Tuilleadh postálacha",
+  "postsBy": "Postálacha le {name}"
 }
