@@ -36,7 +36,19 @@ For each URL, preserve its path or create a reviewed internal Redirects record. 
 
 Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and optionally `SMTP_FROM_NAME` per environment to enable password-reset email and enquiry notifications (any SMTP provider, for example your email host, Resend, Postmark or SES). Notifications go to `FORM_NOTIFY_EMAIL`, or the Site Settings email when that is empty. Without SMTP, enquiries are still stored under **Enquiries** and email content is only logged. Test by submitting a Contact section form after each deployment configuration change.
 
-Enquiries are personal data. Only admin/editor accounts can read them (AI accounts cannot). They are not part of site releases or AI context exports. Define a retention period with the owner and delete old enquiries; include the table in backups and data-subject requests. The form stores a salted hash of the sender's network address for rate limiting only (five messages per ten minutes), never the address itself.
+Enquiries are personal data. Only admin/editor accounts can read them (AI accounts cannot). They are not part of site releases or AI context exports. Define a retention period with the owner and delete old enquiries; include the table in backups and data-subject requests. The form stores a salted hash of the sender's network address for rate limiting only (five messages per ten minutes), never the address itself. Only an enquiry's status and internal notes can be changed; what the visitor sent and how it was delivered are fixed.
+
+**Checking webhook deliveries.** Each delivery carries `X-DesignOS-Signature-256: t=<unix seconds>,v1=<hex>`. The `v1` value is the HMAC-SHA256, keyed with the form's webhook secret, of `<t>.<raw body>`. Recompute it and compare in constant time. Then refuse a delivery when `t` is more than 5 minutes from your clock, so a captured request can't be replayed. The older `X-DesignOS-Signature: sha256=<hex>` (body only, no time) is still sent for receivers set up before 1.0; move them to the new header.
+
+```js
+const [t, v1] = header.split(',').map((part) => part.split('=')[1])
+const expected = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex')
+const valid =
+  Math.abs(Date.now() / 1000 - Number(t)) < 300 &&
+  crypto.timingSafeEqual(Buffer.from(v1), Buffer.from(expected))
+```
+
+**Reporting security problems.** `/.well-known/security.txt` (RFC 9116) names `SECURITY_CONTACT` (an email address or `https://` URL), or the Live Site Settings email when that is unset. A site with neither publishes no file.
 
 ## Credentials and accounts
 

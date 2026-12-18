@@ -70,16 +70,16 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] Derive per-purpose keys with HKDF.
   - [x] Document rotation.
 - [ ] **Low-severity fixes:**
-  - [ ] hide page-password hashes from release reads;
-  - [ ] add a timestamp to webhook signatures (replay protection);
-  - [ ] close the open redirect in the page-access Referer check;
-  - [ ] make enquiry fields immutable over the API;
-  - [ ] require re-authentication for email or password changes;
-  - [ ] give login errors one generic response;
+  - [x] hide page-password hashes from release reads;
+  - [x] add a timestamp to webhook signatures (replay protection);
+  - [x] close the open redirect in the page-access Referer check;
+  - [x] make enquiry fields immutable over the API;
+  - [x] require re-authentication for email or password changes;
+  - [x] give login errors one generic response;
   - [ ] use random suffixes for Blob keys;
-  - [ ] set `graphQL.disable: true`;
-  - [ ] use a full CSP with nonces (public site and admin) and HSTS preload;
-  - [ ] add `security.txt`.
+  - [x] set `graphQL.disable: true`;
+  - [ ] use a full CSP with nonces (public site and admin) and HSTS preload (and drop the obsolete `interest-cohort` Permissions-Policy entry, which browsers report as an error);
+  - [x] add `security.txt`.
 - [ ] **Missing security features:**
   - [ ] TOTP or passkey 2FA for password accounts;
   - [ ] a breached-password check;
@@ -201,6 +201,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] colour tokens with descriptions and a live contrast check;
   - [ ] labelled Search Strategy fields;
   - [ ] the `demo` flag hidden from owners;
+  - [ ] AI-only account fields ("Read-only AI connection") hidden on people's accounts;
   - [ ] the dashboard's endless loading state on API failure fixed;
   - [ ] fix links that point to the wrong screen (logos, Google sign-in).
 - [ ] **Site-wide tools:**

@@ -629,8 +629,165 @@ try {
     }
   }
 
+  // 13. Smaller hardening.
+  {
+    const admin13 = await person('admin')
+    const asHTTP = async (user: Record<string, unknown> | null, ip = '203.0.113.9') => {
+      const req = await createLocalReq(user ? { user: user as never } : {}, payload)
+      req.payloadAPI = 'REST'
+      req.headers = new Headers({ 'x-real-ip': ip })
+      return req
+    }
+    assert.equal(payload.config.graphQL.disable, true, 'GraphQL is off')
+
+    // Releases read through the API carry no page-password hashes; the site's own reads do.
+    const release = await payload.create({
+      collection: 'site-releases',
+      overrideAccess: true,
+      data: {
+        label: `${stamp} release`,
+        createdBy: 'test',
+        snapshot: {
+          version: 1,
+          collections: { pages: [{ id: 1, slug: 'private', pagePassword: 'scrypt$x$y' }] },
+          translations: { fr: { collections: { pages: [{ id: 1, pagePassword: 'scrypt$x$y' }] } } },
+        },
+      } as never,
+    })
+    try {
+      const overAPI = await payload.findByID({
+        collection: 'site-releases',
+        id: release.id,
+        overrideAccess: false,
+        req: await asHTTP(admin13),
+      })
+      assert(!JSON.stringify(overAPI.snapshot).includes('pagePassword'), 'API reads hide hashes')
+      const internal = await payload.findByID({ collection: 'site-releases', id: release.id })
+      assert(JSON.stringify(internal.snapshot).includes('scrypt$x$y'), 'the site can still check')
+    } finally {
+      await payload.delete({ collection: 'site-releases', id: release.id, overrideAccess: true })
+    }
+
+    // An enquiry keeps what the visitor sent; only its status and notes can change.
+    const enquiry = await payload.create({
+      collection: 'form-submissions',
+      overrideAccess: true,
+      data: { name: 'Visitor', email: 'visitor@example.test', message: 'Hello', status: 'new' },
+    })
+    try {
+      await payload.update({
+        collection: 'form-submissions',
+        id: enquiry.id,
+        overrideAccess: false,
+        req: await asHTTP(admin13),
+        data: { name: 'Changed', message: 'Changed', status: 'replied', notes: 'Called back.' },
+      })
+      const kept = await payload.findByID({ collection: 'form-submissions', id: enquiry.id })
+      assert.equal(kept.name, 'Visitor', 'the sender cannot be rewritten')
+      assert.equal(kept.message, 'Hello', 'the message cannot be rewritten')
+      assert.equal(kept.status, 'replied')
+      assert.equal(kept.notes, 'Called back.')
+    } finally {
+      await payload.delete({ collection: 'form-submissions', id: enquiry.id, overrideAccess: true })
+    }
+
+    // Changing an email address or password needs a sign-in from the last 15 minutes.
+    const ownPassword = randomBytes(18).toString('base64url')
+    const owner = await person('editor')
+    await payload.update({
+      collection: 'users',
+      id: owner.id,
+      data: { password: ownPassword } as never,
+      overrideAccess: true,
+    })
+    const login = await payload.login({
+      collection: 'users',
+      data: { email: owner.email, password: ownPassword },
+    })
+    const sid = JSON.parse(Buffer.from(login.token!.split('.')[1], 'base64url').toString()).sid
+    const session = { ...owner, _sid: sid }
+    const change = async (data: Record<string, unknown>) =>
+      payload.update({
+        collection: 'users',
+        id: owner.id,
+        overrideAccess: false,
+        req: await asHTTP(session),
+        data: data as never,
+      })
+    await change({ password: randomBytes(18).toString('base64url') })
+    await db.execute(
+      sql`UPDATE users_sessions SET created_at = now() - interval '20 minutes' WHERE id = ${sid}`,
+    )
+    const stale = /sign in again/
+    await assert.rejects(change({ password: randomBytes(18).toString('base64url') }), stale)
+    await assert.rejects(change({ email: `${stamp}-moved@example.test` }), stale)
+    await change({ name: 'Renamed', email: owner.email })
+    await assert.rejects(
+      payload.update({
+        collection: 'users',
+        id: owner.id,
+        overrideAccess: false,
+        req: await asHTTP({ ...owner }),
+        data: { password: randomBytes(18).toString('base64url') } as never,
+      }),
+      stale,
+      'a request without a session cannot change a password',
+    )
+
+    // With password sign-in for administrators only, a refused account looks like a wrong
+    // password, and a reset request for it looks like one for an unknown address.
+    const savedPolicy = process.env.PASSWORD_SIGN_IN
+    process.env.PASSWORD_SIGN_IN = 'admins'
+    try {
+      const refused = await payload
+        .login({
+          collection: 'users',
+          data: { email: owner.email, password: 'whatever' },
+          req: await asHTTP(null, '203.0.113.20'),
+        })
+        .catch((e: Error) => e)
+      const wrong = await payload
+        .login({
+          collection: 'users',
+          data: { email: admin13.email, password: 'wrong' },
+          req: await asHTTP(null, '203.0.113.21'),
+        })
+        .catch((e: Error) => e)
+      assert(refused instanceof Error && wrong instanceof Error)
+      assert.equal(refused.message, wrong.message, 'one answer for refused and wrong')
+      assert.equal((refused as { status?: number }).status, (wrong as { status?: number }).status)
+      const sent: string[] = []
+      const sendEmail = payload.email.sendEmail
+      payload.email.sendEmail = async (message: { to?: unknown }) => {
+        sent.push(String(message.to))
+        return {}
+      }
+      try {
+        const reset = async (email: string, ip: string) =>
+          payload.forgotPassword({
+            collection: 'users',
+            data: { email },
+            disableEmail: false,
+            req: await asHTTP(null, ip),
+          })
+        await reset(owner.email, '203.0.113.22')
+        assert.deepEqual(sent, [], 'no reset email for a refused account')
+        await reset(admin13.email, '203.0.113.23')
+        assert.deepEqual(sent, [admin13.email], 'administrators can still reset')
+      } finally {
+        payload.email.sendEmail = sendEmail
+      }
+    } finally {
+      if (savedPolicy === undefined) delete process.env.PASSWORD_SIGN_IN
+      else process.env.PASSWORD_SIGN_IN = savedPolicy
+      await db.execute(
+        sql`DELETE FROM designos_rate_limits WHERE bucket LIKE 'auth-%' OR bucket LIKE 'page-access%'`,
+      )
+    }
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords.',
   )
 } catch (error) {
   console.error(error)

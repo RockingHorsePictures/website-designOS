@@ -111,3 +111,68 @@ test('a record shown by locked content says where, and cannot be deleted', async
     )
   }
 })
+
+test('email and password changes work right after signing in', async ({ request, browser }) => {
+  const login = await request.post('/api/users/login', {
+    data: {
+      email: process.env.SEED_EMAIL || 'editor@example.test',
+      password: process.env.SEED_PASSWORD,
+    },
+  })
+  expect(login.ok(), await login.text()).toBe(true)
+  const base = new URL(login.url()).origin
+  const headers = { Origin: base }
+  const email = `fresh-${Date.now()}@example.test`
+  const password = randomBytes(18).toString('base64url')
+  const made = await request.post('/api/users', {
+    headers,
+    data: { email, password, name: 'Fresh sign-in', role: 'editor' },
+  })
+  expect(made.ok(), await made.text()).toBe(true)
+  const { doc } = await made.json()
+  const own = await browser.newContext({ baseURL: base })
+  try {
+    const signIn = await own.request.post('/api/users/login', { data: { email, password } })
+    expect(signIn.ok(), await signIn.text()).toBe(true)
+    // Signed in moments ago, so both changes are allowed (scripts/test-security.ts checks that an
+    // older sign-in is refused).
+    const next = randomBytes(18).toString('base64url')
+    const changed = await own.request.patch(`/api/users/${doc.id}`, {
+      headers,
+      data: { password: next, email: `moved-${email}` },
+    })
+    expect(changed.ok(), await changed.text()).toBe(true)
+    const again = await own.request.post('/api/users/login', {
+      data: { email: `moved-${email}`, password: next },
+    })
+    expect(again.ok(), await again.text()).toBe(true)
+  } finally {
+    await own.close()
+    await request.delete(`/api/users/${doc.id}`, { headers })
+  }
+})
+
+test('a wrong password and an unknown address get the same answer', async ({ request }) => {
+  const answer = async (email: string) => {
+    const response = await request.post('/api/users/login', {
+      data: { email, password: 'not-the-password' },
+    })
+    return { status: response.status(), body: await response.text() }
+  }
+  expect(await answer(process.env.SEED_EMAIL || 'editor@example.test')).toEqual(
+    await answer(`nobody-${Date.now()}@example.test`),
+  )
+})
+
+test('security.txt is served only with a contact, and GraphQL is off', async ({ request }) => {
+  const file = await request.get('/.well-known/security.txt')
+  // The demo site has no contact email; a site with one (or SECURITY_CONTACT) serves the file.
+  if (file.status() === 200) {
+    const body = await file.text()
+    expect(body).toMatch(/^Contact: (mailto:|https:\/\/)/m)
+    expect(body).toMatch(/^Expires: /m)
+  } else expect(file.status()).toBe(404)
+  const graphql = await request.post('/api/graphql', { data: { query: '{ __typename }' } })
+  expect(graphql.status()).toBeGreaterThanOrEqual(400)
+  expect(await graphql.text()).not.toContain('__typename')
+})

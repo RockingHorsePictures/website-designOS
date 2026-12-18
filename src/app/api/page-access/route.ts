@@ -1,6 +1,6 @@
 import { cms } from '@/lib/cms'
 import { currentSnapshot } from '@/lib/releases'
-import { accessCookie, accessToken, checkPagePassword } from '@/lib/page-access'
+import { accessCookie, accessToken, checkPagePassword, pageAccessReturn } from '@/lib/page-access'
 import { clientIP, withinLimit } from '@/lib/rate-limit'
 
 // Checks a protected page's password against the released page and sets an access cookie.
@@ -11,15 +11,7 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => new FormData())
   const id = Number(form.get('id'))
   const back = String(form.get('back') || '/')
-  const referer = new URL(request.headers.get('referer') || request.url, request.url).pathname
-  const channel = /^\/(workspace-)?preview(\/|$)/.test(referer) ? 'preview' : 'live'
-  const target = new URL(/^\/(?!\/)[^\s\\]*$/.test(back) ? back : '/', request.url)
-  if (target.origin !== new URL(request.url).origin) target.pathname = '/'
-  // Return to the address the visitor used (keeps /preview and language prefixes).
-  const returnTo = new URL(
-    request.headers.get('referer') && !referer.startsWith('/api/') ? referer : target.pathname,
-    request.url,
-  )
+  const { channel, returnTo } = pageAccessReturn(request, back)
   const payload = await cms()
   // Per visitor, and per page regardless of address (so rotating addresses cannot brute force).
   if (

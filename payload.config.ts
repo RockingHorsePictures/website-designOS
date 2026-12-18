@@ -143,6 +143,8 @@ export default buildConfig({
   }),
   editor: lexicalEditor(),
   sharp,
+  // Nothing uses GraphQL; the REST API and local API are the only interfaces.
+  graphQL: { disable: true },
   collections: [
     Pages,
     Posts,

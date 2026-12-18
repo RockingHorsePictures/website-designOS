@@ -39,3 +39,21 @@ export function hasPageAccess(
   const given = Buffer.from(signature)
   return expected.length === given.length && timingSafeEqual(expected, given)
 }
+
+// Where the page-password form returns to, and which release it checks: the address the visitor
+// came from (keeps /preview and language prefixes), but only on this site. The path is set on this
+// site's own address, so a Referer such as "https://site//elsewhere" stays a path here.
+export function pageAccessReturn(request: Request, back: string) {
+  const here = new URL(request.url)
+  const header = request.headers.get('referer') || ''
+  const from = URL.canParse(header) ? new URL(header) : null
+  const referer = from?.origin === here.origin ? from.pathname : null
+  const channel: 'live' | 'preview' =
+    referer && /^\/(workspace-)?preview(\/|$)/.test(referer) ? 'preview' : 'live'
+  const target = /^\/(?!\/)[^\s\\]*$/.test(back) ? new URL(back, here).pathname : '/'
+  const returnTo = new URL(here)
+  returnTo.search = ''
+  returnTo.hash = ''
+  returnTo.pathname = referer && !referer.startsWith('/api/') ? referer : target
+  return { channel, returnTo }
+}

@@ -105,12 +105,12 @@ Imported content goes into your workspace, not the live site. Links between reco
 
 Build forms under **Enquiries → Forms**: add fields (text, email, phone, message, choice, checkbox, number, date, web address), mark required ones, and set the button label and thank-you message. Place a form on a page with the **Form** section. Contact sections include a simple built-in form.
 
-Submissions arrive under **Enquiries** (visible to editors and administrators, never to AI accounts). Mark them replied or archived, and delete ones you no longer need, because they contain personal data.
+Submissions arrive under **Enquiries** (visible to editors and administrators, never to AI accounts). Mark them replied or archived, add internal notes, and delete ones you no longer need, because they contain personal data. What the visitor sent can't be changed.
 
 Administrators can set, per form (under **Delivery**):
 
 - **Email notifications**: needs email set up (see [docs/DEPLOY.md](docs/DEPLOY.md#5-email)). Contact-section enquiries go to the Site Settings email or `FORM_NOTIFY_EMAIL`.
-- **Webhook**: sends each submission to Zapier, Make, Slack or a CRM, signed so the receiver can check it really came from your site.
+- **Webhook**: sends each submission to Zapier, Make, Slack or a CRM, signed so the receiver can check it really came from your site, and when (see [docs/OPERATIONS.md](docs/OPERATIONS.md#email-and-enquiries)).
 - **After sending, go to**: a thank-you page.
 
 Spam is filtered with a hidden trap field and rate limits; stronger protection (Cloudflare Turnstile) can be switched on ([docs/DEPLOY.md](docs/DEPLOY.md#spam-protection-optional)).
@@ -171,6 +171,8 @@ A lock also covers what the locked content shows. If a locked page shows an imag
 ## Team and sign-in
 
 Administrators invite people from **Overview → Invite a teammate** (or **Users**). Editors edit and publish; administrators also manage people and settings. With **Sign in with Google** set up, invited people just use their Google account. See [docs/DEPLOY.md](docs/DEPLOY.md#4-optional-sign-in-with-google).
+
+To change an email address or password, you need to have signed in within the last 15 minutes. If you were signed in earlier, sign out, sign in again, then make the change. This stops someone using a computer you left signed in from taking over your account.
 
 ## Building with AI
 

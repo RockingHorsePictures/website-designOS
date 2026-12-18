@@ -1,6 +1,36 @@
 import type { CollectionConfig, GlobalConfig } from 'payload'
 import { authenticated } from '../access'
 
+// Releases keep page-password hashes so the site can check protected pages. Only server code reads
+// them: anything read through the API (people, the AI connection) has them removed.
+type Body = { collections?: { pages?: Record<string, unknown>[] } }
+export function withoutPagePasswords(snapshot: unknown) {
+  if (!snapshot || typeof snapshot !== 'object') return snapshot
+  const strip = (body: Body | undefined) =>
+    body?.collections?.pages
+      ? {
+          ...body,
+          collections: {
+            ...body.collections,
+            pages: body.collections.pages.map((page) => {
+              const copy = { ...page }
+              delete copy.pagePassword
+              return copy
+            }),
+          },
+        }
+      : body
+  const value = snapshot as Body & { translations?: Record<string, Body> }
+  return {
+    ...strip(value),
+    ...(value.translations && {
+      translations: Object.fromEntries(
+        Object.entries(value.translations).map(([locale, body]) => [locale, strip(body)]),
+      ),
+    }),
+  }
+}
+
 export const Releases: CollectionConfig = {
   slug: 'site-releases',
   admin: {
@@ -12,7 +42,17 @@ export const Releases: CollectionConfig = {
   fields: [
     { name: 'label', type: 'text', required: true },
     { name: 'formatVersion', type: 'number', required: true, defaultValue: 1 },
-    { name: 'snapshot', type: 'json', required: true, admin: { hidden: true } },
+    {
+      name: 'snapshot',
+      type: 'json',
+      required: true,
+      admin: { hidden: true },
+      hooks: {
+        afterRead: [
+          ({ value, req }) => (req.payloadAPI === 'local' ? value : withoutPagePasswords(value)),
+        ],
+      },
+    },
     { name: 'createdBy', type: 'text', required: true },
   ],
 }
