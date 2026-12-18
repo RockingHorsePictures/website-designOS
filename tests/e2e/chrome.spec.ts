@@ -52,6 +52,16 @@ test('the header marks the current page and folds its menu on phones @mobile', a
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(menu).toBeHidden()
 
+  // Folded from the first paint, before the page's scripts have run: the page doesn't shift
+  // when they do. (Its scripts are held back here, so React never takes over.)
+  const early = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const before = await early.newPage()
+  await before.route(/\/_next\/static\/chunks\/.*\.js$/, (route) => route.abort())
+  await before.goto('/')
+  await expect(before.getByRole('button', { name: 'Menu' })).toBeVisible()
+  await expect(before.locator('.responsive-menu__panel')).toBeHidden()
+  await early.close()
+
   // Without JavaScript every link is shown and there is no button to press.
   const noScript = await browser.newContext({
     javaScriptEnabled: false,
