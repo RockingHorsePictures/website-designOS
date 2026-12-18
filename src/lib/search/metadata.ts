@@ -248,7 +248,8 @@ export function organizationSchema(settings: SiteSetting, details?: Organisation
     name: settings.companyName,
     url: origin,
     ...(settings.description ? { description: settings.description } : {}),
-    ...(logo ? { logo: { '@type': 'ImageObject', url: logo } } : {}),
+    // Google reads a logo's url; schema.org's ImageObject names its file in contentUrl.
+    ...(logo ? { logo: { '@type': 'ImageObject', url: logo, contentUrl: logo } } : {}),
     ...(settings.email ? { email: settings.email } : {}),
     ...(settings.phone ? { telephone: settings.phone } : {}),
     ...(address ? { address } : {}),

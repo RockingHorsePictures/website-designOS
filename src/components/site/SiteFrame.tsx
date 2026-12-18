@@ -96,6 +96,15 @@ function MenuEntry({ item, path }: { item: MenuItem; path: string }) {
 }
 
 // The company's logo (Site Settings), or its name, linking home.
+// The logo's shown size: its own proportions, within 240 × 64 pixels. Given to the image as its
+// width and height, so the header has its final size before the logo loads (no layout shift).
+export function logoSize(logo: { width?: number | null; height?: number | null }) {
+  const width = logo.width || 240
+  const height = logo.height || 80
+  const scale = Math.min(1, 240 / width, 64 / height)
+  return { width: Math.round(width * scale), height: Math.round(height * scale) }
+}
+
 export function SiteLogo({ settings }: Pick<SiteChromeProps, 'settings'>) {
   const logo = settings.logo && typeof settings.logo === 'object' ? settings.logo : null
   return (
@@ -104,10 +113,8 @@ export function SiteLogo({ settings }: Pick<SiteChromeProps, 'settings'>) {
         <Image
           src={imageSrc(logo.url)}
           alt={settings.companyName}
-          width={logo.width || 240}
-          height={logo.height || 80}
+          {...logoSize(logo)}
           unoptimized
-          style={{ maxWidth: 240, maxHeight: 64, width: 'auto', height: 'auto' }}
         />
       ) : (
         settings.companyName

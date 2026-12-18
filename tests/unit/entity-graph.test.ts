@@ -42,6 +42,17 @@ describe('the organisation', () => {
       addressCountry: 'GB',
     })
   })
+  it('names its logo file for Google (url) and for schema.org (contentUrl)', () => {
+    const org = organizationSchema({
+      ...base,
+      logo: { id: 3, url: '/api/media/file/logo.png', width: 593, height: 140 },
+    } as never)
+    expect(org.logo).toEqual({
+      '@type': 'ImageObject',
+      url: expect.stringMatching(/\/api\/media\/file\/logo\.png$/),
+      contentUrl: expect.stringMatching(/\/api\/media\/file\/logo\.png$/),
+    })
+  })
   it('describes a local business: map position, opening hours and areas served', () => {
     const settings = {
       ...base,
