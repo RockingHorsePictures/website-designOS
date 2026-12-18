@@ -1,6 +1,7 @@
 import { cms, currentUser } from '@/lib/cms'
 import { blockCompositionSchema, compositionSchema } from '@/editor/registry/schema'
 import { prepareForSave } from '@/editor/registry/versions'
+import { describeIssues } from '@/editor/registry/issues'
 import { defaultLocale, isLocale } from '@/lib/locales'
 
 // Saves a composer draft for a page or reusable block, in one language. Detects edits made in
@@ -15,12 +16,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ error: 'Invalid request.' }, { status: 400 })
   const collection = body.collection === 'blocks' ? 'blocks' : 'pages'
   const locale = isLocale(body.locale) ? body.locale : defaultLocale
+  const prepared = prepareForSave(body.composition)
   const parsed = (collection === 'blocks' ? blockCompositionSchema : compositionSchema).safeParse(
-    prepareForSave(body.composition),
+    prepared,
   )
   if (!parsed.success)
     return Response.json(
-      { error: parsed.error.issues[0]?.message || 'Invalid section configuration.' },
+      { error: `Not saved. ${describeIssues(parsed.error.issues, prepared)}` },
       { status: 400 },
     )
   const payload = await cms()

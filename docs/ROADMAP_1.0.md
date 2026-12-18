@@ -174,7 +174,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] conditional fields; _(#51)_
   - [x] section descriptions and thumbnails in the add panel; _(#53)_
   - [x] video URL → ID parsing and date pickers; _(#52)_
-  - [ ] validation errors that name the section and field;
+  - [x] validation errors that name the section and field; _(#54)_
   - [ ] a dark-mode composer;
   - [ ] one header bar;
   - [ ] a "Preview page" button;

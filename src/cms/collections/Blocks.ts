@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { authenticated } from '../access'
 import { blockCompositionSchema, emptyComposition } from '../../editor/registry/schema'
+import { describeValidity } from '../../editor/registry/issues'
 import { prepareForSave } from '../../editor/registry/versions'
 
 // Reusable blocks: a group of sections edited once and shown on many pages (a footer call to
@@ -30,8 +31,7 @@ export const Blocks: CollectionConfig = {
       defaultValue: emptyComposition,
       // Saved sections are brought up to date and stamped with their version.
       hooks: { beforeValidate: [({ value }) => prepareForSave(value)] },
-      validate: (v: unknown) =>
-        blockCompositionSchema.safeParse(v).success || 'Invalid section configuration.',
+      validate: (v: unknown) => describeValidity(blockCompositionSchema.safeParse(v), v),
       admin: { components: { Field: '/src/editor/CompositionField#CompositionField' } },
     },
   ],
