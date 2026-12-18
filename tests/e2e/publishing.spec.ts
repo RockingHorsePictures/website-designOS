@@ -1,15 +1,11 @@
 import { test, expect } from '@playwright/test'
+import { login } from './auth'
 import { publishWorkspace } from './helpers'
 test('whole-site release controls isolate edits, retain Preview and require unlocking', async ({
   page,
   request,
 }) => {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await login(page)
   await expect(
     page.getByRole('heading', { level: 1, name: /Good (morning|afternoon|evening)/ }),
   ).toBeVisible()
@@ -74,12 +70,7 @@ test('whole-site release controls isolate edits, retain Preview and require unlo
 })
 
 test('a share link opens private Preview until it is revoked', async ({ page, browser }) => {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await login(page)
   await expect(page).toHaveURL(/\/admin$/)
   const panel = page.getByRole('region', { name: 'Preview access' })
   await expect(panel.getByRole('heading', { name: 'Who can see Preview' })).toBeVisible()

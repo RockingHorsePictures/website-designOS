@@ -81,7 +81,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] use a full CSP with nonces (public site and admin) and HSTS preload (and drop the obsolete `interest-cohort` Permissions-Policy entry, which browsers report as an error) _(HSTS preload is opt-in per site with `HSTS_PRELOAD=true`, the owner's decision of 2026-12-15)_;
   - [x] add `security.txt`.
 - [ ] **Missing security features:**
-  - [ ] TOTP or passkey 2FA for password accounts;
+  - [x] TOTP or passkey 2FA for password accounts _(TOTP with one-time recovery codes, required for every person who signs in with a password, the owner's decision of 2026-12-15. Google sign-in relies on Google's own two-step check; AI connection accounts are exempt. Passkeys are not included)_;
   - [ ] a breached-password check;
   - [ ] a human audit log (publish, approve/unlock, role changes, sign-ins, imports, deletes);
   - [ ] a session list with revoke and "sign out everywhere";

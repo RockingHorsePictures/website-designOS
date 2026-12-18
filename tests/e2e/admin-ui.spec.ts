@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { login } from './auth'
 import AxeBuilder from '@axe-core/playwright'
 
 test('admin workspace remains accessible on mobile, in dark mode and with keyboard navigation', async ({
@@ -9,11 +10,7 @@ test('admin workspace remains accessible on mobile, in dark mode and with keyboa
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/admin/login')
   await expect(page.getByText('Your website workspace', { exact: true })).toBeVisible()
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await login(page)
   await expect(
     page.getByRole('heading', { level: 1, name: /Good (morning|afternoon|evening)/ }),
   ).toBeVisible()

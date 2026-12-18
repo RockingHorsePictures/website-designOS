@@ -3,7 +3,8 @@ import { addSessionToUser, generatePayloadCookie } from 'payload/shared'
 
 // Signs a user in without a password (Google sign-in, first-run setup) by creating the same
 // session and token Payload's own login does, so admin logout and token refresh work normally.
-export async function sessionCookie(payload: Payload, user: TypedUser) {
+// Returns the cookie and the session's ID (Google sign-in marks it as past the second step).
+export async function startSession(payload: Payload, user: TypedUser) {
   const collection = payload.collections.users.config
   const req = await createLocalReq({ user }, payload)
   const { sid } = await addSessionToUser({ collectionConfig: collection, payload, req, user })
@@ -18,9 +19,10 @@ export async function sessionCookie(payload: Payload, user: TypedUser) {
     secret: payload.secret,
     tokenExpiration: collection.auth.tokenExpiration,
   })
-  return generatePayloadCookie({
+  const cookie = generatePayloadCookie({
     collectionAuthConfig: collection.auth,
     cookiePrefix: payload.config.cookiePrefix,
     token,
   })
+  return { cookie, sid }
 }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { login } from './auth'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
@@ -7,12 +8,7 @@ import { openWorkspacePreview } from './helpers'
 test('AI handoff, font upload and brand assets work across editor and website', async ({
   page,
 }) => {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await login(page)
   await expect(page).toHaveURL(/\/admin$/)
   const guide = page.getByRole('region', { name: 'Build your website with AI' })
   await expect(guide).toBeVisible()

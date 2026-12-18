@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { login } from './auth'
 import AxeBuilder from '@axe-core/playwright'
 import { publishWorkspace } from './helpers'
 
@@ -40,12 +41,7 @@ test('editor saves a draft, previews it, publishes it, and changes its URL', asy
   request,
 }) => {
   const marker = `test-${Date.now()}`
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await login(page)
   await expect(page).toHaveURL(/\/admin$/)
   await page.goto('/admin/collections/pages/create')
   await page.locator('#field-title').fill(`Editorial ${marker}`)
@@ -108,12 +104,7 @@ test('page composer previews real sections and saves drafts without publishing',
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await login(page)
   await expect(page).toHaveURL(/\/admin$/)
   const origin = new URL(page.url()).origin
   const slug = `composer-${Date.now()}`

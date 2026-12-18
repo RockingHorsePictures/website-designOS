@@ -3,7 +3,6 @@ import {
   APIError,
   AuthenticationError,
   type CollectionConfig,
-  type PayloadRequest,
   type Where,
 } from 'payload'
 import { administrator, adminField, isAI, readOnlyAI } from '../access'
@@ -11,6 +10,8 @@ import { createHmac } from 'node:crypto'
 import { purposeKey } from '../../lib/keys'
 import { withinLimit, clientIP } from '../../lib/rate-limit'
 import { mayUseAPIKey } from '../auth/api-key-guard'
+import { recentlySignedIn } from '../auth/recent-sign-in'
+import { twoFactorEndpoints } from '../auth/two-factor-endpoints'
 
 // PASSWORD_SIGN_IN: "all" (default), "admins" (administrators only, as a break-glass fallback
 // once Google sign-in is set up) or "off". AI connection accounts always use their own
@@ -19,21 +20,6 @@ export const passwordPolicy = () =>
   (['all', 'admins', 'off'].includes(process.env.PASSWORD_SIGN_IN || '')
     ? process.env.PASSWORD_SIGN_IN
     : 'all') as 'all' | 'admins' | 'off'
-
-// Whether the signed-in person started this session (by password or Google) in the last 15
-// minutes. Refreshing a session keeps its start time.
-export const recentSignIn = 15 * 60 * 1000
-async function recentlySignedIn(req: PayloadRequest) {
-  const sid = (req.user as { _sid?: string } | null)?._sid
-  if (!req.user || req.user.collection !== 'users' || !sid) return false
-  const me = (await req.payload.db.findOne({
-    collection: 'users',
-    where: { id: { equals: req.user.id } },
-    req,
-  })) as { sessions?: { id: string; createdAt: string | Date }[] } | null
-  const session = me?.sessions?.find((s) => s.id === sid)
-  return Boolean(session && Date.now() - new Date(session.createdAt).getTime() < recentSignIn)
-}
 
 // The throttle key for an account: a salted hash of the address typed, never the address itself.
 const accountKey = (email: unknown) =>
@@ -58,6 +44,7 @@ export const Users: CollectionConfig = {
     // Live-site AI connections authenticate with a key the owner approves (src/lib/ai-live).
     useAPIKey: true,
   },
+  endpoints: twoFactorEndpoints,
   admin: {
     useAsTitle: 'email',
     group: 'Administration',
@@ -287,6 +274,39 @@ export const Users: CollectionConfig = {
       index: true,
       admin: { hidden: true },
       access: { read: adminField, create: () => false, update: () => false },
+    },
+    // Two-step sign-in (src/lib/auth/two-factor.ts). The secret, the one being set up, the last
+    // code step used and the recovery-code hashes are never returned by the API or written
+    // through it; only the two-step endpoints change them.
+    ...(['totpSecret', 'totpPending'] as const).map((name) => ({
+      name,
+      type: 'text' as const,
+      hidden: true,
+      access: { create: () => false, update: () => false },
+    })),
+    {
+      name: 'totpLastStep',
+      type: 'number',
+      hidden: true,
+      access: { create: () => false, update: () => false },
+    },
+    {
+      name: 'totpRecoveryCodes',
+      type: 'json',
+      hidden: true,
+      access: { create: () => false, update: () => false },
+    },
+    {
+      name: 'totpEnabledAt',
+      type: 'date',
+      label: 'Two-step sign-in set up',
+      admin: { hidden: true },
+      access: { create: () => false, update: () => false },
+    },
+    {
+      name: 'twoFactor',
+      type: 'ui',
+      admin: { components: { Field: '/src/editor/TwoFactorPanel#TwoFactorPanel' } },
     },
   ],
 }

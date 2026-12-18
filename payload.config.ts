@@ -28,6 +28,7 @@ import { defaultLocale, enabledLocales, supportedLocales } from './src/lib/local
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { siteOrigin } from './src/lib/urls'
 import { restrictAPIKeySignIn } from './src/cms/auth/api-key-guard'
+import { requireSecondFactor } from './src/lib/auth/two-factor'
 import { requireAIBridge } from './src/cms/ai-bridge'
 import { applySiteSecret } from './src/lib/site-secret'
 
@@ -268,6 +269,7 @@ export default buildConfig({
   ],
   onInit: async (payload) => {
     restrictAPIKeySignIn(payload)
+    requireSecondFactor(payload)
     if (!process.env.VERCEL) return
     const users = await payload.count({ collection: 'users' })
     if (!users.totalDocs) {

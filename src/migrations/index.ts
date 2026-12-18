@@ -17,6 +17,7 @@ import * as migration_20261215_173540_storage_object_key from './20261215_173540
 import * as migration_20261215_180000_ai_request_ids from './20261215_180000_ai_request_ids';
 import * as migration_20261215_190000_ai_connect_requester from './20261215_190000_ai_connect_requester';
 import * as migration_20261215_200000_preview_access from './20261215_200000_preview_access';
+import * as migration_20261215_220427_two_factor from './20261215_220427_two_factor';
 
 export const migrations = [
   {
@@ -113,5 +114,10 @@ export const migrations = [
     up: migration_20261215_200000_preview_access.up,
     down: migration_20261215_200000_preview_access.down,
     name: '20261215_200000_preview_access',
+  },
+  {
+    up: migration_20261215_220427_two_factor.up,
+    down: migration_20261215_220427_two_factor.down,
+    name: '20261215_220427_two_factor'
   },
 ];

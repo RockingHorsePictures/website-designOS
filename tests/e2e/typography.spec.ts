@@ -1,13 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { login } from './auth'
 import { openWorkspacePreview } from './helpers'
 
 test('theme fonts preview, persist and render on the website and composer', async ({ page }) => {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await login(page)
   await expect(page).toHaveURL(/\/admin$/)
   const origin = new URL(page.url()).origin
   const original = await (await page.request.get('/api/globals/theme')).json()

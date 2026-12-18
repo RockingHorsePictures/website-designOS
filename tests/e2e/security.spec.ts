@@ -1,18 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
+import { apiSignIn, login } from './auth'
 
 // Security regressions checked against the running app over HTTP (scripts/test-security.ts
 // covers the same rules through the CMS directly).
 
-test('a signed-in person cannot give themselves an API key', async ({ request }) => {
-  const login = await request.post('/api/users/login', {
-    data: {
-      email: process.env.SEED_EMAIL || 'editor@example.test',
-      password: process.env.SEED_PASSWORD,
-    },
-  })
-  expect(login.ok(), await login.text()).toBe(true)
-  const { user } = await login.json()
+test('a signed-in person cannot give themselves an API key', async ({ page }) => {
+  await login(page)
+  const request = page.request
+  const { user } = await (await request.get('/api/users/me')).json()
   const key = randomBytes(32).toString('hex')
   // The audit's exploit: PATCH your own account with an apiKey.
   const patch = await request.patch(`/api/users/${user.id}`, { data: { apiKey: key } })
@@ -28,13 +24,7 @@ test('a signed-in person cannot give themselves an API key', async ({ request })
 })
 
 test('a record shown by locked content says where, and cannot be deleted', async ({ page }) => {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin$/)
+  await login(page)
   const headers = { Origin: new URL(page.url()).origin }
   const stamp = `lock${Date.now()}`
   const member = (
@@ -112,15 +102,10 @@ test('a record shown by locked content says where, and cannot be deleted', async
   }
 })
 
-test('email and password changes work right after signing in', async ({ request, browser }) => {
-  const login = await request.post('/api/users/login', {
-    data: {
-      email: process.env.SEED_EMAIL || 'editor@example.test',
-      password: process.env.SEED_PASSWORD,
-    },
-  })
-  expect(login.ok(), await login.text()).toBe(true)
-  const base = new URL(login.url()).origin
+test('email and password changes work right after signing in', async ({ page, browser }) => {
+  await login(page)
+  const request = page.request
+  const base = new URL(page.url()).origin
   const headers = { Origin: base }
   const email = `fresh-${Date.now()}@example.test`
   const password = randomBytes(18).toString('base64url')
@@ -132,8 +117,7 @@ test('email and password changes work right after signing in', async ({ request,
   const { doc } = await made.json()
   const own = await browser.newContext({ baseURL: base })
   try {
-    const signIn = await own.request.post('/api/users/login', { data: { email, password } })
-    expect(signIn.ok(), await signIn.text()).toBe(true)
+    await apiSignIn(own.request, email, password)
     // Signed in moments ago, so both changes are allowed (scripts/test-security.ts checks that an
     // older sign-in is refused).
     const next = randomBytes(18).toString('base64url')
@@ -177,14 +161,9 @@ test('security.txt is served only with a contact, and GraphQL is off', async ({ 
   expect(await graphql.text()).not.toContain('__typename')
 })
 
-test('visitors cannot load an image no release shows', async ({ request, playwright }) => {
-  const login = await request.post('/api/users/login', {
-    data: {
-      email: process.env.SEED_EMAIL || 'editor@example.test',
-      password: process.env.SEED_PASSWORD,
-    },
-  })
-  expect(login.ok(), await login.text()).toBe(true)
+test('visitors cannot load an image no release shows', async ({ page, playwright }) => {
+  await login(page)
+  const request = page.request
   const pixel = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64',
@@ -225,11 +204,7 @@ test('pages run only nonce-approved scripts, with no policy violations', async (
   expect(nonce(second)).not.toBe(nonce(first))
   expect(first).toContain("'strict-dynamic'")
   await page.goto('/contact')
-  await page.goto('/admin/login')
-  await page.getByRole('textbox', { name: 'Email *', exact: true }).fill(process.env.SEED_EMAIL!)
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
-  await page.waitForURL(/\/admin$/)
+  await login(page)
   const pages = await page.evaluate(() => fetch('/api/pages?limit=1&depth=0').then((r) => r.json()))
   await page.goto(`/editor/${pages.docs[0].id}`)
   await expect(page.getByRole('button', { name: /save/i }).first()).toBeVisible()

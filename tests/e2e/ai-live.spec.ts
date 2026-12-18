@@ -1,4 +1,5 @@
-import { test, expect, request as http, type Page } from '@playwright/test'
+import { test, expect, request as http } from '@playwright/test'
+import { login } from './auth'
 import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -8,15 +9,6 @@ import path from 'node:path'
 const liveFile = path.join(os.tmpdir(), `designos-e2e-ai-live-${process.pid}.json`)
 process.env.DESIGNOS_AI_LIVE_FILE = liveFile
 
-async function login(page: Page) {
-  await page.goto('/admin/login')
-  await page
-    .getByRole('textbox', { name: 'Email *', exact: true })
-    .fill(process.env.SEED_EMAIL || 'editor@example.test')
-  await page.getByLabel('Password', { exact: true }).fill(process.env.SEED_PASSWORD!)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin$/)
-}
 const bridge = (...args: string[]) => {
   const r = spawnSync(process.execPath, ['scripts/ai.mjs', ...args], { encoding: 'utf8' })
   if (r.status !== 0) throw new Error(r.stderr || r.stdout)
