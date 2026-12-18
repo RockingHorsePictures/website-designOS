@@ -15,6 +15,7 @@ import os from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { declaresDestructive } from '../src/lib/migration-safety.mjs'
 import { readPending, settlePending, upstreamSuffix, writePending } from './update-conflicts.mjs'
+import { compareVersions, githubCLI, publishPrepared, updateBranch } from './publish-update.mjs'
 
 export const hash = (bytes, name = '') =>
   createHash('sha256')
@@ -152,23 +153,47 @@ function safePath(root, name) {
 const UPSTREAM = 'https://github.com/RockingHorsePictures/website-designOS.git'
 const git = (root, ...argv) =>
   execFileSync('git', argv, { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 })
+export const hashAlgorithm = 'sha256-lf-text-v1'
+const api = 'https://api.github.com/repos/RockingHorsePictures/website-designOS'
+// Authenticated when a token is available (the workflow's read-only token), which avoids the
+// anonymous rate limit shared by every site on a runner.
+async function github(route) {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
+  const res = await fetch(`${api}${route}`, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'designos-updater',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${route.split('?')[0]}`)
+  return body
+}
 async function latestTag() {
-  const res = await fetch(
-    'https://api.github.com/repos/RockingHorsePictures/website-designOS/releases/latest',
-    { headers: { Accept: 'application/vnd.github+json' } },
-  )
-  const body = await res.json()
-  if (!res.ok || !body.tag_name) throw new Error('Could not find the latest Design OS release.')
+  const body = await github('/releases/latest').catch(() => ({}))
+  if (!body.tag_name) throw new Error('Could not find the latest Design OS release.')
   return body.tag_name
+}
+// The commit a release tag must point at: one on Design OS's main branch, as GitHub reports it.
+export async function githubReleaseCommit(tag) {
+  const { sha } = await github(`/commits/${encodeURIComponent(tag)}`)
+  const { status } = await github(`/compare/${sha}...main`)
+  if (!['identical', 'ahead'].includes(status))
+    throw new Error(`${tag} is not a commit on Design OS's main branch, so it was not installed.`)
+  return sha
 }
 // Files and hashes of an upstream release. Installer sites received the exported starter;
 // Deploy Button sites are a copy of the whole repository, so they compare against the raw tree.
-function releaseFilesFrom(tag, temp, raw, upstream = UPSTREAM) {
+function releaseFilesFrom(tag, temp, raw, upstream = UPSTREAM, verified = {}) {
   const source = path.join(temp, `source-${tag}`)
   if (!existsSync(source))
     execFileSync('git', ['clone', '--depth', '1', '--branch', tag, upstream, source], {
       stdio: 'pipe',
     })
+  // Every release used is the commit its tag pointed at when checked (githubReleaseCommit).
+  if (verified[tag] && git(source, 'rev-parse', 'HEAD').trim() !== verified[tag])
+    throw new Error(`The downloaded ${tag} does not match its release commit, so it was not used.`)
   if (raw) {
     const files = {}
     for (const name of git(source, 'ls-files', '-z').split('\0').filter(Boolean)) {
@@ -235,35 +260,92 @@ function pullRequestBody(from, to, plan, manual = [], destructive = []) {
   ].join('\n')
 }
 
-const openPullRequest = (root, title, body, branch) =>
-  execFileSync('gh', ['pr', 'create', '--title', title, '--body', body, '--head', branch], {
-    cwd: root,
-    stdio: 'pipe',
-  })
-// options.upstream and options.openPullRequest exist for tests (installer/test).
+// Modes: plan (default), --apply (a local branch), --pr (commit, push and open a pull request) and
+// --prepare <folder> (the workflow's read-only job: write the change as a patch for
+// scripts/publish-update.mjs). options.upstream, options.releaseCommit and options.github exist
+// for tests (installer/test).
 export async function upgrade(args = process.argv.slice(2), root = process.cwd(), options = {}) {
-  const releaseFiles = (tag, temp, raw) => releaseFilesFrom(tag, temp, raw, options.upstream)
-  let tag = args.find((arg) => !arg.startsWith('--'))
+  // Run by an earlier release's updater, which already checked and downloaded this release.
+  const delegated = process.env.DESIGNOS_UPDATE_DELEGATED === '1'
+  const upstream =
+    options.upstream || (delegated && process.env.DESIGNOS_UPDATE_UPSTREAM) || UPSTREAM
+  const releaseCommit = options.releaseCommit || githubReleaseCommit
+  const verified = {}
+  const releaseFiles = (tag, temp, raw) => releaseFilesFrom(tag, temp, raw, upstream, verified)
+  const prepareIndex = args.indexOf('--prepare')
+  const prepareDir = prepareIndex >= 0 ? args[prepareIndex + 1] : null
+  if (prepareIndex >= 0 && !prepareDir) throw new Error('--prepare needs a folder for the update.')
+  let tag = args.find(
+    (arg, i) => !arg.startsWith('--') && (prepareIndex < 0 || i !== prepareIndex + 1),
+  )
   if (tag === 'latest' || !tag) tag = await latestTag()
   if (!/^v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(tag || ''))
-    throw new Error('Choose a release: npm run upgrade -- latest | vX.Y.Z [--apply | --pr]')
-  const pr = args.includes('--pr')
+    throw new Error(
+      'Choose a release: npm run upgrade -- latest | vX.Y.Z [--apply | --pr | --prepare <folder>]',
+    )
+  const prepare = Boolean(prepareDir)
+  // Prepared updates become pull requests, so they follow the same rules.
+  const pr = args.includes('--pr') || prepare
   if (git(root, 'status', '--porcelain').trim())
     throw new Error('Commit or stash local changes before preparing an upgrade.')
-  const temp = mkdtempSync(path.join(os.tmpdir(), 'designos-upgrade-'))
+  const temp =
+    (delegated && process.env.DESIGNOS_UPDATE_TEMP) ||
+    mkdtempSync(path.join(os.tmpdir(), 'designos-upgrade-'))
   const installationPath = path.join(root, 'designos-installation.json')
   const release = JSON.parse(readFileSync(path.join(root, 'designos-release.json'), 'utf8'))
   // Sites made with the guided installer record their baseline; Deploy Button sites start from
   // the published release matching their version.
   const deployButton = !existsSync(installationPath)
+  if (compareVersions(tag, `v${release.version}`) <= 0) {
+    console.log(
+      compareVersions(tag, `v${release.version}`) === 0
+        ? `Already on ${tag}. Nothing to do.`
+        : `This site is on v${release.version}, which is newer than ${tag}. Updates never go back to an older release.`,
+    )
+    return { changes: [], conflicts: [] }
+  }
+  // Releases are checked by commit before any of their files are used.
+  verified[`v${release.version}`] = await releaseCommit(`v${release.version}`)
+  verified[tag] = await releaseCommit(tag)
   const installation = deployButton
     ? releaseFiles(`v${release.version}`, temp, true).installation
     : JSON.parse(readFileSync(installationPath, 'utf8'))
-  if (`v${installation.version}` === tag) {
-    console.log(`Already on ${tag}. Nothing to do.`)
-    return { changes: [], conflicts: [] }
-  }
+  // File hashes are only comparable when both sides use the algorithm this updater knows.
+  if (!deployButton && installation.hashAlgorithm !== hashAlgorithm)
+    throw new Error(
+      `designos-installation.json uses the file hash "${installation.hashAlgorithm}", which this updater doesn't know (it uses "${hashAlgorithm}"). No files were changed.`,
+    )
+  if (`v${installation.version}` !== `v${release.version}`)
+    throw new Error(
+      `designos-installation.json (v${installation.version}) and designos-release.json (v${release.version}) disagree about this site's version. No files were changed.`,
+    )
   const next = releaseFiles(tag, temp, deployButton)
+  // The release's own updater does the rest, so its merge rules and fixes apply to the update that
+  // installs them. It runs from the checked download, with the same flags.
+  const targetUpdater = path.join(temp, `source-${tag}`, 'scripts', 'upgrade.mjs')
+  if (!delegated && options.delegate !== false && existsSync(targetUpdater)) {
+    const childArgs = [
+      tag,
+      ...args.filter((arg) => arg.startsWith('--')),
+      ...(prepare ? [path.resolve(root, prepareDir)] : []),
+    ]
+    // --prepare's folder follows the flag.
+    if (prepare) childArgs.splice(childArgs.indexOf('--prepare') + 1, 0, childArgs.pop())
+    const result = spawnSync(process.execPath, [targetUpdater, ...childArgs], {
+      cwd: root,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        DESIGNOS_UPDATE_DELEGATED: '1',
+        DESIGNOS_UPDATE_TEMP: temp,
+        ...(options.upstream ? { DESIGNOS_UPDATE_UPSTREAM: options.upstream } : {}),
+      },
+    })
+    if (result.status !== 0) throw new Error(`The ${tag} updater stopped (exit ${result.status}).`)
+    return { delegated: true, changes: [], conflicts: [] }
+  }
+  if (!deployButton && next.installation.hashAlgorithm !== hashAlgorithm)
+    throw new Error(`${tag} uses a file hash this updater doesn't know. No files were changed.`)
   const nextRoot = next.root
   const nextInstallation = next.installation
   const pending = readPending(root)
@@ -410,16 +492,24 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     )
     return plan
   }
-  const branch = pr ? `designos/update-${tag}` : `upgrade/design-os-${tag}`
-  if (pr) {
-    const remote = git(root, 'ls-remote', '--heads', 'origin', branch).trim()
-    if (remote) {
-      console.log(`An update branch for ${tag} already exists. Nothing to do.`)
-      return plan
-    }
-  }
-  git(root, 'switch', '-c', branch)
   const manual = workflowPlan.changes
+  const request = {
+    tag,
+    title: `Update Design OS to ${tag}${plan.conflicts.length ? ' (needs review)' : ''}`,
+    body: pullRequestBody(installation.version, tag, plan, manual, destructive),
+  }
+  const github = options.github || githubCLI
+  const outDir = prepare ? path.resolve(root, prepareDir) : null
+  const branch = pr ? updateBranch(tag) : `upgrade/design-os-${tag}`
+  // Pushed by an earlier run: only make sure its pull request is open.
+  if (pr && git(root, 'ls-remote', '--heads', 'origin', branch).trim()) {
+    if (prepare) {
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(path.join(outDir, 'pr.json'), JSON.stringify(request, null, 2))
+    } else publishPrepared(root, request, github)
+    return plan
+  }
+  if (!prepare) git(root, 'switch', '-c', branch)
   for (const change of plan.changes) {
     const destination = safePath(root, change.path)
     if (change.action === 'remove') unlinkSync(destination)
@@ -469,29 +559,28 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
         2,
       ) + '\n',
     )
+  if (prepare) {
+    // For the workflow's publish job, which applies this without running any release code.
+    mkdirSync(outDir, { recursive: true })
+    git(root, 'add', '-A')
+    writeFileSync(
+      path.join(outDir, 'update.patch'),
+      execFileSync('git', ['diff', '--cached', '--binary'], {
+        cwd: root,
+        maxBuffer: 512 * 1024 * 1024,
+      }),
+    )
+    writeFileSync(path.join(outDir, 'pr.json'), JSON.stringify(request, null, 2))
+    console.log(`Prepared the update to ${tag} (${plan.changes.length} file changes).`)
+    return plan
+  }
   if (!pr) {
     console.log(
       `Prepared ${branch}. Nothing has been deployed or migrated. Install dependencies, run checks against a disposable database, review a code Preview, back up Production, and apply reviewed migrations before releasing. Your previous branch remains available.`,
     )
     return plan
   }
-  git(root, 'add', '-A')
-  git(root, 'commit', '-m', `Update Design OS to ${tag}`)
-  git(root, 'push', '-u', 'origin', branch)
-  const title = `Update Design OS to ${tag}${plan.conflicts.length ? ' (needs review)' : ''}`
-  try {
-    ;(options.openPullRequest || openPullRequest)(
-      root,
-      title,
-      pullRequestBody(installation.version, tag, plan, manual, destructive),
-      branch,
-    )
-    console.log(`Opened a pull request: ${title}`)
-  } catch {
-    console.log(
-      `Pushed ${branch}. Open a pull request from it in GitHub (allow GitHub Actions to create pull requests in Settings → Actions to automate this).`,
-    )
-  }
+  publishPrepared(root, request, github)
   return plan
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

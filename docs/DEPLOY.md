@@ -66,7 +66,7 @@ Forms already use a hidden trap field and rate limits. For stronger protection, 
 
 ## Updates
 
-Every week your repository's **Design OS updates** Action checks for a new release and, if there is one, opens a pull request:
+Every week your repository's **Design OS updates** Action checks for a new release and, if there is one, opens a pull request. It checks that the release is a commit on Design OS's main branch and runs that release's own updater without write access. A second step opens the pull request and closes any older update pull request it replaces. If GitHub doesn't let the Action open pull requests, the run fails and says so: allow it in **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**, then run it again. What each pull request does:
 
 - Vercel builds a code preview of the updated site on its own database copy. Open it from the pull request and look around. It's read-only and shows a **Code preview** banner, because nothing saved there would be kept. Content is always edited at your live address's `/admin`.
 - **Merge** the pull request to update your live site. The database is updated during that deployment.
