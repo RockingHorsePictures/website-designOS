@@ -41,7 +41,7 @@ Nothing you edit reaches visitors until you publish the whole site:
 1. Edit pages, posts, settings, colours, fonts, logos or navigation. Every screen has one **Save** button (Ctrl/⌘ + S), and saved edits stay private to your workspace.
 2. The bar at the top of every admin screen shows where your site stands, for example _3 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)_. **What changed** lists each page, setting, image or menu that differs, field by field, from your edits to Preview and from Preview to Live, including anything deleted.
 3. Choose **Save to Preview** in that bar. This captures the whole saved workspace as a fixed version. Unsaved form changes are left out.
-4. Open **View Preview**. Preview is private and hidden from search engines. People signed in to your admin can see it. To show it to anyone else, use **Who can see Preview → Create share link** on Overview and send them the link. It works for 1, 7 (the default) or 30 days, until you choose **Revoke all share links**. Administrators can make Preview public instead. Later edits don't change Preview until you save another one.
+4. Open **View Preview**. Preview is private and hidden from search engines. People signed in to your admin can see it. To show it to anyone else, use **Who can see Preview → Create share link** on Overview and send them the link. It works for 1, 7 (the default) or 30 days, until an administrator chooses **Revoke all share links**. Administrators can make Preview public instead. Later edits don't change Preview until you save another one.
 5. Choose **Publish to Live**, then **Publish now**. Exactly the version you reviewed goes live. **View Live** opens the public site.
 
    **Publish later:** instead of **Publish now**, pick a date and time and choose **Publish later**. The bar shows when it goes live, with **Cancel scheduled publish**. Exactly the Preview you reviewed goes live then. If you publish, restore or unpublish by hand before that time, the schedule is cancelled, because it was made for the site as it was. Your site needs a scheduler for this; whoever hosts it sets that up once (docs/OPERATIONS.md, "Scheduled publishing"). If it isn't set up, the bar tells you once the time has passed.
@@ -84,7 +84,7 @@ Code:     pull request  ──▶  code preview (read-only)  ──▶  merge
 **Open page composer** (or **New page** on Overview) opens the visual editor:
 
 - Add sections from the left panel, drag to reorder, and edit each section's fields on the right. Preview at mobile, tablet and desktop sizes. Press **Save** (or Ctrl/⌘ + S).
-- Your website's own sections appear alongside the base set: hero, text, text and image, image, gallery, video, embed (maps, booking calendars, forms and more), feature list, steps, pricing, figures, testimonials, client logos, questions and answers, services, team, case studies, blog posts, form, call to action and contact.
+- Your website's own sections appear alongside the base set, including hero, introduction, text, text and image, image, gallery, video, embed (maps, booking calendars, forms and more), feature list, steps, pricing, figures, testimonials, client logos, key answer, summary, comparison table, questions and answers, citations and sources, services, team, case studies, blog posts, form, call to action and contact.
 - **If someone else saved first.** When the page was saved in another window or browser after you opened it, **Save** does not overwrite it. Instead it offers **Keep mine (replace theirs)** or **Load theirs (discard mine)**, and your changes stay on screen until you choose.
 - **Unsaved changes are kept in this browser.** If the tab closes or the browser crashes before you save, the composer offers **Restore my changes** next time you open that page in that language. If someone saved since, you are asked again before theirs is replaced. The copy is removed when you save or choose **Discard them**, and is forgotten after a week. On a shared computer, save or discard before you leave.
 - **Page settings and the composer don't overwrite each other.** Saving Page settings that were open before a composer save keeps the newer sections (and approvals).
@@ -122,16 +122,16 @@ Pages, services, case studies, team, blog posts, categories and clients each hav
 - **Or type a Position** on the record's edit screen (right-hand side): 1 is first. A number past the end moves it to the end.
 - New records join the end.
 
-Where each kind of record appears on the site, **Site Settings → Listing order** chooses how it's ordered: **Custom order**, **Newest first**, **Oldest first**, **A to Z** or **Z to A**. By default, blog posts are newest first, clients A to Z, and everything else follows your custom order. List sections in the composer (Services, Team, Clients, Selected projects, Blog posts) have their own **Order** option, which can override Site Settings for that section. Records you choose by hand in a section keep the order you picked them in, and **Latest** always means newest first.
+Where each kind of record appears on the site, **Site Settings → Listing order** chooses how it's ordered: **Custom order**, **Newest first**, **Oldest first**, **A to Z** or **Z to A**. By default, blog posts are newest first, clients A to Z, and everything else follows your custom order. List sections in the composer (Services, Team, Client logos, Selected case studies, Blog posts) have their own **Order** option, which can override Site Settings for that section. Records you choose by hand in a section keep the order you picked them in, and **Latest** always means newest first.
 
-As with any change, the new order shows on the site after your next **Save Preview** and **Publish**.
+As with any change, the new order shows on the site after your next **Save to Preview** and **Publish to Live**.
 
 ## AI editing
 
 Your AI coding tool can work on your content directly, as drafts in this workspace, so you never upload files or copy and paste.
 
 1. **Connect it once.** In your website's folder, ask your AI to run `npm run ai:connect -- live <your address>`. Open the link it shows, check the code matches, and choose **Connect**.
-2. **Allow edits when you want them.** On **Overview → AI editing**, choose **Allow edits for 1 day** or **7 days**. The rest of the time your AI can read your site but not change it. **Turn off** stops edits at once, and **Disconnect** removes the connection.
+2. **Allow edits when you want them.** On **Overview → AI editing**, choose **Allow edits for 1 day** or **7 days**. The rest of the time your AI can read your site but not change it. **Turn off** stops edits at once, and **Disconnect** removes the connection. Only an administrator can allow, turn off or disconnect.
 3. **Review what changed.** **Changes by AI since your last Preview** lists each record your AI added or changed, and which fields. **Review all changes by AI** (also in the menu) shows every change with the AI's reason for it and what each field said before and after, grouped by task: **Undo all** undoes a whole task at once, and the Overview's **Undo all** undoes everything since your last Preview. Open one to check it, or choose **Undo**. Undoing something your AI added removes it, so you're asked to confirm first. Undo puts back what was there before, except fields you've changed yourself since, which are kept. Undoing something your AI _added_ deletes it, so it is refused once someone has edited it since, or while it is still used on the site (for example an image in a section, in any of your languages). The message says where: remove it from there first, or delete the record yourself if it should go.
 4. **Share and publish as usual.** Nothing your AI writes is visible to anyone until you **Save to Preview** (share it with a share link), and nothing goes live until you **Publish to Live**.
 
@@ -149,7 +149,7 @@ When the site's AI is on, **Overview → Optimise** (administrators and editors)
 Choose **Fix up to 25**, or **Fix everything**. You see each fix as it lands, and you can **Stop** at any time.
 
 - **Pauses:** if the AI's daily limit or budget is reached, the run pauses. **Continue** picks it up later.
-- **Review:** everything goes into one named batch of drafts, such as "Optimise, 17 Dec 2026". Open **Review in Changes by AI** to keep or undo each fix, or **Undo all** of it.
+- **Review:** everything goes into one named batch of drafts, such as "Optimise, 17 Dec 2026". Open **Review “<run name>” in Changes by AI** to keep or undo each fix, or **Undo all** of it.
 - **Publish:** then **Save to Preview** and **Publish to Live** as usual. Optimise never publishes.
 - **Fixes it skips:** a fix someone has already made since the run started, and a question no Approved Fact can answer. For those, add the fact or write the answer yourself.
 
@@ -185,11 +185,12 @@ Submissions arrive under **Enquiries** (visible to editors and administrators, n
 - **Deleting someone's data.** When a person asks you to delete their data, choose **Delete a person's enquiries** above the list. Enter the address they used, check the number found, then delete. Every enquiry from that address goes for good.
 - **Sites made before this change** remove nothing for 30 days after the update. Overview tells administrators how many enquiries will go and on what date.
 
-Administrators can set, per form (under **Delivery**):
+Editors and administrators can set, per form (under **Delivery**, apart from the thank-you page):
 
-- **Email notifications**: needs email set up (see [docs/DEPLOY.md](docs/DEPLOY.md#5-email)). Contact-section enquiries go to the Site Settings email or `FORM_NOTIFY_EMAIL`.
+- **Keep submissions under Enquiries**: on by default.
+- **Email notifications**: needs email set up (see [docs/DEPLOY.md](docs/DEPLOY.md#5-email)). Contact-section enquiries go to `FORM_NOTIFY_EMAIL` when it is set, otherwise to the Site Settings email.
 - **Webhook** (set by an administrator): sends each submission to Zapier, Make, Slack or a CRM, signed so the receiver can check it really came from your site, and when (see [docs/OPERATIONS.md](docs/OPERATIONS.md#email-and-enquiries)).
-- **After sending, go to**: a thank-you page.
+- **After sending, go to**: a thank-you page (above Delivery).
 
 Spam is filtered with a hidden trap field and rate limits; stronger protection (Cloudflare Turnstile) can be switched on ([docs/DEPLOY.md](docs/DEPLOY.md#spam-protection-optional)).
 
@@ -212,7 +213,7 @@ The media library accepts PNG, WebP, JPEG and AVIF (not SVG). Images up to 4 MB 
 
 In **Media**, search finds images by their description and caption as well as the file name. The list shows each image's description and where it came from; **Needs a description** and **Written by AI: check it** above the list show just those images, with how many there are.
 
-To keep the important part of a picture in view, open the image in **Media**, click it on the subject (the **focal point**) and Save. Where one section needs a different crop, use **Focal point here** under the image in the composer: click the part to keep in view (or use the arrow keys); **Use the one set in Media** goes back. **Image on phones (optional)** shows a different picture on phones, for example an upright version of a wide photo. It needs a description too, unless the use is decorative. Wherever your design crops that image to a fixed shape, and in the composer's thumbnails, the crop centres on that point. The picture shown when someone shares a page (on social media or in a chat) is cropped to 1200 × 630 around the same point. Images narrower than 1200 pixels, and images uploaded before Design OS 1.0, share the whole picture instead. To give an older image the crop, open it in Media, choose **Edit Image**, move the focal point, choose **Apply Changes**, then **Save**. Images also show a soft blurred version of themselves while they load; older images get it the next time they are saved.
+To keep the important part of a picture in view, open the image in **Media**, click it on the subject (the **focal point**) and Save. Where one section needs a different crop, use **Focal point here** under the image in the composer: click the part to keep in view (or use the arrow keys); **Use the one set in Media** goes back. **Image on phones (optional)** shows a different picture on phones, for example an upright version of a wide photo. It needs a description too, unless the use is decorative. Wherever your design crops that image to a fixed shape, and in the composer's thumbnails, the crop centres on that point. The picture shown when someone shares a page (on social media or in a chat) is cropped to 1200 × 630 around the same point. Images smaller than 1200 × 630 in both directions, and images uploaded before Design OS 1.0, share the whole picture instead. To give an older image the crop, open it in Media, choose **Edit Image**, move the focal point, choose **Apply Changes**, then **Save**. Images also show a soft blurred version of themselves while they load; older images get it the next time they are saved.
 
 **Replace image:** open the image in Media and choose **Choose a new image…** under _Replace image_. Changes you haven't saved on that screen (description, caption, focal point) are saved first; if they can't be, nothing is replaced until you fix what's highlighted. Every page, case study and setting that uses it shows the new image from your next **Save to Preview**; there is nothing to reconnect. Previews and Live versions you have already saved keep showing the old image until then, so the live site never changes by surprise. The new file gets its own name, and the old file is kept for as long as a saved release uses it.
 

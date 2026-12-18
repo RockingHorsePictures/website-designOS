@@ -54,7 +54,7 @@ To change a record, **read it first** and send its `updatedAt` as `expectedUpdat
 }
 ```
 
-Every write needs a **`rationale`**: one sentence saying why, which the owner reads in **Changes by AI** (writes without one are refused). Give every write of one task the same **`batchId`** (1–100 letters, digits, `-` or `_`), so the owner sees the task together and can **Undo all** of it. The MCP tools use one batch per session unless you pass your own; with `npm run ai:request`, set `DESIGNOS_BATCH_ID` for a task's requests. A write without a batch is a batch of its own. Optionally give the batch a **`batchName`** (up to 120 characters, with a `batchId`), which the owner sees instead of the id. With `npm run ai:request`, set `DESIGNOS_BATCH_NAME`.
+Every write needs a **`rationale`**: one sentence saying why, which the owner reads in **Changes by AI** (the live site refuses writes without one). Give every write of one task the same **`batchId`** (1–100 letters, digits, `-` or `_`), so the owner sees the task together and can **Undo all** of it. The MCP tools use one batch per session unless you pass your own; with `npm run ai:request` to the live site, set `DESIGNOS_BATCH_ID` for a task's requests. A write without a batch is a batch of its own. Optionally give the batch a **`batchName`** (up to 120 characters, with a `batchId`), which the owner sees instead of the id. With `npm run ai:request`, set `DESIGNOS_BATCH_NAME`.
 
 If someone saved the record after you read it, the write is refused. Read it again and reapply only your change, so a person's edit is never overwritten. Globals (`"global": "site-settings"`) work the same way.
 
@@ -71,7 +71,7 @@ If someone saved the record after you read it, the write is refused. Read it aga
 
 When AI edits are switched off, writes are refused with a message. Send the owner the change to make, or ask them to allow edits.
 
-**Every AI change goes through this bridge.** The site refuses changes the AI account makes any other way: Payload's REST or GraphQL API, restoring a version, duplicating, or the admin's own save routes. Each write is one database transaction: the freshness check, the change and its entry in **Changes by AI** succeed or fail together, so nothing changes without a record that can be undone. `npm run ai:request` adds a `requestId` to every write and retries after a timeout or temporary error. If a request was already applied, the site returns the record as it is now instead of applying it twice. You can set your own `"requestId"` (8–100 letters, digits, `-` or `_`) to make a retry of the same JSON file safe.
+**Every AI change goes through this bridge.** The site refuses changes the AI account makes any other way: Payload's REST or GraphQL API, restoring a version, duplicating, or the admin's own save routes. Each write is one database transaction: the freshness check, the change and its entry in **Changes by AI** succeed or fail together, so nothing changes without a record that can be undone. To the live site, `npm run ai:request` adds a `requestId` to every write and retries after a timeout or temporary error. If a request was already applied, the site returns the record as it is now instead of applying it twice. You can set your own `"requestId"` (8–100 letters, digits, `-` or `_`) to make a retry of the same JSON file safe.
 
 ## MCP tools
 
@@ -92,7 +92,7 @@ On another computer, clone the repository, run `npm ci`, then `npm run ai:connec
 ## If a check fails
 
 - **No CMS connection found:** run `npm run ai:connect -- live https://your-site.com`.
-- **"This AI connection is not valid any more":** it was disconnected or replaced. Connect again and ask the owner to approve.
+- **"This AI connection is not valid any more":** its key expired (keys last 90 days; an administrator can **Renew** it under Overview → AI editing), or it was disconnected or replaced. After a disconnect, connect again and ask the owner to approve.
 - **"AI edits are switched off":** the owner allows them from Overview → AI editing, or you send the change for them to make.
 - **"This changed since you read it":** read the record again and reapply only your change.
 - **Locked field:** ask the owner to unlock it under Approvals & locks, and to relock it after review. Never work around a lock.

@@ -40,13 +40,13 @@ The base library below exists so owners can keep building pages after launch. **
 | `GlobalBlock`      | Reusable block        | Sections from a Reusable block, edited once                                                                                                                                |
 | `Columns`          | Columns               | Two or three columns, each holding other sections (not Columns directly; see "Containers")                                                                                 |
 
-List sections (`SelectedProjects`, `Services`, `Team`, `Logos`, `Posts`) take an optional `order`: `default` (Site Settings → Listing order), `custom`, `newest`, `oldest`, `az` or `za`. Hand-picked records (`mode: 'manual'`) keep the order they were chosen in, and `latest` means newest. Bespoke list sections should use `pick()` or `sortDocs()` from `src/lib/ordering.ts` rather than sorting by hand, so the owner's order choices keep working.
+List sections (`SelectedProjects`, `Services`, `Team`, `Logos`, `Posts`) take an optional `order`: `default` (Site Settings → Listing order), `custom`, `newest`, `oldest`, `az` or `za`. Hand-picked records (`mode: 'manual'`) keep the order they were chosen in, and `latest` means newest. Bespoke list sections should use `pick()` (`@/components/sections`) or, for Design OS's own collections, `sortDocs()` from `src/lib/ordering.ts` rather than sorting by hand, so the owner's order choices keep working.
 
 Every section also accepts an optional `motion` preset (`none`, `fade`, `rise`, `zoom`, `slide`, `stagger`, `scroll`; see "Motion" below). Presets are defined in CSS and disabled for reduced-motion users. Only what starts below the screen animates: the page's opening section never does, and sections already on screen when the page appears stay as they are. An optional `appearance` sets its tone, spacing and screens (`{ tone, spacing, show }`, see "Appearance" below). An optional `schedule` (`{ from, until }`, exact ISO moments, either empty) shows the section only within that window. Live leaves it out otherwise, at any depth, and so do search text and structured data. A job refreshes cached Live pages at each start and end (`src/lib/schedule.ts`, `src/lib/schedule-refresh.ts`). Renderers never see `schedule`. A bespoke component that needs "is this showing?" uses `shownAt(section, now)`. An optional `anchor` name (lower-case letters, digits and hyphens, unique on the page) becomes the section's `id`, so `#name` links go straight to it. Without one, the page's first Contact or Form section is named `contact` (so `/#contact` links work), unless another section already uses that name; no other section gets an `id` by default. A section with no heading text renders no heading element.
 
 `npm run sections -- catalog` prints every section's props as JSON schema. That output, not this table, is authoritative, and it includes bespoke sections once they are registered.
 
-A page can hide its default header (title and summary) with the composer's **Page header → Hide** option; the first section must then be a Hero, whose heading becomes the page's `h1`.
+A page can hide its default header (title and summary) with the composer's **Page header → Hide** option; the first section must then be an opening section (a Hero, or a site section that declares `opening`; see "Opening a page"), whose heading becomes the page's `h1`.
 
 ## The contract
 
@@ -135,7 +135,7 @@ export const Awards = defineSection({
 
 How the pieces fit:
 
-- **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion`, `anchor` and `_v` are added for you. Give it a `description` (shown in the add panel) and, optionally, a `thumbnail`: a picture under `/public` (without one, the panel draws a plain outline). Every composer field, nested ones included, needs a human `label` ("Image position", not `mediaPosition`); `tests/unit/field-labels.test.ts` checks this for site sections too. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
+- **Same rules as Design OS's sections.** They are stored, validated, listed for AI tools (`npm run sections -- catalog`), audited and versioned in the same way. `id`, `motion`, `anchor`, `appearance`, `schedule` and `_v` are added for you. Give it a `description` (shown in the add panel) and, optionally, a `thumbnail`: a picture under `/public` (without one, the panel draws a plain outline). Every composer field, nested ones included, needs a human `label` ("Image position", not `mediaPosition`); `tests/unit/field-labels.test.ts` checks this for site sections too. A section's `type` must be PascalCase and unused. Its defaults must fit its schema.
 - **Changing a site section's props.** Raise `version` and give `migrate(props, from)`, as for Design OS's sections (above).
 - **Props.** `define.ts` re-exports `z` and the prop helpers Design OS uses: `text`, `short`, `href`, `mediaRef`, `linkRef`, `idList`.
   - **References.** Name ID props after their collection, `<singular>Id` or `<singular>Ids` (`awardIds` for `awards`), and store numbers. Content transfer remaps them by that name, and locking a page locks the records it shows through them.
@@ -337,7 +337,7 @@ Each value becomes a class on the section's wrapper (`.tone-dusk`, `.spacing-com
 
 ## A site's own collections, globals, layout and styles
 
-- **`src/site/collections.ts` and `globals.ts`** add CMS collections and globals. They get the same protection as Design OS's: field approvals and locks, the audit log, drag ordering and AI-bridge access. Collections go in the Content group unless they say otherwise.
+- **`src/site/collections.ts` and `globals.ts`** add CMS collections and globals. They get the same protection as Design OS's: field approvals and locks, the audit log and AI-bridge access (custom drag ordering covers Design OS's own collections only). Collections go in the Content group unless they say otherwise.
   - Set `release: true` on anything the public site shows. It is then frozen into each site release, and loaders read it from there.
   - After adding or changing one, run `npm run generate:types` and create a migration (`npx payload migrate:create <name>`).
 - **`src/site/layout.tsx`** can replace the header and footer, and add regions before or after every page's main content (`beforeMain`, `afterMain`). Each one receives the site settings, the navigation, the language and the language links. Anything left out uses Design OS's own (`src/components/site/SiteFrame.tsx`).
