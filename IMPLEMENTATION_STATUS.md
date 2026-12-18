@@ -179,6 +179,33 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 9: a database for each code preview on installer sites
+
+- **Before:** the guided installer gave every code preview (all pull requests, update pull requests included) one shared preview database. Previews could see each other's changes, and update pull requests were checked against test content rather than the site's own.
+- **Now:** the installer makes one Neon database, for the live site and code previews, as Deploy Button sites have (owner decision, 2026-12-18).
+  - Each preview deployment gets its own Neon branch of the live database. Vercel makes the branch once the owner ticks **Create Database Branch For Deployment → Preview**; Vercel offers no command for that setting.
+  - Setup pauses once, after the first live deployment, with the steps and a link to the project's Storage page, then resumes.
+  - If the setting is still off, the code preview stops before touching the database (the existing live-database guard), and the wizard's recovery text explains the fix.
+  - Only the live database is migrated and set up. Previews start from a copy, and their build migrates and checks it.
+  - Preview gets `DESIGNOS_PREVIEW_DATA=branch` and no `DATABASE_ENV` of its own.
+  - This computer's `.env.preview.local` names no database. Until a preview deploys, Vercel lists the live one for Preview, so its `DATABASE_*`, `POSTGRES_*`, `PG*` and `NEON_*` values are left out. The old `installer-preview-db` AI profile therefore can't reach the live database.
+  - Blob stores and signing secrets stay separate per environment, and setup still refuses a shared upload store or secret.
+- **Docs:** `docs/NEW_SITE.md` (what the installer creates, the pause, how a pre-1.0 installer site switches); `docs/AI_CONNECTION.md`.
+- **Verified:** installer tests 33/33, against the fake Vercel CLI. The tests cover:
+  - one database, connected to Production and Preview;
+  - the pause and its link;
+  - no code preview before it;
+  - one migration, of the live database;
+  - the preview setting;
+  - no database in the local preview settings;
+  - a shared upload store refused.
+
+  Mutation checks fail them: keeping the live address in the preview settings (4 failures), and skipping the pause (3). A real installer run on a hosted account is still to come, with the owner's approval.
+
+## Unreleased — 1.0 Phase 2: the pre-migration backup, checked on a real Neon project
+
+The production deploy's backup (`neonBackup` in `scripts/production-migrations.mjs`, #28) was run once against the Design OS demo's Neon project (owner-approved, 2026-12-18), with the owner's API key read from `.env.local` and never printed. It made `designos-before-realchk-<time>` from the default branch: a branch with no compute endpoint. The check confirmed it, then deleted it; the project was back to its one branch. Older-backup pruning was set not to remove anything during the check.
+
 ## Unreleased — 1.0 Phase 10: test coverage report
 
 - **What:** CI now checks that the tests reach everything there is: every route, collection and global, section and AI tool (the Definition of done's coverage report). How it works is in `docs/TESTING.md` § Coverage.

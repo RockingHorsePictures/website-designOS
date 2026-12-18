@@ -397,26 +397,31 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
       }
     })
     await step('Install application dependencies', () => npm(['ci'], options))
+    // One database. The live site uses it; each code preview gets its own copy, a Neon branch
+    // made for that deployment (turned on below), so previews never share a database or change
+    // live content. Until then a preview stops before touching it (src/lib/database-identity.mjs).
+    await step('Create your database', () =>
+      vc([
+        'integration',
+        'add',
+        'neon',
+        '--name',
+        `${data.name}-db`,
+        '--plan',
+        'free_v3',
+        '--metadata',
+        `region=${data.region}`,
+        '--metadata',
+        'auth=false',
+        '--environment',
+        'production',
+        '--environment',
+        'preview',
+        '--no-env-pull',
+        '--non-interactive',
+      ]),
+    )
     for (const environment of ['production', 'preview']) {
-      await step(`Create ${environment} database`, () =>
-        vc([
-          'integration',
-          'add',
-          'neon',
-          '--name',
-          `${data.name}-${environment}`,
-          '--plan',
-          'free_v3',
-          '--metadata',
-          `region=${data.region}`,
-          '--metadata',
-          'auth=false',
-          '--environment',
-          environment,
-          '--no-env-pull',
-          '--non-interactive',
-        ]),
-      )
       await step(`Create ${environment} upload storage`, () =>
         vc([
           'blob',
@@ -442,16 +447,24 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
           throw new Error(
             'Database or upload credentials are missing. Connect both resources to the selected environment.',
           )
+        // A code preview has no database of its own until it is deployed, so this computer's
+        // preview settings name none: never the live one, which Vercel lists until then.
+        if (environment === 'preview')
+          for (const key of Object.keys(values))
+            if (/^(DATABASE_|POSTGRES_|PG|NEON_)/.test(key)) delete values[key]
         Object.assign(values, {
           SITE_ENV: environment,
-          DATABASE_ENV: environment,
+          ...(environment === 'production'
+            ? {
+                DATABASE_ENV: 'production',
+                NEXT_PUBLIC_SERVER_URL: `https://${data.name}.vercel.app`,
+                BOOTSTRAP_EMAIL: data.email,
+                BOOTSTRAP_PASSWORD: data.password,
+              }
+            : // Each preview's copy of the database (src/lib/env-defaults.mjs).
+              { DESIGNOS_PREVIEW_DATA: 'branch' }),
           PAYLOAD_SECRET: values.PAYLOAD_SECRET || randomBytes(48).toString('base64url'),
           CRON_SECRET: values.CRON_SECRET || randomBytes(32).toString('base64url'),
-          ...(environment === 'production'
-            ? { NEXT_PUBLIC_SERVER_URL: `https://${data.name}.vercel.app` }
-            : {}),
-          BOOTSTRAP_EMAIL: data.email,
-          BOOTSTRAP_PASSWORD: data.password,
           AI_ENABLED: 'false',
           DB_PUSH: 'false',
         })
@@ -459,6 +472,7 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
         for (const key of [
           'SITE_ENV',
           'DATABASE_ENV',
+          'DESIGNOS_PREVIEW_DATA',
           'PAYLOAD_SECRET',
           'CRON_SECRET',
           'NEXT_PUBLIC_SERVER_URL',
@@ -483,13 +497,14 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
       const live = parseEnv(readFileSync(path.join(data.folder, '.env.production.local'), 'utf8'))
       const preview = parseEnv(readFileSync(path.join(data.folder, '.env.preview.local'), 'utf8'))
       if (
-        live.DATABASE_URL === preview.DATABASE_URL ||
+        preview.DATABASE_URL ||
         live.BLOB_READ_WRITE_TOKEN === preview.BLOB_READ_WRITE_TOKEN ||
         live.PAYLOAD_SECRET === preview.PAYLOAD_SECRET
       )
         throw new Error('Preview and Production must have different resources and signing secrets.')
     })
-    for (const environment of ['production', 'preview']) {
+    // Only the live database is prepared: each code preview starts from a copy of it.
+    for (const environment of ['production']) {
       const envFile = path.join(data.folder, `.env.${environment}.local`)
       await step(`Prepare ${environment} database`, async () => {
         const values = parseEnv(readFileSync(envFile, 'utf8'))
@@ -536,6 +551,15 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
       })
       await deploy(['--prod'])
     })
+    // Vercel offers no command for this setting, so the owner ticks it. The first time, setup
+    // pauses here with the steps (installer/recovery.mjs); Resume carries on. If it still isn't
+    // on, the preview deployment below stops before touching the database and says so.
+    await step('Give each code preview its own database', async () => {
+      if (state.previewBranchesAsked) return
+      state.previewBranchesAsked = true
+      save()
+      throw new Error('Turn on a database branch for each code preview, then resume.')
+    })
     await step('Deploy the code testing environment', () => deploy())
     await step('Verify your editor', async () => {
       const response = await fetcher(`${siteURL}/admin/login`)
@@ -557,7 +581,7 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
     await step('Record your completed setup', async () => {
       writeFileSync(
         path.join(data.folder, 'IMPLEMENTATION_STATUS.md'),
-        `# Website setup status\n\nDesign OS ${release.version} was installed into this independent website.\n\n- Repository: ${repository.url}\n- Admin: ${siteURL}/admin\n- Saved content Preview: ${siteURL}/preview\n- Live: ${siteURL}\n- Production and code-testing environments have separate databases, upload stores and signing secrets. Migrations and initial administrator creation completed. The editor URL responded successfully.\n- No company website design has begun. Live starts on Coming soon until publication from the admin.\n- Configure your company identity, content, branding, email delivery and recovery arrangements. Run your own design and launch checks.\n\nRead START_HERE.md and AI_SITE_CONTRACT.md before making changes. Never copy another environment's database over this site's content.\n`,
+        `# Website setup status\n\nDesign OS ${release.version} was installed into this independent website.\n\n- Repository: ${repository.url}\n- Admin: ${siteURL}/admin\n- Saved content Preview: ${siteURL}/preview\n- Live: ${siteURL}\n- Each code preview gets its own copy of the live database (a Neon branch made for that deployment), so previews never share a database or change live content. Production and code previews have separate upload stores and signing secrets. Migrations and initial administrator creation completed. The editor URL responded successfully.\n- No company website design has begun. Live starts on Coming soon until publication from the admin.\n- Configure your company identity, content, branding, email delivery and recovery arrangements. Run your own design and launch checks.\n\nRead START_HERE.md and AI_SITE_CONTRACT.md before making changes. Never copy another environment's database over this site's content.\n`,
       )
       const changed = await execute(
         'git',

@@ -129,7 +129,8 @@ test('wizard requires its launch token, rejects cross-origin requests and expose
 })
 
 for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-silent']) {
-  const sharedDatabase = mode === 'shared'
+  // `shared`: Vercel gives Preview the live upload store, which setup must refuse.
+  const sharedStore = mode === 'shared'
   test(`installer workflow: ${mode}`, async () => {
     const temp = mkdtempSync(path.join(os.tmpdir(), 'designos-installer-test-'))
     const commands = []
@@ -162,9 +163,10 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
       if (args.includes('pull') && args.includes('env')) {
         const environment = args[args.indexOf('--environment') + 1]
         const filename = args[args.indexOf('pull') + 1]
+        // One database: until a preview deploys, Vercel lists the live one for Preview too.
         writeFileSync(
           filename,
-          `DATABASE_URL=postgresql://test/${sharedDatabase ? 'same' : environment}\nBLOB_READ_WRITE_TOKEN=${environment}-test-token\n`,
+          `DATABASE_URL=postgresql://test/live\nPOSTGRES_URL=postgresql://test/live\nPGHOST=test\nBLOB_READ_WRITE_TOKEN=${sharedStore ? 'same' : environment}-test-token\n`,
         )
       }
       if (args.includes('deploy')) return 'https://test-assigned.vercel.app'
@@ -205,8 +207,30 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
       while (workflow.status().busy && Date.now() < deadline)
         await new Promise((resolve) => setTimeout(resolve, 10))
       assert.equal(workflow.status().busy, false)
+      // Resuming in a fresh installer process, as after a pause, from the on-disk checkpoint.
+      const resume = async () => {
+        const resumed = createWorkflow({ execute, fetcher })
+        await resumed.connect()
+        resumed.install(input)
+        const resumeDeadline = Date.now() + 5000
+        while (resumed.status().busy && Date.now() < resumeDeadline)
+          await new Promise((resolve) => setTimeout(resolve, 10))
+        return resumed
+      }
+      // Setup pauses once for the owner to turn on a database branch per code preview, with the
+      // steps and a link to the project's storage, then carries on.
+      const asksForPreviewBranches = (paused) => {
+        assert.equal(paused.status().step, 'paused')
+        assert.equal(paused.status().failure.step, 'Give each code preview its own database')
+        assert.match(paused.status().error, /Create Database Branch For Deployment, tick Preview/)
+        assert.equal(paused.status().authURL, 'https://vercel.com/test-team/test-site/stores')
+        assert(
+          !commands.some(({ args }) => args.includes('deploy') && !args.includes('--prod')),
+          'No code preview deploys before the owner has been asked',
+        )
+      }
       const migrations = commands.filter(({ args }) => args.includes('migrate'))
-      if (sharedDatabase) {
+      if (sharedStore) {
         assert.match(workflow.status().error, /different resources/)
         assert.equal(migrations.length, 0)
       } else if (['github-access', 'github-silent'].includes(mode)) {
@@ -223,24 +247,47 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
         const checkpoint = JSON.parse(readFileSync(path.join(temp, 'site', '.designos/setup.json')))
         assert.equal(checkpoint.failure.step, failedStep)
         repositoryAccess = true
-        // A fresh installer process resumes the same on-disk checkpoint.
-        const resumed = createWorkflow({ execute, fetcher })
-        await resumed.connect()
-        resumed.install(input)
-        const resumeDeadline = Date.now() + 5000
-        while (resumed.status().busy && Date.now() < resumeDeadline)
-          await new Promise((resolve) => setTimeout(resolve, 10))
+        asksForPreviewBranches(await resume())
+        const resumed = await resume()
         assert.equal(resumed.status().step, 'done')
         assert.equal(resumed.status().error, null)
         assert.equal(resumed.status().failure, null)
         assert.equal(repositoryCreates, 1)
-        assert.equal(commands.filter(({ args }) => args.includes('migrate')).length, 2)
-        assert.equal(commands.filter(({ args }) => args.includes('scripts/ai-client.ts')).length, 2)
+        assert.equal(commands.filter(({ args }) => args.includes('migrate')).length, 1)
+        assert.equal(commands.filter(({ args }) => args.includes('scripts/ai-client.ts')).length, 1)
       } else if (mode === 'blocked') {
         assert.match(workflow.status().error, /connected GitHub account/)
         assert.equal(workflow.status().result, null)
       } else {
-        assert.equal(workflow.status().error, null)
+        asksForPreviewBranches(workflow)
+        const done = await resume()
+        assert.equal(done.status().step, 'done')
+        assert.equal(done.status().error, null)
+        // One Neon database, for the live site and every code preview's own branch of it.
+        const databases = commands.filter(
+          ({ args }) => args.includes('integration') && args.includes('neon'),
+        )
+        assert.equal(databases.length, 1)
+        assert.deepEqual(
+          databases[0].args.flatMap((arg, i, all) => (all[i - 1] === '--environment' ? [arg] : [])),
+          ['production', 'preview'],
+        )
+        // Only the live database is migrated and set up; previews start from a copy of it.
+        assert.equal(commands.filter(({ args }) => args.includes('migrate')).length, 1)
+        assert.equal(
+          commands.find(({ args }) => args.includes('migrate')).options.env.DATABASE_ENV,
+          'production',
+        )
+        const previewSetting = commands.find(
+          ({ args }) => args.includes('DESIGNOS_PREVIEW_DATA') && args.includes('preview'),
+        )
+        assert.equal(previewSetting?.options.input, 'branch')
+        assert(
+          !commands.some(
+            ({ args }) =>
+              args.includes('env') && args.includes('DATABASE_ENV') && args.includes('preview'),
+          ),
+        )
         assert(
           commands.some(
             ({ args }) =>
@@ -248,8 +295,7 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
               args.includes('4242+test-owner@users.noreply.github.com'),
           ),
         )
-        assert.equal(workflow.status().result.admin, 'https://test-assigned.vercel.app/admin')
-        assert.equal(migrations.length, 2)
+        assert.equal(done.status().result.admin, 'https://test-assigned.vercel.app/admin')
         assert(
           !commands.some(
             ({ args }) => args.includes('add') && args.some((arg) => arg.startsWith('BOOTSTRAP_')),
@@ -260,6 +306,10 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
           assert(!env.includes('BOOTSTRAP_'))
           assert(env.includes('https://test-assigned.vercel.app'))
         }
+        // This computer's preview settings name no database: never the live one.
+        const preview = readFileSync(path.join(temp, 'site', '.env.preview.local'), 'utf8')
+        assert.doesNotMatch(preview, /DATABASE_URL|POSTGRES_URL|PGHOST/)
+        assert.match(preview, /DESIGNOS_PREVIEW_DATA='branch'/)
         assert(
           !readFileSync(path.join(temp, 'site', '.designos/setup.json'), 'utf8').includes(
             'test-only-long-password',
