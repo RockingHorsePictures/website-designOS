@@ -1,15 +1,29 @@
 'use client'
-import { useDocumentInfo } from '@payloadcms/ui'
+import { useDocumentInfo, useFormModified } from '@payloadcms/ui'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState, useCallback } from 'react'
+
+// Approvals & locks on every record and setting (src/app/api/protection/route.ts). A change
+// refreshes the form at once, so locked fields turn read-only and the badges beside their labels
+// update (src/editor/LockBadge.tsx). The form must be saved first, so a refresh never drops edits.
+type State = 'default' | 'approved' | 'locked'
 type Info = {
   fields: { name: string; label: string; value: unknown; defaultValue?: unknown }[]
-  policies: Record<string, { state: string; by?: string; at?: string }>
+  policies: Record<string, { state: State; by?: string; at?: string }>
   canApprove: boolean
+  canUnlock: boolean
   updatedAt: string
   lockedUses?: { title: string; field: string; href: string }[]
 }
+const describe: Record<State, string> = {
+  default: 'Editable starting point',
+  approved: 'Approved — editable',
+  locked: 'Locked — read-only until unlocked',
+}
 export function ProtectionPanel() {
   const { id, collectionSlug, globalSlug } = useDocumentInfo()
+  const modified = useFormModified()
+  const router = useRouter()
   const [info, setInfo] = useState<Info | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -32,19 +46,22 @@ export function ProtectionPanel() {
     return () => controller.abort()
   }, [id, globalSlug, query])
   if (!info) return <p>Save this record to manage approvals and locks.</p>
-  async function change(field: string, state: string) {
+
+  async function send(body: Record<string, unknown>, done: string) {
     setBusy(true)
     setMessage('')
     try {
       const response = await fetch(`/api/protection?${query}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ field, state, updatedAt: info?.updatedAt }),
+        body: JSON.stringify({ ...body, updatedAt: info?.updatedAt }),
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error)
       await refresh()
-      setMessage('Approval saved. Reload this record before making further edits.')
+      // The record's form reloads with the new locks: read-only fields and badges.
+      router.refresh()
+      setMessage(done)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not save approval.')
     } finally {
@@ -52,6 +69,11 @@ export function ProtectionPanel() {
     }
   }
   const uses = info.lockedUses || []
+  const stateOf = (name: string): State => info.policies[name]?.state || 'default'
+  const anyLocked = info.fields.some((field) => stateOf(field.name) === 'locked')
+  const anySet = info.fields.some((field) => stateOf(field.name) !== 'default')
+  const allLocked = info.fields.every((field) => stateOf(field.name) === 'locked')
+  const blocked = busy || !info.canApprove || modified
   return (
     <>
       {uses.length > 0 && (
@@ -68,40 +90,88 @@ export function ProtectionPanel() {
           . Your AI cannot change this, and it cannot be deleted, until that is unlocked.
         </div>
       )}
-      <details className="dos-protection">
+      <details className="dos-protection" id="approvals">
         <summary>Approvals & locks</summary>
         <p>
-          Defaults are editable starting points. Approved values remain editable. Locked values
-          cannot change until a person unlocks them. Save your form before changing approvals.
+          Defaults are editable starting points. Approved values remain editable. Locked values are
+          read-only for everyone, people and AI, until someone unlocks them.
+          {!info.canUnlock && info.canApprove && anyLocked
+            ? ' On this site only administrators can unlock; ask one with “Ask to unlock”.'
+            : ''}
         </p>
+        {modified && <p className="dos-muted">Save your edits first, then change approvals.</p>}
+        {info.canApprove && (
+          <div className="dos-policy-all" role="group" aria-label="Whole record">
+            <button
+              type="button"
+              className="dos-button"
+              disabled={blocked || allLocked}
+              onClick={() => void send({ all: 'locked' }, 'Every field is locked.')}
+            >
+              Lock all
+            </button>
+            <button
+              type="button"
+              className="dos-button"
+              disabled={blocked || (anyLocked && !info.canUnlock)}
+              onClick={() => void send({ all: 'approved' }, 'Every field is approved.')}
+            >
+              Approve all
+            </button>
+            <button
+              type="button"
+              className="dos-button"
+              disabled={blocked || !anySet || (anyLocked && !info.canUnlock)}
+              onClick={() => void send({ all: 'default' }, 'Every approval and lock was removed.')}
+            >
+              {anyLocked ? 'Unlock all' : 'Clear approvals'}
+            </button>
+          </div>
+        )}
         <div role="status">{message}</div>
         <div className="dos-policy-list">
           {info.fields.map((field) => {
             const policy = info.policies[field.name]
-            const state = policy?.state || 'default'
+            const state = stateOf(field.name)
+            const stuck = state === 'locked' && !info.canUnlock
             return (
               <div className="dos-policy" key={field.name}>
                 <div>
                   <strong>{field.label}</strong>
-                  <span>
-                    {state === 'default'
-                      ? 'Editable starting point'
-                      : state === 'locked'
-                        ? 'Locked — approval required'
-                        : 'Approved — editable'}
-                  </span>
+                  <span>{describe[state]}</span>
                   {policy?.by && <small>By {policy.by}</small>}
                 </div>
-                <select
-                  aria-label={`${field.label} approval`}
-                  value={state}
-                  disabled={busy || !info.canApprove}
-                  onChange={(event) => void change(field.name, event.target.value)}
-                >
-                  <option value="default">Editable default</option>
-                  <option value="approved">Approved</option>
-                  <option value="locked">Locked</option>
-                </select>
+                {stuck ? (
+                  <button
+                    type="button"
+                    className="dos-button"
+                    disabled={busy}
+                    onClick={() =>
+                      void send(
+                        { request: field.name },
+                        'Asked. Administrators see your request in the audit log.',
+                      )
+                    }
+                  >
+                    Ask to unlock
+                  </button>
+                ) : (
+                  <select
+                    aria-label={`${field.label} approval`}
+                    value={state}
+                    disabled={blocked}
+                    onChange={(event) =>
+                      void send(
+                        { field: field.name, state: event.target.value },
+                        `“${field.label}”: ${describe[event.target.value as State]}.`,
+                      )
+                    }
+                  >
+                    <option value="default">Editable default</option>
+                    <option value="approved">Approved</option>
+                    <option value="locked">Locked</option>
+                  </select>
+                )}
               </div>
             )
           })}

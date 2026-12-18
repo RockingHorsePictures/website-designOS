@@ -107,6 +107,15 @@ const restoreKeptFiles = async ({
 export const policyApproval = Symbol('explicit human policy change')
 export type Policy = { state: 'default' | 'approved' | 'locked'; by?: string; at?: string }
 export type Policies = Record<string, Policy>
+// A field's label as the admin shows it when the config names none, as Payload makes it
+// ("seoTitle" → "Seo Title").
+const words = (name: string) =>
+  name
+    .split(/[\s-]/)
+    .filter(Boolean)
+    .map((part) => part.split(/(?=[A-Z])/).join(' '))
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
 export function editableFields(
   fields: Field[],
 ): { name: string; label: string; defaultValue?: unknown }[] {
@@ -123,18 +132,91 @@ export function editableFields(
         'createdAt',
         'position',
         '_order',
+        // Who may unlock is a site setting, not content to approve.
+        'unlocking',
       ].includes(field.name)
     )
       return [
         {
           name: field.name,
-          label: typeof field.label === 'string' ? field.label : field.name,
+          label: typeof field.label === 'string' ? field.label : words(field.name),
           defaultValue: 'defaultValue' in field ? field.defaultValue : undefined,
         },
       ]
     if ('fields' in field) return editableFields(field.fields)
     if (field.type === 'tabs') return field.tabs.flatMap((tab) => editableFields(tab.fields))
     return []
+  })
+}
+// Fields Payload adds to an upload collection describe the file itself (its name, size, image
+// sizes); replacing the file changes them, so they are never offered for approval or locking.
+export const uploadSystemFields = [
+  'filename',
+  'mimeType',
+  'filesize',
+  'width',
+  'height',
+  'focalX',
+  'focalY',
+  'sizes',
+  'url',
+  'thumbnailURL',
+  'prefix',
+]
+export function lockableFields(config: { fields: Field[]; upload?: unknown }) {
+  const fields = editableFields(config.fields)
+  return config.upload ? fields.filter((field) => !uploadSystemFields.includes(field.name)) : fields
+}
+const lockedIn = (doc: unknown, name: string) =>
+  (doc as { protection?: Policies } | undefined)?.protection?.[name]?.state === 'locked'
+const quoted = (label: string) => `“${label}”`
+// The refusal for a change to a locked field: which field, who locked it, and how to go on.
+export function lockedMessage(label: string, policy?: Policy) {
+  return `${quoted(label)} is locked${policy?.by ? ` by ${policy.by}` : ''}. Ask ${policy?.by ? 'them or ' : ''}an administrator to unlock it in Approvals & locks before changing it.`
+}
+// Every lockable field shows its approval or lock beside its label (src/editor/LockBadge.tsx), and
+// a locked field is read-only in the admin form. Payload asks field access for the form's
+// permissions without `siblingData`; a save passes it. A save therefore still reaches
+// checkProtection, which refuses a change to a locked field by name (423) rather than Payload
+// quietly dropping it.
+export function lockAware(fields: Field[]): Field[] {
+  return fields.map((field): Field => {
+    if (field.type === 'ui') return field
+    if ('name' in field && field.name) {
+      if (formCannotEdit.includes(field.name as never) || field.name === 'unlocking') return field
+      const name = field.name
+      const own = field.access?.update
+      const hidden = Boolean(field.admin?.hidden)
+      return {
+        ...field,
+        access: {
+          ...field.access,
+          update: (args) =>
+            args.siblingData === undefined && lockedIn(args.doc, name)
+              ? false
+              : own
+                ? own(args)
+                : true,
+        },
+        ...(!hidden &&
+          !field.admin?.components?.Field && {
+            admin: {
+              ...field.admin,
+              components: {
+                ...field.admin?.components,
+                Label: field.admin?.components?.Label ?? '/src/editor/LockBadge#LockLabel',
+              },
+            },
+          }),
+      } as Field
+    }
+    if (field.type === 'tabs')
+      return {
+        ...field,
+        tabs: field.tabs.map((tab) => ({ ...tab, fields: lockAware(tab.fields) })),
+      }
+    if ('fields' in field) return { ...field, fields: lockAware(field.fields) } as Field
+    return field
   })
 }
 function comparable(value: unknown): string {
@@ -197,10 +279,9 @@ export async function checkProtection({
     )
       continue
     if (policies[field.name]?.state === 'locked')
-      throw new APIError(
-        `${field.label} is locked. Ask its owner to unlock it in Approvals & locks before changing it.`,
-        423,
-      )
+      throw new APIError(lockedMessage(field.label, policies[field.name]), 423, {
+        field: field.name,
+      })
     // Imported content is reviewed after the import, so it is not stamped as approved.
     if (req.context.designosImport) continue
     if (req.user && !isAI(req.user) && !approved)
@@ -248,7 +329,7 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
         ? config.access?.read
         : ({ req }) => Boolean(req.user),
     },
-    fields: [...config.fields, ...protectionFields()],
+    fields: [...lockAware(config.fields), ...protectionFields()],
     hooks: {
       ...config.hooks,
       afterChange: [...(config.hooks?.afterChange || []), restoreKeptFiles],
@@ -332,12 +413,17 @@ export function protectCollection(config: CollectionConfig): CollectionConfig {
             draft: true,
             req,
           })
-          if (
-            Object.values((doc.protection || {}) as Policies).some(
-              (policy) => policy.state === 'locked',
+          const locked = Object.entries((doc.protection || {}) as Policies)
+            .filter(([, policy]) => policy.state === 'locked')
+            .map(([name]) => {
+              const field = editableFields(config.fields).find((item) => item.name === name)
+              return quoted(field?.label || name)
+            })
+          if (locked.length)
+            throw new APIError(
+              `This has locked fields (${locked.join(', ')}). Unlock them in Approvals & locks before deleting it.`,
+              423,
             )
-          )
-            throw new APIError('Unlock approved fields before deleting this record.', 423)
           if (shownInline(config.slug)) {
             const uses = await lockedUses(req.payload, { collection: config.slug, id }, req)
             if (uses.length)
@@ -366,7 +452,7 @@ export function protectGlobal(config: GlobalConfig): GlobalConfig {
           ? false
           : (config.access?.update?.(args) ?? Boolean(args.req.user)),
     },
-    fields: [...config.fields, ...protectionFields()],
+    fields: [...lockAware(config.fields), ...protectionFields()],
     hooks: {
       ...config.hooks,
       beforeOperation: [

@@ -16,6 +16,7 @@ export const auditActions = [
   { value: 'approved', label: 'Approved' },
   { value: 'locked', label: 'Locked' },
   { value: 'unlocked', label: 'Approval removed' },
+  { value: 'unlock-requested', label: 'Unlock requested' },
   { value: 'import', label: 'Content import started' },
   { value: 'demo-removed', label: 'Demo content removed' },
   { value: 'deleted', label: 'Deleted' },

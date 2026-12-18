@@ -15,9 +15,7 @@ test('whole-site release controls isolate edits, retain Preview and require unlo
     await page.goto('/admin/globals/theme')
     await page.getByText('Approvals & locks', { exact: true }).click()
     await page.getByLabel('Background approval', { exact: true }).selectOption('locked')
-    await expect(
-      page.getByText('Approval saved. Reload this record before making further edits.'),
-    ).toBeVisible()
+    await expect(page.getByText('“Background”: Locked — read-only until unlocked.')).toBeVisible()
     const blocked = await page.request.post('/api/globals/theme', {
       headers,
       data: { canvas: '#112233' },
@@ -26,9 +24,7 @@ test('whole-site release controls isolate edits, retain Preview and require unlo
     await page.reload()
     await page.getByText('Approvals & locks', { exact: true }).click()
     await page.getByLabel('Background approval', { exact: true }).selectOption('approved')
-    await expect(
-      page.getByText('Approval saved. Reload this record before making further edits.'),
-    ).toBeVisible()
+    await expect(page.getByText('“Background”: Approved — editable.')).toBeVisible()
     await publishWorkspace(page)
     await page.request.post('/api/globals/theme', { headers, data: { canvas: '#112233' } })
     expect(await (await request.get('/')).text()).not.toContain('--color-canvas:#112233')

@@ -284,6 +284,29 @@ export const SiteSettings: GlobalConfig = {
     },
     {
       type: 'collapsible',
+      label: 'Locks',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          // Checked by the approvals API (src/app/api/protection/route.ts).
+          name: 'unlocking',
+          type: 'select',
+          label: 'Who can unlock',
+          defaultValue: 'editors',
+          options: [
+            { label: 'Editors and administrators', value: 'editors' },
+            { label: 'Administrators only', value: 'admins' },
+          ],
+          access: { create: adminField, update: adminField },
+          admin: {
+            description:
+              'Anyone who can publish can approve and lock. Choose who can remove a lock. Only administrators can change this.',
+          },
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
       label: 'Search engine verification',
       admin: { initCollapsed: true },
       fields: [
