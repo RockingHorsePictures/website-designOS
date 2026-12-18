@@ -107,6 +107,20 @@ Two transitive advisories are fixed with npm `overrides` in package.json, becaus
 
 The remaining audit chain is moderate: Payload's migration tooling → drizzle-kit → deprecated esbuild-kit → esbuild 0.18 (a development-server advisory). The app never runs the esbuild-kit development server. Keep migration tooling confined to trusted environments and update when Payload/Drizzle replace the dependency. ESLint 9 is retained for Next plugin peer compatibility.
 
+## Preparing a Design OS release
+
+The version lives in `package.json`. `npm run version:set -- x.y.z` writes it everywhere else that records it:
+
+- the lock file;
+- `designos-release.json`;
+- `installer/package.json`;
+- `installer/release.json` (its version and tag);
+- the installer link in `docs/NEW_SITE.md`.
+
+`npm test` (`tests/unit/version.test.ts`) fails while any copy disagrees, and `npm run version:check` lists them.
+
+`npm run release:notes` drafts the notes since the latest tag (or `-- <from> <to>`). It lists every migration the release adds, each marked as adding to the database or as **removing or changing stored data**. Destructive ones get a warning with the `DESIGNOS_CONFIRM_DESTRUCTIVE` value. A release-format change is noted too. Write the owner-facing summary at the top. Tagging, publishing a release and moving `stable` need the owner's approval.
+
 ## Release verification record
 
 Record actual database and storage identifiers, deployment URLs, migration run, admin login, upload/redeploy persistence, draft/public separation, scheduled job execution, rollback exercise and the person approving promotion. Do not mark Phase 3 hosted acceptance complete based on configuration files alone.

@@ -179,6 +179,26 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 2: one version source, and release notes that flag migrations
+
+Branch `feature/1.0-phase2-version-source`, stacked on the section-versions branch.
+
+- **Verified problem:** the version was written by hand in six places: `package.json`, the lock file, `designos-release.json`, `installer/package.json`, and `installer/release.json` (version and tag), plus the installer link in `docs/NEW_SITE.md`. Nothing checked they agreed, and release notes were written by hand with nothing pointing out migrations.
+- **Now:**
+  - **`scripts/version.mjs`:** `package.json` is the source. `npm run version:set -- x.y.z` writes every other copy, keeping each file's line endings. `npm run version:check` and the unit test `tests/unit/version.test.ts` (part of every `npm test`, sites included) report any copy that disagrees.
+  - **`scripts/release-notes.mjs`:** `npm run release:notes [-- <from> <to>]` drafts notes from git. It lists every migration added, each marked as adding or as removing or changing data. It uses the migration's declared reason, or the classifier's finding. Destructive ones get a warning with the `DESIGNOS_CONFIRM_DESTRUCTIVE` value. It notes release-format changes, the install command and the commit list.
+  - The steps are in OPERATIONS.md, "Preparing a Design OS release".
+- **Tests:**
+  - **Unit (4):**
+    - this checkout agrees;
+    - a changed installer tag is reported;
+    - `version:set` updates every copy and refuses a non-version;
+    - release notes on a temporary git repository flag an additive and a declared-destructive migration, and say "None" when nothing is added.
+  - **On real tags:**
+    - `v0.4.2..v0.5.0` flags `remove_numeric_order` as dropping a column (from SQL; it wasn't annotated then);
+    - `v0.4.2..HEAD` uses its declared reason;
+    - `v0.8.1..HEAD` lists the 13 additive 1.0 migrations.
+
 ## Unreleased — 1.0 Phase 2: section versions, and pages and releases that never go blank
 
 Branch `feature/1.0-phase2-section-versions`, stacked on the test-update-prs branch.
