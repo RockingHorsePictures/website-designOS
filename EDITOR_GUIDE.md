@@ -201,7 +201,7 @@ To keep the important part of a picture in view, open the image in **Media**, cl
 
 **Settings that apply:** a section only shows the settings that matter for its choices. For example, the list of posts to tick appears when **Which posts** is **Choose posts**, and **Order** appears only when the section picks for you. Hidden settings keep their values.
 
-**Videos and dates:** paste a YouTube or Vimeo address into a Video section's **Video link or ID**. When you leave the field it keeps just the video's ID and sets **Video service** to match. Dates such as **Upload date** use a date picker; **Clear** removes one.
+**Videos and dates:** paste a YouTube or Vimeo address into a Video section's **Video link or ID**. When you leave the field it keeps just the video's ID and sets **Video service** to match. Dates such as **Upload date** use a date picker; **Clear** removes one. Visitors see the **Poster image** (or a plain panel with the video's title) and a play button. The player loads only when they press it, so the page stays fast and nothing is sent to YouTube or Vimeo until then.
 
 **Formatting text:** text boxes have a toolbar: **B** (bold), _I_ (italic), **Link** (opens the link picker for the selected words), **H** (subheading), bulleted and numbered lists, and quote. Select words or lines first, then press a button; press it again to undo that formatting. Ctrl+B, Ctrl+I and Ctrl+K (⌘ on a Mac) work too. The text is saved as simple Markdown (`**bold**`, `[words](/page)`, `- item`), so it reads the same everywhere it's used. Leave a blank line between paragraphs.
 

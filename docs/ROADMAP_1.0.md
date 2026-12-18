@@ -245,7 +245,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] load only the selected built-in families; _(#92)_
   - [ ] serve released fonts directly. _(pinned to the release and CDN-cacheable in #92; awaiting a check on a hosted site)_
 - [x] **Motion:** set motion readiness before paint (no fade-out and fade-in after hydration), and skip animation above the fold. _(#93)_
-- [ ] **Video:** lite click-to-play embeds with posters.
+- [x] **Video:** lite click-to-play embeds with posters. _(#94)_
 - [ ] **Third-party scripts:**
   - [ ] Turnstile rendered explicitly, so it works after client navigation;
   - [ ] Consent Mode v2 with versioned, categorised consent and translated banner text;

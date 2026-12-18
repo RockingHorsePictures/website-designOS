@@ -8,6 +8,7 @@ import { columnSlots, type AnySection, type SectionProps } from '@/editor/regist
 import { contactForm, type PublicForm } from '@/lib/form-definitions'
 import { Markdown } from './Markdown'
 import { SiteForm } from './SiteForm'
+import { LiteVideo } from './LiteVideo'
 import { siteSections } from '@/site/sections'
 
 // Base section renderers. Deliberately neutral: they carry structure, semantics and accessibility,
@@ -402,21 +403,22 @@ export const sectionRenderers: {
       </ul>
     </section>
   ),
-  Video: ({ props }) => (
+  Video: ({ props, ctx }) => (
     <section className="section section-video">
       <Heading level={2}>{props.heading}</Heading>
       {props.videoId ? (
-        <iframe
-          loading="lazy"
+        <LiteVideo
+          provider={props.provider}
+          videoId={props.videoId}
           // In the composer an inline-editable heading is an element, not text.
           title={props.title || (typeof props.heading === 'string' && props.heading) || 'Video'}
-          src={
-            props.provider === 'youtube'
-              ? `https://www.youtube-nocookie.com/embed/${props.videoId}`
-              : `https://player.vimeo.com/video/${props.videoId}?dnt=1`
+          editing={ctx.editing}
+          // The link names the video, so the poster itself is decorative.
+          poster={
+            props.poster?.image ? (
+              <MediaImage value={{ ...props.poster, decorative: true }} data={ctx.data} cover />
+            ) : null
           }
-          allow="fullscreen; picture-in-picture"
-          allowFullScreen
         />
       ) : null}
       {props.description && <Markdown source={props.description} />}
