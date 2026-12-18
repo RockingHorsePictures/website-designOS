@@ -2,6 +2,7 @@ import type { GlobalConfig, Field } from 'payload'
 import { adminField, authenticated, destinationField, signOffField } from '../access'
 import { defaultRetention, retentionOptions } from '../../lib/enquiry-retention'
 import { linkFields, linkURL, linkURLHelp, newTab } from '../fields/shared'
+import { localBusinessField, organisationIdentityField, postalAddressField } from '../fields/entity'
 import { safeLink } from '../../lib/urls'
 import { defaultLocale, localeLabel, supportedLocales } from '../../lib/locales'
 import { englishText, overrideProblem, type TextKey } from '../../lib/interface-text'
@@ -175,6 +176,7 @@ export const SiteSettings: GlobalConfig = {
       type: 'textarea',
       admin: { description: 'Postal address shown in Contact sections. One line per row.' },
     },
+    postalAddressField,
     {
       type: 'row',
       fields: [
@@ -208,6 +210,8 @@ export const SiteSettings: GlobalConfig = {
         },
       ],
     },
+    localBusinessField,
+    organisationIdentityField,
     { name: 'footerText', type: 'textarea', localized: true },
     { name: 'socialLinks', type: 'array', fields: linkFields },
     { name: 'legalLinks', type: 'array', fields: linkFields },

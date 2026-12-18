@@ -293,14 +293,14 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 
 - [x] Fix IndexNow: the key is currently served at `/api/indexnow-key`, which only authorises `/api/*`, and robots disallows `/api`. Serve `/<key>.txt` at the root. _(#111)_
 - [x] Add `thumbnailUrl` to Vimeo VideoObject. Our own audit currently flags it. _(#111: from the section's poster; a Vimeo video without one isn't listed, and the page checks say to add one)_
-- [ ] **Entity graph:**
-  - [ ] structured PostalAddress (locality, postcode, country);
-  - [ ] LocalBusiness fields (geo, opening hours, areaServed);
-  - [ ] Service `areaServed` and `serviceType`;
-  - [ ] team member pages with Person `@id`, `url`, `sameAs` and `worksFor`;
-  - [ ] authors linked by `@id`;
-  - [ ] Organization `founder`, `employee`, `knowsAbout` and `sameAs`;
-  - [ ] `primaryImageOfPage` and an image sitemap.
+- [x] **Entity graph:** _(#112)_
+  - [x] structured PostalAddress (locality, postcode, country);
+  - [x] LocalBusiness fields (geo, opening hours, areaServed);
+  - [x] Service `areaServed` and `serviceType`;
+  - [x] team member pages with Person `@id`, `url`, `sameAs` and `worksFor`;
+  - [x] authors linked by `@id`;
+  - [x] Organization `founder`, `employee`, `knowsAbout` and `sameAs`;
+  - [x] `primaryImageOfPage` and an image sitemap.
 - [ ] **E-E-A-T and freshness:** a visible "Last updated" date, `lastReviewed` and `reviewedBy` fields, and author bios.
 - [ ] **Citations:** Citation and Source blocks tied to Approved Facts (visible sources plus `citation` markup).
 - [ ] **Answer-first patterns:** "Key answer" and summary blocks, comparison tables, and Q&A structures. FAQPage stays as AEO structure, without promising rich results.

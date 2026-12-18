@@ -11,7 +11,8 @@ import { accessCookie, hasPageAccess } from '@/lib/page-access'
 import { isCachedRender, siteCMS, siteLocale, siteText, siteView } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
-import { collectionIndex, schemaFor, serializeSchema, videoPosterIds } from '@/lib/search/metadata'
+import { collectionIndex, schemaFor, schemaMediaIds, serializeSchema } from '@/lib/search/metadata'
+import { organisationDetails } from '@/lib/search/organisation'
 import { type ContentCollection } from '@/lib/urls'
 import { localePath } from '@/lib/locales'
 
@@ -43,9 +44,9 @@ async function pageTrail(doc: { path?: unknown }) {
     path: `/${slugs.slice(0, i + 1).join('/')}`,
   }))
 }
-// The addresses of the page's video posters, for each VideoObject's thumbnail.
-async function videoPosters(composition: Composition | null) {
-  const ids = [...new Set(videoPosterIds(composition))]
+// The addresses of the images the page's structured data names: video posters and its lead image.
+async function schemaMedia(composition: Composition | null) {
+  const ids = schemaMediaIds(composition)
   if (!ids.length) return {}
   const user = await previewUser()
   const { docs } = await (
@@ -296,16 +297,13 @@ export async function ContentView({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: serializeSchema(
-            schemaFor(
-              doc,
-              collection,
-              settings,
-              composition,
-              await siteLocale(),
-              t,
-              trail,
-              await videoPosters(composition),
-            ),
+            schemaFor(doc, collection, settings, composition, await siteLocale(), t, trail, {
+              media: await schemaMedia(composition),
+              // The home page describes the organisation in full: its people and services.
+              ...(collection === 'pages' && doc.slug === 'home'
+                ? { organisation: await organisationDetails(settings) }
+                : {}),
+            }),
           ),
         }}
       />
