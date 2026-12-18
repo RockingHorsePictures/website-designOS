@@ -2,7 +2,7 @@
 import { useAuth, useDocumentInfo } from '@payloadcms/ui'
 import { canEdit, canPublish } from '../lib/roles'
 
-// Site-wide tools in the side menu (Locked content, Find and replace, Activity, Changes by AI), for the roles that can use them (src/lib/roles.ts). Kept apart
+// Site-wide tools in the side menu (Locked content, Preview comments, Find and replace, Activity, Changes by AI), for the roles that can use them (src/lib/roles.ts). Kept apart
 // from WorkspaceNav so src/editor/Workspace.tsx stays free of Payload UI imports.
 export function WorkspaceLinks() {
   const { user } = useAuth()
@@ -11,6 +11,9 @@ export function WorkspaceLinks() {
     <div className="dos-nav-home dos-nav-tools">
       <a href="/admin/locked" className="dos-nav-locked">
         Locked content
+      </a>
+      <a href="/admin/preview-comments" className="dos-nav-locked">
+        Preview comments
       </a>
       {canEdit(someone) && (
         <a href="/admin/find-replace" className="dos-nav-locked">

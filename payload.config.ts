@@ -176,6 +176,11 @@ export default buildConfig({
           Component: '/src/editor/AIChangesView#AIChangesView',
           path: '/ai-changes',
         },
+        // What people said while checking the Preview (src/lib/preview-comments.ts).
+        previewComments: {
+          Component: '/src/editor/PreviewCommentsView#PreviewCommentsView',
+          path: '/preview-comments',
+        },
         // People's changes with before and after (src/lib/activity.ts).
         activity: {
           Component: '/src/editor/ActivityView#ActivityView',

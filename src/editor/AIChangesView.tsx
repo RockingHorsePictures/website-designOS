@@ -32,6 +32,8 @@ export async function AIChangesView({
       searchParams={searchParams}
       user={req.user || undefined}
       visibleEntities={visibleEntities}
+      // The header's Search, bell and Help, as on Payload's own screens.
+      viewActions={req.payload.config.admin?.components?.actions}
     >
       <Gutter>
         <div className="dos-activity dos-ai-review">

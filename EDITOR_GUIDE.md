@@ -48,6 +48,8 @@ Nothing you edit reaches visitors until you publish the whole site:
 
 6. **Unpublish site** on Overview shows **Coming soon** instead, keeping all content. Publish again whenever you're ready.
 
+**Comments on the Preview.** Anyone signed in to the admin, reviewers included, can comment on a Preview page: choose **Comments** in the bar at the bottom of the page. To point at particular words, select them before opening Comments and they are quoted. Each comment shows who wrote it, when, and which Preview version it was about. **Resolve** it once it's dealt with (the author or anyone who edits can; **Reopen** brings it back). Only its author or an administrator can delete it. **Preview comments** in the menu lists every comment on the site, open or resolved, each linked to its page. Comments are never shown to visitors, people with a share link, or your AI connection.
+
 **Release history** on Overview keeps every version you've saved to Preview, newest first, with who saved it, when, and which is the Preview and which is Live. **Make this the Preview** brings an earlier version back to check or share. **Restore Live to vN** puts it back on the live site at once, which is how to undo a publish. Nothing is deleted, so you can always go forward again, and your current edits aren't affected.
 
 If **Save to Preview** finds pages that can't be released yet, it lists every one, linked, with what to fix.
