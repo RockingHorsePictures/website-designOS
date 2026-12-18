@@ -146,12 +146,12 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] A signed-in bar on the public site linking back to edit. _(#42)_
 - [x] **Release history.** Show version, date, author and Live/Preview markers, with "Make this the Preview" and "Restore Live to vN" (rollback). Name the record and link to it in every Save to Preview blocker, and list all blockers rather than only the first. _(#43)_
 - [ ] **Whole-site scheduled publishing,** using a hosted cron and an authenticated job endpoint, documented per plan.
-- [ ] **Renames:**
+- [x] **Renames:**
   - [x] Payload "Live Preview" → "Side-by-side view". _(#40)_
   - [x] Badge "Production workspace" → "Live site". _(#40)_
-  - [ ] AI env `preview` → `installer-preview-db`, removed from default write targets.
-  - [ ] Fix every doc and skill that says otherwise (designos-audit, designos-build, AI_TOOLKIT.md, START_HERE.md, AI_SITE_CONTRACT.md wording, code-preview text, composer text).
-- [ ] **Code is separate:** PR ▸ read-only "Code preview" ▸ merge. Content never moves with code. State this in one short, consistent paragraph in EDITOR_GUIDE.md and START_HERE.md, with a diagram.
+  - [x] AI env `preview` → `installer-preview-db`, removed from default write targets. _(#44)_
+  - [x] Fix every doc and skill that says otherwise (designos-audit, designos-build, AI*TOOLKIT.md, START_HERE.md, AI_SITE_CONTRACT.md wording, code-preview text, composer text). *(#41, #44)\_
+- [x] **Code is separate:** PR ▸ read-only "Code preview" ▸ merge. Content never moves with code. State this in one short, consistent paragraph in EDITOR*GUIDE.md and START_HERE.md, with a diagram. *(#44)\_
 
 ## Phase 4: Owner editing experience
 

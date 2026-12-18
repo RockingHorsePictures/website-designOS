@@ -70,7 +70,7 @@ In Claude Code the same connection is available as MCP tools (`designos_check`, 
 ## Local development and other profiles
 
 - **Local:** a `.env` labelled `SITE_ENV=local` and `DATABASE_ENV=local` appears as the `local` environment (run `npm run ai:connect` once). Use it to try out new section designs before their code is merged. The live site can only use sections whose code is live.
-- **Installer sites:** sites made with the guided installer may also have `production` (read-only) and `preview` database profiles from `.env.production.local` and `.env.preview.local`. These still work, but the `live` connection is preferred: it needs no database credentials on your computer. Once `live` works, the production profile's environment file can be deleted.
+- **Older installer sites:** sites made with the guided installer may also have `production` (read-only) and `installer-preview-db` database profiles from `.env.production.local` and `.env.preview.local`. `installer-preview-db` is the separate database Vercel preview deployments use, not the site Preview. It was called `preview` before 1.0, and that name still works. These profiles still work, but the `live` connection is preferred: it needs no database credentials on your computer. Write to `installer-preview-db` only when the owner asks. Once `live` works, the production profile's environment file can be deleted.
 - **Code previews** are read-only throwaway copies; never write there.
 
 ## Browser chat, another computer or cloud coding

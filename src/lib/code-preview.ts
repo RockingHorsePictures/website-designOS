@@ -1,7 +1,7 @@
 // A code preview is Vercel's test build of a branch or pull request. It runs on a throwaway copy
 // of the database, so anything saved there would be lost. It is therefore read-only, and says
 // where the real workspace is. People always edit, preview and publish content at the live
-// address (/admin → Save Preview → Publish); code changes go live by merging on GitHub.
+// address (/admin → Save to Preview → Publish to Live); code changes go live by merging on GitHub.
 //
 // The Design OS product repository's demo lives in Vercel's Preview environment on purpose and
 // sets DESIGNOS_PREVIEW_EDITING=allow to stay editable.

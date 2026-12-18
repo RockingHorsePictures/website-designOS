@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { login } from './auth'
 
 // Edits have one Save. Payload's draft/publish split, status label and per-record scheduling are
-// hidden: the site goes to Preview, then Live, from Overview (docs: EDITOR_GUIDE.md).
+// hidden: the site goes to Preview, then Live, from the status bar (docs: EDITOR_GUIDE.md).
 test('a page has one Save, which keeps the edit as the current version @mobile', async ({
   page,
 }) => {

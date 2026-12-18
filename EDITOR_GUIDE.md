@@ -39,10 +39,12 @@ When your website's code changes (a new design from your AI, or a Design OS upda
 - **Making the change live:** merge the pull request on GitHub.
 - **After merging:** if the change adds new sections, place and fill them in your normal admin, then **Save to Preview** and **Publish to Live** as usual.
 
-The rule of thumb:
+**Code is separate.** Content and code take different paths and never move together. Content (text, images, pages, order, settings) is edited in the live site's admin, saved to Preview, then published to Live. Code (designs, new sections, Design OS updates) goes through a pull request. Vercel builds it as a read-only **code preview** on a throwaway copy of the content, and merging the pull request makes it live. Merging never changes content, and publishing never changes code.
 
-- **Content** (text, images, pages, order, settings): _your admin → Save to Preview → Publish to Live_.
-- **Code** (designs, new sections, updates): _pull request → check the code preview → merge_.
+```
+Content:  live site's admin  ──▶  Save to Preview  ──▶  Publish to Live
+Code:     pull request  ──▶  code preview (read-only)  ──▶  merge
+```
 
 ## Pages and the composer
 

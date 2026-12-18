@@ -29,15 +29,15 @@ Claude also picks these skills up automatically when a request matches, for exam
 
 ## MCP tools
 
-| Tool                                     | Notes                                                                                                                                                                                                                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `designos_check`                         | Which environments are reachable and each account's scope                                                                                                                                                                       |
-| `designos_context`                       | Refreshes `.designos/ai-context.json`: content, editable fields, approval states                                                                                                                                                |
-| `cms_read` / `cms_write`                 | Read any protected collection or global; write drafts to `preview` or `local`. Pass `locale` (for example `fr`) to read or write a translation. Set `position` (1 is first) on an ordered record to move it in the custom order |
-| `cms_upload_image`                       | Upload an image from inside the site folder, with alt text                                                                                                                                                                      |
-| `list_sections` / `validate_composition` | Section catalog as JSON schema; validate a page before saving                                                                                                                                                                   |
-| `site_health`                            | Whole-site CMS checks (links, orphans, duplicates, alt text, claims, brand details)                                                                                                                                             |
-| `audit_site`                             | Crawls a URL and writes `report.md` / `report.json` under `.designos/audits/`                                                                                                                                                   |
+| Tool                                     | Notes                                                                                                                                                                                                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `designos_check`                         | Which environments are reachable and each account's scope                                                                                                                                                                                                      |
+| `designos_context`                       | Refreshes `.designos/ai-context.json`: content, editable fields, approval states                                                                                                                                                                               |
+| `cms_read` / `cms_write`                 | Read any protected collection or global; write drafts to `live` (while the owner allows AI edits) or `local`. Pass `locale` (for example `fr`) to read or write a translation. Set `position` (1 is first) on an ordered record to move it in the custom order |
+| `cms_upload_image`                       | Upload an image from inside the site folder, with alt text                                                                                                                                                                                                     |
+| `list_sections` / `validate_composition` | Section catalog as JSON schema; validate a page before saving                                                                                                                                                                                                  |
+| `site_health`                            | Whole-site CMS checks (links, orphans, duplicates, alt text, claims, brand details)                                                                                                                                                                            |
+| `audit_site`                             | Crawls a URL and writes `report.md` / `report.json` under `.designos/audits/`                                                                                                                                                                                  |
 
 Every CMS call goes through `scripts/ai.mjs`. On a hosted site that's the `live` environment: an owner-approved connection over HTTPS (`npm run ai:connect -- live https://your-site.com`) that reads the workspace and saves drafts only while the owner allows AI edits, with every change listed for review and undo ([AI_CONNECTION.md](AI_CONNECTION.md)). AI accounts cannot approve, unlock, delete, verify facts, sign off factual review or publish. Locked fields are rejected by the CMS itself. Credentials never appear in tool output.
 
@@ -70,8 +70,8 @@ The server runs in the website folder named by its path, so each site gets its o
 ```sh
 npm run ai:check                      # reachable environments and scope
 npm run ai:context                    # refresh .designos/ai-context.json
-npm run ai:health -- preview          # whole-site CMS checks
-npm run ai:request -- preview req.json  # read/create/update/upload (see docs/AI_CONNECTION.md)
+npm run ai:health -- live             # whole-site CMS checks
+npm run ai:request -- live req.json   # read/create/update/upload (see docs/AI_CONNECTION.md)
 npm run sections -- catalog           # section library as JSON schema
 npm run sections -- validate page.json
 npm run audit -- https://your-site.com --max 300

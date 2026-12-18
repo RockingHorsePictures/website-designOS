@@ -215,7 +215,7 @@ export function ContentImport({ onClose }: { onClose: () => void }) {
             <p className={report.errors.length ? 'dos-error' : 'dos-success'} role="status">
               {report.errors.length
                 ? `Imported with ${report.errors.length} problem${report.errors.length === 1 ? '' : 's'} (listed below). You can fix them and import the same bundle again: it updates instead of duplicating.`
-                : 'Import complete. Review your pages and records, then Save to Preview and Publish to Live from Overview.'}
+                : 'Import complete. Review your pages and records, then Save to Preview and Publish to Live from the bar at the top.'}
             </p>
             <ul className="dos-import-summary">
               {Object.entries(report.created).map(([slug, n]) => (
