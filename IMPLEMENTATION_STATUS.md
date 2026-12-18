@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: a site secret that survives credential changes
+
+Branch `feature/1.0-phase1-secrets`, stacked on the lockouts branch.
+
+- **The gap (confirmed).** Without an explicit `PAYLOAD_SECRET`, as on every Deploy Button site, the secret was a hash of the database address, password included. Rotating the Neon password silently signed everyone out, broke the AI connection's key and reset page-password cookies. Purpose-specific keys were ad-hoc `secret|purpose` strings.
+- **Fix:**
+  - `src/lib/site-secret.ts`, loaded by `payload.config.ts` (top-level `await`) before anything reads the secret.
+    - An explicit `PAYLOAD_SECRET` wins.
+    - Otherwise the secret is kept in `designos_secrets`. A new site stores 64 random bytes. An existing site (one that has accounts) stores the value it derived before, so updating signs nobody out and the AI key keeps working. Concurrent first starts agree (`ON CONFLICT DO NOTHING`).
+    - Code previews sign with an HKDF-derived secret of their own.
+  - `src/lib/keys.ts` `purposeKey()` (HKDF) now signs and keys page passwords, Google sign-in state, Preview share links, the AI key sealed during connection, and the sender and login throttles.
+  - `/api/auth/google` loads the CMS first, so the secret is present.
+  - `env-defaults.mjs` no longer derives `PAYLOAD_SECRET`. `CRON_SECRET` is unchanged.
+  - Rotation is documented in docs/OPERATIONS.md#secrets.
+- **Upgrade note:** after updating, visitors re-enter page passwords once, and a Google sign-in or AI connection request in progress during the update must be started again. Sessions and the AI connection are kept.
+- **Tests:**
+  - Unit tests: purpose keys; the legacy value is unchanged; code-preview secrets.
+  - `test:security` section 12, on a scratch database and the test database:
+    - a new site gets a random secret;
+    - a changed address keeps it;
+    - a code preview differs;
+    - an explicit secret wins;
+    - an existing site keeps its legacy value.
+- **Verified locally:**
+  - All database suites pass on a fresh database; production build succeeds (top-level `await` in the config builds).
+  - The production server runs with no `PAYLOAD_SECRET` and stores the legacy value. A session made then still works after restarting with a different database address.
+  - Playwright passes (below).
+
 ## Unreleased — 1.0 Phase 1: throttling instead of lockout, stronger setup
 
 Branch `feature/1.0-phase1-lockouts`, stacked on the Preview access branch.

@@ -1,4 +1,5 @@
-import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { purposeKey } from './keys'
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
@@ -9,10 +10,7 @@ export const shareCookie = 'designos_preview_share'
 export const shareDays = [1, 7, 30] as const
 export const defaultShareDays = 7
 
-const key = () =>
-  Buffer.from(
-    hkdfSync('sha256', process.env.PAYLOAD_SECRET || '', 'designos', 'preview-share-link', 32),
-  )
+const key = () => purposeKey('preview-share-link')
 const sign = (body: string) => createHmac('sha256', key()).update(body).digest()
 
 export function makeShareToken(epoch: number, days: number, now = Date.now()) {

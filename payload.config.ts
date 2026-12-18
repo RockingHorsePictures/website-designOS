@@ -29,8 +29,11 @@ import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { siteOrigin } from './src/lib/urls'
 import { restrictAPIKeySignIn } from './src/cms/auth/api-key-guard'
 import { requireAIBridge } from './src/cms/ai-bridge'
+import { applySiteSecret } from './src/lib/site-secret'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
+// PAYLOAD_SECRET from the environment, or the one kept in this site's database.
+await applySiteSecret()
 if (!process.env.PAYLOAD_SECRET || process.env.PAYLOAD_SECRET.length < 32)
   throw new Error('Set PAYLOAD_SECRET to at least 32 random characters.')
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.')

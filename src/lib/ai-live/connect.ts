@@ -8,6 +8,7 @@ import {
 import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import { APIError, type Payload } from 'payload'
 import { siteOrigin } from '../urls'
+import { purposeKey } from '../keys'
 
 // Connecting an AI coding tool to the live site, without passwords or database credentials:
 //   1. the tool asks for a connection and gets a short code plus a private secret;
@@ -21,8 +22,7 @@ const db = (payload: Payload) => (payload.db as unknown as PostgresAdapter).driz
 const minutes = 15
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
-const sealKey = () =>
-  createHash('sha256').update(`${process.env.PAYLOAD_SECRET}|designos-ai-connect`).digest()
+const sealKey = () => purposeKey('ai-connect-seal')
 function seal(text: string) {
   const iv = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', sealKey(), iv)

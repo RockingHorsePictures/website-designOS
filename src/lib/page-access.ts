@@ -1,6 +1,7 @@
-// Hosted defaults (derived secrets) must apply before PAYLOAD_SECRET is read.
+// Hosted defaults must apply before configuration is read.
 import './env'
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { purposeKey } from './keys'
 
 // Password-protected pages. Passwords are stored as salted scrypt hashes; a visitor who enters
 // the right one gets an HttpOnly cookie bound to that page and hash (changing the password
@@ -19,7 +20,7 @@ export function checkPagePassword(password: string, stored: unknown) {
 }
 export const accessCookie = (id: number | string) => `designos-page-${id}`
 const sign = (id: number | string, stored: unknown, expires: number) =>
-  createHmac('sha256', String(process.env.PAYLOAD_SECRET))
+  createHmac('sha256', purposeKey('page-password'))
     .update(`${id}|${stored}|${expires}`)
     .digest('base64url')
 // Access lasts 12 hours; the expiry is signed into the token, not just the cookie.

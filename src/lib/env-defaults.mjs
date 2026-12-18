@@ -6,8 +6,9 @@ import { createHash } from 'node:crypto'
 //  - Code previews are only treated as separate data when DESIGNOS_PREVIEW_DATA=branch, which
 //    the owner sets after enabling Neon's per-preview database branches. Otherwise the preview
 //    build stops with an explanation instead of touching Production data.
-//  - Signing secrets are derived from this site's own database credentials when not supplied,
-//    so every site gets distinct secrets without anyone generating them by hand.
+//  - CRON_SECRET is derived from this site's own database credentials when not supplied.
+//    PAYLOAD_SECRET is not: it is kept in the site's database (src/lib/site-secret.ts), so changing
+//    database credentials never signs everyone out.
 /** @param {NodeJS.ProcessEnv} [env] */
 export function applyHostedDefaults(env = process.env) {
   const vercel = env.VERCEL_ENV
@@ -23,7 +24,6 @@ export function applyHostedDefaults(env = process.env) {
   if (seed) {
     const derive = (/** @type {string} */ purpose) =>
       createHash('sha256').update(`design-os|${purpose}|${seed}`).digest('base64url')
-    env.PAYLOAD_SECRET ||= derive('payload')
     env.CRON_SECRET ||= derive('cron')
   }
   if (!env.NEXT_PUBLIC_SERVER_URL && vercel === 'production' && env.VERCEL_PROJECT_PRODUCTION_URL)
