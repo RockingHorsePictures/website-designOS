@@ -179,6 +179,21 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: crawler list review
+
+Branch `feature/1.0-phase7-crawlers`, stacked on #116.
+
+- **Before:** the answer-engine and training lists said "Review periodically". Nothing enforced a review, and they missed Amazon's crawlers, Meta's search and user fetchers, Mistral's index and training bots, and YouBot.
+- **Reviewed 2026-12-17** against the vendors' crawler pages (Amazon's page checked directly; the others through current published lists that cite them):
+  - **Answer engines, added:** `MistralAI-Index`, `Amzn-SearchBot`, `Amzn-User`, `meta-webindexer`, `meta-externalfetcher`, `YouBot`.
+  - **Training, added:** `Amazonbot` (Amazon says it may train its models), `MistralAI-Training`.
+  - **Kept:** `anthropic-ai`, no longer documented, so older opt-outs still hold.
+  - **Comments:** the code notes that user-triggered fetchers may ignore robots.txt, and that Google-Extended and Applebot-Extended are control tokens.
+- **Review record:** `crawlerReview` stores the version, date and vendor sources. `tests/unit/crawlers.test.ts` fails once `package.json` moves past that version, so the next release starts with a review (docs/OPERATIONS.md). It also checks:
+  - that each token appears once, in one group, in a form robots.txt can match;
+  - that the major answer engines and training controls are present.
+- **Verified:** 431 unit tests, including `tests/unit/crawlers.test.ts`; robots.txt read from a production-mode build (`SITE_ENV=production`, port 3002) showing the search, answer-engine and training groups with every new agent; typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: llms.txt, llms-full.txt and languages
 
 Branch `feature/1.0-phase7-llms`, stacked on #115.
