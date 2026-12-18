@@ -147,6 +147,8 @@ Add languages in **Site Settings → Additional languages**. A language selector
 
 The media library accepts PNG, WebP, JPEG and AVIF (not SVG). Transparent PNG or WebP suits logos; use a square PNG for the icon. Give every meaningful image a description (alt text), or mark it decorative. **Description source** says where a description came from. Descriptions written by AI (the automatic suggestion or your AI connection) show **Written by AI: check it** and a note on the image. Check it describes the image accurately, then choose **Confirm description** and Save, or edit it yourself.
 
+In **Media**, search finds images by their description and caption as well as the file name. The list shows each image's description and where it came from; **Needs a description** and **Written by AI: check it** above the list show just those images, with how many there are.
+
 To keep the important part of a picture in view, open the image in **Media**, click it on the subject (the **focal point**) and Save. Wherever your design crops that image to a fixed shape, and in the composer's thumbnails, the crop centres on that point.
 
 **Replace image:** open the image in Media and choose **Choose a new image…** under _Replace image_. Every page, case study and setting that uses it shows the new image from your next **Save to Preview**; there is nothing to reconnect. Previews and Live versions you have already saved keep showing the old image until then, so the live site never changes by surprise. The new file gets its own name, and the old file is kept for as long as a saved release uses it.

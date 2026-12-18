@@ -179,6 +179,22 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: the media list searches descriptions and filters missing ones
+
+Branch `feature/1.0-phase4-media-alt-search`, stacked on the focal points branch (#59).
+
+- **Verified problem:** the Media list searched file names only (`useAsTitle`) and showed no descriptions. Finding images without alt text meant building a filter by hand. The composer's picker already searched descriptions (#48).
+- **Now:**
+  - **Search.** `listSearchableFields: ['alt', 'caption', 'filename']`, so search finds images by description, caption or file name.
+  - **Columns.** The default columns are file name, Image description, Description source (`altSource`) and Updated.
+  - **Filters.** `MediaFilters` (`beforeListTable`, `src/editor/MediaFilters.tsx`) links to **Needs a description** and **Written by AI: check it**, each with its count. They use the existing `altSource` status, which the server keeps (src/cms/hooks/media.ts).
+  - No schema change; the drift check is clean.
+- **Tests:** e2e `media-descriptions.spec.ts`:
+  - the columns;
+  - search by description;
+  - the **Needs a description** filter (with a count and `aria-current`) shows only an image whose description was cleared.
+- **Verified in the running app:** desktop and mobile screenshots.
+
 ## Unreleased — 1.0 Phase 4: focal points reach every image
 
 Branch `feature/1.0-phase4-focal-points`, stacked on the translation branch (#58).

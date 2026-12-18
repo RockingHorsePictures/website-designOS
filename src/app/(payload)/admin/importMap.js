@@ -34,6 +34,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { MediaActions as MediaActions_5625d81197fd14ec925f801ba4c65ea2 } from '../../../../src/editor/MediaActions'
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { MediaFilters as MediaFilters_2e8dea781179d5c6c3be415fcb010e7f } from '../../../../src/editor/MediaFilters'
 import { TwoFactorPanel as TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f } from '../../../../src/editor/TwoFactorPanel'
 import { SessionsPanel as SessionsPanel_78a91a5e211e6357002db3ccedf60278 } from '../../../../src/editor/SessionsPanel'
 import { EnquiryErasure as EnquiryErasure_d169a5e56dc4c8d5a5ff0fcf0a00e49b } from '../../../../src/editor/EnquiryErasure'
@@ -113,6 +114,7 @@ export const importMap = {
   '/src/editor/MediaActions#MediaActions': MediaActions_5625d81197fd14ec925f801ba4c65ea2,
   '@payloadcms/next/rsc#FolderTableCell': FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   '@payloadcms/next/rsc#FolderField': FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
+  '/src/editor/MediaFilters#MediaFilters': MediaFilters_2e8dea781179d5c6c3be415fcb010e7f,
   '/src/editor/TwoFactorPanel#TwoFactorPanel': TwoFactorPanel_34989667c38e69e64c9bdd694361bf7f,
   '/src/editor/SessionsPanel#SessionsPanel': SessionsPanel_78a91a5e211e6357002db3ccedf60278,
   '/src/editor/EnquiryErasure#EnquiryErasure': EnquiryErasure_d169a5e56dc4c8d5a5ff0fcf0a00e49b,

@@ -5,7 +5,15 @@ import { assignObjectKey, objectKeyField } from '../fields/storage'
 
 export const Media: CollectionConfig = {
   slug: 'media',
-  admin: { group: 'Website', useAsTitle: 'filename' },
+  admin: {
+    group: 'Website',
+    useAsTitle: 'filename',
+    // Search finds images by their description and caption as well as the file name; the list
+    // shows whether each has a description, with quick filters above it (MediaFilters).
+    listSearchableFields: ['alt', 'caption', 'filename'],
+    defaultColumns: ['filename', 'alt', 'altSource', 'updatedAt'],
+    components: { beforeListTable: ['/src/editor/MediaFilters#MediaFilters'] },
+  },
   // Organise the library into folders (Media → Browse by folder). Folders never change an image's
   // address or anything on the site.
   folders: true,
