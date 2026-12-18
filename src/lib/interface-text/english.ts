@@ -18,6 +18,7 @@ type Phrase = { text: string; group: keyof typeof interfaceTextGroups; note?: st
 export const englishText = {
   skipToContent: { text: 'Skip to content', group: 'chrome', note: 'Shown to keyboard users.' },
   mainNavigation: { text: 'Main navigation', group: 'chrome', note: 'Read by screen readers.' },
+  menu: { text: 'Menu', group: 'chrome', note: 'The button that opens the menu on phones.' },
   footerNavigation: { text: 'Footer navigation', group: 'chrome', note: 'Read by screen readers.' },
   languageSwitcher: { text: 'Language', group: 'chrome', note: 'Read by screen readers.' },
   announcement: { text: 'Announcement', group: 'chrome', note: 'Read by screen readers.' },
@@ -153,6 +154,7 @@ export const clientTextKeys = (Object.keys(englishText) as TextKey[]).filter(
       'playVideo',
       'dismissAnnouncement',
       'darkMode',
+      'menu',
       'announcement',
       'errorHeading',
       'errorMessage',

@@ -15,6 +15,9 @@ export type SiteChromeProps = {
   settings: SiteSetting
   navigation: Navigation
   locale: string
+  // The page's address on the site, without a language or Preview prefix ("/services/branding"):
+  // compare menu links with it (linkState, itemActive in src/lib/navigation.ts).
+  path: string
   // Languages the site publishes, with links to this page in each.
   languages: { code: string; label: string; href: string; current: boolean }[]
   // Interface phrases in this language (src/lib/interface-text): use them for fixed wording such

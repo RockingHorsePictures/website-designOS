@@ -179,6 +179,40 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: global chrome
+
+Branch `feature/1.0-phase6-chrome`, stacked on #106.
+
+- **Before:**
+  - a site could replace the whole header or footer, or add regions around the main content (#63);
+  - it couldn't reuse the parts of Design OS's header;
+  - menus didn't show where the visitor was;
+  - on phones the full menu wrapped above every page.
+- **Parts to compose:**
+  - `SiteFrame.tsx` exports `SiteLogo`, `MainMenu`, `LanguageSwitcher` and `FooterNavigation`;
+  - the default header and footer are built from them;
+  - a site's `src/site/layout.tsx` can arrange them in its own markup.
+- **Where the visitor is:**
+  - the chrome gets `path`, the page's address without a language or Preview prefix;
+  - `linkState(url, path)` returns `'page'` or `'section'`; `itemActive(item, path)` checks a main-menu item and everything in its dropdown or mega menu;
+  - the default menu gives the link to this page `aria-current="page"` and marks the item leading to it (`is-active`, shown in bold), and the footer marks its link too.
+- **Responsive menu** (`ResponsiveMenu`):
+  - up to 767px, it folds its children behind a button labelled with the new translated phrase "Menu" (all 26 languages);
+  - the button reports `aria-expanded`; Escape closes the menu and returns focus to it; following a link closes it;
+  - without JavaScript everything stays visible;
+  - the default header uses it for the main menu and language links.
+- **Docs:** SECTIONS (where the visitor is, parts, phones), EDITOR_GUIDE, and a new contract rule 20 for bespoke chrome.
+- **Verified:**
+  - `tests/unit/navigation-state.test.ts`: page and section matching, trailing slashes, queries and fragments, other sites, home only on itself, and dropdown and mega items with hidden links ignored;
+  - `tests/e2e/chrome.spec.ts`, desktop and phone:
+    - wide screens mark `/services` as the page, and as the section on a service, with no Menu button;
+    - on a phone the menu is folded and opens from the button with no axe violations;
+    - Escape closes it and returns focus to the button;
+    - following a link closes it;
+    - without JavaScript every link shows and there's no button;
+    - screenshots checked;
+  - full e2e suite on a fresh database: 149 passed, 1 phone-only skip; 386 unit tests; typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 6: tokens, dark colours and cascade layers
 
 Branch `feature/1.0-phase6-tokens`, stacked on #105.

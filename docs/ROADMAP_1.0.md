@@ -278,7 +278,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] shared appearance options from code-defined lists (tone or background, spacing, anchor ID, visibility per breakpoint); _(#104; anchor IDs from #63)_
   - [x] nesting deeper than one level where safe. _(#105: containers with `slots`, three deep)_
 - [x] **Tokens:** _(#106: scale tokens in code, dark colours offered per site with a remembered switch, `@layer` separation; editors keep the contrast-checked colours of Theme → Colours)_ a full token system (type scale, spacing, radius, shadow, motion durations and easings). Values stay in code; editors choose from approved palettes and modes, including dark mode and `color-scheme`. Use CSS `@layer` to separate base and site styles.
-- [ ] **Global chrome:** composable header and footer regions, nested navigation with active state, and a responsive menu primitive.
+- [x] **Global chrome:** _(#107: header and footer parts to compose, `path` with `linkState`/`itemActive` and `aria-current`, `ResponsiveMenu`; regions from #63)_ composable header and footer regions, nested navigation with active state, and a responsive menu primitive.
 - [ ] **Motion toolkit:**
   - [ ] staggered and scroll-linked presets via `animation-timeline`;
   - [ ] a `useReducedMotion` hook;

@@ -24,6 +24,7 @@ export async function PageFrame({ path, children }: { path: string; children: Re
     settings,
     navigation,
     locale,
+    path,
     text,
     darkMode: offersDark(theme),
     languages: locales.map((code) => ({
