@@ -179,6 +179,37 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 6: section appearance options
+
+Branch `feature/1.0-phase6-appearance`, stacked on #103.
+
+- **Before:** sections had a motion preset and an anchor name, but no shared way to set a background, spacing or which screens show them. A design had to add its own props per section.
+- **Appearance** (`src/lib/appearance.ts`): every section has an optional `appearance: { tone, spacing, show }`.
+  - **Lists:** tones and spacing come from Design OS's lists (tones `default`, `subtle`, `contrast`, `accent`; spacing `default`, `compact`, `spacious`), or from the site's own in `src/site/appearance.ts` (a new site registry), list by list. `default` always comes first.
+  - **Show on:** `all`, `small` (up to 767px) or `large`.
+  - **Storage:** values need only be safe names, so a value a site later drops leaves pages valid and has no effect. The catalog describes the current values for AI tools.
+- **Composer:**
+  - an **Appearance** group (Background, Spacing, Show on) on every section, Design OS's and the site's own;
+  - screen-limited sections stay visible, with a dashed outline.
+- **Rendering:**
+  - `MotionWrap` adds the classes (`tone-*`, `spacing-*`, `show-*`), for top-level and nested sections;
+  - each tone remaps the theme's tokens inside the section, so every pair Theme → Colours checks still holds;
+  - a new checked pair, links on panels (accent on surface), covers the panel tone;
+  - `appearance` is reserved for site sections.
+- **Verified:**
+  - `tests/unit/appearance.test.ts`:
+    - classes, unlisted values ignored;
+    - the site's lists with the default first;
+    - lenient but safe storage;
+    - the wrapper and composer marking;
+    - the new contrast pair.
+  - `tests/e2e/appearance.spec.ts`:
+    - the composer shows the stored tone, changes spacing and saves `{ tone, spacing }`, and marks screen-limited sections;
+    - on Live at 1440px, the phones-only section is hidden; at 390px the larger-screens one is;
+    - the inverted section's background is the theme's text colour, with a heading in another colour;
+    - screenshots checked.
+  - Full e2e suite on a fresh database: 146 passed, 1 phone-only skip. 372 unit tests; typecheck, lint and prettier pass.
+
 ## Unreleased — 1.0 Phase 6: section:new and client islands
 
 Branch `feature/1.0-phase6-section-scaffold`, stacked on #102.

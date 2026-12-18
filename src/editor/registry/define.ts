@@ -32,7 +32,7 @@ export type SiteSectionSchema<
   // A picture of the section for the composer's add panel: a path under /public, such as
   // '/sections/case-grid.png'. Without one the panel draws a plain outline.
   thumbnail?: string
-  // Props besides id, motion, anchor and _v, which every section has.
+  // Props besides id, motion, anchor, appearance and _v, which every section has.
   schema: S
   // Starting values: neutral and empty, never copy.
   defaults: z.input<z.ZodObject<S>>
@@ -47,7 +47,7 @@ export function defineSectionSchema<T extends string, S extends z.ZodRawShape>(
   return definition
 }
 
-const reserved = ['id', 'motion', 'anchor', '_v']
+const reserved = ['id', 'motion', 'anchor', 'appearance', '_v']
 // Checks one site section against Design OS's rules; throws a message naming the section.
 export function checkSiteSection(definition: SiteSectionSchema, taken: Set<string>) {
   const where = `Site section "${definition.type}" (src/site/sections)`

@@ -8,6 +8,7 @@ Design OS's files, and updates apply without conflicts.
 | --------------------- | ------------------------------------------------------- |
 | `sections/schemas.ts` | Section shapes (`defineSectionSchema`), pure            |
 | `sections/index.ts`   | Section fields, renderers and loaders (`defineSection`) |
+| `appearance.ts`       | Tones and spacing editors choose for any section        |
 | `collections.ts`      | CMS collections                                         |
 | `globals.ts`          | CMS globals                                             |
 | `layout.tsx`          | Header, footer and regions around the main content      |

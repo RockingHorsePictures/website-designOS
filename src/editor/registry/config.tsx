@@ -20,6 +20,7 @@ import {
 import type { PublicForm } from '../../lib/form-definitions'
 import { siteSections } from '../../site/sections'
 import { parseVideo } from '../../lib/urls'
+import { showOptions, type Appearance } from '../../lib/appearance'
 import {
   AnchorField,
   body,
@@ -34,6 +35,7 @@ import {
 } from './fields'
 import {
   columnSlots,
+  appearance,
   motionPresets,
   sectionMeta,
   sectionTypes,
@@ -507,6 +509,17 @@ const motionField: Field = {
   })),
 }
 
+// Tone, spacing and screens, from the lists in code (src/lib/appearance.ts, src/site/appearance.ts).
+const appearanceField: Field = {
+  type: 'object',
+  label: 'Appearance',
+  objectFields: {
+    tone: { type: 'select', label: 'Background', options: appearance.tones },
+    spacing: { type: 'select', label: 'Spacing', options: appearance.spacing },
+    show: { type: 'select', label: 'Show on', options: showOptions },
+  },
+}
+
 const anchorField: Field = {
   type: 'custom',
   label: 'Anchor name',
@@ -569,9 +582,12 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
       const render = rendererFor(type)!
       const component: ComponentConfig<Props[typeof type]> = {
         label: sectionMeta[type].label,
-        fields: { ...fields[type], motion: motionField, anchor: anchorField } as Fields<
-          Props[typeof type]
-        >,
+        fields: {
+          ...fields[type],
+          motion: motionField,
+          anchor: anchorField,
+          appearance: appearanceField,
+        } as Fields<Props[typeof type]>,
         defaultProps: sectionMeta[type].defaults as Props[typeof type],
         // A pasted YouTube or Vimeo address becomes the video's ID and service.
         resolveData:
@@ -599,7 +615,7 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
           : undefined,
         render: (props: Record<string, unknown>) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { id, puck, editMode, motion, anchor, ...rest } = props
+          const { id, puck, editMode, motion, anchor, appearance, ...rest } = props
           // Puck passes Columns slots as components that render editable drop zones.
           const slot =
             type === 'Columns'
@@ -609,7 +625,12 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
                 }
               : undefined
           return (
-            <MotionWrap motion={motion as string} anchor={anchor as string}>
+            <MotionWrap
+              motion={motion as string}
+              anchor={anchor as string}
+              appearance={appearance as Appearance}
+              editing
+            >
               {render({ props: rest, ctx: slot ? { ...ctx, slot } : ctx })}
             </MotionWrap>
           )
