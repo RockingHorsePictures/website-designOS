@@ -179,6 +179,38 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 5: script slots
+
+Branch `feature/1.0-phase5-scripts`, stacked on #98. Owner decision: administrators only, from an allowlist, behind consent, never AI.
+
+- **Site Settings → Scripts** (`src/lib/site-scripts.ts`):
+  - **Allowed hosts:** https origins only (no paths, wildcards or plain http).
+  - **Scripts:** a name; a file address on an allowed host (no inline code, `javascript:`/`data:` or credentials); a kind (Analytics, Marketing or Necessary); when to load; optional pages; an on switch.
+  - Both lists are administrators only: editors' changes are ignored and AI is refused. The address is checked on save, and again when pages render in case a host was removed.
+- **Loading:**
+  - Site-wide scripts come from the layout, page scripts from the page view, via `next/script` with the request's nonce where the page has one.
+  - Cached Live pages add the allowlist to their `<meta>` script policy.
+  - Analytics and Marketing scripts are consent items, so adding one asks visitors again (#98). They load once allowed. Withdrawing reloads the page without them.
+  - Necessary scripts load straight away.
+  - Scripts run on Live and Preview, never in workspace previews.
+- **Schema:** one expand-only migration (new tables for the two lists and the page relationship).
+- **Verified:**
+  - `tests/unit/site-scripts.test.ts`: host and address rules, site-wide versus page scripts, consent items, the Live policy. 341 unit tests in all.
+  - Security suite section 28:
+    - administrators add scripts;
+    - editors' changes to scripts and hosts are not saved;
+    - AI is refused;
+    - off-allowlist, http and `javascript:` addresses are refused, and hosts must be origins.
+  - Every database suite passes on a fresh database.
+  - `tests/e2e/scripts.spec.ts`:
+    - an off-allowlist script is refused;
+    - the Live policy lists the host;
+    - a Necessary page script runs only on its page and before consent;
+    - a Marketing script waits for consent and is gone after withdrawal;
+    - Preview gives scripts the request's nonce;
+    - the admin shows both validation messages at desktop and phone width (screenshots checked).
+  - Full e2e suite on a fresh database: 135 passed, 1 phone-only skip, and one failure: a hydration race in #97's Interface text admin test, fixed there (10 of 10 repeated runs pass). Typecheck and lint pass.
+
 ## Unreleased — 1.0 Phase 5: cookie consent (Consent Mode v2)
 
 Branch `feature/1.0-phase5-consent`, stacked on #97. Owner decisions: Accept / Reject / Choose, and ask again when a service is added.

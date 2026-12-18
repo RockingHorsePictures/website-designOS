@@ -1,7 +1,10 @@
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { SiteRichText } from './SiteRichText'
 import { readComposition } from '@/editor/registry/diagnose'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
+import { SiteScripts } from './SiteChrome'
+import { consentItems } from '@/lib/consent'
+import { pageScripts } from '@/lib/site-scripts'
 import type { Page, CaseStudy, Service, Post, SiteSetting } from '@/payload-types'
 import { accessCookie, hasPageAccess } from '@/lib/page-access'
 import { isCachedRender, siteLocale, siteText, siteView } from '@/lib/site'
@@ -66,6 +69,12 @@ export async function ContentView({
   const formatDate = dateFormatter(await siteLocale())
   const post = collection === 'posts' ? (doc as Post) : null
   const postDate = post ? post.date || post.publishedAt || post.createdAt : null
+  // Script slots chosen for this page (src/lib/site-scripts.ts); not in workspace previews.
+  const scripts =
+    collection === 'pages' && (await siteView()) !== 'workspace'
+      ? pageScripts(settings, doc.id)
+      : []
+  const nonce = scripts.length && !isCachedRender() ? (await headers()).get('x-nonce') : null
   return (
     <article>
       {doc.slug !== 'home' && (
@@ -217,6 +226,9 @@ export async function ContentView({
           ),
         }}
       />
+      {scripts.length > 0 && (
+        <SiteScripts scripts={scripts} items={consentItems(settings)} nonce={nonce || undefined} />
+      )}
     </article>
   )
 }

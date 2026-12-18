@@ -1,6 +1,6 @@
 'use client'
 import Script from 'next/script'
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { SiteLink } from './SiteLink'
 import { useText } from './InterfaceText'
@@ -14,6 +14,7 @@ import {
   parseConsent,
   type ConsentItem,
 } from '@/lib/consent'
+import type { ScriptCategory, SiteScript } from '@/lib/site-scripts'
 
 const store = (key: string) => ({
   get: () => {
@@ -309,6 +310,45 @@ function ConsentDialog({
     </aside>
   )
 }
+// Script slots (src/lib/site-scripts.ts): each loads, as a file with this request's nonce, once
+// the visitor allows its category (Necessary ones straight away). A script cannot be unloaded, so
+// withdrawing a category whose scripts ran reloads the page without them.
+export function SiteScripts({
+  scripts,
+  items,
+  nonce,
+}: {
+  scripts: SiteScript[]
+  items: ConsentItem[]
+  nonce?: string
+}) {
+  const { known, choice } = useConsent(items)
+  const ran = useRef(new Set<ScriptCategory>())
+  const allowed = (category: ScriptCategory) =>
+    category === 'necessary' || Boolean(choice?.[category])
+  const answer = choice ? `${choice.analytics}:${choice.marketing}` : 'none'
+  useEffect(() => {
+    if (!known) return
+    if ([...ran.current].some((category) => !allowed(category))) {
+      location.reload()
+      return
+    }
+    for (const s of scripts) if (allowed(s.category)) ran.current.add(s.category)
+    // `answer` stands for `choice`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [known, answer, scripts])
+  if (!known) return null
+  return (
+    <>
+      {scripts
+        .filter((s) => allowed(s.category))
+        .map((s) => (
+          <Script key={s.src} src={s.src} strategy={s.strategy} nonce={nonce} />
+        ))}
+    </>
+  )
+}
+
 export function CookieSettingsLink() {
   const t = useText()
   return (

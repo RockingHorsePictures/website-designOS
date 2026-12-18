@@ -66,18 +66,21 @@ export function contentSecurityPolicy(
 }
 
 // The script sources a Live page needs, for its <meta> policy: its own files, plus the analytics
-// provider and spam check its release and deployment use. Browsers apply both this and the
+// provider, script-slot hosts and spam check its release and deployment use. Browsers apply both this and the
 // header's policy, so only these run.
 export function liveScriptSources({
   analytics,
   turnstile,
+  scriptHosts = [],
   development = false,
 }: {
   analytics?: { provider?: string | null; scriptURL?: string | null } | null
   turnstile?: boolean
+  // The administrators' allowlist for script slots (src/lib/site-scripts.ts), when any are used.
+  scriptHosts?: string[]
   development?: boolean
 }) {
-  const sources = ["'self'"]
+  const sources = ["'self'", ...scriptHosts]
   if (turnstile) sources.push('https://challenges.cloudflare.com')
   const provider = analytics?.provider
   if (provider === 'plausible') sources.push('https://plausible.io')
