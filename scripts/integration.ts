@@ -1,5 +1,6 @@
 import nextEnv from '@next/env'
 import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local')
   throw new Error('Integration tests require a local disposable database.')
@@ -37,7 +38,13 @@ const page = await payload.create({
   user: editor,
   overrideAccess: false,
 })
-try {
+after(async () => {
+  await payload.delete({ collection: 'pages', id: page.id })
+  await payload.delete({ collection: 'users', id: testUser.id })
+  await payload.destroy()
+})
+
+test('a draft revision stays private: the public version keeps the published title', async () => {
   await payload.update({
     collection: 'pages',
     id: page.id,
@@ -77,6 +84,9 @@ try {
     !anonymousDraft || anonymousDraft.title !== 'Private revision',
     'Anonymous requests must not obtain the draft revision',
   )
+})
+
+test('editors cannot create administrators or promote themselves', async () => {
   await assert.rejects(
     payload.create({
       collection: 'users',
@@ -104,6 +114,9 @@ try {
     'editor',
     'Editors cannot promote themselves',
   )
+})
+
+test('an unpublished page is no longer public', async () => {
   const unpublished = await payload.update({
     collection: 'pages',
     id: page.id,
@@ -115,6 +128,9 @@ try {
   await assert.rejects(
     payload.findByID({ collection: 'pages', id: page.id, overrideAccess: false }),
   )
+})
+
+test('scheduled publish and scheduled unpublish run as jobs', async () => {
   await payload.jobs.queue({
     task: 'schedulePublish',
     input: {
@@ -147,8 +163,11 @@ try {
   await assert.rejects(
     payload.findByID({ collection: 'pages', id: page.id, overrideAccess: false }),
   )
-  // Web addresses: an empty slug is made from the title (unique, never an application path);
-  // Duplicate gives the copy the next free "-copy" address instead of Payload's " - Copy".
+})
+
+// Web addresses: an empty slug is made from the title (unique, never an application path);
+// Duplicate gives the copy the next free "-copy" address instead of Payload's " - Copy".
+test('an empty address is made from the title, renaming keeps it, and Duplicate gives the next free -copy address', async () => {
   const made: { collection: 'pages' | 'services' | 'categories'; id: number }[] = []
   try {
     const titled = async (collection: 'pages' | 'services', title: string) => {
@@ -205,7 +224,16 @@ try {
     })
     made.push({ collection: 'categories', id: category.id as number })
     assert.equal(category.slug, `news-and-views-${suffix}`)
-    // Changing a saved record's address leaves a redirect from the old one (EDITOR_GUIDE).
+  } finally {
+    for (const { collection, id } of made.reverse())
+      await payload.delete({ collection, id }).catch(() => undefined)
+  }
+})
+
+// Changing a saved record's address leaves a redirect from the old one (EDITOR_GUIDE).
+test('changing a saved address leaves a redirect from the old one', async () => {
+  const made: { collection: 'services'; id: number }[] = []
+  try {
     const moved = await payload.create({
       collection: 'services',
       data: {
@@ -239,12 +267,4 @@ try {
     for (const { collection, id } of made.reverse())
       await payload.delete({ collection, id }).catch(() => undefined)
   }
-  console.log(
-    'PASS: public/draft isolation, role protection, unpublish, scheduled publish and scheduled unpublish, slugs from titles and Duplicate, a redirect when an address changes.',
-  )
-} finally {
-  await payload.delete({ collection: 'pages', id: page.id })
-  await payload.delete({ collection: 'users', id: testUser.id })
-  await payload.destroy()
-}
-process.exit(0)
+})

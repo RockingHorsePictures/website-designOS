@@ -1,26 +1,36 @@
 import nextEnv from '@next/env'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { after, before, test } from 'node:test'
 import pg from 'pg'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
 const { withMigrationLock } = await import('./migration-lock.mjs')
 const { migrationFiles, pendingMigrations } = await import('./production-migrations.mjs')
 
-// 1. Every migration in the repository is expand-only, or declares itself destructive.
-const check = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/check-migrations.ts'], {
-  encoding: 'utf8',
-})
-assert.equal(check.status, 0, check.stderr || check.stdout)
-
-// 2. Two deployments never migrate at once: the second waits for the first, and gives up with a
-// clear message when the first takes too long.
 const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL
 const first = new pg.Client({ connectionString: url })
 const second = new pg.Client({ connectionString: url })
-await first.connect()
-await second.connect()
-try {
+before(async () => {
+  await first.connect()
+  await second.connect()
+})
+after(async () => {
+  await first.end()
+  await second.end()
+})
+
+// 1.
+test('every migration in the repository is expand-only, or declares itself destructive', () => {
+  const check = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/check-migrations.ts'], {
+    encoding: 'utf8',
+  })
+  assert.equal(check.status, 0, check.stderr || check.stdout)
+})
+
+// 2. Two deployments never migrate at once: the second waits for the first, and gives up with a
+// clear message when the first takes too long.
+test('a second deployment waits for the first to finish migrating', async () => {
   const order: string[] = []
   const said: string[] = []
   let release = () => {}
@@ -41,7 +51,9 @@ try {
   release()
   await Promise.all([one, two])
   assert.deepEqual(order, ['first starts', 'first ends', 'second runs'])
+})
 
+test('a waiting deployment gives up with a clear message when the first takes too long', async () => {
   let releaseAgain = () => {}
   const stuck = withMigrationLock(
     first,
@@ -54,7 +66,9 @@ try {
   )
   releaseAgain()
   await stuck
-  // A failed migration releases the lock for the next deployment.
+})
+
+test('a failed migration releases the lock for the next deployment', async () => {
   await assert.rejects(
     withMigrationLock(first, async () => {
       throw new Error('migration failed')
@@ -62,9 +76,10 @@ try {
     /migration failed/,
   )
   await withMigrationLock(second, async () => {}, { timeoutMs: 200, pollMs: 50 })
+})
 
-  // 3. Production backs up and checks only when there is something to migrate: a migrated
-  // database has nothing pending, and a new release's migration is.
+// 3. Production backs up and checks only when there is something to migrate.
+test("a migrated database has nothing pending, and a new release's migration is pending", async () => {
   const files = migrationFiles()
   assert(files.length > 20 && files.every((f) => f.source.includes('export async function up')))
   assert.deepEqual(await pendingMigrations(first, files), [])
@@ -73,10 +88,10 @@ try {
     (await pendingMigrations(first, [...files, next])).map((f: { name: string }) => f.name),
     [next.name],
   )
+})
 
-  // 4. Team members' addresses (team_slugs) are made from their names when the column arrives:
-  // accents dropped, repeats made unique, an empty result given one, and nothing else changed.
-  // Replayed inside a transaction that is rolled back.
+// 4. Replayed inside a transaction that is rolled back.
+test('team members get unique addresses from their names when the column arrives: accents dropped, repeats made unique, an empty result given one, nothing else changed', async () => {
   await first.query('BEGIN')
   try {
     await first.query('DROP INDEX "team_members_slug_idx"')
@@ -114,11 +129,4 @@ try {
   } finally {
     await first.query('ROLLBACK')
   }
-
-  console.log(
-    'PASS: migrations are expand-only or declared destructive; one deployment migrates at a time, a waiting one times out clearly, and a failure releases the lock; pending migrations are found; team members get unique addresses from their names.',
-  )
-} finally {
-  await first.end()
-  await second.end()
-}
+})

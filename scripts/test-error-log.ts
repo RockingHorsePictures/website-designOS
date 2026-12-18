@@ -2,6 +2,7 @@
 // comes back when it happens again, editors are notified of new and returning errors, old groups
 // are removed, and reporting writes to the log.
 import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -25,25 +26,33 @@ const report = (message: string, route = '/api/forms') =>
     { routePath: route, routeType: 'route' },
   )
 
-try {
-  await db.execute(sql`DELETE FROM designos_errors`)
+before(() => db.execute(sql`DELETE FROM designos_errors`))
+after(async () => {
+  await db.execute(sql`DELETE FROM designos_errors`).catch(() => undefined)
+  await payload.destroy()
+})
+// Cases run in order and build on each other.
+let form: Awaited<ReturnType<typeof log.errorGroups>>['groups'][number]
+
+test('errors group by fault, with a count and first and last seen', async () => {
   await log.recordError(payload, report('Form 1234 failed'), at('2026-12-18T08:00:00Z'))
   await log.recordError(payload, report('Form 5678 failed'), at('2026-12-18T09:00:00Z'))
   await log.recordError(payload, report('Upload failed', '/api/media'), at('2026-12-18T09:30:00Z'))
-  let summary = await log.errorGroups(payload, 7, at('2026-12-18T10:00:00Z'))
+  const summary = await log.errorGroups(payload, 7, at('2026-12-18T10:00:00Z'))
   assert.equal(summary.open, 2)
   assert.equal(summary.errors, 3)
-  const form = summary.groups.find((g) => g.route === '/api/forms')!
+  form = summary.groups.find((g) => g.route === '/api/forms')!
   assert.equal(form.count, 2)
   assert.equal(form.message, 'Form <n> failed')
   assert.equal(form.path, '/api/forms')
   assert.equal(form.firstSeen, '2026-12-18T08:00:00.000Z')
   assert.equal(form.lastSeen, '2026-12-18T09:00:00.000Z')
-  console.log('✓ errors group by fault, with a count and first and last seen')
+})
 
+test('a group marked fixed comes back when the error happens again', async () => {
   assert.equal(await log.markErrorFixed(payload, form.id, at('2026-12-18T10:00:00Z')), true)
   assert.equal(await log.markErrorFixed(payload, 999999), false)
-  summary = await log.errorGroups(payload, 7, at('2026-12-18T10:05:00Z'))
+  const summary = await log.errorGroups(payload, 7, at('2026-12-18T10:05:00Z'))
   assert.equal(summary.open, 1)
   assert.equal(summary.groups.at(-1)!.id, form.id, 'fixed groups are listed after open ones')
   assert.ok(summary.groups.at(-1)!.fixedAt)
@@ -54,8 +63,9 @@ try {
   assert.equal(back.fixedAt, null)
   assert.equal(back.reopenedAt, '2026-12-18T11:00:00.000Z')
   assert.equal(back.count, 3)
-  console.log('✓ a group marked fixed comes back when the error happens again')
+})
 
+test('editors and administrators are notified of new errors and returning ones; contributors are not', async () => {
   const since = await log.errorsSince(payload, '2026-12-18T09:15:00Z', 10)
   assert.deepEqual(since.map((g) => g.route).sort(), ['/api/forms', '/api/media'])
   // Notifications depend only on the role, so stand-in people are enough.
@@ -72,14 +82,14 @@ try {
   assert.ok(editorSees.some((i) => i.title.startsWith('New server error: Upload failed')))
   assert.equal((await noticed('admin')).length, 2)
   assert.equal((await noticed('contributor')).length, 0)
-  console.log(
-    '✓ editors and administrators are notified of new errors and returning ones; contributors are not',
-  )
+})
 
+test('groups not seen for 90 days are removed', async () => {
   await log.pruneErrors(payload, at('2027-03-25T00:00:00Z'))
   assert.equal((await log.errorGroups(payload, 400, at('2027-03-25T00:00:00Z'))).groups.length, 0)
-  console.log('✓ groups not seen for 90 days are removed')
+})
 
+test('reporting an error writes it to the log', async () => {
   await reportServerError(
     new Error('Reported 7777 times'),
     { path: '/x?y=z', method: 'GET' },
@@ -88,12 +98,4 @@ try {
   )
   const { rows } = await db.execute(sql`SELECT message, path, kind FROM designos_errors`)
   assert.deepEqual(rows, [{ message: 'Reported <n> times', path: '/x', kind: 'render' }])
-  console.log('✓ reporting an error writes it to the log')
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-} finally {
-  await db.execute(sql`DELETE FROM designos_errors`).catch(() => undefined)
-  await payload.destroy()
-  process.exit(process.exitCode || 0)
-}
+})

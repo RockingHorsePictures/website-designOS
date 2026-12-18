@@ -179,6 +179,22 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: integration tests on Node's test runner
+
+- **What changed:** the 22 integration scripts (`scripts/test-*.ts`, `scripts/integration.ts`) used to stop at their first failed assertion, so CI showed one error and hid the rest. They now run on Node's test runner, with `--import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec`.
+- **Cases:** 319 named cases. Each is named for what it proves, and each is reported on its own.
+  - Cases in a file run in order and share state in variables at the top of the file.
+  - Cleanup moved to `after()` hooks, so it also runs when a case fails. Before, some cleanup ran only when the whole script passed.
+- **Per-case time limit:** 5 minutes, so a stuck case fails rather than hanging (for example, a migration lock never released).
+- **New script:** `npm run test:access:update` rewrites the access snapshot. Under the runner, `npm run test:access -- --update` no longer reached the script.
+- **Docs:** docs/TESTING.md, "Integration tests".
+- **Verified:**
+  - Every step CI runs, in CI's order, on a fresh database: 319 cases, none failing, plus the installer's tests.
+  - Each file has as many assertions and cleanup calls as before, or more.
+  - In every file, a deliberately broken assertion in a middle case failed only that case. The later cases still reported, and the run exited 1.
+  - Access snapshot: a changed snapshot failed `test:access`, and `test:access:update` restored it.
+  - Unit tests (605), tsc and lint all pass.
+
 ## Unreleased — 1.0 Phase 10: cleanup after browser tests
 
 - **`tests/support/test.ts`:** Playwright's `test` plus an `undo` fixture. A test registers how to put each change back as soon as it makes it.

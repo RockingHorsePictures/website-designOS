@@ -32,6 +32,18 @@ Browser tests import `test` and `expect` from `tests/support/test.ts`. It is Pla
 - **Failures:** a step that fails doesn't stop the others, and the test then fails with every error.
 - **Keep it inline only when the test depends on it.** If the test checks the result of putting something back (a deleted page that must then return 404), the restore is a step of the test. Closing a database client or a page used inside one loop or helper also stays where it is.
 
+## Integration tests
+
+`scripts/test-*.ts` and `scripts/integration.ts` run on Node's own test runner (`node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec`), against the database in `DATABASE_URL`. They need a disposable database, never a real site's.
+
+- **One `test()` per check.** Each is named for what it proves, and the run reports each one, so one failure no longer hides the checks after it.
+- **Order:** the checks in a file run in order. A later check can use what an earlier one made, kept in a variable at the top of the file.
+- **Setup and cleanup:** setup runs at the top of the file. Cleanup goes in `after()`, which runs whether the checks pass or fail, and ends with `payload.destroy()`.
+- **Exiting:** `--test-force-exit` ends the run once the checks finish, because Payload keeps database connections open. `--test-timeout` fails a check or hook that runs over 5 minutes, so a stuck one (such as a lock never released) fails instead of hanging.
+- **Failures:** a failing check is listed by name at the end, and the run exits with an error.
+
+To run one file on its own, use its `npm run test:<name>` script. After a deliberate change to who can do what, `npm run test:access:update` rewrites the access snapshot (`tests/security/access-matrix.json`) for review with the change.
+
 ## Contract tests
 
 Contract tests hold for every site, whatever its design and content. They make the records they show, with fixed words, and remove them at the end. A run that stopped early is cleaned up by the next one. They never rely on the starter's demo pages, posts or services.

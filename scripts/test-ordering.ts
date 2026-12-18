@@ -1,5 +1,6 @@
 import nextEnv from '@next/env'
 import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
 import { policyApproval } from '../src/cms/protection'
 import { changePublication, releaseID, type Snapshot } from '../src/lib/releases'
 import { sortDocs } from '../src/lib/ordering'
@@ -34,8 +35,29 @@ const positionOf = async (id: number) =>
       position?: number
     }
   ).position
-try {
-  const req = await createLocalReq({ user: admin }, payload)
+after(async () => {
+  await payload.updateGlobal({
+    slug: 'publication',
+    data: {
+      previewRelease: releaseID(state.previewRelease),
+      liveRelease: releaseID(state.liveRelease),
+    },
+  })
+  if (release) await payload.delete({ collection: 'site-releases', id: release })
+  const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
+  for (const id of created) {
+    await payload.update({ collection: 'services', id, data: { protection: {} }, req: approvals })
+    await payload.delete({ collection: 'services', id })
+  }
+  await payload.destroy()
+})
+const req = await createLocalReq({ user: admin }, payload)
+// Cases run in order and build on each other: records A, B and C.
+let a: number
+let b: number
+let c: number
+
+test('new records join the end of the custom order, and Position shows the place', async () => {
   for (const name of ['A', 'B', 'C'])
     created.push(
       (
@@ -51,24 +73,32 @@ try {
         })
       ).id,
     )
-  const [a, b, c] = created
-  let order = await orderOf()
+  ;[a, b, c] = created
+  const order = await orderOf()
   assert.deepEqual(order.slice(-3), created, 'new records join the end of the custom order')
   assert.equal(await positionOf(c), order.length, 'Position shows the place in the order')
+})
 
+test('typing Position 1 moves a record to the front', async () => {
   await payload.update({ collection: 'services', id: c, data: { position: 1 } as never, req })
-  order = await orderOf()
+  const order = await orderOf()
   assert.equal(order[0], c, 'typing Position 1 moves a record to the front')
   assert.equal(await positionOf(c), 1)
+})
 
+test('a Position past the end moves a record to the end', async () => {
   await payload.update({ collection: 'services', id: a, data: { position: 999 } as never, req })
-  order = await orderOf()
+  const order = await orderOf()
   assert.equal(order.at(-1), a, 'a Position past the end moves a record to the end')
+})
 
+test('a record moves between two others', async () => {
   await payload.update({ collection: 'services', id: a, data: { position: 2 } as never, req })
-  order = await orderOf()
+  const order = await orderOf()
   assert.deepEqual(order.slice(0, 2), [c, a], 'a record moves between two others')
+})
 
+test('saving with an unchanged Position keeps the order', async () => {
   const before = await orderOf()
   await payload.update({
     collection: 'services',
@@ -77,7 +107,9 @@ try {
     req,
   })
   assert.deepEqual(await orderOf(), before, 'saving with an unchanged Position keeps the order')
+})
 
+test('records with locked fields can still be reordered', async () => {
   // A locked field does not stop the record being moved.
   const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
   await payload.update({
@@ -88,12 +120,17 @@ try {
   })
   await payload.update({ collection: 'services', id: b, data: { position: 1 } as never, req })
   assert.equal((await orderOf())[0], b, 'records with locked fields can still be reordered')
+})
 
-  // Releases carry the custom key (never the computed Position), and sort by it.
+test('releases carry the custom key (never the computed Position) and list records in the custom order', async () => {
   await changePublication(payload, admin, 'preview', releaseID(state.previewRelease))
   release = releaseID((await payload.findGlobal({ slug: 'publication', depth: 0 })).previewRelease)
   const snapshot = (
-    (await payload.findByID({ collection: 'site-releases', id: release!, depth: 0 })) as unknown as {
+    (await payload.findByID({
+      collection: 'site-releases',
+      id: release!,
+      depth: 0,
+    })) as unknown as {
       snapshot: Snapshot
     }
   ).snapshot
@@ -106,23 +143,4 @@ try {
     [b, c, a],
     'a release lists records in the custom order',
   )
-  console.log(
-    'PASS: new records join the end, Position moves records (front, end, between, unchanged), locked records reorder, releases keep the custom order.',
-  )
-} finally {
-  await payload.updateGlobal({
-    slug: 'publication',
-    data: {
-      previewRelease: releaseID(state.previewRelease),
-      liveRelease: releaseID(state.liveRelease),
-    },
-  })
-  if (release) await payload.delete({ collection: 'site-releases', id: release })
-  const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
-  for (const id of created) {
-    await payload.update({ collection: 'services', id, data: { protection: {} }, req: approvals })
-    await payload.delete({ collection: 'services', id })
-  }
-  await payload.destroy()
-}
-process.exit(0)
+})

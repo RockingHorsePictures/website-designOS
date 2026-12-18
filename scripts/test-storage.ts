@@ -7,6 +7,8 @@ import nextEnv from '@next/env'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { after, before, describe, test } from 'node:test'
+import type { Media, SiteRelease } from '../src/payload-types'
 
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
@@ -88,12 +90,6 @@ const { preparedRelease, liveFiles } = await import('../src/lib/release-cache')
 const { releaseFileResponse } = await import('../src/lib/release-assets')
 const payload = await getPayload({ config })
 const uploads = payload.config.collections.filter((c) => c.upload).map((c) => c.slug)
-assert(uploads.includes('media') && uploads.includes('fonts'))
-for (const collection of uploads) {
-  const fields = payload.collections[collection].config.flattenedFields.map((f) => f.name)
-  assert(fields.includes('_objectKey'), `${collection} has the storage plugin's fields`)
-  await payload.find({ collection, limit: 1, depth: 0 })
-}
 
 const admin = {
   ...(await payload.find({ collection: 'users', where: { role: { equals: 'admin' } }, limit: 1 }))
@@ -161,9 +157,31 @@ const visitorMayLoad = async (filename: string) => {
 }
 const created: (number | string)[] = []
 let page: { id: number | string } | null = null
-try {
-  // A new upload goes into its own random folder, whatever the client asks for.
-  const image = await payload.create({
+after(async () => {
+  if (page) await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
+  for (const id of created)
+    await payload.delete({ collection: 'media', id, overrideAccess: true }).catch(() => {})
+  server.close()
+  await payload.destroy()
+})
+// Cases run in order and build on each other.
+let image: Media
+let key: string
+let release: SiteRelease
+let replaced: Media
+let newKey: string
+
+test(`with Blob storage, every upload collection (${uploads.join(', ')}) can be read: the storage plugin's fields are in the migrations`, async () => {
+  assert(uploads.includes('media') && uploads.includes('fonts'))
+  for (const collection of uploads) {
+    const fields = payload.collections[collection].config.flattenedFields.map((f) => f.name)
+    assert(fields.includes('_objectKey'), `${collection} has the storage plugin's fields`)
+    await payload.find({ collection, limit: 1, depth: 0 })
+  }
+})
+
+test('a new upload goes into its own random, server-chosen folder, and is read, exported and served from it', async () => {
+  image = await payload.create({
     collection: 'media',
     data: { alt: 'Blob folder test', _objectKey: 'chosen-by-client' } as never,
     file: png(`blob-folder-${stamp}.png`),
@@ -171,7 +189,7 @@ try {
     overrideAccess: false,
   })
   created.push(image.id)
-  const key = image._objectKey!
+  key = image._objectKey!
   assert.match(String(key), /^[0-9a-f]{32}$/, 'the server chooses a random folder')
   assert(files.has(`${key}/${image.filename}`), 'the file is stored in its folder')
   assert(!files.has(image.filename!), 'nothing is stored at a guessable address')
@@ -197,8 +215,9 @@ try {
   assert.equal(fresh.status, 200, 'the site serves the file from its folder')
   assert.deepEqual(Buffer.from(await fresh.arrayBuffer()), pixel)
   assert.equal(fresh.headers.get('cache-control'), 'private, no-store', 'unreleased: not cached')
+})
 
-  // Nobody can move a record to another folder, and visitors never see the folder.
+test('nobody can move a record to another folder, and visitors never see the folder', async () => {
   const edited = await payload.update({
     collection: 'media',
     id: image.id,
@@ -215,9 +234,9 @@ try {
     false,
     'visitors cannot read the folder',
   )
+})
 
-  // Release the image (a page shows it), then replace its file: the new file gets a new folder and
-  // stays private until a release shows it; the released file is kept and still served.
+test('a release that shows the image records where its file is', async () => {
   page = await payload.create({
     collection: 'pages',
     data: {
@@ -248,7 +267,7 @@ try {
   let state = await payload.findGlobal({ slug: 'publication', depth: 0 })
   await changePublication(payload, admin, 'preview', releaseID(state.previewRelease))
   state = await payload.findGlobal({ slug: 'publication', depth: 0 })
-  const release = await payload.findByID({
+  release = await payload.findByID({
     collection: 'site-releases',
     id: releaseID(state.previewRelease)!,
     depth: 0,
@@ -257,12 +276,27 @@ try {
     release.snapshot as { collections: { media: Record<string, unknown>[] } }
   ).collections.media.find((m) => m.id === image.id)
   assert.equal(released?._objectKey, key, 'the release records where the file is')
-  await payload.updateGlobal({
-    slug: 'publication',
-    data: { previewAccess: 'public' },
-    overrideAccess: true,
-  })
-  try {
+})
+
+// Then the image's file is replaced: the new file gets a new folder and stays private until a
+// release shows it; the released file is kept and still served.
+describe('while the preview is public', () => {
+  before(() =>
+    payload.updateGlobal({
+      slug: 'publication',
+      data: { previewAccess: 'public' },
+      overrideAccess: true,
+    }),
+  )
+  after(() =>
+    payload.updateGlobal({
+      slug: 'publication',
+      data: { previewAccess: 'private' },
+      overrideAccess: true,
+    }),
+  )
+
+  test('visitors may load the released file, and pages address it through the release, never by its folder', async () => {
     assert(await visitorMayLoad(image.filename!), 'visitors may load the released file')
     // Pages address the released file through the release: the site's file route pinned to it,
     // or on Live straight from Blob, in the folder the release records. Never the folder itself.
@@ -275,6 +309,9 @@ try {
       `https://${publicHost}/${key}/${image.filename}`,
       'Live addresses the release’s file in Blob',
     )
+  })
+
+  test('after Edit Image stores the file again, the release still serves its own file and the workspace gets the new one', async () => {
     // Edit Image (a new focal point or crop) stores the file again under the same name, in a new
     // folder. Set up here as storage holds it afterwards (re-cropping fetches the original through
     // the running site, which this test has not got).
@@ -309,8 +346,10 @@ try {
     )
     await payload.db.updateOne({ collection: 'media', id: image.id, data: { _objectKey: key } })
     files.delete(`${recropped}/${image.filename}`)
+  })
 
-    const replaced = await payload.update({
+  test('a replaced file gets a new folder and stays private; the released file is kept and still served', async () => {
+    replaced = await payload.update({
       collection: 'media',
       id: image.id,
       data: {},
@@ -318,7 +357,7 @@ try {
       user: admin,
       overrideAccess: false,
     })
-    const newKey = replaced._objectKey!
+    newKey = replaced._objectKey!
     assert.notEqual(newKey, key, 'a replaced file gets a new folder')
     assert(files.has(`${newKey}/${replaced.filename}`), 'the new file is stored in it')
     assert(files.has(`${key}/${image.filename}`), 'the released file is kept')
@@ -329,23 +368,19 @@ try {
     const old = await serve(image.filename!, { release: release.id, visitor: true })
     assert.equal(old.status, 200, 'the released file is still served')
     assert.deepEqual(Buffer.from(await old.arrayBuffer()), pixel)
+  })
 
-    // Deleting the record removes its unreleased file and keeps the released one servable.
+  test('deleting the record removes its unreleased file and keeps the released one servable', async () => {
     await payload.delete({ collection: 'media', id: image.id, user: admin, overrideAccess: false })
     created.splice(created.indexOf(image.id), 1)
     assert(!files.has(`${newKey}/${replaced.filename}`), 'the unreleased file is deleted')
     assert(files.has(`${key}/${image.filename}`), 'the released file survives the delete')
     assert.equal((await serve(image.filename!)).status, 200, 'and is still served')
     assert(await visitorMayLoad(image.filename!))
-  } finally {
-    await payload.updateGlobal({
-      slug: 'publication',
-      data: { previewAccess: 'private' },
-      overrideAccess: true,
-    })
-  }
+  })
+})
 
-  // An unreleased upload's file is deleted with its record.
+test('an unreleased upload’s file is deleted with its record', async () => {
   const scratch = await payload.create({
     collection: 'media',
     data: { alt: 'Blob delete test' },
@@ -356,13 +391,4 @@ try {
   assert(files.has(`${scratch._objectKey}/${scratch.filename}`))
   await payload.delete({ collection: 'media', id: scratch.id, user: admin, overrideAccess: false })
   assert(!files.has(`${scratch._objectKey}/${scratch.filename}`), 'its file is deleted')
-} finally {
-  if (page) await payload.delete({ collection: 'pages', id: page.id, overrideAccess: true })
-  for (const id of created)
-    await payload.delete({ collection: 'media', id, overrideAccess: true }).catch(() => {})
-  server.close()
-}
-console.log(
-  `PASS: with Blob storage, every upload collection (${uploads.join(', ')}) can be read; each upload gets its own random, server-chosen folder that visitors never see; files are served, replaced and deleted in their folders; a released record's new file stays private; and files only a release shows are kept and served.`,
-)
-process.exit(0)
+})
