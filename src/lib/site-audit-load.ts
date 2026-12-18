@@ -5,6 +5,14 @@ import { contentCollections } from './urls'
 // Reads the editable workspace as `user` (normal access rules apply) and audits it. Without a
 // user (the scheduled check, src/lib/health-runs.ts) it reads everything.
 export async function loadSiteAudit(payload: Payload, user: TypedUser | null) {
+  return auditSite(await loadAuditInput(payload, user))
+}
+
+// What the audit reads; the daily run also uses it for search gaps (src/lib/search-run.ts).
+export async function loadAuditInput(
+  payload: Payload,
+  user: TypedUser | null,
+): Promise<SiteAuditInput> {
   const access = user ? { user, overrideAccess: false } : { overrideAccess: true }
   const options = { ...access, depth: 0, pagination: false } as const
   const documents = Object.fromEntries(
@@ -27,7 +35,7 @@ export async function loadSiteAudit(payload: Payload, user: TypedUser | null) {
     }),
     payload.find({ collection: 'redirects', select: { from: true, to: true }, ...options }),
   ])
-  return auditSite({
+  return {
     documents,
     navigation,
     settings: settings as unknown as Record<string, unknown>,
@@ -35,5 +43,5 @@ export async function loadSiteAudit(payload: Payload, user: TypedUser | null) {
     theme: theme as unknown as Record<string, unknown>,
     media: media.docs,
     redirects: redirects.docs,
-  })
+  }
 }

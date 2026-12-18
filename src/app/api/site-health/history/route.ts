@@ -9,9 +9,12 @@ export async function GET() {
   if (!user || user.role === 'ai')
     return Response.json({ error: 'Sign in to see site health.' }, { status: 401 })
   const payload = await cms()
+  const { latest, runs } = await healthHistory(payload)
   return Response.json(
     {
-      ...(await healthHistory(payload)),
+      // Search data has its own route (/api/search-data).
+      latest: latest && { ...latest, search: null },
+      runs,
       scheduler: Boolean(process.env.CRON_SECRET) || process.env.SITE_ENV === 'local',
       canRun: canPublish(user),
       canRedirect: canEdit(user),

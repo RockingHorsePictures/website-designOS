@@ -2660,3 +2660,36 @@ html[data-theme='dark'] .dos-serp__title {
   font-size: 13px;
   color: var(--dos-muted);
 }
+
+/* Search (src/editor/SearchPerformance.tsx) */
+.dos-search__connections,
+.dos-search__facts {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.dos-search .dos-search__problem {
+  color: var(--dos-c-danger);
+}
+.dos-search__gaps {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.dos-search .dos-search__gaps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--dos-border);
+}
+.dos-search__gaps li > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.dos-search__added {
+  font-size: 13px;
+  font-weight: 600;
+}

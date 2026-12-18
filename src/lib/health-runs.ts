@@ -1,5 +1,9 @@
 import type { Payload, TaskConfig } from 'payload'
-import { loadSiteAudit } from './site-audit-load'
+import { loadAuditInput } from './site-audit-load'
+import { auditSite } from './site-audit'
+import { collectSearchData, searchEndpoints } from './search-run'
+import { searchConfig, type Endpoints, type SearchConfig } from './search-console'
+import type { SearchData } from './search-data'
 import { crawlSite, type Crawl } from './audit/crawl'
 import {
   brokenOnLive,
@@ -46,6 +50,8 @@ export type HealthRun = {
   crawl: CrawlSummary | null
   alerts: StoredAlert[]
   newAlerts: number
+  // Search Console and Bing (src/lib/search-run.ts); null when neither is connected.
+  search: SearchData | null
 }
 
 type Options = {
@@ -54,11 +60,15 @@ type Options = {
   // Where to crawl; false skips the crawl. Defaults to the site's own address once something is
   // on Live.
   crawlOrigin?: string | false
+  // Search Console and Bing; defaults to the hosting settings (src/lib/search-console.ts).
+  search?: SearchConfig
+  searchEndpoints?: Endpoints
 }
 
 export async function runSiteHealth(payload: Payload, options: Options = {}): Promise<HealthRun> {
   const now = options.now ?? new Date()
-  const audit = await loadSiteAudit(payload, null)
+  const input = await loadAuditInput(payload, null)
+  const audit = auditSite(input)
   const [facts, redirects, publication, previous] = await Promise.all([
     payload.find({
       collection: 'approved-facts',
@@ -114,6 +124,15 @@ export async function runSiteHealth(payload: Payload, options: Options = {}): Pr
     brokenOnLive: liveBroken,
     redirected: redirects.docs.map((r) => String(r.from)),
   })
+  const search = await collectSearchData({
+    input,
+    previous: previous?.search ?? null,
+    live: Boolean(publication.liveRelease) || typeof options.crawlOrigin === 'string',
+    origin: typeof options.crawlOrigin === 'string' ? options.crawlOrigin : siteOrigin(),
+    now,
+    config: options.search ?? searchConfig(process.env, siteOrigin()),
+    endpoints: options.searchEndpoints ?? searchEndpoints(),
+  })
   const fresh = new Set(newAlerts(alerts, previous?.alerts ?? null).map((a) => a.key))
   const stored: StoredAlert[] = alerts.map((a) => (fresh.has(a.key) ? { ...a, new: true } : a))
   const doc = await payload.create({
@@ -128,6 +147,7 @@ export async function runSiteHealth(payload: Payload, options: Options = {}): Pr
       crawl,
       alerts: stored,
       newAlerts: fresh.size,
+      search,
     },
     overrideAccess: true,
   })
@@ -158,6 +178,7 @@ function toRun(doc: Record<string, unknown>): HealthRun {
     crawl: (doc.crawl as CrawlSummary | null) ?? null,
     alerts: Array.isArray(doc.alerts) ? (doc.alerts as StoredAlert[]) : [],
     newAlerts: Number(doc.newAlerts) || 0,
+    search: (doc.search as SearchData | null) ?? null,
   }
 }
 
@@ -172,19 +193,22 @@ export async function latestRun(payload: Payload): Promise<HealthRun | null> {
   return docs[0] ? toRun(docs[0] as unknown as Record<string, unknown>) : null
 }
 
-// Recent runs, newest first, without their alerts (for trends); the latest run in full.
+// Recent runs, newest first, without their alerts or search data (for trends); the latest run
+// in full.
 export async function healthHistory(payload: Payload, limit = 60) {
   const { docs } = await payload.find({
     collection: 'site-health-runs',
     sort: '-createdAt',
     limit,
     depth: 0,
+    select: { search: false },
     overrideAccess: true,
   })
   const runs = docs.map((d) => toRun(d as unknown as Record<string, unknown>))
   return {
-    latest: runs[0] ?? null,
-    runs: runs.map(({ alerts, ...run }) => ({ ...run, alertCount: alerts.length })),
+    latest: runs[0] ? await latestRun(payload) : null,
+    // Search data isn't selected for the list.
+    runs: runs.map(({ alerts, ...run }) => ({ ...run, search: null, alertCount: alerts.length })),
   }
 }
 
