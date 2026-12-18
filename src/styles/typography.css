@@ -1,14 +1,15 @@
 /* Font files are not imported here: CustomFonts (src/design-system/CustomFonts.tsx) writes rules for
    the families the theme uses, so pages load only those. */
-
-.site-typography {
-  font-family: var(--font-body, system-ui, sans-serif);
-  font-weight: var(--weight-body, 400);
-}
-.site-typography :where(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--font-heading, system-ui, sans-serif);
-  font-weight: var(--weight-heading, 700);
-}
-.site-typography :where(strong, b) {
-  font-weight: var(--weight-emphasis, 700);
+@layer designos.base {
+  .site-typography {
+    font-family: var(--font-body, system-ui, sans-serif);
+    font-weight: var(--weight-body, 400);
+  }
+  .site-typography :where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-heading, system-ui, sans-serif);
+    font-weight: var(--weight-heading, 700);
+  }
+  .site-typography :where(strong, b) {
+    font-weight: var(--weight-emphasis, 700);
+  }
 }

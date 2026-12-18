@@ -5,7 +5,13 @@ import { linkFields, linkURL, linkURLHelp, newTab } from '../fields/shared'
 import { safeLink } from '../../lib/urls'
 import { defaultLocale, localeLabel, supportedLocales } from '../../lib/locales'
 import { englishText, overrideProblem, type TextKey } from '../../lib/interface-text'
-import { tokenDefaults, validColor, type TokenName } from '../../design-system/tokens'
+import {
+  colorModes,
+  darkTokenDefaults,
+  tokenDefaults,
+  validColor,
+  type TokenName,
+} from '../../design-system/tokens'
 import { tokenInfo } from '../../design-system/contrast'
 import { listingOrderOptions, orderedCollections } from '../../lib/ordering'
 import { fontOptions, weightOptions, typographyDefaults } from '../../design-system/typography'
@@ -599,6 +605,67 @@ export const Theme: GlobalConfig = {
           name: 'contrastCheck',
           type: 'ui',
           admin: { components: { Field: '/src/editor/ContrastCheck#ContrastCheck' } },
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Dark colours',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'colorModes',
+          label: 'Colour modes',
+          type: 'select',
+          options: colorModes.map(({ value, label }) => ({ value, label })),
+          defaultValue: 'light',
+          required: true,
+          admin: {
+            description:
+              "With dark colours, each visitor's device setting chooses light or dark, and a switch on the site lets them change it for their browser.",
+          },
+        },
+        {
+          name: 'dark',
+          label: false,
+          type: 'group',
+          admin: { condition: (data) => data?.colorModes === 'light-dark' },
+          fields: [
+            {
+              type: 'row',
+              fields: Object.entries(darkTokenDefaults).map(
+                ([name, value]): Field => ({
+                  name,
+                  label: `${tokenInfo[name as TokenName].label} (dark)`,
+                  type: 'text',
+                  defaultValue: value,
+                  admin: {
+                    width: '50%',
+                    description: tokenInfo[name as TokenName].description,
+                    components: { Field: '/src/editor/ColorField#ColorField' },
+                  },
+                  validate: (v: unknown) =>
+                    v === null ||
+                    v === undefined ||
+                    v === '' ||
+                    validColor(v) ||
+                    'Use a six-digit hex colour, for example #333333.',
+                }),
+              ),
+            },
+            {
+              name: 'darkContrastCheck',
+              type: 'ui',
+              admin: {
+                components: {
+                  Field: {
+                    path: '/src/editor/ContrastCheck#ContrastCheck',
+                    clientProps: { group: 'dark' },
+                  },
+                },
+              },
+            },
+          ],
         },
       ],
     },

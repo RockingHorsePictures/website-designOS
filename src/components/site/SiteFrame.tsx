@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { SiteLink } from '@/components/site/SiteLink'
 import { CookieSettingsLink } from '@/components/site/SiteChrome'
+import { ColorModeToggle } from '@/components/site/ColorModeToggle'
 import { consentItems } from '@/lib/consent'
 import { imageSrc } from '@/lib/urls'
 import type { SiteChromeProps } from '@/lib/site-registry'
@@ -67,7 +68,13 @@ function MenuEntry({ item }: { item: MenuItem }) {
 }
 
 // Design OS's default header and footer. A site replaces either in src/site/layout.tsx.
-export function DefaultHeader({ settings, navigation, languages, text }: SiteChromeProps) {
+export function DefaultHeader({
+  settings,
+  navigation,
+  languages,
+  text,
+  darkMode,
+}: SiteChromeProps) {
   const logo = settings.logo && typeof settings.logo === 'object' ? settings.logo : null
   return (
     <header className="site-header">
@@ -107,6 +114,7 @@ export function DefaultHeader({ settings, navigation, languages, text }: SiteChr
           ))}
         </nav>
       )}
+      {darkMode && <ColorModeToggle />}
     </header>
   )
 }

@@ -20,6 +20,8 @@ export type SiteChromeProps = {
   // Interface phrases in this language (src/lib/interface-text): use them for fixed wording such
   // as navigation labels, so the header and footer read right in every language.
   text: Record<TextKey, string>
+  // Whether the Theme offers dark colours: show a ColorModeToggle (src/components/site) if so.
+  darkMode: boolean
 }
 export type SiteLayout = {
   Header?: ComponentType<SiteChromeProps>

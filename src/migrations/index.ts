@@ -45,6 +45,7 @@ import * as migration_20261217_064435_interface_text from './20261217_064435_int
 import * as migration_20261217_072903_script_slots from './20261217_072903_script_slots';
 import * as migration_20261217_075207_team_slugs from './20261217_075207_team_slugs';
 import * as migration_20261217_081610_nested_pages from './20261217_081610_nested_pages';
+import * as migration_20261217_095519_theme_dark_colours from './20261217_095519_theme_dark_colours';
 
 export const migrations = [
   {
@@ -280,6 +281,11 @@ export const migrations = [
   {
     up: migration_20261217_081610_nested_pages.up,
     down: migration_20261217_081610_nested_pages.down,
-    name: '20261217_081610_nested_pages'
+    name: '20261217_081610_nested_pages',
+  },
+  {
+    up: migration_20261217_095519_theme_dark_colours.up,
+    down: migration_20261217_095519_theme_dark_colours.down,
+    name: '20261217_095519_theme_dark_colours'
   },
 ];

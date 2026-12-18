@@ -43,5 +43,12 @@ describe('colour contrast', () => {
     const [finding] = audit({ ...tokenDefaults, inverse: '#555555' })
     expect(finding).toMatchObject({ level: 'warning', admin: '/admin/globals/theme' })
     expect(finding.message).toMatch(/^Button text: contrast 1\.\d:1 is below 4\.5:1/)
+    // Dark colours are checked only when the site offers them.
+    const dark = { ...tokenDefaults, dark: { text: '#333333' } }
+    expect(audit(dark)).toEqual([])
+    const darkFindings = audit({ ...dark, colorModes: 'light-dark' })
+    expect(darkFindings.map((f) => f.message.split(':')[0])).toContain(
+      'Text on the background (dark)',
+    )
   })
 })

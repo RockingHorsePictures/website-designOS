@@ -42,10 +42,13 @@ export const contrastPairs: { fg: TokenName; bg: TokenName; use: string; min: nu
   { fg: 'border', bg: 'surface', use: 'Form field borders on panels', min: 3 },
 ]
 
-export function contrastChecks(values: Partial<Record<TokenName, unknown>>) {
+export function contrastChecks(
+  values: Partial<Record<TokenName, unknown>>,
+  fallback: Record<TokenName, string> = tokenDefaults,
+) {
   const colour = (name: TokenName) => {
     const value = values[name]
-    return validColor(value) ? value : tokenDefaults[name]
+    return validColor(value) ? value : fallback[name]
   }
   return contrastPairs.map((pair) => {
     const fg = colour(pair.fg)
