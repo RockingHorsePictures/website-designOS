@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { CollectionConfig } from 'payload'
-import { adminField, authenticated, humanField } from '../access'
+import { adminField, authenticated, destinationField } from '../access'
 import { safeLink } from '../../lib/urls'
 import { duplicateKey, fillFormKeys, keyPattern } from '../../lib/form-keys'
 
@@ -122,7 +122,7 @@ export const Forms: CollectionConfig = {
       name: 'redirect',
       label: 'After sending, go to (optional)',
       type: 'text',
-      access: { create: humanField, update: humanField },
+      access: { create: destinationField, update: destinationField },
       validate: (v: unknown) =>
         !v || (typeof v === 'string' && /^\/(?!\/)/.test(v) && safeLink(v)) || 'Use a page path.',
     },
@@ -136,14 +136,14 @@ export const Forms: CollectionConfig = {
           type: 'checkbox',
           defaultValue: true,
           label: 'Keep submissions under Enquiries',
-          access: { create: humanField, update: humanField },
+          access: { create: destinationField, update: destinationField },
         },
         {
           name: 'notify',
           label: 'Email notifications to',
           type: 'text',
           admin: { description: 'Comma-separated addresses. Needs email (SMTP) configured.' },
-          access: { create: humanField, update: humanField },
+          access: { create: destinationField, update: destinationField },
           validate: (v: unknown) =>
             !v ||
             (typeof v === 'string' &&
@@ -166,7 +166,7 @@ export const Forms: CollectionConfig = {
           name: 'webhookSecret',
           type: 'text',
           admin: { readOnly: true, description: 'Use this to verify webhook signatures.' },
-          access: { read: humanField },
+          access: { read: destinationField },
           // Generated once and never taken from input.
           hooks: {
             beforeChange: [

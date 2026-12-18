@@ -1,5 +1,5 @@
 import type { GlobalConfig, Field } from 'payload'
-import { adminField, authenticated, humanField } from '../access'
+import { adminField, authenticated, destinationField, signOffField } from '../access'
 import { defaultRetention, retentionOptions } from '../../lib/enquiry-retention'
 import { linkFields, linkURL, linkURLHelp, newTab } from '../fields/shared'
 import { safeLink } from '../../lib/urls'
@@ -276,7 +276,7 @@ export const SiteSettings: GlobalConfig = {
           type: 'group',
           label: false,
           // Decides who receives visitor data / site ownership proofs: people only, never AI.
-          access: { create: humanField, update: humanField },
+          access: { create: destinationField, update: destinationField },
           fields: [
             {
               name: 'provider',
@@ -331,7 +331,7 @@ export const SiteSettings: GlobalConfig = {
               name: 'policyURL',
               type: 'text',
               label: 'Privacy policy link',
-              access: { create: humanField, update: humanField },
+              access: { create: destinationField, update: destinationField },
               validate: (v: unknown) =>
                 !v || (typeof v === 'string' && safeLink(v)) || 'Use a page path or https link.',
             },
@@ -404,7 +404,7 @@ export const SiteSettings: GlobalConfig = {
           type: 'group',
           label: false,
           // Decides who receives visitor data / site ownership proofs: people only, never AI.
-          access: { create: humanField, update: humanField },
+          access: { create: destinationField, update: destinationField },
           fields: [
             { name: 'google', label: 'Google Search Console code', type: 'text' },
             { name: 'bing', label: 'Bing Webmaster code', type: 'text' },
@@ -674,7 +674,7 @@ export const SearchProfile: GlobalConfig = {
           name: 'approved',
           type: 'checkbox',
           defaultValue: false,
-          access: { create: humanField, update: humanField },
+          access: { create: signOffField, update: signOffField },
         },
       ],
     },

@@ -50,6 +50,8 @@ function tomorrowMorning() {
 const local = (date: Date) =>
   new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 
+// Contributors and reviewers see the buttons, disabled (src/lib/roles.ts).
+const publishersOnly = 'Editors and administrators save to Preview and publish.'
 export function ago(at: string | null, now = Date.now()) {
   if (!at) return ''
   const minutes = Math.max(0, Math.round((now - new Date(at).getTime()) / 60000))
@@ -195,6 +197,7 @@ export function StatusBar() {
           type="button"
           className="dos-button"
           disabled={busy || !state.canPublish || !edits}
+          title={state.canPublish ? undefined : publishersOnly}
           onClick={() => void run('preview')}
         >
           Save to Preview
@@ -208,6 +211,7 @@ export function StatusBar() {
           type="button"
           className="dos-button dos-button--primary"
           disabled={busy || !state.canPublish || !publishable}
+          title={state.canPublish ? undefined : publishersOnly}
           onClick={() => setConfirm(true)}
         >
           Publish to Live

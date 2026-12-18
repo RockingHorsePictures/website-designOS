@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { Payload } from 'payload'
 import { passwordPolicy } from '../cms/collections/Users'
 import { googleEnabled } from './auth/google'
+import type { PersonRole } from './roles'
 import { tokenDefaults, validColor } from '../design-system/tokens'
 
 // Inviting a teammate: an account with an unusable random password, then an email in the site's
@@ -17,15 +18,17 @@ export type Invitation = {
   inviter: string
   name: string
   email: string
-  role: 'admin' | 'editor'
+  role: PersonRole
   // A set-password link, when this person may sign in with a password.
   link: string | null
   google: boolean
 }
 
-const roleText = {
+const roleText: Record<PersonRole, string> = {
   admin: 'an administrator (you can edit, publish and manage people and settings)',
   editor: 'an editor (you can edit and publish the website)',
+  contributor: 'a contributor (you can edit the website; an editor approves and publishes)',
+  reviewer: 'a reviewer (you can read and approve the website’s content)',
 }
 
 export const escapeHTML = (text: string) =>
@@ -113,12 +116,7 @@ type Inviter = {
 export async function inviteTeammate(
   payload: Payload,
   inviter: Inviter,
-  {
-    name,
-    email,
-    role,
-    site,
-  }: { name: string; email: string; role: 'admin' | 'editor'; site: string },
+  { name, email, role, site }: { name: string; email: string; role: PersonRole; site: string },
 ) {
   await payload.create({
     collection: 'users',

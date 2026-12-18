@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Field } from 'payload'
 import { editableFields, lockAware, lockableFields, lockedMessage } from '../../src/cms/protection'
+import { signOffField } from '../../src/cms/access'
 
 const locked = { protection: { summary: { state: 'locked', by: 'ana@example.test' } } }
 type Access = (args: Record<string, unknown>) => boolean | Promise<boolean>
@@ -27,6 +28,19 @@ describe('locks', () => {
     const row = fields[2] as { fields: Field[] }
     expect(update(row.fields[0])({ doc: {}, siblingData: {} })).toBe(false)
     expect((fields[1] as { access?: unknown }).access).toBeUndefined()
+  })
+
+  it('keeps every field read-only for reviewers except sign-offs', () => {
+    const [summary, signOff] = lockAware([
+      { name: 'summary', type: 'textarea' },
+      { name: 'claimsReviewed', type: 'checkbox', access: { update: signOffField } },
+    ] as Field[])
+    const reviewer = { req: { user: { role: 'reviewer' } }, doc: {}, siblingData: {} }
+    expect(update(summary)(reviewer)).toBe(false)
+    expect(update(signOff)(reviewer)).toBe(true)
+    const contributor = { req: { user: { role: 'contributor' } }, doc: {}, siblingData: {} }
+    expect(update(summary)(contributor)).toBe(true)
+    expect(update(signOff)(contributor)).toBe(false)
   })
 
   it('puts the lock badge beside each lockable label', () => {

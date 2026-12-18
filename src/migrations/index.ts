@@ -32,6 +32,7 @@ import * as migration_20261216_145510_form_keys from './20261216_145510_form_key
 import * as migration_20261216_151334_enquiry_questions from './20261216_151334_enquiry_questions';
 import * as migration_20261216_152502_enquiry_export from './20261216_152502_enquiry_export';
 import * as migration_20261216_163638_theme_border_contrast from './20261216_163638_theme_border_contrast';
+import * as migration_20261216_171826_roles_contributor_reviewer from './20261216_171826_roles_contributor_reviewer';
 
 export const migrations = [
   {
@@ -202,6 +203,11 @@ export const migrations = [
   {
     up: migration_20261216_163638_theme_border_contrast.up,
     down: migration_20261216_163638_theme_border_contrast.down,
-    name: '20261216_163638_theme_border_contrast'
+    name: '20261216_163638_theme_border_contrast',
+  },
+  {
+    up: migration_20261216_171826_roles_contributor_reviewer.up,
+    down: migration_20261216_171826_roles_contributor_reviewer.down,
+    name: '20261216_171826_roles_contributor_reviewer'
   },
 ];

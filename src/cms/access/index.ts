@@ -1,4 +1,5 @@
 import type { Access, FieldAccess } from 'payload'
+import { canPublish, canSignOff } from '../../lib/roles'
 
 // AI accounts are read-only when marked so, or when the owner's "allow AI edits until" time has
 // passed (live-site connections: see src/lib/ai-live).
@@ -13,8 +14,12 @@ export const readOnlyAI = (
     (Boolean(user.aiWriteUntil) && new Date(user.aiWriteUntil!).getTime() <= Date.now()))
 
 export const isAI = (user: { role?: string } | null | undefined) => user?.role === 'ai'
-// Human sign-off fields (verification, approvals, factual review) are never writable by AI accounts.
-export const humanField: FieldAccess = ({ req }) => Boolean(req.user) && !isAI(req.user)
+// Human sign-offs (factual review, fact verification, approved sources): administrators, editors
+// and reviewers; never AI or contributors (src/lib/roles.ts). Reviewers can change only these.
+export const signOffField: FieldAccess = ({ req }) => canSignOff(req.user)
+// Where visitors' data goes (form delivery, analytics, verification codes, webhook secrets):
+// administrators and editors only, never AI or contributors.
+export const destinationField: FieldAccess = ({ req }) => canPublish(req.user)
 
 // Uploads are public only once released: anonymous visitors can read files that belong to the
 // current Live or Preview release, never the whole library or unreleased uploads.

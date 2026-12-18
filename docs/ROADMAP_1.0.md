@@ -215,7 +215,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] find-and-replace (respecting locks);
   - [ ] a human activity log with readable before/after;
   - [ ] an AI changes view showing before/after values, "Undo all", confirmation before deletions, and a rationale and batch ID per AI change;
-  - [ ] roles beyond admin and editor (contributor without publish, reviewer, per-collection permissions);
+  - [x] roles beyond admin and editor (contributor without publish, reviewer, per-collection permissions); _(#76: contributor and reviewer. Per-collection permissions come after 1.0, by owner decision.)_
   - [ ] an onboarding tour and contextual help on each screen;
   - [ ] comments on the Preview;
   - [ ] a content calendar for posts.

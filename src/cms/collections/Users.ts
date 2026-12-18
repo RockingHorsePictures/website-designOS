@@ -3,6 +3,7 @@ import { APIError, AuthenticationError, type CollectionConfig, type Where } from
 import { administrator, adminField, isAI, readOnlyAI } from '../access'
 import { createHmac } from 'node:crypto'
 import { purposeKey } from '../../lib/keys'
+import { peopleRoles, roleLabels } from '../../lib/roles'
 import { withinLimit, clientIP } from '../../lib/rate-limit'
 import { mayUseAPIKey } from '../auth/api-key-guard'
 import { recentlySignedIn } from '../auth/recent-sign-in'
@@ -440,11 +441,15 @@ export const Users: CollectionConfig = {
       type: 'select',
       required: true,
       defaultValue: 'editor',
+      // What each can do: src/lib/roles.ts.
       options: [
-        'admin',
-        'editor',
+        ...peopleRoles.map((value) => ({ value, label: roleLabels[value] })),
         { label: 'AI contributor (cannot approve or publish)', value: 'ai' },
       ],
+      admin: {
+        description:
+          'Administrator: everything, including people and security. Editor: edits, approves and publishes. Contributor: edits; an editor approves and publishes. Reviewer: reads and approves; no edits.',
+      },
       access: { create: adminField, update: adminField },
     },
     {

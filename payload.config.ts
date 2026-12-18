@@ -22,7 +22,8 @@ import { AuditLog } from './src/cms/collections/AuditLog'
 import { SessionDetails } from './src/cms/collections/SessionDetails'
 import { auditRecords } from './src/lib/audit'
 import { protectCollection, protectGlobal } from './src/cms/protection'
-import { isAI, readOnlyAI } from './src/cms/access'
+import { readOnlyAI } from './src/cms/access'
+import { canEdit, canPublish } from './src/lib/roles'
 import { codePreview } from './src/lib/code-preview'
 import { FormSubmissions } from './src/cms/collections/FormSubmissions'
 import { Forms } from './src/cms/collections/Forms'
@@ -254,8 +255,8 @@ export default buildConfig({
     ].map(protectGlobal),
     Publication,
   ],
-  // Media folders: people and AI contributors may organise them; AI accounts never delete, and
-  // read-only AI connections and code previews change nothing.
+  // Media folders: anyone who edits may organise them (src/lib/roles.ts); only administrators and
+  // editors delete, and read-only AI connections and code previews change nothing.
   folders: {
     collectionOverrides: [
       ({ collection }) => ({
@@ -263,9 +264,9 @@ export default buildConfig({
         admin: { ...collection.admin, group: 'Assets' },
         access: {
           read: ({ req }) => Boolean(req.user),
-          create: ({ req }) => Boolean(req.user) && !readOnlyAI(req.user) && !codePreview(),
-          update: ({ req }) => Boolean(req.user) && !readOnlyAI(req.user) && !codePreview(),
-          delete: ({ req }) => Boolean(req.user) && !isAI(req.user) && !codePreview(),
+          create: ({ req }) => canEdit(req.user) && !readOnlyAI(req.user) && !codePreview(),
+          update: ({ req }) => canEdit(req.user) && !readOnlyAI(req.user) && !codePreview(),
+          delete: ({ req }) => canPublish(req.user) && !codePreview(),
         },
         hooks: {
           ...collection.hooks,

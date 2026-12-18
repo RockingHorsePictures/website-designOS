@@ -1071,7 +1071,10 @@ export interface User {
   aiKeyReminded?: boolean | null;
   aiConnection?: 'live' | null;
   name: string;
-  role: 'admin' | 'editor' | 'ai';
+  /**
+   * Administrator: everything, including people and security. Editor: edits, approves and publishes. Contributor: edits; an editor approves and publishes. Reviewer: reads and approves; no edits.
+   */
+  role: 'admin' | 'editor' | 'contributor' | 'reviewer' | 'ai';
   googleSub?: string | null;
   totpSecret?: string | null;
   totpPending?: string | null;

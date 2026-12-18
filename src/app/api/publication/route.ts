@@ -1,4 +1,5 @@
 import { cms, currentUser } from '@/lib/cms'
+import { canPublish } from '@/lib/roles'
 import { changePublication, releaseID } from '@/lib/releases'
 import { changeSchedule, scheduledAction } from '@/lib/scheduled-publish'
 export async function GET() {
@@ -10,7 +11,7 @@ export async function GET() {
       preview: releaseID(state.previewRelease),
       live: releaseID(state.liveRelease),
       liveChangedAt: state.liveChangedAt,
-      canPublish: user.role !== 'ai',
+      canPublish: canPublish(user),
     },
     { headers: { 'Cache-Control': 'private, no-store' } },
   )
