@@ -13,10 +13,11 @@ export async function loadSiteAudit(payload: Payload, user: TypedUser) {
       ]),
     ),
   ) as SiteAuditInput['documents']
-  const [navigation, settings, searchProfile, media, redirects] = await Promise.all([
+  const [navigation, settings, searchProfile, theme, media, redirects] = await Promise.all([
     payload.findGlobal({ slug: 'navigation', user, overrideAccess: false, depth: 0 }),
     payload.findGlobal({ slug: 'site-settings', user, overrideAccess: false, depth: 0 }),
     payload.findGlobal({ slug: 'search-profile', user, overrideAccess: false, depth: 0 }),
+    payload.findGlobal({ slug: 'theme', user, overrideAccess: false, depth: 0 }),
     payload.find({
       collection: 'media',
       select: { alt: true, decorative: true, filename: true },
@@ -29,6 +30,7 @@ export async function loadSiteAudit(payload: Payload, user: TypedUser) {
     navigation,
     settings: settings as unknown as Record<string, unknown>,
     searchProfile: searchProfile as unknown as Record<string, unknown>,
+    theme: theme as unknown as Record<string, unknown>,
     media: media.docs,
     redirects: redirects.docs,
   })

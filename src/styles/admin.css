@@ -1310,3 +1310,56 @@ html[data-theme='dark'] .dos-serp__title {
   font-size: 0.85rem;
   color: var(--theme-elevation-600);
 }
+
+/* Theme → Colours contrast check (src/editor/ContrastCheck.tsx). */
+.dos-contrast {
+  margin: 0.5rem 0 1.5rem;
+}
+.dos-contrast h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.dos-contrast__summary {
+  margin: 0 0 0.75rem;
+  color: var(--theme-elevation-700);
+}
+.dos-contrast table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.dos-contrast th,
+.dos-contrast td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--theme-elevation-150);
+  text-align: left;
+  vertical-align: middle;
+}
+.dos-contrast th {
+  font-weight: 600;
+  color: var(--theme-elevation-700);
+}
+.dos-contrast small {
+  color: var(--theme-elevation-600);
+}
+.dos-contrast__sample {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2rem;
+  border: 2px solid;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.dos-contrast__result {
+  color: var(--theme-success-600, #15803d);
+  white-space: nowrap;
+}
+.dos-contrast tr[data-pass='false'] .dos-contrast__result {
+  color: var(--theme-error-600, #b91c1c);
+}
+@media (max-width: 640px) {
+  .dos-contrast small {
+    display: block;
+  }
+}

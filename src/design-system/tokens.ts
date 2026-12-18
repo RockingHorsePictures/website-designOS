@@ -7,7 +7,7 @@ export const tokenDefaults = {
   muted: '#595959',
   accent: '#333333',
   highlight: '#eeeeee',
-  border: '#b5b5b5',
+  border: '#888888',
   inverse: '#ffffff',
 }
 export type TokenName = keyof typeof tokenDefaults

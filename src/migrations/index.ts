@@ -31,6 +31,7 @@ import * as migration_20261216_144130_nav_menus from './20261216_144130_nav_menu
 import * as migration_20261216_145510_form_keys from './20261216_145510_form_keys';
 import * as migration_20261216_151334_enquiry_questions from './20261216_151334_enquiry_questions';
 import * as migration_20261216_152502_enquiry_export from './20261216_152502_enquiry_export';
+import * as migration_20261216_163638_theme_border_contrast from './20261216_163638_theme_border_contrast';
 
 export const migrations = [
   {
@@ -196,6 +197,11 @@ export const migrations = [
   {
     up: migration_20261216_152502_enquiry_export.up,
     down: migration_20261216_152502_enquiry_export.down,
-    name: '20261216_152502_enquiry_export'
+    name: '20261216_152502_enquiry_export',
+  },
+  {
+    up: migration_20261216_163638_theme_border_contrast.up,
+    down: migration_20261216_163638_theme_border_contrast.down,
+    name: '20261216_163638_theme_border_contrast'
   },
 ];

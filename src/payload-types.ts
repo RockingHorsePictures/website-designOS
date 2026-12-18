@@ -2504,13 +2504,37 @@ export interface SiteSetting {
  */
 export interface Theme {
   id: number;
+  /**
+   * The page background.
+   */
   canvas: string;
+  /**
+   * Cards, boxes and alternate sections.
+   */
   surface: string;
+  /**
+   * Body text and headings.
+   */
   text: string;
+  /**
+   * Captions, dates and small print.
+   */
   muted: string;
+  /**
+   * Links, buttons and the keyboard focus outline.
+   */
   accent: string;
+  /**
+   * Subtle tints: tags, selected items.
+   */
   highlight: string;
+  /**
+   * Borders of form fields and cards, dividers.
+   */
   border: string;
+  /**
+   * Text on buttons and other accent-coloured areas.
+   */
   inverse: string;
   bodyFont: 'system-sans' | 'system-serif' | 'system-mono' | 'inter' | 'source-sans-3' | 'lora' | 'custom';
   /**
