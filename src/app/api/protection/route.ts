@@ -119,7 +119,8 @@ export async function POST(request: Request) {
         { error: 'Ask a person to approve this change in the admin.' },
         { status: 403 },
       )
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object') return new Response('Invalid request', { status: 400 })
     const sections = sectionsOf(doc)
     const known = (name: unknown): name is string =>
       typeof name === 'string' && [...fields, ...sections].some((item) => item.name === name)

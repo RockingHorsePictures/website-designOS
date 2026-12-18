@@ -10,12 +10,15 @@ export async function POST(request: Request) {
   if (!user) return Response.json({ error: 'Sign in to run quality checks.' }, { status: 401 })
   if (request.headers.get('origin') !== new URL(request.url).origin)
     return Response.json({ error: 'Invalid origin.' }, { status: 403 })
-  const { collection, data, locale } = (await request.json()) as {
+  const body = (await request.json().catch(() => null)) as {
     collection: ContentCollection
     data: SearchDoc
     locale?: string
-  }
-  if (!contentCollections.includes(collection) || !data)
+  } | null
+  if (!body || typeof body !== 'object')
+    return Response.json({ error: 'Invalid document.' }, { status: 400 })
+  const { collection, data, locale } = body
+  if (!contentCollections.includes(collection) || !data || typeof data !== 'object')
     return Response.json({ error: 'Invalid document.' }, { status: 400 })
   const payload = await cms()
   if (typeof data.heroMedia?.image === 'number')

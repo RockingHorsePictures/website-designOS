@@ -179,6 +179,17 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — Editor API: a request that isn't JSON gets 400, not a server error
+
+- **The bug:** three editor routes parsed the request body without a guard, so a body that wasn't JSON (or wasn't an object) from a signed-in person returned 500. With the server-error log (#133) each one also became a recorded server error. The routes:
+  - `/api/quality`;
+  - `/api/publication`;
+  - `/api/protection`.
+- **The fix:** each now answers 400. Every other route with a JSON body already did; all were checked.
+- **Verified:**
+  - New browser test `tests/e2e/malformed-json.spec.ts`: for each route, a body that isn't JSON, `null`, or a bare string answers 400, and no server error is recorded. It failed on the code before the fix (500 from `/api/quality`).
+  - Full browser suite on a fresh database (p186): 173 passed, 1 skipped. Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 9: nightly encrypted backups and a restore drill
 
 Branch `feature/1.0-phase9-backups`, stacked on #133. Owner decision 2026-12-17: a separate Blob store, encrypted to a key the owner keeps offline, with 30 dailies and 12 monthlies.
