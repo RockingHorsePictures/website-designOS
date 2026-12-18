@@ -179,6 +179,27 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 0 follow-up: Dependabot, and `.github` files that never block updates
+
+Branch `feature/1.0-phase0-dependabot`, stacked on the version-source branch.
+
+- **Phase 0 re-verified (2026-12-16):** each item was checked against the code, and the roadmap is ticked.
+  - `npm audit --omit=dev` has no high or critical advisories; 6 moderate remain in development tooling.
+  - Next 16.5.1, Payload 3.96.0, Puck 0.24.3, React 19.3.1, sharp 0.35.6, undici 6.29.2, zod 4.6.7.
+  - `jose` is declared, and the Blob storage package is removed.
+  - Every action is pinned to a SHA.
+  - CI has the Node 22, Windows, audit-gate, pinned wait-on, mobile and retry jobs (green on #4).
+  - The one gap was Dependabot or Renovate.
+- **Dependabot** (`.github/dependabot.yml`): weekly grouped version updates for npm (root and installer) and for GitHub Actions, in the Design OS repository only.
+- **Verified problem found on the way:** a release adding any `.github` file outside `workflows/` would have broken every site's update.
+  - Deploy Button sites compare against the raw release tree, so the file went into the update.
+  - `publish-update.mjs` refuses any change under `.github/`.
+  - **Now:** the updater treats all of `.github/` like workflows. A site only hears about files it already has, listed for a person to copy. Starter exports leave `dependabot.yml` out.
+- **Tests:**
+  - A new installer test: a release adding `.github/dependabot.yml` still updates a site that lacks it. It fails on the previous code.
+  - 29 installer tests pass.
+  - An exported starter has no `dependabot.yml`, and its versions agree.
+
 ## Unreleased — 1.0 Phase 2: one version source, and release notes that flag migrations
 
 Branch `feature/1.0-phase2-version-source`, stacked on the section-versions branch.

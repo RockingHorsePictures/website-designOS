@@ -324,8 +324,10 @@ function releaseFilesFrom(tag, temp, raw, upstream = UPSTREAM, verified = {}) {
     installation: JSON.parse(readFileSync(path.join(out, 'designos-installation.json'), 'utf8')),
   }
 }
-// GitHub Actions tokens may not change workflow files, so PR mode leaves them for a person.
-const isWorkflow = (name) => name.startsWith('.github/workflows/')
+// GitHub Actions tokens may not change workflow files, so PR mode leaves them for a person. The
+// rest of .github (Design OS's own repository settings, such as Dependabot) is handled the same
+// way, as publish-update.mjs refuses any change there: a site only hears about files it has.
+const isWorkflow = (name) => name.startsWith('.github/')
 // Migrations the update adds that declare themselves destructive (src/lib/migration-safety.mjs).
 export function destructiveMigrations(existing, nextRoot) {
   return migrationNames(nextRoot)
@@ -481,7 +483,7 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
   // its concern, and changes to ones it has are listed for a person to copy.
   const workflowPlan = { changes: [], conflicts: [] }
   const used = (name) => current[name] !== undefined
-  // Workflows a site doesn't have are not its concern.
+  // Workflows (and other .github files) a site doesn't have are not its concern.
   plan.changes = plan.changes.filter((c) => !isWorkflow(c.path) || used(c.path))
   plan.conflicts = plan.conflicts.filter((c) => !isWorkflow(c) || used(c))
   if (pr) {

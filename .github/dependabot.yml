@@ -1,0 +1,29 @@
+# Design OS repository only: starter exports leave this file out, and site updates never add
+# it (scripts/upgrade.mjs). Sites take dependency upgrades through Design OS updates.
+# Security alerts and fixes come from the repository's Dependabot settings; these are weekly
+# version updates, grouped to keep reviews small. CI's `npm audit` gate and the weekly
+# Dependency audit workflow stay in place.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /installer
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+  # Action SHAs in designos-update.yml are copied in src/lib/update-workflow.ts; update both
+  # (tests/unit/platform.test.ts fails until they match).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
