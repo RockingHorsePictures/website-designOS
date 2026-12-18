@@ -24,9 +24,63 @@ export function awaitingSecondStep(request: NextRequest) {
   return request.cookies.get(secondStepCookie)?.value.split('.')[0] !== sid
 }
 
-// Every page gets a fresh script nonce and the Content Security Policy that requires it
-// (src/lib/csp.ts). Next.js reads the nonce from the request's policy header and adds it to its
-// scripts; server components read it from x-nonce. A client can never supply either.
+// Where a request for the public site is rendered (src/app/(site) or src/app/(draft)), from its
+// address and whether it depends on the visitor. Pure, so tests can cover every case.
+export type SiteRoute =
+  | { kind: 'api' }
+  | { kind: 'pass'; locale: string }
+  | { kind: 'not-found' }
+  | { kind: 'redirect'; to: string }
+  | {
+      kind: 'site'
+      view: 'live' | 'preview' | 'workspace'
+      locale: string
+      rest: string
+      // Rendered once and served to everyone from the cache (Live pages that ignore the request).
+      cached: boolean
+      target: string
+    }
+// Routes and files that keep their own addresses.
+const ownAddress =
+  /^\/(admin|api|editor|_next|_vercel|setup|connect-ai|preview-access|two-factor|og|\.well-known)(\/|$)/
+const pagePassword = /^designos-page-/ // src/lib/page-access.ts
+export function siteRoute(url: URL, cookieNames: string[]): SiteRoute {
+  const path = url.pathname
+  if (/^\/api(\/|$)/.test(path)) return { kind: 'api' }
+  const workspace = path === '/workspace-preview' || path.startsWith('/workspace-preview/')
+  const preview = path === '/preview' || path.startsWith('/preview/') || workspace
+  let rest = preview
+    ? path.slice((workspace ? '/workspace-preview' : '/preview').length) || '/'
+    : path
+  if (ownAddress.test(rest)) return preview ? { kind: 'not-found' } : { kind: 'pass', locale: '' }
+  const first = rest.split('/')[1]
+  let locale: string = defaultLocale
+  if (isLocale(first)) {
+    // The main language has no prefix: /en/about → /about.
+    if (first === defaultLocale)
+      return { kind: 'redirect', to: path.replace(`/${first}`, '') || '/' }
+    locale = first
+    rest = rest.slice(first.length + 1) || '/'
+  }
+  // Files at the root (robots.txt, sitemap.xml, llms.txt) are routes of their own; page slugs
+  // never contain a dot. The blog feed is part of the site.
+  if (!preview && rest !== '/blog/feed.xml' && /\.[^/]*$/.test(rest))
+    return { kind: 'pass', locale }
+  const view = workspace ? 'workspace' : preview ? 'preview' : 'live'
+  const cached =
+    view === 'live' &&
+    rest !== '/search' &&
+    rest !== '/blog/feed.xml' &&
+    !url.searchParams.has('page') &&
+    !cookieNames.some((name) => pagePassword.test(name))
+  const base = cached ? `/site/${locale}` : `/draft/${view}/${locale}`
+  return { kind: 'site', view, locale, rest, cached, target: base + (rest === '/' ? '' : rest) }
+}
+
+// Every page gets a Content Security Policy (src/lib/csp.ts). Pages rendered per request get a
+// fresh script nonce: Next.js reads it from the request's policy header and adds it to its
+// scripts, and server components read it from x-nonce. Cached Live pages get the nonce-free
+// policy. A client can never supply either header.
 export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
   headers.delete('x-nonce')
@@ -39,40 +93,46 @@ export function proxy(request: NextRequest) {
     url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`
     return NextResponse.redirect(url, 303)
   }
-  const nonce = makeNonce()
+  const decision = siteRoute(
+    request.nextUrl,
+    request.cookies.getAll().map((c) => c.name),
+  )
+  const cached = decision.kind === 'site' && decision.cached
+  const nonce = cached ? null : makeNonce()
   const policy = contentSecurityPolicy(nonce, {
     development: process.env.NODE_ENV === 'development',
     https: request.nextUrl.protocol === 'https:',
   })
-  headers.set('x-nonce', nonce)
-  headers.set('content-security-policy', policy)
-  const response = route(request, headers)
+  if (nonce) {
+    headers.set('x-nonce', nonce)
+    headers.set('content-security-policy', policy)
+  }
+  const response = route(request, headers, decision)
   response.headers.set('Content-Security-Policy', policy)
   return response
 }
 
-// Resolves the content channel (/preview, /workspace-preview or Live) and the language prefix
-// (/fr/…), then rewrites to the underlying route. Both headers are always overwritten, so
-// visitors cannot spoof them.
-function route(request: NextRequest, headers: Headers) {
+// Sets the content channel and language headers (always overwritten, so visitors cannot spoof
+// them) and rewrites site pages to their route.
+function route(
+  request: NextRequest,
+  headers: Headers,
+  decision = siteRoute(
+    request.nextUrl,
+    request.cookies.getAll().map((c) => c.name),
+  ),
+) {
   const path = request.nextUrl.pathname
-  const workspace = path === '/workspace-preview' || path.startsWith('/workspace-preview/')
-  const preview = path === '/preview' || path.startsWith('/preview/') || workspace
-  headers.set(
-    'x-designos-view',
-    workspace
-      ? 'workspace'
-      : preview
-        ? 'preview'
-        : path.startsWith('/editor/')
-          ? 'workspace'
-          : 'live',
-  )
+  const view =
+    decision.kind === 'site' ? decision.view : path.startsWith('/editor/') ? 'workspace' : 'live'
+  headers.set('x-designos-view', view)
+  headers.delete('x-designos-locale')
+  headers.delete('x-designos-path')
   // A Preview share link (/preview?share=…): keep the link in a cookie, so the pages and files
   // that follow carry it, and drop it from the address. It is checked on every request
   // (src/lib/site.ts, src/cms/access); an invalid or revoked one simply grants nothing.
   const share = request.nextUrl.searchParams.get('share')
-  if (preview && !workspace && share) {
+  if (decision.kind === 'site' && decision.view === 'preview' && share) {
     const url = request.nextUrl.clone()
     url.searchParams.delete('share')
     const response = NextResponse.redirect(url, 303)
@@ -87,38 +147,28 @@ function route(request: NextRequest, headers: Headers) {
     response.headers.set('Referrer-Policy', 'no-referrer')
     return response
   }
-  let rest = preview
-    ? path.slice((workspace ? '/workspace-preview' : '/preview').length) || '/'
-    : path
-  if (/^\/(admin|api|editor|_next|setup|connect-ai|preview-access)(\/|$)/.test(rest)) {
-    if (preview) return new NextResponse('Not found', { status: 404 })
-    headers.set('x-designos-locale', defaultLocale)
+  if (decision.kind === 'not-found') return new NextResponse('Not found', { status: 404 })
+  if (decision.kind === 'redirect') {
+    const url = request.nextUrl.clone()
+    url.pathname = decision.to
+    return NextResponse.redirect(url, 308)
+  }
+  if (decision.kind !== 'site') {
+    headers.set(
+      'x-designos-locale',
+      decision.kind === 'pass' && decision.locale ? decision.locale : defaultLocale,
+    )
     return NextResponse.next({ request: { headers } })
   }
-  const first = rest.split('/')[1]
-  let locale: string = defaultLocale
-  if (isLocale(first)) {
-    // The main language has no prefix: /en/about → /about.
-    if (first === defaultLocale) {
-      const url = request.nextUrl.clone()
-      url.pathname = path.replace(`/${first}`, '') || '/'
-      return NextResponse.redirect(url, 308)
-    }
-    locale = first
-    rest = rest.slice(first.length + 1) || '/'
+  headers.set('x-designos-locale', decision.locale)
+  headers.set('x-designos-path', decision.rest)
+  const url = request.nextUrl.clone()
+  url.pathname = decision.target
+  const response = NextResponse.rewrite(url, { request: { headers } })
+  if (decision.view !== 'live') {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    response.headers.set('Cache-Control', 'private, no-store')
   }
-  headers.set('x-designos-locale', locale)
-  headers.set('x-designos-path', rest)
-  if (preview || locale !== defaultLocale) {
-    const url = request.nextUrl.clone()
-    url.pathname = rest
-    const response = NextResponse.rewrite(url, { request: { headers } })
-    if (preview) {
-      response.headers.set('X-Robots-Tag', 'noindex, nofollow')
-      response.headers.set('Cache-Control', 'private, no-store')
-    }
-    return response
-  }
-  return NextResponse.next({ request: { headers } })
+  return response
 }
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] }

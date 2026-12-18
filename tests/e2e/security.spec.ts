@@ -192,14 +192,24 @@ test('visitors cannot load an image no release shows', async ({ page, playwright
   }
 })
 
-test('pages run only nonce-approved scripts, with no policy violations', async ({ page }) => {
+test('pages run only approved scripts, with no policy violations', async ({ page }) => {
   const violations: string[] = []
   page.on('console', (m) => {
     if (/Content.Security.Policy|Refused to/i.test(m.text())) violations.push(m.text())
   })
-  const first = (await page.goto('/'))!.headers()['content-security-policy']
-  const second = (await page.request.get('/')).headers()['content-security-policy']
+  const scripts = (policy: string) => /script-src ([^;]+)/.exec(policy)?.[1] || ''
+  // Cached Live pages: no nonce and no inline scripts, and the page's own policy narrows scripts
+  // to this site and the services it uses (src/lib/csp.ts).
+  const live = await page.goto('/')
+  expect(scripts(live!.headers()['content-security-policy'])).toBe("'self' https:")
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
+    'content',
+    /^script-src 'self'/,
+  )
+  // Pages rendered per request: a fresh nonce each time.
   const nonce = (policy: string) => /'nonce-([^']+)'/.exec(policy)?.[1]
+  const first = (await page.goto('/search?q=a'))!.headers()['content-security-policy']
+  const second = (await page.request.get('/search?q=a')).headers()['content-security-policy']
   expect(nonce(first)).toBeTruthy()
   expect(nonce(second)).not.toBe(nonce(first))
   expect(first).toContain("'strict-dynamic'")

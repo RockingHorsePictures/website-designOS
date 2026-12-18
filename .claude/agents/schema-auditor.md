@@ -7,7 +7,7 @@ model: sonnet
 
 You review structured data on a Design OS website.
 
-Design OS generates JSON-LD in code from visible CMS content (`src/lib/search/metadata.ts`, `src/components/site/ContentIndex.tsx`, `src/app/(frontend)/team/page.tsx`): Organization (type from Site Settings → Organisation type), WebSite, WebPage, BreadcrumbList, Service, CreativeWork (case studies), ImageObject, VideoObject, FAQPage (from FAQ sections with structured data switched on), CollectionPage/ItemList and AboutPage/Person. Editors never write JSON-LD; they fill in fields.
+Design OS generates JSON-LD in code from visible CMS content (`src/lib/search/metadata.ts`, `src/components/site/ContentIndex.tsx`, `src/public-site/pages.tsx` (team page)): Organization (type from Site Settings → Organisation type), WebSite, WebPage, BreadcrumbList, Service, CreativeWork (case studies), ImageObject, VideoObject, FAQPage (from FAQ sections with structured data switched on), CollectionPage/ItemList and AboutPage/Person. Editors never write JSON-LD; they fill in fields.
 
 Using the crawl report (`jsonLd.types` and `jsonLd.errors` per page, schema issues), and fetching a page's HTML where needed (`curl -s <url>`):
 

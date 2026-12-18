@@ -11,9 +11,32 @@ import { defaultLocale, enabledLocales, isLocale, type LocaleCode } from './loca
 import { channelRelease, findInRelease } from './release-cache'
 import { tokenDefaults } from '../design-system/tokens'
 import { typographyDefaults } from '../design-system/typography'
-export const siteView = cache(async () => {
-  const head = await headers()
-  const view = head.get('x-designos-view')
+export type SiteViewName = 'live' | 'preview' | 'workspace'
+type SiteRequest = { view?: SiteViewName; locale?: LocaleCode; path?: string; cached?: boolean }
+// The view, language and address of this request. Site pages take them from their route
+// (src/app/(site) for Live, src/app/(draft) for everything else; src/proxy.ts rewrites to them),
+// so Live pages render without reading the request and can be cached at the CDN. Other routes
+// (the composer, discovery files) fall back to the headers the proxy sets.
+const siteRequest = cache((): SiteRequest => ({}))
+export function enterSite(params: { view?: string; locale?: string }, path?: string) {
+  const view = params.view ?? 'live'
+  if (!['live', 'preview', 'workspace'].includes(view) || !isLocale(params.locale)) notFound()
+  const request = siteRequest()
+  request.view = view as SiteViewName
+  request.locale = params.locale
+  // Live routes have no view parameter: they are the cached ones.
+  request.cached = !params.view
+  if (path) request.path = path
+}
+// Whether this page is rendered once and cached for every visitor, so it must not depend on the
+// request (cookies, headers, the query string).
+export const isCachedRender = () => Boolean(siteRequest().cached)
+export const siteView = cache(async (): Promise<SiteViewName> => {
+  const request = siteRequest()
+  // Live never depends on who is asking: this is what keeps Live pages cacheable.
+  if (request.view === 'live') return 'live'
+  const head = request.view ? null : await headers()
+  const view = request.view ?? head!.get('x-designos-view')
   if (view === 'workspace' && (await currentUser())) return 'workspace'
   if (view !== 'preview') return 'live'
   // Private Preview: people signed in to the admin, or a valid share link.
@@ -24,8 +47,8 @@ export const siteView = cache(async () => {
     verifyShareToken((await cookies()).get(shareCookie)?.value, policy.epoch)
   )
     return 'preview'
-  const locale = head.get('x-designos-locale')
-  const rest = head.get('x-designos-path') || '/'
+  const locale = request.locale ?? (await headers()).get('x-designos-locale')
+  const rest = request.path ?? (await headers()).get('x-designos-path') ?? '/'
   const next = `/preview${locale && locale !== defaultLocale ? `/${locale}` : ''}${rest === '/' ? '' : rest}`
   redirect(`/preview-access?next=${encodeURIComponent(next)}`)
 })
@@ -37,7 +60,7 @@ export const siteSnapshot = cache(async () => {
 })
 // The language of this request, from the /<code>/ prefix the proxy removed.
 export const siteLocale = cache(async (): Promise<LocaleCode> => {
-  const value = (await headers()).get('x-designos-locale')
+  const value = siteRequest().locale ?? (await headers()).get('x-designos-locale')
   return isLocale(value) ? value : defaultLocale
 })
 // Languages this site publishes (release settings, or the workspace when previewing drafts).

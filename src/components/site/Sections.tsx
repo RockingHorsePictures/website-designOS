@@ -1,7 +1,7 @@
 import type { DataFromCollectionSlug } from 'payload'
 import { headers } from 'next/headers'
 import { listingOrder, querySort, sortDocs, type OrderedCollection } from '@/lib/ordering'
-import { siteCMS, siteLocale } from '@/lib/site'
+import { isCachedRender, siteCMS, siteLocale } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import {
   SectionView,
@@ -171,7 +171,8 @@ export async function sectionData(
     blocks,
     locale,
     turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
-    nonce: (await headers()).get('x-nonce'),
+    // Cached Live pages have no nonce (src/lib/csp.ts).
+    nonce: isCachedRender() ? null : (await headers()).get('x-nonce'),
     site,
   }
 }

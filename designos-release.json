@@ -8,7 +8,7 @@
     "src/components/site",
     "src/styles/proof.css",
     "src/editor/registry",
-    "src/app/(frontend)/layout.tsx",
+    "src/public-site/layout.tsx",
     ".claude"
   ]
 }
