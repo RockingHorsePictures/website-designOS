@@ -5,11 +5,12 @@ import { createServer } from 'node:http'
 import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
-const { getPayload } = await import('payload')
+const { getPayload, APIError } = await import('payload')
 const { sql } = await import('@payloadcms/db-postgres')
 const { default: config } = await import('../payload.config')
 const { suggest, acceptSuggestion } = await import('../src/lib/ai/suggest-run')
 const { undoAIChange } = await import('../src/lib/ai-live/changes')
+const { aiSpend } = await import('../src/lib/ai/budget')
 const payload = await getPayload({ config })
 
 // The stand-in answers by kind, using what it was given (so ids and sentences are real).
@@ -20,6 +21,7 @@ type Body = {
   output_config: { format: { schema: { required: string[] } } }
 }
 const asked: Body[] = []
+let down = false
 function answer(body: Body) {
   const context = JSON.parse(body.messages[0].content)
   const fact = context.approvedFacts[0]?.id
@@ -119,6 +121,12 @@ const server = createServer((req, res) => {
     const body = JSON.parse(raw) as Body
     asked.push(body)
     res.setHeader('content-type', 'application/json')
+    if (down) {
+      res.statusCode = 529
+      return res.end(
+        JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: 'Busy.' } }),
+      )
+    }
     res.end(
       JSON.stringify({
         id: 'msg_test',
@@ -405,6 +413,22 @@ try {
   })
   assert.equal(french.title, 'Identité de marque (test)')
   assert.equal((await current()).title, `Suggest service ${stamp}`)
+
+  // The AI service down: asking fails with an error that isn't a refusal of the request, which the
+  // suggestions endpoint answers with "The AI service didn’t answer" (502). Nothing is written
+  // and nothing is charged; when the service is back, suggestions work again.
+  down = true
+  const spent = (await aiSpend(payload)).day
+  const untouched = await current()
+  const failed = await suggest(payload, editor as never, args('title')).then(
+    () => null,
+    (error: unknown) => error,
+  )
+  assert.ok(failed instanceof Error && !(failed instanceof APIError), String(failed))
+  assert.equal((await aiSpend(payload)).day, spent)
+  assert.equal((await current()).updatedAt, untouched.updatedAt)
+  down = false
+  assert.equal((await suggest(payload, editor as never, args('title'))).status, 'ok')
 
   // At the budget, suggestions pause without calling the AI; with AI off, they are off.
   const calls = asked.length

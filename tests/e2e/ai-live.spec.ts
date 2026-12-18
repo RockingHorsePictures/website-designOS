@@ -2,7 +2,7 @@ import { test, expect, request as http } from '@playwright/test'
 import { login } from './auth'
 import { spawn, spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import pg from 'pg'
 import path from 'node:path'
@@ -10,6 +10,10 @@ import path from 'node:path'
 // Never touch the developer's real connection: the CLI children inherit this throwaway path.
 const liveFile = path.join(os.tmpdir(), `designos-e2e-ai-live-${process.pid}.json`)
 process.env.DESIGNOS_AI_LIVE_FILE = liveFile
+const contextFile = path.join(os.tmpdir(), `designos-e2e-ai-context-${process.pid}.json`)
+process.env.DESIGNOS_AI_CONTEXT_FILE = contextFile
+// Nor this folder's database profiles (.env is the developer's own): only the live connection.
+process.env.DESIGNOS_ENV_DIR = mkdtempSync(path.join(os.tmpdir(), 'designos-e2e-env-'))
 
 // The bridge never sees the test's database address (used below only to move the key's date).
 const { DATABASE_URL: databaseURL, ...bridgeEnv } = process.env
@@ -372,6 +376,160 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     const summary = JSON.parse(shots.content![0].text)
     expect(summary.pages[0].shots.map((s: { width: number }) => s.width)).toEqual([390, 1440])
     rmSync(summary.out, { recursive: true, force: true })
+
+    // Every tool is listed, with its input schema.
+    const { tools } = (await ask('tools/list', {})) as unknown as {
+      tools: { name: string; description: string; inputSchema: { type: string } }[]
+    }
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'audit_site',
+      'cms_batch',
+      'cms_read',
+      'cms_upload_image',
+      'cms_write',
+      'describe_collection',
+      'designos_check',
+      'designos_context',
+      'list_sections',
+      'preview_page',
+      'site_health',
+      'validate_composition',
+    ])
+    for (const tool of tools) {
+      expect(tool.inputSchema.type).toBe('object')
+      expect(tool.description.length).toBeGreaterThan(40)
+    }
+    // designos_check and designos_context: the connection's scope, and the site's content saved
+    // to the context file (a throwaway one here).
+    const checked = await ask('tools/call', { name: 'designos_check', arguments: {} })
+    expect(checked.isError, checked.content?.[0].text).toBeUndefined()
+    expect(JSON.parse(checked.content![0].text).live.scope).toBeTruthy()
+    const context = await ask('tools/call', { name: 'designos_context', arguments: {} })
+    expect(context.isError, context.content?.[0].text).toBeUndefined()
+    const saved = JSON.parse(context.content![0].text)
+    expect(saved.file).toBe(contextFile)
+    expect(saved.summary.live.collections.map((c: { slug: string }) => c.slug)).toContain(
+      'services',
+    )
+    rmSync(contextFile, { force: true })
+    // cms_write: a draft, then an update from that read. A stale update comes back as a tool
+    // error the AI can read, not as a protocol error.
+    const client = await call('cms_write', {
+      action: 'create',
+      collection: 'clients',
+      data: { name: `MCP W ${stamp}` },
+      rationale: 'Adds a client named in the brief.',
+    })
+    const stale = await ask('tools/call', {
+      name: 'cms_write',
+      arguments: {
+        environment: 'live',
+        action: 'update',
+        collection: 'clients',
+        id: client.id,
+        data: { name: 'Stale' },
+        expectedUpdatedAt: '2000-01-01T00:00:00.000Z',
+        rationale: 'Renames it.',
+      },
+    })
+    expect(stale.isError).toBe(true)
+    expect(stale.content![0].text).toMatch(/changed since you read it/)
+    const renamed = await call('cms_write', {
+      action: 'update',
+      collection: 'clients',
+      id: client.id,
+      data: { name: `MCP W2 ${stamp}` },
+      expectedUpdatedAt: client.updatedAt,
+      rationale: 'Renames it.',
+    })
+    expect(renamed.name).toBe(`MCP W2 ${stamp}`)
+    await page.request.delete(`/api/clients/${client.id}`, { headers: origin })
+    // cms_upload_image: a PNG from this folder goes to the live site as multipart form data, and
+    // its description is an AI draft for a person to check.
+    mkdirSync(path.join('.designos', 'tmp'), { recursive: true })
+    const photo = path.join('.designos', 'tmp', `mcp-${stamp}.png`)
+    writeFileSync(
+      photo,
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    )
+    try {
+      const uploaded = await call('cms_upload_image', {
+        file: photo,
+        alt: `MCP upload ${stamp}`,
+        rationale: 'Adds a photo for the brief.',
+      })
+      expect(uploaded).toMatchObject({
+        alt: `MCP upload ${stamp}`,
+        altSource: 'ai-draft',
+        mimeType: 'image/png',
+      })
+      const file = await page.request.get(uploaded.url)
+      expect(file.status()).toBe(200)
+      expect(file.headers()['content-type']).toBe('image/png')
+      await page.request.delete(`/api/media/${uploaded.id}`, { headers: origin })
+    } finally {
+      rmSync(photo, { force: true })
+    }
+    const both = await ask('tools/call', {
+      name: 'cms_upload_image',
+      arguments: {
+        environment: 'live',
+        file: 'x.png',
+        url: 'https://example.com/x.png',
+        rationale: 'x',
+      },
+    })
+    expect(both.isError).toBe(true)
+    expect(both.content![0].text).toBe('Give either file or url.')
+    // list_sections, site_health and audit_site.
+    const sections = await ask('tools/call', { name: 'list_sections', arguments: {} })
+    expect(sections.isError, sections.content?.[0].text).toBeUndefined()
+    expect(sections.content![0].text).toContain('FAQ')
+    const health = await call('site_health', {})
+    expect(health).toBeTruthy()
+    const audited = await ask('tools/call', {
+      name: 'audit_site',
+      arguments: { url: base, maxPages: 2 },
+    })
+    expect(audited.isError, audited.content?.[0].text).toBeUndefined()
+    const report = audited.content![0].text.match(/Full data: (.+report\.json)$/)?.[1]
+    expect(report).toBeTruthy()
+    rmSync(path.dirname(report!), { recursive: true, force: true })
+
+    // Protocol mistakes are JSON-RPC errors: an unknown tool or method, and a line that isn't
+    // JSON. A notification gets no answer, and the server goes on answering.
+    const rpc = async (line: string, id: number | null) => {
+      mcp.stdin.write(line + '\n')
+      await expect.poll(() => replies.has(id as number), { timeout: 30_000 }).toBe(true)
+      return (replies.get(id as number) as { error?: { code: number; message: string } }).error
+    }
+    const unknownTool = ++asked
+    expect(
+      await rpc(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: unknownTool,
+          method: 'tools/call',
+          params: { name: 'no_such_tool', arguments: {} },
+        }),
+        unknownTool,
+      ),
+    ).toEqual({ code: -32602, message: 'Unknown tool: no_such_tool' })
+    const unknownMethod = ++asked
+    expect(
+      (
+        await rpc(
+          JSON.stringify({ jsonrpc: '2.0', id: unknownMethod, method: 'resources/list' }),
+          unknownMethod,
+        )
+      )?.code,
+    ).toBe(-32601)
+    expect((await rpc('not json', null))?.code).toBe(-32700)
+    mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')
+    expect(await ask('ping', {})).toEqual({})
   } finally {
     mcp.kill()
   }

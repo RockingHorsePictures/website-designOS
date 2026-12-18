@@ -100,7 +100,7 @@ try {
   assert.equal((await live.collectConnection(payload, started.code, 'wrong')).status, 'expired')
   const collected = await live.collectConnection(payload, started.code, started.secret)
   assert.equal(collected.status, 'approved')
-  const key = (collected as { key: string }).key
+  let key = (collected as { key: string }).key
   assert.equal(
     (await live.collectConnection(payload, started.code, started.secret)).status,
     'expired',
@@ -592,6 +592,55 @@ try {
     await assert.rejects(undoAIChanges(payload, ai!, ids), /Only a person/)
   }
 
+  // Writes at the same moment. Of several AI writes from the same read, exactly one is saved and
+  // the rest are told the record changed. An AI write racing a person's save never overwrites
+  // it: whichever goes first, the person's value is what remains.
+  const racer = await payload.create({
+    collection: 'services',
+    draft: true,
+    data: { title: `Race ${stamp}`, _status: 'draft' } as never,
+  })
+  created.push(['services', racer.id])
+  const latest = () =>
+    payload.findByID({ collection: 'services', id: racer.id, draft: true, depth: 0 })
+  const from = String((await latest()).updatedAt)
+  const together = await Promise.allSettled(
+    Array.from({ length: 6 }, (_, i) =>
+      write(ai!, {
+        action: 'update',
+        collection: 'services',
+        id: racer.id,
+        data: { summary: `AI ${i}` },
+        expectedUpdatedAt: from,
+      }),
+    ),
+  )
+  assert.equal(together.filter((r) => r.status === 'fulfilled').length, 1, 'one write is saved')
+  for (const r of together)
+    if (r.status === 'rejected') assert.match(String(r.reason), /changed since you read it/)
+  for (let round = 0; round < 12; round++) {
+    const seen = String((await latest()).updatedAt)
+    const person = await createLocalReq({ user: admin }, payload)
+    const [, saved] = await Promise.allSettled([
+      write(ai!, {
+        action: 'update',
+        collection: 'services',
+        id: racer.id,
+        data: { summary: `AI ${round}` },
+        expectedUpdatedAt: seen,
+      }),
+      payload.update({
+        collection: 'services',
+        id: racer.id,
+        data: { summary: `Person ${round}` },
+        draft: true,
+        req: person,
+      }),
+    ])
+    assert.equal(saved.status, 'fulfilled')
+    assert.equal((await latest()).summary, `Person ${round}`, 'the person’s save remains')
+  }
+
   // 6. Code previews stay read-only; the time limit and Disconnect end write access.
   const saved = process.env.VERCEL_ENV
   process.env.VERCEL_ENV = 'preview'
@@ -611,12 +660,24 @@ try {
     if (saved === undefined) delete process.env.VERCEL_ENV
     else process.env.VERCEL_ENV = saved
   }
+  // Connecting another tool switches AI edits off: the owner allowed them for the one it replaces,
+  // whose key stops working.
+  await live.setAIEditing(payload, new Date(Date.now() + 86_400_000))
+  assert(!readOnlyAI((await asAI(key)) as never))
+  const another = await live.startConnection(payload, 'Second tool', {})
+  await live.decideConnection(payload, another.code, true)
+  const replaced = key
+  key = ((await live.collectConnection(payload, another.code, another.secret)) as { key: string })
+    .key
+  assert.equal(await asAI(replaced), null, 'the replaced key stops working')
+  assert(readOnlyAI((await asAI(key)) as never), 'a new connection starts read-only')
+  await live.setAIEditing(payload, new Date(Date.now() + 86_400_000))
   await live.setAIEditing(payload, new Date(Date.now() - 1000))
   assert(readOnlyAI((await asAI(key)) as never), 'edits stop when the time runs out')
   await live.disconnectAI(payload)
   assert.equal(await asAI(key), null, 'Disconnect revokes the key')
   console.log(
-    'PASS: approved connection (one-time key, decline), read-only by default, time-limited drafts, stale-write refusal, locks, change log, undo that keeps later human edits, undo of additions (refused once a person has saved them, or while still used in any language), AI image descriptions kept as drafts until a person confirms them, no publishing, read-only code previews, expiry and disconnect.',
+    'PASS: approved connection (one-time key, decline), read-only by default, time-limited drafts, stale-write refusal, simultaneous writes, a new connection starting read-only, locks, change log, undo that keeps later human edits, undo of additions (refused once a person has saved them, or while still used in any language), AI image descriptions kept as drafts until a person confirms them, no publishing, read-only code previews, expiry and disconnect.',
   )
 } finally {
   const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
@@ -634,6 +695,17 @@ try {
   const user = await live.liveAIUser(payload)
   if (user && !existingLive)
     await payload.delete({ collection: 'users', id: user.id, overrideAccess: true })
+  // A connection that was here before the test keeps the edit window it had.
+  else if (user && existingLive)
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      overrideAccess: true,
+      data: {
+        aiReadOnly: existingLive.aiReadOnly,
+        aiWriteUntil: existingLive.aiWriteUntil ?? null,
+      } as never,
+    })
   const pg = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } })
     .drizzle
   const { sql } = await import('@payloadcms/db-postgres')

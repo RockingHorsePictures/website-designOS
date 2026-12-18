@@ -118,7 +118,7 @@ export function ConnectDecision() {
       {pending.replacesConnection && (
         <p role="note" className="setup-warning">
           <strong>This replaces your current AI connection.</strong> The tool connected now will
-          stop working.
+          stop working, and AI edits are switched off until you allow them again.
         </p>
       )}
       <button type="button" onClick={() => decide(true)} disabled={state === 'busy'}>

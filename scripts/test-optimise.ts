@@ -83,6 +83,8 @@ function answer(body: Body) {
   }
   return {}
 }
+// While `down`, the stand-in answers as an overloaded AI service.
+let down = false
 const server = createServer((req, res) => {
   let raw = ''
   req.on('data', (chunk) => (raw += chunk))
@@ -90,6 +92,12 @@ const server = createServer((req, res) => {
     const body = JSON.parse(raw) as Body & { model: string }
     calls++
     res.setHeader('content-type', 'application/json')
+    if (down) {
+      res.statusCode = 529
+      return res.end(
+        JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: 'Busy.' } }),
+      )
+    }
     res.end(
       JSON.stringify({
         id: 'msg_test',
@@ -300,6 +308,24 @@ try {
   assert.equal(run.paused, 'limit')
   assert.equal(run.position, 0, 'the fix is tried again on Continue')
   process.env.AI_DAILY_LIMIT = '1000'
+  run = await resumeOptimise(payload, run.id)
+  assert.equal(run.status, 'running')
+  // The AI service down: the run pauses with the error, nothing is written, and the fix is tried
+  // again on Continue.
+  const changeCount = async () =>
+    (
+      (await db.execute(sql`SELECT count(*)::int AS n FROM designos_ai_changes`)) as unknown as {
+        rows: { n: number }[]
+      }
+    ).rows[0].n
+  const written = await changeCount()
+  down = true
+  run = await step(run.id)
+  down = false
+  assert.equal(run.status, 'paused')
+  assert.equal(run.paused, 'error')
+  assert.equal(run.position, 0, 'the fix is tried again on Continue')
+  assert.equal(await changeCount(), written, 'nothing was written')
   run = await resumeOptimise(payload, run.id)
   assert.equal(run.status, 'running')
   run = await step(run.id)

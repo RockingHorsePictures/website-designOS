@@ -179,6 +179,41 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 10: AI suite
+
+- **Found and fixed:**
+  - **The edit window outlived its connection.** Approving a new AI connection kept the old one's edit window, so a newly connected tool (another computer, say) could save drafts at once, on permission given for a different tool. A new connection now starts read-only. The approval page's "This replaces your current AI connection" warning says AI edits are switched off until the owner allows them again (checked at 1440 and 390 px), and `docs/AI_CONNECTION.md` says so too.
+  - **A failed run polluted the next one.** A failed `test:ai-live` run left the live AI account's edit window open, so every later run failed at its first check. The test now restores the window it found.
+  - **The MCP harness touched the developer's own files.** It would have written the developer's own `.designos/ai-context.json`, and reached this folder's local database profile. The context file can now be set with `DESIGNOS_AI_CONTEXT_FILE`, and the browser test points it, and the env folder (`DESIGNOS_ENV_DIR`), at throwaway ones.
+- **MCP stdio harness** (`tests/e2e/ai-live.spec.ts`), against the running site:
+  - all twelve tools are listed with input schemas, and each is called;
+  - a stale write and a bad upload come back as `isError` with the reason;
+  - an unknown tool or method, and a line that isn't JSON, come back as JSON-RPC errors;
+  - a notification gets no answer.
+  - The MCP server's command runner moved to `scripts/mcp-run.mjs`. Unit tests show that a command running too long is stopped, and that a failure is put into words (`tests/unit/mcp-run.test.ts`).
+- **Live multipart upload:**
+  - a unit test checks the form the live client sends: the request with its `requestId`, then the file's bytes, name and type. It also checks that a non-image is refused before anything is sent (`tests/unit/ai-live-client.test.ts`).
+  - The same test file checks retries: a write that meets a temporary error, or no answer, is sent three times with the same `requestId`, and a refusal is not retried.
+  - In the browser test, an image uploaded through MCP reaches the site, is served, and is marked as an AI draft.
+- **Simultaneous writes** (`test:ai-live`):
+  - of six AI writes from the same read, exactly one is saved;
+  - over twelve rounds, an AI write racing a person's save never overwrites it.
+  - Without the AI's content lock, two of the six were saved; without the lock on a person's save, the race test failed too.
+- **The AI service down:**
+  - **Descriptions** (`test:ai-budget`):
+    - after an error answer and the SDK's retries, nothing is charged;
+    - a call that got no answer keeps its estimate, since it may have been billed;
+    - a nonsense answer is charged what it used;
+    - an upload is saved without a description, marked for a person to write, and works again when the service is back.
+  - **Suggestions** (`test:ai-suggest`): they fail with the error the endpoint turns into "The AI service didn’t answer", writing and charging nothing.
+  - **Optimise** (`test:optimise`): a run pauses with the error, writes nothing, and the same fix is tried again on Continue.
+  - Each check was mutation-tested.
+- **Already covered, now ticked:**
+  - `ai-draft` provenance (#27);
+  - Undo safety (#26, #81);
+  - suggestion budgets (#121).
+- **Verified:** full browser suite on a fresh database: 183 passed, 1 skipped. 107 unit test files (600 tests), typecheck, lint and prettier clean.
+
 ## Unreleased — Rotating the site secret no longer locks everyone out of two-step sign-in
 
 - **The problem (found by the Phase 10 rotation check).** Rotating the site secret as `docs/OPERATIONS.md` described would have locked everyone with two-step sign-in out, administrators included:

@@ -19,8 +19,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createInterface } from 'node:readline'
 import { findMissing, removeOldReads, saveIfLarge } from './mcp-results.mjs'
-import { databaseEnvironments, envFiles, envLabels, envPath } from './ai-env.mjs'
+import { contextFile, databaseEnvironments, envFiles, envLabels, envPath } from './ai-env.mjs'
 import { bridgePool } from './mcp-bridges.mjs'
+import { failure, runCommand } from './mcp-run.mjs'
 import { downloadImage } from './fetch-image.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -28,45 +29,7 @@ process.chdir(root)
 const tsx = path.join(root, 'node_modules/tsx/dist/cli.mjs')
 const LIMIT = 150_000
 
-function run(args, timeout = 180_000) {
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, args, { cwd: root, windowsHide: true, env: process.env })
-    let stdout = ''
-    let stderr = ''
-    let timedOut = false
-    const timer = setTimeout(() => {
-      timedOut = true
-      child.kill()
-    }, timeout)
-    child.stdout.on('data', (d) => (stdout += d))
-    child.stderr.on('data', (d) => (stderr += d))
-    child.on('error', (error) => {
-      clearTimeout(timer)
-      resolve({ code: null, timedOut, stdout: '', stderr: error.message })
-    })
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      resolve({
-        code,
-        timedOut,
-        stdout: stdout.trim(),
-        stderr: stderr.replace(/npm notice.*\n?/g, '').trim(),
-      })
-    })
-  })
-}
-// Why a command failed, in words, or '' when it succeeded. A command that was stopped (a timeout,
-// or a signal) has no exit code; it is a failure, never output to parse.
-function failure(r, what, timeout = 180_000) {
-  if (r.timedOut)
-    return `${what} took longer than ${Math.round(timeout / 1000)} seconds and was stopped. Try again, or narrow the request.`
-  if (r.code === 0) return ''
-  return (
-    r.stderr ||
-    r.stdout ||
-    `${what} stopped unexpectedly${r.code === null ? '' : ` (exit code ${r.code})`}.`
-  )
-}
+const run = (args, timeout) => runCommand(args, { cwd: root, timeout })
 const clip = (text) =>
   text.length > LIMIT
     ? `${text.slice(0, LIMIT)}\n… [truncated ${text.length - LIMIT} characters; narrow the request or read the saved file]`
@@ -219,7 +182,7 @@ const tools = [
     },
     call: async ({ full }) => {
       await bridge('context')
-      const context = JSON.parse(readFileSync('.designos/ai-context.json', 'utf8'))
+      const context = JSON.parse(readFileSync(contextFile, 'utf8'))
       if (full) return JSON.stringify(context, null, 2)
       const summary = Object.fromEntries(
         Object.entries(context).map(([name, value]) => [
@@ -250,7 +213,7 @@ const tools = [
           },
         ]),
       )
-      return JSON.stringify({ file: '.designos/ai-context.json', summary }, null, 2)
+      return JSON.stringify({ file: contextFile, summary }, null, 2)
     },
   },
   {

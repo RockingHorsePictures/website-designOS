@@ -381,16 +381,16 @@ Build these suites and run them in CI. Each phase's PR adds tests for what it ch
    - [x] rate limits; _(#137: enquiries, page passwords (counted atomically under 25 parallel tries), AI connection requests, measurement and two-step codes; sign-in in `test:security`)_
    - [x] `/preview` access; _(#137: pages, files, the workspace view, the CMS API and forged, altered or malformed share links)_
    - [x] secret rotation. _(#138: rotating as documented locked everyone out of two-step sign-in; the previous secret is now kept for reading only, secrets are sealed again at sign-in, and a command-line reset covers a lost secret. Checked in `test:security` and in the running app)_
-4. [ ] **AI suite:**
-   - [ ] an MCP stdio harness covering every tool, timeouts and `isError`;
-   - [ ] live multipart upload;
+4. [x] **AI suite:** _(#139, with earlier PRs as noted)_
+   - [x] an MCP stdio harness covering every tool, timeouts and `isError`; _(#139: every tool listed and called against the running site, tool failures as `isError`, protocol mistakes as JSON-RPC errors; commands that run too long are stopped (unit), as are bridge requests (#128))_
+   - [x] live multipart upload; _(#139: the form the client sends, and an upload through MCP to the running site, served afterwards)_
    - [x] idempotent creates;
-   - [ ] concurrent-update races;
+   - [x] concurrent-update races; _(#139: of six AI writes from one read exactly one is saved; an AI write racing a person's save never overwrites it. Mutation-checked on both locks)_
    - [x] AI writes outside the bridge are logged or refused;
-   - [ ] `ai-draft` provenance;
-   - [ ] Undo safety;
-   - [ ] suggestion budgets;
-   - [ ] provider-down fallback.
+   - [x] `ai-draft` provenance; _(#27, and #139 through MCP)_
+   - [x] Undo safety; _(#26 and #81: `test:ai-live` and the AI-live browser test)_
+   - [x] suggestion budgets; _(#121: `test:ai-suggest`)_
+   - [x] provider-down fallback. _(#139: uploads, descriptions, suggestions and Optimise, with what a failed call costs)_
 5. [ ] **Publishing suite:** the three-state status across every collection and global, diff accuracy, rollback, scheduled whole-site publish, the per-section invalid-prop fallback, and release-format upcasting.
 6. [ ] **Visual regression:** Playwright screenshots of the fixture and record templates at 3 widths.
 7. [ ] **Lighthouse CI budgets:** LCP under 2.5 s, CLS under 0.1, TBT under 200 ms, JS under about 150 kB per page, fonts preloaded.
