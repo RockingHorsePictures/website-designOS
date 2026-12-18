@@ -14,6 +14,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { declaresDestructive } from '../src/lib/migration-safety.mjs'
+import { readPending, settlePending, upstreamSuffix, writePending } from './update-conflicts.mjs'
 
 export const hash = (bytes, name = '') =>
   createHash('sha256')
@@ -162,10 +163,10 @@ async function latestTag() {
 }
 // Files and hashes of an upstream release. Installer sites received the exported starter;
 // Deploy Button sites are a copy of the whole repository, so they compare against the raw tree.
-function releaseFiles(tag, temp, raw) {
+function releaseFilesFrom(tag, temp, raw, upstream = UPSTREAM) {
   const source = path.join(temp, `source-${tag}`)
   if (!existsSync(source))
-    execFileSync('git', ['clone', '--depth', '1', '--branch', tag, UPSTREAM, source], {
+    execFileSync('git', ['clone', '--depth', '1', '--branch', tag, upstream, source], {
       stdio: 'pipe',
     })
   if (raw) {
@@ -222,7 +223,7 @@ function pullRequestBody(from, to, plan, manual = [], destructive = []) {
         ]
       : []),
     plan.conflicts.length
-      ? `- ⚠️ ${plan.conflicts.length} file(s) were customised on this site **and** changed upstream. Your version is kept; the new upstream version is saved beside it as \`<file>.designos-upstream\`. Ask Claude Code to "merge the Design OS update conflicts", or merge them by hand, then delete the \`.designos-upstream\` files:\n${plan.conflicts.map((c) => `  - \`${c}\``).join('\n')}`
+      ? `- ⚠️ ${plan.conflicts.length} file(s) were customised on this site **and** changed upstream. Your version is kept; the new upstream version is saved beside it as \`<file>.designos-upstream\`. Ask Claude Code to "merge the Design OS update conflicts", or merge them by hand, then delete the \`.designos-upstream\` files. **Until then the tests fail and your live site is not updated** (it keeps running as it is), and the next update offers these changes again:\n${plan.conflicts.map((c) => `  - \`${c}\``).join('\n')}`
       : '- No conflicts.',
     ...(manual.length
       ? [
@@ -234,7 +235,14 @@ function pullRequestBody(from, to, plan, manual = [], destructive = []) {
   ].join('\n')
 }
 
-export async function upgrade(args = process.argv.slice(2), root = process.cwd()) {
+const openPullRequest = (root, title, body, branch) =>
+  execFileSync('gh', ['pr', 'create', '--title', title, '--body', body, '--head', branch], {
+    cwd: root,
+    stdio: 'pipe',
+  })
+// options.upstream and options.openPullRequest exist for tests (installer/test).
+export async function upgrade(args = process.argv.slice(2), root = process.cwd(), options = {}) {
+  const releaseFiles = (tag, temp, raw) => releaseFilesFrom(tag, temp, raw, options.upstream)
   let tag = args.find((arg) => !arg.startsWith('--'))
   if (tag === 'latest' || !tag) tag = await latestTag()
   if (!/^v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(tag || ''))
@@ -258,15 +266,20 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
   const next = releaseFiles(tag, temp, deployButton)
   const nextRoot = next.root
   const nextInstallation = next.installation
+  const pending = readPending(root)
   const current = {}
   for (const name of new Set([
     ...Object.keys(installation.files),
     ...Object.keys(nextInstallation.files),
+    ...pending.map((entry) => entry.path),
   ])) {
     const filename = safePath(root, name)
     if (existsSync(filename)) current[name] = hash(readFileSync(filename), name)
   }
-  const plan = planUpgrade(installation.files, current, nextInstallation.files)
+  // Changes from earlier updates that still need a person keep their old baseline, so they are
+  // offered again rather than lost (scripts/update-conflicts.mjs).
+  const { baseline, unresolved } = settlePending(pending, installation.files, root, current)
+  const plan = planUpgrade(baseline, current, nextInstallation.files)
   const destructive = destructiveMigrations(migrationNames(root), nextRoot)
   // Update pull requests cannot change workflow files. Sites made with the Deploy Button only
   // have the updates workflow (added from the Overview); workflows a site doesn't have are not
@@ -350,6 +363,8 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
       return p && existsSync(p) ? readFileSync(p, 'utf8') : null
     }
     for (const name of [...plan.conflicts]) {
+      // Not merged since an earlier update: its baseline is from an older release than baseRoot.
+      if (unresolved.includes(name)) continue
       const base = read(baseRoot, name)
       const mine = read(root, name)
       const theirs = read(nextRoot, name)
@@ -424,9 +439,26 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
     })
   for (const conflict of plan.conflicts) {
     const upstream = safePath(nextRoot, conflict)
-    if (existsSync(upstream))
-      writeFileSync(`${safePath(root, conflict)}.designos-upstream`, readFileSync(upstream))
+    const copy = `${safePath(root, conflict)}${upstreamSuffix}`
+    if (existsSync(upstream)) writeFileSync(copy, readFileSync(upstream))
+    // An update that removes a file the site changed: an empty copy marks it for review.
+    else writeFileSync(copy, '')
   }
+  writePending(root, [
+    ...plan.conflicts.map((name) => ({
+      path: name,
+      release: tag,
+      base: baseline[name] ?? null,
+      upstream: nextInstallation.files[name] ?? null,
+    })),
+    ...manual.map((change) => ({
+      path: change.path,
+      release: tag,
+      base: baseline[change.path] ?? null,
+      upstream: nextInstallation.files[change.path] ?? null,
+      workflow: true,
+    })),
+  ])
   // Deploy Button sites track their version in designos-release.json (updated with the files).
   if (!deployButton)
     writeFileSync(
@@ -448,22 +480,11 @@ export async function upgrade(args = process.argv.slice(2), root = process.cwd()
   git(root, 'push', '-u', 'origin', branch)
   const title = `Update Design OS to ${tag}${plan.conflicts.length ? ' (needs review)' : ''}`
   try {
-    execFileSync(
-      'gh',
-      [
-        'pr',
-        'create',
-        '--title',
-        title,
-        '--body',
-        pullRequestBody(installation.version, tag, plan, manual, destructive),
-        '--head',
-        branch,
-      ],
-      {
-        cwd: root,
-        stdio: 'pipe',
-      },
+    ;(options.openPullRequest || openPullRequest)(
+      root,
+      title,
+      pullRequestBody(installation.version, tag, plan, manual, destructive),
+      branch,
     )
     console.log(`Opened a pull request: ${title}`)
   } catch {
