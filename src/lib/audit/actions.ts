@@ -20,6 +20,10 @@ export const auditActions = [
   { value: 'demo-removed', label: 'Demo content removed' },
   { value: 'deleted', label: 'Deleted' },
   { value: 'session-ended', label: 'Session signed out' },
+  { value: 'ai-connected', label: 'AI connected' },
+  { value: 'ai-connection-refused', label: 'AI connection refused' },
+  { value: 'ai-disconnected', label: 'AI disconnected' },
+  { value: 'ai-editing', label: 'AI editing changed' },
   { value: 'signed-out-everywhere', label: 'Signed out everywhere' },
 ] as const
 export type AuditAction = (typeof auditActions)[number]['value']

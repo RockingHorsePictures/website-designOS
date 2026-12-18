@@ -85,7 +85,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] a breached-password check _(Have I Been Pwned's range API, the owner's decision of 2026-12-15. If the service cannot be reached, the password is allowed and a warning is logged)_;
   - [x] a human audit log (publish, approve/unlock, role changes, sign-ins, imports, deletes) _(Administration → Audit log, administrators only; entries kept for 12 months, the period the owner chose for enquiries on 2026-12-15)_;
   - [x] a session list with revoke and "sign out everywhere" _(account screen; administrators also on anyone's account)_;
-  - [ ] alerts for new admins or AI connections;
+  - [x] alerts for new admins or AI connections _(email to every administrator, and on administrators' Overview for 14 days)_;
   - [ ] expiry for AI read keys;
   - [ ] enquiry retention and deletion (GDPR).
 

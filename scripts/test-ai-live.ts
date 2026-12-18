@@ -87,7 +87,7 @@ try {
     admins.docs.map((u) => u.email).sort(),
     'it goes to every administrator',
   )
-  assert.equal(sent[0].subject, 'An AI tool was connected to site.example')
+  assert.equal(sent[0].subject, 'An AI tool was connected (site.example)')
   for (const detail of ['owner@example.test', 'Test tool', '203.0.113.7', 'Disconnect'])
     assert(sent[0].text!.includes(detail), `the email names ${detail}`)
   assert.equal((await live.collectConnection(payload, started.code, 'wrong')).status, 'expired')
@@ -109,6 +109,31 @@ try {
   assert.equal(
     (await live.collectConnection(payload, declined.code, declined.secret)).status,
     'denied',
+  )
+  // Both are in the audit log; the approval is a security alert, shown on Overview.
+  const logged = async (action: string) =>
+    (
+      await payload.find({
+        collection: 'audit-log',
+        where: { action: { equals: action } },
+        sort: '-createdAt',
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+    ).docs[0]
+  const connected = await logged('ai-connected')
+  assert(connected, 'the connection is in the audit log')
+  assert.equal(connected.alert, true, 'and is a security alert')
+  assert.match(
+    connected.summary,
+    /Connected an AI tool \(Test tool, requested from 203\.0\.113\.7\)/,
+  )
+  assert((await logged('ai-connection-refused'))?.summary.includes('Other tool'))
+  const { recentAlerts } = await import('../src/lib/security-alerts')
+  assert(
+    (await recentAlerts(payload)).some((a) => a.id === connected.id),
+    'administrators see it on Overview',
   )
 
   let ai = await asAI(key)

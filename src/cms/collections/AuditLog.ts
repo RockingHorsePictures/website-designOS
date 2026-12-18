@@ -40,5 +40,14 @@ export const AuditLog: CollectionConfig = {
     { name: 'targetId', type: 'text', label: 'Record ID' },
     { name: 'ip', type: 'text', label: 'Network address' },
     { name: 'detail', type: 'json' },
+    {
+      name: 'alert',
+      type: 'checkbox',
+      label: 'Security alert',
+      index: true,
+      admin: {
+        description: 'Every administrator was told (by email, and on Overview for 14 days).',
+      },
+    },
   ],
 }

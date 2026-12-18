@@ -269,6 +269,28 @@ export function Dashboard() {
           )}
         </aside>
       )}
+      {data.securityAlerts.length > 0 && (
+        <aside
+          className="dos-update dos-security-alerts"
+          role="status"
+          aria-label="Security alerts"
+        >
+          <span className="dos-update-dot" aria-hidden="true" />
+          <div>
+            <strong>Check these changes were expected</strong>
+            <ul>
+              {data.securityAlerts.map((alert) => (
+                <li key={alert.id}>
+                  {alert.summary} <em>· {ago(alert.at)}</em>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <a className="dos-button" href="/admin/collections/audit-log?where[alert][equals]=true">
+            Audit log
+          </a>
+        </aside>
+      )}
       <header className="dos-hero">
         <div>
           <p className="dos-eyebrow">{data.company}</p>

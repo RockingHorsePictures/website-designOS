@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: security alerts
+
+Branch `feature/1.0-phase1-security-alerts`, stacked on the sessions branch.
+
+- **Before:** AI connections emailed every administrator, but only when email was set up. New administrators were not announced, and AI connection changes were not in the audit log.
+- **Now:**
+  - **New administrators.** Someone created as, or promoted to, administrator is a security alert, except the site's first administrator. Every administrator, the new one included, is emailed who did it, with a link to the account.
+  - **AI connections.** A new AI connection is a security alert too, with the same email as before.
+  - **Overview.** Alerts are marked in the audit log and shown to administrators (not editors) on Overview for 14 days, under "Check these changes were expected". Sites without email still see them there.
+  - **Audit log.** It also records refused AI connection requests, disconnections, and AI edits being allowed or turned off.
+- **Migration:** adds four audit-log action values and an `alert` column (indexed) to `audit_log`. Nothing existing changes.
+- **Tests:**
+  - **`test:security` section 18:**
+    - a promotion emails every administrator once, the new one included, naming who did it, and is recorded once as an alert that appears on Overview;
+    - a new editor, a rename and a demotion are not alerts;
+    - an administrator created by the server is an alert;
+    - after 14 days it leaves Overview.
+  - **`test:ai-live`:** the approval is an audit-log alert shown on Overview, and the refused request is recorded.
+  - **E2E (`security-alerts.spec.ts`):** an administrator's Overview lists a new administrator (not a new editor) and links to the alerts in the audit log; an editor's Overview has no alerts.
+- **Verified locally:**
+  - lint and typecheck;
+  - unit tests;
+  - every database suite on a fresh database;
+  - no schema drift;
+  - production build;
+  - the full Playwright suite on a fresh database;
+  - a screenshot of Overview.
+
 ## Unreleased — 1.0 Phase 1: signed-in sessions
 
 Branch `feature/1.0-phase1-sessions`, stacked on the audit-log branch.

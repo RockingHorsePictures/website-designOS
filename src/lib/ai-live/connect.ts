@@ -9,6 +9,8 @@ import { sql, type PostgresAdapter } from '@payloadcms/db-postgres'
 import { APIError, type Payload } from 'payload'
 import { siteOrigin } from '../urls'
 import { purposeKey } from '../keys'
+import { audit } from '../audit'
+import { securityAlert } from '../security-alerts'
 
 // Connecting an AI coding tool to the live site, without passwords or database credentials:
 //   1. the tool asks for a connection and gets a short code plus a private secret;
@@ -46,6 +48,7 @@ type Row = {
   user_agent: string | null
 }
 export type Requester = { ip?: string | null; userAgent?: string | null }
+type Approver = { id?: number | string; email?: string | null; role?: string | null }
 async function find(payload: Payload, code: string) {
   await db(payload).execute(
     sql`DELETE FROM designos_ai_connect WHERE created_at < now() - make_interval(mins => ${minutes})`,
@@ -84,42 +87,31 @@ export async function pendingConnection(payload: Payload, code: string) {
 }
 
 // Every administrator hears about a new AI connection, so one that was not theirs is noticed.
-async function notifyAdmins(
-  payload: Payload,
-  row: Row,
-  approver: { email?: string | null },
-  site: string,
-) {
-  if (!process.env.SMTP_HOST) {
-    payload.logger.info(`AI connection approved by ${approver.email} (${row.label}, ${row.ip}).`)
-    return
-  }
-  const admins = await payload.find({
-    collection: 'users',
-    where: { role: { equals: 'admin' } },
-    depth: 0,
-    limit: 100,
-    overrideAccess: true,
-  })
-  const to = admins.docs.map((u) => u.email).filter(Boolean)
-  if (!to.length) return
-  await payload
-    .sendEmail({
-      to: to.join(','),
-      subject: `An AI tool was connected to ${new URL(site).host}`,
-      text: [
+function connectedAlert(payload: Payload, row: Row, approver: Approver, site: string) {
+  return securityAlert(
+    payload,
+    {
+      action: 'ai-connected',
+      summary: `Connected an AI tool (${row.label}${row.ip ? `, requested from ${row.ip}` : ''})`,
+      actor: approver.id ? approver : null,
+      target: { collection: 'users' },
+      detail: { tool: row.label, ip: row.ip, userAgent: row.user_agent },
+    },
+    {
+      subject: 'An AI tool was connected',
+      lines: [
         `${approver.email || 'An administrator'} connected an AI tool to ${site}.`,
         '',
         `Tool: ${row.label}`,
         `Requested from: ${row.ip || 'unknown address'}`,
         `Browser or tool: ${row.user_agent || 'unknown'}`,
-        `Approved: ${new Date().toUTCString()}`,
         '',
         'It can read the workspace, and save drafts only while AI edits are allowed. It replaced any earlier AI connection.',
         `If you did not expect this, disconnect it now: ${site}/admin (Overview → AI editing → Disconnect).`,
-      ].join('\n'),
-    })
-    .catch(() => payload.logger.warn('AI connection approved; the notification email failed.'))
+      ],
+    },
+    { site },
+  )
 }
 
 // The site's single live AI account (created on first approval).
@@ -153,7 +145,7 @@ export async function decideConnection(
   payload: Payload,
   code: string,
   allow: boolean,
-  approver: { email?: string | null } = {},
+  approver: Approver = {},
   site = siteOrigin(),
 ) {
   const row = await find(payload, code)
@@ -166,6 +158,11 @@ export async function decideConnection(
     await db(payload).execute(
       sql`UPDATE designos_ai_connect SET status = 'denied' WHERE code = ${row.code}`,
     )
+    await audit(payload, {
+      action: 'ai-connection-refused',
+      summary: `Refused an AI connection request (${row.label}${row.ip ? `, from ${row.ip}` : ''})`,
+      actor: approver.id ? approver : null,
+    })
     return { allowed: false }
   }
   const user = await liveAIUser(payload, true)
@@ -180,7 +177,7 @@ export async function decideConnection(
   await db(payload)
     .execute(sql`UPDATE designos_ai_connect SET status = 'approved', sealed_key = ${seal(key)}
     WHERE code = ${row.code}`)
-  await notifyAdmins(payload, row, approver, site)
+  await connectedAlert(payload, row, approver, site)
   return { allowed: true }
 }
 
