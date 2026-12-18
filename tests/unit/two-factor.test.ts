@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll } from 'vitest'
+import { describe, expect, it, beforeAll, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import {
   base32Decode,
@@ -160,7 +160,9 @@ describe('the proxy sends sessions awaiting a code to /two-factor', () => {
     expect(awaitingSecondStep(request('/admin', 'payload-token=garbage'))).toBe(false)
   })
 
-  it('from staff pages, not from sign-in pages, the website or the API', () => {
+  it('from staff pages, not from sign-in pages, the website or the API', async () => {
+    // The proxy's Coming soon check (src/proxy.ts): a release is Live.
+    vi.stubGlobal('fetch', async () => Response.json({ live: true }))
     const cookie = `payload-token=${token('a')}`
     for (const path of [
       '/admin',
@@ -169,7 +171,7 @@ describe('the proxy sends sessions awaiting a code to /two-factor', () => {
       '/preview',
       '/workspace-preview/about',
     ]) {
-      const response = proxy(request(path, cookie))
+      const response = await proxy(request(path, cookie))
       expect(response.status, path).toBe(303)
       const location = new URL(response.headers.get('location')!)
       expect(location.pathname).toBe('/two-factor')
@@ -184,6 +186,6 @@ describe('the proxy sends sessions awaiting a code to /two-factor', () => {
       '/api/users/me',
       '/two-factor',
     ])
-      expect(proxy(request(path, cookie)).status, path).not.toBe(303)
+      expect((await proxy(request(path, cookie))).status, path).not.toBe(303)
   })
 })

@@ -11,7 +11,7 @@ Click **Deploy with Vercel** in the [README](../README.md). The button installs 
 3. Add a **Neon Postgres** database and a **Blob** store for images. Accept both when asked. In the Neon step, keep **Preview** switched on. Every proposed change to your site's code (for example an update) is built as a private test copy called a _code preview_, and this gives each one its own copy of the database, so testing never touches your live site.
 4. Ask for **DESIGNOS_SETUP_CODE**. Use 16 or more random characters, for example from your password manager. (If you forget, the setup page suggests one.) You'll type it once in step 3; it stops anyone else claiming your new site first, and wrong guesses are limited.
 
-The first deployment prepares the database and builds the site. Your address shows **Coming soon** until you publish.
+The first deployment prepares the database and builds the site. Your address shows **Coming soon** until you publish. It answers with 503 (temporarily unavailable), so search engines wait instead of indexing it.
 
 ## 2. Finish two settings
 
