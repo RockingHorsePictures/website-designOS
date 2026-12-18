@@ -74,6 +74,13 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
   - The folder is looked up from the record, or from the newest release for a file only releases still show. Server features (automatic alt text, content export) read files straight from storage.
   - Files stored before random folders keep their addresses. Vimeo stores videos; the CMS stores only references/posters/accessibility context.
 - Images support editable alt text, decorative status, a per-use override, context and provenance/review status.
+  - **`altSource` is decided by the media hook** (`src/cms/hooks/media.ts`), never taken from the client:
+    - `manual`: written or confirmed by a person;
+    - `ai-draft`: from the automatic suggestion or an AI account;
+    - `needs-review`: empty;
+    - `decorative`.
+  - **AI accounts** can never make a description `manual`. A person confirms an `ai-draft` as it is by sending `altSource: 'manual'` (the **Confirm description** button).
+  - **Imports** keep their exported source.
 - `AIProvider` is server-only at runtime. The disabled provider leaves manual editing available. The optional HTTPS provider adapter expects `POST <AI_BASE_URL>/alt-text` with `{model,input:{image:{base64,mimeType},context,approvedFacts},rules}` and responds with `{text,reason?}`. This is a documented service contract, **not a direct OpenAI/Anthropic endpoint**. Supply an implementation before enabling it. No external AI generation has been verified without that service.
 - Automatic upload suggestions are best-effort. Regeneration returns a suggestion for review; it does not save or publish. Manual text is never silently replaced. The atomic PostgreSQL daily counter bounds calls across instances; requests also have time, image-size and output-length limits.
 - Provider interfaces exist for search performance, crawling, topics, web research and page performance. Full Search Intelligence UI/provider integrations belong to later phases and are not implemented here.

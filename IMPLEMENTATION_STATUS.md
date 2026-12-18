@@ -179,6 +179,36 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: AI image descriptions stay drafts until a person confirms them
+
+Branch `feature/1.0-phase1-ai-alt-text`, stacked on the AI-undo branch.
+
+- **Verified bug:** `src/cms/hooks/media.ts` marked any changed description `manual` unless a server context flag was set. Descriptions written through the AI connection, on upload or update, were therefore recorded as a person's. The hook also accepted whatever `altSource` a client sent, so an AI account could send `manual`.
+- **Now:**
+  - **Sources.** `altSource` is decided by the hook:
+    - AI accounts' descriptions are `ai-draft`, and AI accounts can never make them `manual`;
+    - a person's own description is `manual`;
+    - an empty description is `needs-review`;
+    - imports keep their exported source.
+  - **Confirming.** A person confirms an `ai-draft` as it is with **Confirm description** on the image screen (a note says AI wrote it).
+  - **Labels.** The read-only field is labelled **Description source**, with readable options such as **Written by AI: check it**.
+- **Tests:**
+  - **`test:ai-live`:**
+    - an AI upload's description is `ai-draft`;
+    - the AI cannot send `manual`;
+    - a person confirms one;
+    - a new AI description needs checking again;
+    - a person's edit is `manual`;
+    - an empty description cannot be confirmed.
+  - **E2E (`alt-text.spec.ts`):** the note and **Confirm description** on an AI-written image save it as confirmed.
+- **Verified locally:**
+  - typecheck and lint;
+  - 124 unit tests;
+  - all database suites;
+  - no schema drift (labels only);
+  - production build;
+  - the full Playwright suite on a fresh database.
+
 ## Unreleased — 1.0 Phase 1: undoing AI additions never deletes later work or used records
 
 Branch `feature/1.0-phase1-ai-undo`, stacked on the stale-composer branch.

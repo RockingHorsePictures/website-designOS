@@ -729,3 +729,18 @@ a.dos-record-nav__link:focus-visible {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+/* An AI-written image description waiting for a person (src/editor/MediaActions.tsx). */
+.dos-media-confirm {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #f5d38a;
+  border-radius: 10px;
+  background: #fff8e6;
+  color: #3d2c00;
+}
+.dos-media-confirm p {
+  margin: 0 0 8px;
+}
+.dos-media-confirm .btn {
+  margin: 0;
+}

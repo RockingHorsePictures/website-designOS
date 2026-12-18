@@ -405,6 +405,60 @@ try {
     data: { languages: languages ?? [] } as never,
     req: human,
   })
+
+  // Image descriptions the AI writes are AI drafts for a person to check; it cannot mark them as
+  // a person's. A person confirms one as it is, or edits it.
+  const described = (await runAIRequest(
+    payload,
+    ai!,
+    { action: 'upload', collection: 'media', data: { alt: `AI described ${stamp}` } },
+    {
+      readOnly: readOnlyAI(ai!),
+      live: true,
+      upload: { data: png, name: `d${stamp}.png`, mimetype: 'image/png', size: png.byteLength },
+    },
+  )) as { id: number; updatedAt: string; altSource: string }
+  created.push(['media', described.id])
+  assert.equal(described.altSource, 'ai-draft', 'an AI upload’s description is an AI draft')
+  const media = () => payload.findByID({ collection: 'media', id: described.id, depth: 0 })
+  await write(ai!, {
+    action: 'update',
+    collection: 'media',
+    id: described.id,
+    data: { alt: `AI rewrote ${stamp}`, altSource: 'manual' },
+    expectedUpdatedAt: (await media()).updatedAt,
+  })
+  assert.equal((await media()).altSource, 'ai-draft', 'the AI cannot mark it as a person’s')
+  await payload.update({
+    collection: 'media',
+    id: described.id,
+    data: { altSource: 'manual' },
+    req: human,
+  })
+  assert.equal((await media()).altSource, 'manual', 'a person confirms it as it is')
+  await write(ai!, {
+    action: 'update',
+    collection: 'media',
+    id: described.id,
+    data: { alt: `AI again ${stamp}` },
+    expectedUpdatedAt: (await media()).updatedAt,
+  })
+  assert.equal((await media()).altSource, 'ai-draft', 'a new AI description needs checking again')
+  await payload.update({
+    collection: 'media',
+    id: described.id,
+    data: { alt: `Person wrote ${stamp}` },
+    req: human,
+  })
+  assert.equal((await media()).altSource, 'manual', 'a person’s own description')
+  await payload.update({ collection: 'media', id: described.id, data: { alt: '' }, req: human })
+  await payload.update({
+    collection: 'media',
+    id: described.id,
+    data: { altSource: 'manual' },
+    req: human,
+  })
+  assert.equal((await media()).altSource, 'needs-review', 'an empty description is never confirmed')
   const state = await payload.findGlobal({ slug: 'publication', depth: 0 })
   await assert.rejects(
     changePublication(payload, ai!, 'preview', releaseID(state.previewRelease)),
@@ -435,7 +489,7 @@ try {
   await live.disconnectAI(payload)
   assert.equal(await asAI(key), null, 'Disconnect revokes the key')
   console.log(
-    'PASS: approved connection (one-time key, decline), read-only by default, time-limited drafts, stale-write refusal, locks, change log, undo that keeps later human edits, undo of additions (refused once a person has saved them, or while still used in any language), no publishing, read-only code previews, expiry and disconnect.',
+    'PASS: approved connection (one-time key, decline), read-only by default, time-limited drafts, stale-write refusal, locks, change log, undo that keeps later human edits, undo of additions (refused once a person has saved them, or while still used in any language), AI image descriptions kept as drafts until a person confirms them, no publishing, read-only code previews, expiry and disconnect.',
   )
 } finally {
   const approvals = await createLocalReq({ user: admin, context: { policyApproval } }, payload)
