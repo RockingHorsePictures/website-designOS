@@ -35,6 +35,7 @@ import * as migration_20261216_163638_theme_border_contrast from './20261216_163
 import * as migration_20261216_171826_roles_contributor_reviewer from './20261216_171826_roles_contributor_reviewer';
 import * as migration_20261216_173610_notifications_seen from './20261216_173610_notifications_seen';
 import * as migration_20261216_182356_audit_find_replace from './20261216_182356_audit_find_replace';
+import * as migration_20261216_200000_activity_log from './20261216_200000_activity_log';
 
 export const migrations = [
   {
@@ -220,6 +221,11 @@ export const migrations = [
   {
     up: migration_20261216_182356_audit_find_replace.up,
     down: migration_20261216_182356_audit_find_replace.down,
-    name: '20261216_182356_audit_find_replace'
+    name: '20261216_182356_audit_find_replace',
+  },
+  {
+    up: migration_20261216_200000_activity_log.up,
+    down: migration_20261216_200000_activity_log.down,
+    name: '20261216_200000_activity_log',
   },
 ];

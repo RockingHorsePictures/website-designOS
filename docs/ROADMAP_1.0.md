@@ -192,13 +192,13 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] open in a new tab; _(#66)_
   - [x] row labels on all arrays; _(#65)_
   - [x] "add to navigation" when creating a page. _(#66)_
-- [ ] **Forms and enquiries:**
+- [x] **Forms and enquiries:**
   - [x] derive field keys from labels; _(#67)_
   - [x] a readable answers view; _(#68)_
   - [x] statuses, CSV export and reply; _(#69)_
   - [x] in-app notifications; _(#77)_
   - [x] a branded invitation email with a 7-day link, instead of the default 1-hour reset email. _(#70)_
-- [ ] **Records:**
+- [x] **Records:**
   - [x] automatic slugs from titles; _(#71)_
   - [x] Duplicate produces a valid slug; _(#71)_
   - [x] no "Title." default summary; _(#71)_
@@ -213,7 +213,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a command palette; _(#78)_
   - [x] content search across the site; _(#78)_
   - [x] find-and-replace (respecting locks); _(#79)_
-  - [ ] a human activity log with readable before/after;
+  - [x] a human activity log with readable before/after; _(#80)_
   - [ ] an AI changes view showing before/after values, "Undo all", confirmation before deletions, and a rationale and batch ID per AI change;
   - [x] roles beyond admin and editor (contributor without publish, reviewer, per-collection permissions); _(#76: contributor and reviewer. Per-collection permissions come after 1.0, by owner decision.)_
   - [ ] an onboarding tour and contextual help on each screen;

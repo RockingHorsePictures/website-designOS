@@ -61,6 +61,9 @@ export function paletteCommands(user: Someone): PaletteCommand[] {
     ...(writer
       ? [go('find-replace', 'Find and replace', '/admin/find-replace', 'rename change words')]
       : []),
+    ...(editor
+      ? [go('activity', 'Activity', '/admin/activity', 'history changes edits who changed log')]
+      : []),
     ...(admin
       ? [
           go('people', 'People', '/admin/collections/users', 'users team invite roles'),

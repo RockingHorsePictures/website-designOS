@@ -20,6 +20,7 @@ import { AIUsage } from './src/cms/collections/AIUsage'
 import { Releases, Publication } from './src/cms/collections/Releases'
 import { AuditLog } from './src/cms/collections/AuditLog'
 import { SessionDetails } from './src/cms/collections/SessionDetails'
+import { recordCollectionActivity, recordGlobalActivity } from './src/lib/activity'
 import { auditRecords } from './src/lib/audit'
 import { protectCollection, protectGlobal } from './src/cms/protection'
 import { readOnlyAI } from './src/cms/access'
@@ -147,6 +148,8 @@ export default buildConfig({
       beforeNavLinks: [
         '/src/editor/CommandPalette#MenuPaletteButton',
         '/src/editor/Workspace#WorkspaceNav',
+        // Locked content, Find and replace and Activity, by role.
+        '/src/editor/WorkspaceLinks#WorkspaceLinks',
       ],
       // Ctrl+K / ⌘K anywhere in the admin (src/editor/CommandPalette.tsx).
       providers: ['/src/editor/CommandPalette#CommandPaletteProvider'],
@@ -160,6 +163,11 @@ export default buildConfig({
         lockedContent: {
           Component: '/src/editor/LockedContent#LockedContentView',
           path: '/locked',
+        },
+        // People's changes with before and after (src/lib/activity.ts).
+        activity: {
+          Component: '/src/editor/ActivityView#ActivityView',
+          path: '/activity',
         },
         // Words changed across the site, respecting locks (src/lib/find-replace.ts).
         findReplace: {
@@ -237,6 +245,8 @@ export default buildConfig({
     .concat(Releases, AuditLog, SessionDetails)
     // Deletions and human sign-offs go in the audit log (src/lib/audit).
     .map(auditRecords)
+    // People's changes, with before and after, go in the activity log (src/lib/activity.ts).
+    .map(recordCollectionActivity)
     // Previous / Next on edit screens, following the list the editor came from.
     .map((collection) => ({
       ...collection,
@@ -266,7 +276,9 @@ export default buildConfig({
       SearchProfile,
       // The site's own globals (src/site/globals.ts).
       ...siteGlobals.map(withoutReleaseFlag),
-    ].map(protectGlobal),
+    ]
+      .map(protectGlobal)
+      .map(recordGlobalActivity),
     Publication,
   ],
   // Media folders: anyone who edits may organise them (src/lib/roles.ts); only administrators and

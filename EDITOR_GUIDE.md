@@ -13,6 +13,8 @@ The dashboard shows whether your site is live and up to date, your pages, posts 
 
 Search shows only what you can open (contributors and reviewers don't see enquiries, for example) and searches the language you're editing. Use ↑ and ↓ to choose, **Enter** to open and **Esc** to close.
 
+**Activity** (in the menu, for editors and administrators) lists every change people make to the site's content and settings, newest first: who changed what, when, and what each field said before and after. It includes approvals and locks, and settings such as the navigation. Choose a person to see only their changes. Each record has an **Activity** button beside **Save** that shows only that record's history (on a phone, use Activity in the menu). Passwords show as "changed (not shown)". Changes made by AI are under **Overview → Changes by AI**, where they can be undone; enquiries and accounts aren't listed. To put a record back as it was, open it and use **Versions**. Entries are kept for 12 months.
+
 **Find and replace** (in the menu, or search for it) changes a word or phrase everywhere at once, for example a renamed product:
 
 1. Enter what to find and what to replace it with. Tick **Match case** or **Whole words only** if you need to.

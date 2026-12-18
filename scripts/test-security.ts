@@ -262,6 +262,11 @@ try {
   const made = (await runAIRequest(payload, writer as never, create, mode)) as { id: number }
   const remade = (await runAIRequest(payload, writer as never, create, mode)) as { id: number }
   assert.equal(remade.id, made.id, 'a repeated create returns the first record')
+  // AI writes have their own log (Changes by AI), not the people's activity log.
+  const aiActivity = await db.execute(
+    sql`SELECT count(*)::int AS n FROM designos_activity WHERE actor = ${writer.email}`,
+  )
+  assert.equal((aiActivity.rows[0] as { n: number }).n, 0, 'AI changes are not people activity')
   const copies = await payload.count({
     collection: 'pages',
     where: { slug: { equals: `${stamp}-created` } },
@@ -2329,8 +2334,129 @@ try {
     }
   }
 
+  // 26. Activity log (src/lib/activity.ts): people's changes with readable before and after, in the
+  //     same transaction as the change; never AI, server or refused changes; never password
+  //     values; read by editors and administrators only.
+  {
+    const { listActivity } = await import('../src/lib/activity')
+    const editor26 = await person('editor')
+    const contributor26 = await person('contributor')
+    const reviewer26 = await person('reviewer')
+    const as = (user: unknown) => ({ user: user as never, overrideAccess: false })
+    const entries = async (where: { collection?: string; id?: string; global?: string }) =>
+      (await listActivity(payload, editor26 as never, where))!.entries
+    const page = await payload.create({
+      collection: 'pages',
+      ...as(contributor26),
+      draft: true,
+      data: {
+        title: `Activity ${stamp}`,
+        slug: `${stamp}-activity`,
+        summary: 'First words.',
+      } as never,
+    })
+    const target = { collection: 'pages', id: String(page.id) }
+    try {
+      assert.deepEqual(
+        (await entries(target)).map((e) => [e.action, e.actor]),
+        [['created', contributor26.email]],
+      )
+      await payload.update({
+        collection: 'pages',
+        id: page.id,
+        ...as(editor26),
+        draft: true,
+        data: { summary: 'Second words.', pagePassword: 'not-for-the-log-1' } as never,
+      })
+      const [changed] = await entries(target)
+      assert.equal(changed.action, 'changed')
+      assert.equal(changed.actor, editor26.email)
+      assert.equal(changed.actorRole, 'editor')
+      assert.deepEqual(
+        changed.changes.find((c) => c.field === 'Summary'),
+        { field: 'Summary', before: 'First words.', after: 'Second words.' },
+      )
+      assert.ok(changed.changes.some((c) => /password/i.test(c.field) && c.hidden))
+      const { rows } = await db.execute(
+        sql`SELECT count(*)::int AS n FROM designos_activity WHERE changes::text LIKE '%not-for-the-log%'`,
+      )
+      assert.equal((rows[0] as { n: number }).n, 0, 'password values are never stored')
+      // Approvals and locks are named.
+      await payload.update({
+        collection: 'pages',
+        id: page.id,
+        ...as(editor26),
+        draft: true,
+        data: { protection: { summary: { state: 'locked', by: editor26.email } } } as never,
+        context: { policyApproval },
+      })
+      // (An editor's own edit already approved the summary.)
+      assert.deepEqual(
+        (await entries(target))[0].changes.find((c) => c.field === 'Approvals & locks › Summary'),
+        { field: 'Approvals & locks › Summary', before: 'Approved', after: 'Locked' },
+      )
+      // A refused change leaves no entry (it shares the change's transaction).
+      const before = (await entries(target)).length
+      await assert.rejects(
+        payload.update({
+          collection: 'pages',
+          id: page.id,
+          ...as(contributor26),
+          draft: true,
+          data: { summary: 'Refused words.' } as never,
+        }),
+      )
+      assert.equal((await entries(target)).length, before, 'a refused change is not logged')
+      // Changes by the server itself are not people's activity.
+      await payload.update({
+        collection: 'pages',
+        id: page.id,
+        overrideAccess: true,
+        draft: true,
+        data: { title: `Activity ${stamp} (server)` } as never,
+      })
+      assert.equal((await entries(target)).length, before)
+      // Settings changes are recorded too.
+      const settings = (await payload.findGlobal({ slug: 'site-settings', depth: 0 })) as {
+        companyName?: string
+      }
+      await payload.updateGlobal({
+        slug: 'site-settings',
+        ...as(editor26),
+        data: { companyName: `${settings.companyName} ${stamp}` } as never,
+      })
+      const [setting] = await entries({ global: 'site-settings' })
+      assert.equal(setting.actor, editor26.email)
+      assert.ok(setting.changes.some((c) => c.after === `${settings.companyName} ${stamp}`))
+      await payload.updateGlobal({
+        slug: 'site-settings',
+        overrideAccess: true,
+        data: { companyName: settings.companyName } as never,
+      })
+      // Only editors and administrators read it.
+      assert.equal(await listActivity(payload, contributor26 as never, {}), null)
+      assert.equal(await listActivity(payload, reviewer26 as never, {}), null)
+      assert.equal(await listActivity(payload, null, {}), null)
+    } finally {
+      await payload.update({
+        collection: 'pages',
+        id: page.id,
+        ...as(editor26),
+        draft: true,
+        data: { protection: {} } as never,
+        context: { policyApproval },
+      })
+      await payload.delete({ collection: 'pages', id: page.id, ...as(editor26) })
+    }
+    assert.deepEqual(
+      (await entries(target)).map((e) => e.action)[0],
+      'deleted',
+      'deleting is recorded',
+    )
+  }
+
   console.log(
-    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run.',
+    'PASS: API keys only for the live AI connection (no self-issued, admin-issued or server-issued keys for people; keys unreadable; legacy keys refused and cleared by migration; demotion revokes). AI writes only through the bridge (direct update, create, duplicate, restore, global and folder writes refused); retried requests apply once; writes and log entries commit together. AI changes reset the human sign-offs that vouch for them. Records shown by locked content are locked for AI and deletion. Wrong passwords throttle instead of locking accounts. The site secret survives database credential changes and stays the same for existing sites. Releases read through the API hide page-password hashes; page-password redirects stay on the site; enquiries keep what was sent; email and password changes need a recent sign-in; refused sign-ins look like wrong passwords. Password sessions count only after a two-step code; codes and recovery codes count once; two-step secrets are encrypted and hidden; resets end sessions. Breached passwords are refused (hash prefix only; allowed when the service is down). The audit log records sign-ins, accounts, roles, passwords, publishing, sign-offs and deletions with who and from where; only administrators read it, nobody can change it through the API, rolled-back changes leave no entry and old entries are removed. People see and end their own sessions and administrators anyone’s; ended sessions stop at once and are logged. A new administrator alerts every administrator. AI connection keys expire after 90 days, with a reminder and one-click renewal. Enquiries are removed after the retention period (not during the notice), and staff delete a person’s enquiries on request. Invitations come in the site’s name with a set-password link that works once for 7 days, only for roles allowed a password. Contributors edit but never approve, sign off, delete, publish or read enquiries, and their changes need approval again; reviewers read and approve but change nothing else; only editors and administrators lock and publish. Notifications show each role only its events, never their own actions. Content search finds only what the person may open. Find and replace keeps locks, skips stale records and logs each run. The activity log records people only, with readable before and after.',
   )
 } catch (error) {
   console.error(error)
