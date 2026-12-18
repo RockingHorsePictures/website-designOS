@@ -23,6 +23,8 @@ Search shows only what you can open (contributors and reviewers don't see enquir
 
 It changes only words people read: titles, text, rich text and the text in page sections, in pages, posts, services, case studies, team, clients, reusable blocks, forms, image descriptions, the navigation and Site Settings, in the language you're editing. Web addresses, slugs, links and email addresses never change. Neither do enquiries, approved facts or redirects. Locked fields and sections are listed but left as they are; unlock them first if they should change. A record someone saved after you pressed **Find** is skipped, so search again. Each change keeps the record's history (**Versions**), and the run is recorded in the audit log. Contributors can use it too; their changes need an editor's approval as usual. Reviewers can't.
 
+**Help** (the **?** at the top right; on a phone, **Help for this screen** in the menu) explains the screen you're on and what to do there. **Take the tour** replays the one-minute tour that starts the first time someone signs in: the Edits ▸ Preview ▸ Live bar, the menu, Search, the bell, approvals and locks, and Help itself. **Skip tour** or **Esc** ends it at any step, and it doesn't start again. The tour doesn't block the screen, so you can keep working while it's open.
+
 The **bell** at the top right shows what happened while you were away, from the last 30 days, with a count of what's new since you last opened it. Each item opens the record it is about. It lists:
 
 - new enquiries (not spam), for editors and administrators;

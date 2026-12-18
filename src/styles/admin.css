@@ -1820,3 +1820,174 @@ html[data-theme='dark'] .dos-serp__title {
     display: none;
   }
 }
+
+/* Help and the first sign-in tour (src/editor/Help.tsx). */
+.dos-help__button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-inline-end: 0.5rem;
+  padding: 0;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 999px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  cursor: pointer;
+}
+.dos-help__button:focus-visible,
+.dos-help__menu:focus-visible {
+  outline: 2px solid var(--theme-success-500, #2563eb);
+  outline-offset: 2px;
+}
+.dos-help__menu {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--dos-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--theme-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dos-help__panel {
+  position: fixed;
+  top: 4.5rem;
+  right: 1rem;
+  z-index: 60;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 6rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+.dos-help__panel:focus {
+  outline: none;
+}
+.dos-help__panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+.dos-help__panel ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding-inline-start: 1.1rem;
+}
+.dos-help__hint {
+  margin: 0 0 0.75rem;
+  color: var(--theme-elevation-600);
+  font-size: 0.85rem;
+}
+.dos-help__hint kbd {
+  padding: 0 4px;
+  border: 1px solid var(--dos-border);
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+.dos-help__actions,
+.dos-tour__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+/* The tour never blocks the page: only its card takes clicks. */
+.dos-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+.dos-tour__spot {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.45);
+  transition:
+    top 0.2s,
+    left 0.2s,
+    width 0.2s,
+    height 0.2s;
+}
+.dos-tour__spot[data-shown='false'] {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  box-shadow: none;
+  background: rgb(0 0 0 / 0.45);
+}
+.dos-tour__card {
+  position: fixed;
+  width: min(24rem, calc(100vw - 1rem));
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.3);
+  pointer-events: auto;
+}
+.dos-tour__card[data-placed='centre'] {
+  inset: 0;
+  height: fit-content;
+  margin: auto;
+}
+/* The card's buttons stay put under the pointer as the steps change. */
+.dos-tour__card .dos-button,
+.dos-tour__card .dos-button:hover {
+  transform: none;
+  transition: none;
+}
+.dos-tour__card h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+.dos-tour__card h2:focus {
+  outline: none;
+}
+.dos-tour__card p {
+  margin: 0 0 0.75rem;
+}
+.dos-tour__count {
+  color: var(--theme-elevation-600);
+  font-size: 0.8rem;
+}
+.dos-tour__nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dos-tour__spot {
+    transition: none;
+  }
+}
+/* Phones: the header has no room, so Help is in the menu. */
+@media (max-width: 768px) {
+  .dos-help__button {
+    display: none;
+  }
+  .dos-help__panel {
+    top: 4rem;
+    left: 1rem;
+    width: auto;
+  }
+  /* Phones find Search in the menu; there is no keyboard to press. */
+  .dos-help__hint {
+    display: none;
+  }
+}
+@media (min-width: 769px) {
+  .dos-help__menu {
+    display: none;
+  }
+}

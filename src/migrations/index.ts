@@ -37,6 +37,7 @@ import * as migration_20261216_173610_notifications_seen from './20261216_173610
 import * as migration_20261216_182356_audit_find_replace from './20261216_182356_audit_find_replace';
 import * as migration_20261216_200000_activity_log from './20261216_200000_activity_log';
 import * as migration_20261216_210000_ai_change_batches from './20261216_210000_ai_change_batches';
+import * as migration_20261216_220000_tour_completed from './20261216_220000_tour_completed';
 
 export const migrations = [
   {
@@ -233,5 +234,10 @@ export const migrations = [
     up: migration_20261216_210000_ai_change_batches.up,
     down: migration_20261216_210000_ai_change_batches.down,
     name: '20261216_210000_ai_change_batches',
+  },
+  {
+    up: migration_20261216_220000_tour_completed.up,
+    down: migration_20261216_220000_tour_completed.down,
+    name: '20261216_220000_tour_completed',
   },
 ];

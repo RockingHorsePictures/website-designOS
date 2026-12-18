@@ -216,7 +216,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a human activity log with readable before/after; _(#80)_
   - [x] an AI changes view showing before/after values, "Undo all", confirmation before deletions, and a rationale and batch ID per AI change; _(#81)_
   - [x] roles beyond admin and editor (contributor without publish, reviewer, per-collection permissions); _(#76: contributor and reviewer. Per-collection permissions come after 1.0, by owner decision.)_
-  - [ ] an onboarding tour and contextual help on each screen;
+  - [x] an onboarding tour and contextual help on each screen; _(#82)_
   - [ ] comments on the Preview;
   - [ ] a content calendar for posts.
 - [x] **Docs:** make `EDITOR_GUIDE.md` match the code exactly. _(#75)_ The audit found 7 mismatches: reusable blocks, rename redirects, enquiry deletion, editor permissions, media deletion rules, the logo link, and upload limits.

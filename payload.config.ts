@@ -147,14 +147,21 @@ export default buildConfig({
       ],
       beforeNavLinks: [
         '/src/editor/CommandPalette#MenuPaletteButton',
+        // Help for the screen you're on, where phones find it (src/editor/Help.tsx).
+        '/src/editor/Help#MenuHelpButton',
         '/src/editor/Workspace#WorkspaceNav',
         // Locked content, Find and replace and Activity, by role.
         '/src/editor/WorkspaceLinks#WorkspaceLinks',
       ],
       // Ctrl+K / ⌘K anywhere in the admin (src/editor/CommandPalette.tsx).
-      providers: ['/src/editor/CommandPalette#CommandPaletteProvider'],
+      // Help and the first sign-in tour (src/editor/Help.tsx).
+      providers: [
+        '/src/editor/CommandPalette#CommandPaletteProvider',
+        '/src/editor/Help#HelpProvider',
+      ],
       actions: [
         '/src/editor/CommandPalette#HeaderPaletteButton',
+        '/src/editor/Help#HeaderHelpButton',
         '/src/editor/Notifications#NotificationBell',
         '/src/editor/Workspace#EnvironmentBadge',
       ],
