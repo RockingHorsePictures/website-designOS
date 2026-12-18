@@ -118,8 +118,19 @@ Contact and Form sections post to `/api/forms/[id]` (`contact` for the built-in 
     - `decorative`.
   - **AI accounts** can never make a description `manual`. A person confirms an `ai-draft` as it is by sending `altSource: 'manual'` (the **Confirm description** button).
   - **Imports** keep their exported source.
-- `AIProvider` is server-only at runtime. The disabled provider leaves manual editing available. The optional HTTPS provider adapter expects `POST <AI_BASE_URL>/alt-text` with `{model,input:{image:{base64,mimeType},context,approvedFacts},rules}` and responds with `{text,reason?}`. This is a documented service contract, **not a direct OpenAI/Anthropic endpoint**. Supply an implementation before enabling it. No external AI generation has been verified without that service.
-- Automatic upload suggestions are best-effort. Regeneration returns a suggestion for review; it does not save or publish. Manual text is never silently replaced. The atomic PostgreSQL daily counter bounds calls across instances; requests also have time, image-size and output-length limits.
+- `AIProvider` is server-only at runtime (`src/lib/ai/runtime.ts`). Nothing it returns is saved, approved or published without a person. With AI off, or a provider that fails, manual editing works as before. There are two providers:
+  - **Anthropic** (`AI_PROVIDER=anthropic`, `src/lib/ai/anthropic.ts`): calls Anthropic's API with `@anthropic-ai/sdk` and `ANTHROPIC_API_KEY`.
+    - **Model:** `AI_MODEL`, default `claude-opus-5-5` (owner decision, 2026-12-17).
+    - **Request:** image descriptions ask for structured output (`{text, reason}`) at low effort, with refusal fallback (`fallbacks: "default"`) on models that support it.
+    - **Caching:** the fixed instructions come first, with a cache breakpoint. They are cached once long enough for the model's minimum; prompts that add site context will be.
+    - **Errors:** a refusal comes back as an empty suggestion, so a person writes the description.
+  - **HTTPS contract** (`AI_BASE_URL`): any service answering `POST <AI_BASE_URL>/alt-text` with `{model,input:{image:{base64,mimeType},context,approvedFacts},rules}` and responding `{text,reason?}`.
+- **Budgets** (`src/lib/ai/budget.ts`, `src/lib/ai/spend.ts`) are enforced atomically in PostgreSQL (`ai_usage`) across instances:
+  - **Call limit:** `AI_DAILY_LIMIT` calls a day.
+  - **Spend caps:** `AI_DAILY_BUDGET_USD` and `AI_MONTHLY_BUDGET_USD`, default $2 and $20 (owner decision), for providers that report usage (Anthropic). Spend is in millionths of a dollar, priced from `src/lib/ai/pricing.ts`. An unlisted model uses `AI_PRICE_INPUT`/`AI_PRICE_OUTPUT`, or the dearest listed rate.
+  - **Per call:** the most it can cost is held against both caps before it runs. Afterwards the hold is replaced by what it cost; nothing is counted when the API answered with an error. Tokens are recorded too.
+  - **At a cap:** AI pauses (uploads save without a suggestion; regeneration says the budget is used) and manual editing carries on.
+- Automatic upload suggestions are best-effort. Regeneration returns a suggestion for review; it does not save or publish. Manual text is never silently replaced. Requests also have time, image-size and output-length limits.
 - Provider interfaces exist for search performance, crawling, topics, web research and page performance. Full Search Intelligence UI/provider integrations belong to later phases and are not implemented here.
 
 ## Hosting separation

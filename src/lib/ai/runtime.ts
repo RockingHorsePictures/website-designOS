@@ -1,7 +1,8 @@
 import type { AIProvider, AltTextInput, AltTextResult, Recommendation } from './providers'
 import { DisabledAIProvider } from './providers'
+import { AnthropicAIProvider } from './anthropic'
 
-// Provider endpoint contract is documented in docs/ARCHITECTURE.md; no vendor-specific SDK is required.
+// The HTTPS contract (docs/ARCHITECTURE.md): any service that answers POST /alt-text.
 class HTTPAIProvider implements AIProvider {
   private async call(operation: string, input: unknown) {
     const base = process.env.AI_BASE_URL
@@ -40,8 +41,15 @@ class HTTPAIProvider implements AIProvider {
     return []
   } // Full Search Intelligence is outside this foundation phase.
 }
+// AI_PROVIDER=anthropic uses Anthropic's API directly (src/lib/ai/anthropic.ts); otherwise the
+// HTTPS contract above, when AI_BASE_URL is set.
 export function aiProvider(): AIProvider {
-  return process.env.AI_ENABLED === 'true' && process.env.AI_API_KEY && process.env.AI_BASE_URL
+  if (process.env.AI_ENABLED !== 'true') return new DisabledAIProvider()
+  if (process.env.AI_PROVIDER === 'anthropic')
+    return process.env.ANTHROPIC_API_KEY || process.env.AI_API_KEY
+      ? new AnthropicAIProvider()
+      : new DisabledAIProvider()
+  return process.env.AI_API_KEY && process.env.AI_BASE_URL
     ? new HTTPAIProvider()
     : new DisabledAIProvider()
 }
