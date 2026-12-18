@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { get } from 'node:https'
 import { get as getPlain } from 'node:http'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -60,6 +60,21 @@ const compressedSize = (url: string) => {
       }),
     )
   return sizes.get(url)!
+}
+// Chrome's flags for Lighthouse: without Chrome's sandbox, as Playwright runs its Chromium. CI's
+// Linux runners can refuse the sandbox, and Chrome then exits before Lighthouse can reach it.
+const chromeFlags = ['--headless=new', '--no-sandbox']
+// When Lighthouse can't start Chrome, it only says it never heard from it: start the same Chrome
+// for a few seconds and show what it says.
+const explainChrome = () => {
+  const started = spawnSync(
+    chromium.executablePath(),
+    [...chromeFlags, '--remote-debugging-port=0', 'about:blank'],
+    { encoding: 'utf8', timeout: 10_000 },
+  )
+  console.log(
+    `Chrome on its own said:\n${`${started.stderr ?? ''}${started.error ?? ''}`.slice(-4000)}`,
+  )
 }
 const middle = (values: number[]) =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
@@ -152,28 +167,33 @@ test('Live pages stay inside the performance budgets on a phone', async ({ page 
       const measures: Measure[] = []
       for (let run = 0; run < runs; run++) {
         const output = path.join(work, `${run}.json`)
-        execFileSync(
-          process.platform === 'win32' ? 'npx.cmd' : 'npx',
-          [
-            '--yes',
-            lighthouse,
-            `${origin}${pagePath}`,
-            '--chrome-flags=--headless=new',
-            '--only-categories=performance',
-            '--output=json',
-            `--output-path=${output}`,
-            '--quiet',
-          ],
-          {
-            stdio: 'inherit',
-            // npx is a .cmd file on Windows, which runs only through the shell. The arguments are
-            // fixed, apart from the page address made above.
-            shell: process.platform === 'win32',
-            timeout: 180_000,
-            // Lighthouse starts Playwright's own Chromium (npx playwright install chromium).
-            env: { ...process.env, CHROME_PATH: chromium.executablePath() },
-          },
-        )
+        try {
+          execFileSync(
+            process.platform === 'win32' ? 'npx.cmd' : 'npx',
+            [
+              '--yes',
+              lighthouse,
+              `${origin}${pagePath}`,
+              `--chrome-flags=${chromeFlags.join(' ')}`,
+              '--only-categories=performance',
+              '--output=json',
+              `--output-path=${output}`,
+              '--quiet',
+            ],
+            {
+              stdio: 'inherit',
+              // npx is a .cmd file on Windows, which runs only through the shell. The arguments are
+              // fixed, apart from the page address made above.
+              shell: process.platform === 'win32',
+              timeout: 180_000,
+              // Lighthouse starts Playwright's own Chromium (npx playwright install chromium).
+              env: { ...process.env, CHROME_PATH: chromium.executablePath() },
+            },
+          )
+        } catch (error) {
+          explainChrome()
+          throw error
+        }
         const audits = JSON.parse(readFileSync(output, 'utf8')).audits as Record<string, Audit>
         const requests = (audits['network-requests'].details?.items ?? []) as {
           url: string
