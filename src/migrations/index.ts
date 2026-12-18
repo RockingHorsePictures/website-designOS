@@ -50,6 +50,7 @@ import * as migration_20261217_104531_schedule_refresh_job from './20261217_1045
 import * as migration_20261217_112306_entity_graph from './20261217_112306_entity_graph';
 import * as migration_20261217_114058_review_freshness from './20261217_114058_review_freshness';
 import * as migration_20261217_120923_citable_facts from './20261217_120923_citable_facts';
+import * as migration_20261217_143652_site_health_runs from './20261217_143652_site_health_runs';
 
 export const migrations = [
   {
@@ -310,6 +311,11 @@ export const migrations = [
   {
     up: migration_20261217_120923_citable_facts.up,
     down: migration_20261217_120923_citable_facts.down,
-    name: '20261217_120923_citable_facts'
+    name: '20261217_120923_citable_facts',
+  },
+  {
+    up: migration_20261217_143652_site_health_runs.up,
+    down: migration_20261217_143652_site_health_runs.down,
+    name: '20261217_143652_site_health_runs'
   },
 ];

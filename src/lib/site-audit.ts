@@ -47,7 +47,20 @@ export type SiteAudit = {
   findings: SiteFinding[]
   // Every record in the site, lowest score first.
   pages: PageReport[]
+  // The same problems as lists, for alerts (src/lib/health-alerts.ts).
+  issues: {
+    // Internal links to a path that isn't a page here, and where they are.
+    broken: { path: string; from: string; admin: string }[]
+    unanswered: string[]
+    missingAlt: number
+    // Indexable records with little text of their own.
+    thin: { target: string; admin: string; words: number }[]
+    // Every path the site has.
+    paths: string[]
+  }
 }
+// Fewer words than this on an indexable record counts as thin (as the crawler does).
+export const thinWords = 150
 
 function linksIn(composition: Composition): string[] {
   const out: string[] = []
@@ -79,6 +92,8 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
   // What each indexable record says and asks, for the questions clients ask.
   const texts: PageText[] = []
   const pages: PageReport[] = []
+  const broken: SiteAudit['issues']['broken'] = []
+  const thin: SiteAudit['issues']['thin'] = []
   const labels: Record<ContentCollection, string> = {
     pages: 'Page',
     services: 'Service',
@@ -105,7 +120,12 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
       const levels = { blocker: 0, warning: 0, recommendation: 0 }
       for (const f of own) levels[f.level]++
       pages.push({ ...pageScore(own), target, admin, findings: own.length, counts: levels })
-      if (!(doc.seo as { noindex?: boolean } | null)?.noindex) texts.push(pageText(doc))
+      if (!(doc.seo as { noindex?: boolean } | null)?.noindex) {
+        const text = pageText(doc)
+        texts.push(text)
+        const words = text.text.split(/\s+/).filter(Boolean).length
+        if (words < thinWords) thin.push({ target, admin, words })
+      }
       const seo = (doc.seo || {}) as { title?: string; description?: string; noindex?: boolean }
       if (!seo.noindex) {
         const title = (seo.title || String(doc.title)).trim().toLowerCase()
@@ -146,6 +166,8 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
     if (!path) continue
     linked.add(redirects.get(path) || path)
     if (!exists(path))
+      broken.push({ path, from: `Navigation: ${link.name}`, admin: '/admin/globals/navigation' })
+    if (!exists(path))
       add(
         'warning',
         `Navigation: ${link.name}`,
@@ -157,6 +179,7 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
     const path = internalPath(link.href)
     if (!path) continue
     linked.add(redirects.get(path) || path)
+    if (!exists(path)) broken.push({ path, from: link.from, admin: link.admin })
     if (!exists(path))
       add(
         'warning',
@@ -280,5 +303,12 @@ export function auditSite(input: SiteAuditInput): SiteAudit {
     counts,
     findings,
     pages: pages.sort((a, b) => a.score - b.score || a.target.localeCompare(b.target)),
+    issues: {
+      broken,
+      unanswered,
+      missingAlt: missingAlt.length,
+      thin,
+      paths: [...paths.keys()],
+    },
   }
 }

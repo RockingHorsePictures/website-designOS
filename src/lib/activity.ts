@@ -42,6 +42,7 @@ const unrecorded = new Set([
   'ai-usage',
   'session-details',
   'site-releases',
+  'site-health-runs',
 ])
 // Record-keeping that changes on every save, and file details derived from the upload.
 const ignored = new Set([

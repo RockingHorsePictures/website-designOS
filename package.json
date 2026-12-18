@@ -48,6 +48,7 @@
     "test:ai": "tsx scripts/test-ai.ts",
     "test:ai-budget": "tsx scripts/test-ai-budget.ts",
     "test:ai-suggest": "tsx scripts/test-ai-suggest.ts",
+    "test:health": "tsx scripts/test-health-runs.ts",
     "test:ai-live": "tsx scripts/test-ai-live.ts",
     "test:security": "tsx scripts/test-security.ts",
     "test:storage": "tsx scripts/test-storage.ts",

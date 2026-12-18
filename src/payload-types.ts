@@ -86,6 +86,7 @@ export interface Config {
     'site-releases': SiteRelease;
     'audit-log': AuditLog;
     'session-details': SessionDetail;
+    'site-health-runs': SiteHealthRun;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-folders': FolderInterface;
@@ -118,6 +119,7 @@ export interface Config {
     'site-releases': SiteReleasesSelect<false> | SiteReleasesSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'session-details': SessionDetailsSelect<false> | SessionDetailsSelect<true>;
+    'site-health-runs': SiteHealthRunsSelect<false> | SiteHealthRunsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -194,6 +196,7 @@ export interface Config {
     theme: Theme;
     'search-profile': SearchProfile;
     publication: Publication;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     navigation: NavigationSelect<false> | NavigationSelect<true>;
@@ -201,6 +204,7 @@ export interface Config {
     theme: ThemeSelect<false> | ThemeSelect<true>;
     'search-profile': SearchProfileSelect<false> | SearchProfileSelect<true>;
     publication: PublicationSelect<false> | PublicationSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale:
     | 'en'
@@ -237,6 +241,7 @@ export interface Config {
     tasks: {
       publishSite: TaskPublishSite;
       refreshLive: TaskRefreshLive;
+      checkSiteHealth: TaskCheckSiteHealth;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -1409,6 +1414,40 @@ export interface SessionDetail {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-health-runs".
+ */
+export interface SiteHealthRun {
+  id: number;
+  trigger: 'scheduled' | 'manual';
+  score: number;
+  blockers: number;
+  warnings: number;
+  suggestions: number;
+  records: number;
+  crawl?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  alerts:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  newAlerts: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1476,7 +1515,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'publishSite' | 'refreshLive' | 'schedulePublish';
+        taskSlug: 'inline' | 'publishSite' | 'refreshLive' | 'checkSiteHealth' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -1509,10 +1548,19 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'publishSite' | 'refreshLive' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'publishSite' | 'refreshLive' | 'checkSiteHealth' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1598,6 +1646,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'session-details';
         value: number | SessionDetail;
+      } | null)
+    | ({
+        relationTo: 'site-health-runs';
+        value: number | SiteHealthRun;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -2289,6 +2341,23 @@ export interface SessionDetailsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-health-runs_select".
+ */
+export interface SiteHealthRunsSelect<T extends boolean = true> {
+  trigger?: T;
+  score?: T;
+  blockers?: T;
+  warnings?: T;
+  suggestions?: T;
+  records?: T;
+  crawl?: T;
+  alerts?: T;
+  newAlerts?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -2323,6 +2392,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2933,6 +3003,24 @@ export interface Publication {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: number;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "navigation_select".
  */
 export interface NavigationSelect<T extends boolean = true> {
@@ -3229,6 +3317,16 @@ export interface PublicationSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -3262,6 +3360,16 @@ export interface TaskRefreshLive {
   };
   output: {
     refreshed: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCheckSiteHealth".
+ */
+export interface TaskCheckSiteHealth {
+  input?: unknown;
+  output: {
+    run: number;
   };
 }
 /**

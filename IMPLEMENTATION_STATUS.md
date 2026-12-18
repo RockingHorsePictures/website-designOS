@@ -179,6 +179,30 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 7: daily Site health with history, trends and alerts
+
+Branch `feature/1.0-phase7-health`, stacked on #121.
+
+- **Before:** Site health ran only when someone pressed the button. Nothing was kept, Live was only crawled by the separate `npm run audit`, and nobody was told when something broke.
+- **Daily run** (`src/lib/health-runs.ts`): a Payload task scheduled for 05:00 UTC through Payload's job scheduler, so the scheduler already set up for scheduled publishing runs it. Each run:
+  - checks the workspace;
+  - crawls Live (100 pages, 60 seconds; the crawl moved to `src/lib/audit/crawl.ts` and the audit CLI uses it too);
+  - records the run in a new server-only `site-health-runs` collection, kept 400 days.
+  - Editors and administrators can also run it now from Overview, at most once a minute.
+- **Alerts** (`src/lib/health-alerts.ts`):
+  - facts past their review date;
+  - broken links in the workspace and on Live (404/410), each with a suggested redirect to the closest page that can be added in one click;
+  - images without descriptions;
+  - thin records (under 150 words);
+  - questions no page answers.
+  - Each run marks which alerts are new.
+- **Where:**
+  - Overview → Site health → Daily check shows the score, the change since the previous check, a trend of up to 60 checks (hover or arrow keys, with a "Recent checks" table), the crawl result and the alerts with links to fix them.
+  - The existing button is now "Full report".
+  - New alerts appear in the bell for editors and administrators.
+- **Migration** (expand-only): `site_health_runs`, Payload's `payload_jobs_stats` and `payload_jobs.meta` (used by scheduling), and the new task's enum values.
+- **Verified:** 487 unit tests, including `tests/unit/health-alerts.test.ts` (redirect suggestions, every alert kind, grouping and existing redirects, new-alert detection, Live 404/410 links, the audit's structured issues, and the trend geometry). `npm run test:health` (new, in CI) on a fresh database: a run against a stand-in Live site records the crawl (3 pages, 1 broken), a due fact, a broken workspace link with its suggested redirect and a 404 on Live; old runs are removed; editors get the bell notification and contributors don't; a repeat run has no new alerts; reviewing the fact and adding the redirect clears both; Payload's scheduler queues one job for the next 05:00 UTC, and running it records a scheduled run. In the running app at desktop, mobile and dark: run now, score and change, trend hover and arrow keys, alerts, and the one-click redirect. New browser test for run now, alerts and the redirect. Full browser suite on a fresh database (p148): 166 passed, 1 skipped. Every database suite, the migration check and the content check passed on a fresh database (p147). Typecheck, lint and prettier clean.
+
 ## Unreleased — 1.0 Phase 7: AI suggestions, accepted as drafts with Undo
 
 Branch `feature/1.0-phase7-suggest`, stacked on #120.
