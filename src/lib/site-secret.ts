@@ -52,6 +52,19 @@ export function environmentSecret(stored: string, env: Env) {
   )
 }
 
+// Secrets the site may still read with (src/lib/keys.ts readKeys): the one kept from the last
+// rotation (docs/OPERATIONS.md#secrets), and in a code preview the live site's own, since its copy
+// of the database was sealed with it.
+async function earlierSecrets(query: Query, stored: string, env: Env) {
+  const previous = (
+    await query(`SELECT value FROM designos_secrets WHERE name = 'payload-previous'`)
+  ).rows[0]?.value
+  return [
+    ...(env.PAYLOAD_SECRET !== stored ? [stored] : []),
+    ...(typeof previous === 'string' && previous ? [previous] : []),
+  ]
+}
+
 export async function applySiteSecret(env: Env = process.env) {
   if (env.PAYLOAD_SECRET) return 'environment' as const
   const connectionString = env.DATABASE_URL
@@ -59,11 +72,10 @@ export async function applySiteSecret(env: Env = process.env) {
   const client = new pg.Client({ connectionString })
   await client.connect()
   try {
-    const stored = await storedSecret(
-      (text, values) => client.query(text, values as unknown[]),
-      legacySecret(env),
-    )
+    const query: Query = (text, values) => client.query(text, values as unknown[])
+    const stored = await storedSecret(query, legacySecret(env))
     env.PAYLOAD_SECRET = environmentSecret(stored, env)
+    env.DESIGNOS_EARLIER_SECRETS = JSON.stringify(await earlierSecrets(query, stored, env))
   } finally {
     await client.end()
   }
