@@ -264,7 +264,7 @@ test('a password found in data breaches is refused when changing it', async ({ p
     )
     await person.getByLabel('Confirm Password').pressSequentially('password1234')
     await checked
-    await person.getByRole('button', { name: 'Save' }).click()
+    await person.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(person.getByText(/appeared in a data breach/).first()).toBeVisible()
     // The password did not change.
     const again = await browser.newContext({ baseURL: base })

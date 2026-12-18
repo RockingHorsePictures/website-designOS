@@ -99,7 +99,7 @@ async function captureBody(
       fallbackLocale: defaultLocale as never,
       req,
     })
-    if (result.docs.length > 10000)
+    if (audit && result.docs.length > 10000)
       throw new APIError('This site needs a larger release workflow before publishing.', 400)
     const docs = (result.docs as unknown as Record<string, unknown>[]).filter(
       (doc) => doc.active !== false && doc.includeInSite !== false && doc.isTemplate !== true,
@@ -140,9 +140,21 @@ async function captureBody(
   return body
 }
 export async function captureSite(payload: Payload, req: PayloadRequest): Promise<Snapshot> {
+  return buildSnapshot(payload, req, true)
+}
+// The workspace as the next Preview would capture it, without the release checks (a home page,
+// content problems, the size limit). For comparing with the Preview and Live (site-changes.ts).
+export async function captureWorkspace(payload: Payload, req: PayloadRequest): Promise<Snapshot> {
+  return buildSnapshot(payload, req, false)
+}
+async function buildSnapshot(
+  payload: Payload,
+  req: PayloadRequest,
+  checks: boolean,
+): Promise<Snapshot> {
   // Page passwords are kept as hashes inside releases so protected pages can be checked.
   req.context.designosCapture = true
-  const main = await captureBody(payload, req, defaultLocale, true)
+  const main = await captureBody(payload, req, defaultLocale, checks)
   const snapshot: Snapshot = { version: 1, locale: defaultLocale, ...main }
   const languages = enabledLocales(main.globals['site-settings']).filter((l) => l !== defaultLocale)
   if (languages.length) {
@@ -150,7 +162,7 @@ export async function captureSite(payload: Payload, req: PayloadRequest): Promis
     for (const locale of languages)
       snapshot.translations[locale] = await captureBody(payload, req, locale, false)
   }
-  if (!main.collections.pages.some((doc) => doc.slug === 'home'))
+  if (checks && !main.collections.pages.some((doc) => doc.slug === 'home'))
     throw new APIError('Create a home page before saving a site Preview.', 400)
   // Keep only the uploads that released content uses (and that visitors may therefore fetch).
   const bodies = [main, ...Object.values(snapshot.translations || {})] as SnapshotBody[]
@@ -172,7 +184,7 @@ export async function captureSite(payload: Payload, req: PayloadRequest): Promis
       body.collections[collection] = body.collections[collection].filter((doc) =>
         found[collection].has(Number(doc.id)),
       )
-  if (Buffer.byteLength(JSON.stringify(snapshot)) > 8 * 1024 * 1024)
+  if (checks && Buffer.byteLength(JSON.stringify(snapshot)) > 8 * 1024 * 1024)
     throw new APIError(
       'The release exceeds the 8 MB content limit. Split or reduce content before publishing.',
       400,

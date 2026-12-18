@@ -11,10 +11,11 @@ The dashboard shows whether your site is live and up to date, your pages, posts 
 Nothing you edit reaches visitors until you publish the whole site:
 
 1. Edit pages, posts, settings, colours, fonts, logos or navigation. Every screen has one **Save** button (Ctrl/⌘ + S), and saved edits stay private to your workspace.
-2. On **Overview**, choose **Save to Preview**. This captures the whole saved workspace, including saved drafts, as a fixed version. Unsaved form changes are left out.
-3. Open **View Preview**. Preview is private and hidden from search engines. People signed in to your admin can see it. To show it to anyone else, use **Who can see Preview → Create share link** on Overview and send them the link. It works for 1, 7 (the default) or 30 days, until you choose **Revoke all share links**. Administrators can make Preview public instead. Later edits don't change Preview until you save another one.
-4. Choose **Publish to Live** and confirm. Exactly the version you reviewed goes live.
-5. **Unpublish site** shows **Coming soon** instead, keeping all content. Publish again whenever you're ready.
+2. The bar at the top of every admin screen shows where your site stands, for example _3 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)_. **What changed** lists each page, setting, image or menu that differs, field by field, from your edits to Preview and from Preview to Live, including anything deleted.
+3. Choose **Save to Preview** in that bar. This captures the whole saved workspace as a fixed version. Unsaved form changes are left out.
+4. Open **View Preview**. Preview is private and hidden from search engines. People signed in to your admin can see it. To show it to anyone else, use **Who can see Preview → Create share link** on Overview and send them the link. It works for 1, 7 (the default) or 30 days, until you choose **Revoke all share links**. Administrators can make Preview public instead. Later edits don't change Preview until you save another one.
+5. Choose **Publish to Live** and confirm. Exactly the version you reviewed goes live. **View Live** opens the public site.
+6. **Unpublish site** on Overview shows **Coming soon** instead, keeping all content. Publish again whenever you're ready.
 
 New sites show Coming soon until first published. Unsaved changes (including in the composer) are not part of a Preview, so save first. Design OS updates never overwrite your content; they can change how the site looks, which is why each update is reviewed on its own preview before it goes live (see [docs/DEPLOY.md](docs/DEPLOY.md#updates)).
 

@@ -177,7 +177,7 @@ export function editorialConfig(
     admin: {
       useAsTitle: 'title',
       description:
-        'Save edits here. Use Overview → Save to Preview → Publish to Live to release the whole site.',
+        'Save edits here. Save to Preview, then Publish to Live, in the bar at the top release the whole site.',
       group: 'Website',
       defaultColumns: ['title', 'updatedAt'],
       // One Save (src/editor/SaveButton.tsx): no draft/publish split, status label or scheduling.

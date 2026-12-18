@@ -38,6 +38,7 @@ import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } f
 import { ColorField as ColorField_25a97ef5de04efea1e828c9fe3a483ab } from '../../../../src/editor/ColorField'
 import { TypographyPreview as TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808 } from '../../../../src/editor/TypographyPreview'
 import { CodePreviewBanner as CodePreviewBanner_0d8f1bcfd5a5af9e0d131c2044aad87b } from '../../../../src/components/site/CodePreviewBanner'
+import { StatusBar as StatusBar_34604bbecbbad083da1c4b0acc3bab09 } from '../../../../src/editor/StatusBar'
 import { WorkspaceIcon as WorkspaceIcon_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { WorkspaceLogo as WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { EnvironmentBadge as EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
@@ -114,6 +115,7 @@ export const importMap = {
     TypographyPreview_0d876beb142f494e8a71d1b7d6c6c808,
   '/src/components/site/CodePreviewBanner#CodePreviewBanner':
     CodePreviewBanner_0d8f1bcfd5a5af9e0d131c2044aad87b,
+  '/src/editor/StatusBar#StatusBar': StatusBar_34604bbecbbad083da1c4b0acc3bab09,
   '/src/editor/Workspace#WorkspaceIcon': WorkspaceIcon_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/Workspace#WorkspaceLogo': WorkspaceLogo_e3dfc9e9e1ac49569523ec8001d064e2,
   '/src/editor/Workspace#EnvironmentBadge': EnvironmentBadge_e3dfc9e9e1ac49569523ec8001d064e2,

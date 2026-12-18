@@ -1,5 +1,6 @@
 import type { Payload, TypedUser } from 'payload'
 import { releaseID } from './releases'
+import { siteState } from './site-state'
 import { recentAlerts } from './security-alerts'
 import { pruneEnquiriesSometimes, retentionNotice } from './enquiry-retention'
 import { googleEnabled } from './auth/google'
@@ -101,10 +102,6 @@ export async function dashboard(payload: Payload, user: TypedUser) {
         : null,
     ),
   )
-  const lastEdit = [edits[0]?.updatedAt, settings.updatedAt, theme.updatedAt]
-    .filter(Boolean)
-    .sort()
-    .pop()
   const previewAt = (preview as { createdAt?: string } | null)?.createdAt || null
   // Enquiries past the site's retention period are removed (at most hourly), before counting.
   if (staff) await pruneEnquiriesSometimes(payload)
@@ -225,8 +222,9 @@ export async function dashboard(payload: Payload, user: TypedUser) {
       liveAt:
         publication.liveChangedAt || (live as { createdAt?: string } | null)?.createdAt || null,
       live: Boolean(liveID),
-      unsavedChanges: Boolean(lastEdit && (!previewAt || lastEdit > previewAt)),
-      previewDiffersFromLive: Boolean(previewID && previewID !== liveID),
+      // edits: saved edits not in Preview; preview: Preview not on Live; live: up to date
+      // (src/lib/site-state.ts compares the records themselves, not dates).
+      state: codePreview() ? 'live' : (await siteState(payload)).state,
     },
     checklist,
     templates,

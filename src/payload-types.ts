@@ -263,7 +263,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Save edits here. Use Overview → Save to Preview → Publish to Live to release the whole site.
+ * Save edits here. Save to Preview, then Publish to Live, in the bar at the top release the whole site.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -431,7 +431,7 @@ export interface FolderInterface {
   createdAt: string;
 }
 /**
- * Save edits here. Use Overview → Save to Preview → Publish to Live to release the whole site.
+ * Save edits here. Save to Preview, then Publish to Live, in the bar at the top release the whole site.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "services".
@@ -530,7 +530,7 @@ export interface Service {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Save edits here. Use Overview → Save to Preview → Publish to Live to release the whole site.
+ * Save edits here. Save to Preview, then Publish to Live, in the bar at the top release the whole site.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "case-studies".
@@ -769,7 +769,7 @@ export interface ApprovedFact {
   createdAt: string;
 }
 /**
- * Save edits here. Use Overview → Save to Preview → Publish to Live to release the whole site.
+ * Save edits here. Save to Preview, then Publish to Live, in the bar at the top release the whole site.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
@@ -1138,7 +1138,7 @@ export interface FormSubmission {
   createdAt: string;
 }
 /**
- * Immutable whole-site snapshots. Use the publishing controls on Overview.
+ * Immutable whole-site snapshots. Save to Preview and Publish to Live are in the bar at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-releases".

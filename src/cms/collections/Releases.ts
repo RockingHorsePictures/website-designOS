@@ -36,7 +36,8 @@ export const Releases: CollectionConfig = {
   admin: {
     group: 'Publishing',
     useAsTitle: 'label',
-    description: 'Immutable whole-site snapshots. Use the publishing controls on Overview.',
+    description:
+      'Immutable whole-site snapshots. Save to Preview and Publish to Live are in the bar at the top.',
   },
   access: { read: authenticated, create: () => false, update: () => false, delete: () => false },
   fields: [
