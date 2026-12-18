@@ -48,11 +48,11 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 
 **Security**
 
-- [ ] **API keys (high).** Any signed-in user can `PATCH /api/users/<self>` with `{"apiKey": "..."}` and get a permanent hidden API key. The guard in `src/cms/collections/Users.ts` only checks `enableAPIKey`. Fix it as follows:
-  - [ ] Reject any request touching `apiKey`, `enableAPIKey` or `apiKeyIndex` except the server-side AI connection path.
-  - [ ] Reject API-key auth for any user who is not `role: ai` with `aiConnection: live`.
-  - [ ] Add a migration that clears `apiKeyIndex` for every non-AI user.
-  - [ ] Add regression tests.
+- [x] **API keys (high).** _(Phase 1 PR: API keys.)_ Any signed-in user can `PATCH /api/users/<self>` with `{"apiKey": "..."}` and get a permanent hidden API key. The guard in `src/cms/collections/Users.ts` only checks `enableAPIKey`. Fix it as follows:
+  - [x] Reject any request touching `apiKey`, `enableAPIKey` or `apiKeyIndex` except the server-side AI connection path.
+  - [x] Reject API-key auth for any user who is not `role: ai` with `aiConnection: live`.
+  - [x] Add a migration that clears `apiKeyIndex` for every non-AI user.
+  - [x] Add regression tests.
 - [ ] **AI writes outside the bridge.** The live AI key can call Payload REST, version restore, `/api/composition` and `/api/pages/new` directly. Those calls skip `expectedUpdatedAt`, the change log and Undo.
   - [ ] Enforce a bridge marker in hooks, or move logging and conflict checks into hooks so every AI write is logged and undoable.
   - [ ] Make the stale check, write and log one transaction under an advisory lock.

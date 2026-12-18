@@ -27,6 +27,7 @@ import { isOrderedCollection } from './src/lib/ordering'
 import { defaultLocale, enabledLocales, supportedLocales } from './src/lib/locales'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { siteOrigin } from './src/lib/urls'
+import { restrictAPIKeySignIn } from './src/cms/auth/api-key-guard'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 if (!process.env.PAYLOAD_SECRET || process.env.PAYLOAD_SECRET.length < 32)
@@ -250,6 +251,7 @@ export default buildConfig({
       : []),
   ],
   onInit: async (payload) => {
+    restrictAPIKeySignIn(payload)
     if (!process.env.VERCEL) return
     const users = await payload.count({ collection: 'users' })
     if (!users.totalDocs) {

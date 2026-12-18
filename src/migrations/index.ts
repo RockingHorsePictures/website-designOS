@@ -12,6 +12,7 @@ import * as migration_20260930_230410_remove_numeric_order from './20260930_2304
 import * as migration_20261001_162112_ai_live_editing from './20261001_162112_ai_live_editing';
 import * as migration_20261002_090712_media_folders from './20261002_090712_media_folders';
 import * as migration_20261215_155413_payload_3_96 from './20261215_155413_payload_3_96';
+import * as migration_20261215_170000_api_keys_ai_only from './20261215_170000_api_keys_ai_only';
 import * as migration_20261215_173540_storage_object_key from './20261215_173540_storage_object_key';
 
 export const migrations = [
@@ -86,8 +87,13 @@ export const migrations = [
     name: '20261215_155413_payload_3_96',
   },
   {
+    up: migration_20261215_170000_api_keys_ai_only.up,
+    down: migration_20261215_170000_api_keys_ai_only.down,
+    name: '20261215_170000_api_keys_ai_only',
+  },
+  {
     up: migration_20261215_173540_storage_object_key.up,
     down: migration_20261215_173540_storage_object_key.down,
-    name: '20261215_173540_storage_object_key'
+    name: '20261215_173540_storage_object_key',
   },
 ];

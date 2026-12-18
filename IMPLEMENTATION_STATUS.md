@@ -179,6 +179,34 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: API keys only for the live AI connection
+
+Security fix, high severity (confirmed against the code). Branch `feature/1.0-phase1-security`.
+
+- **The hole.** Any signed-in person could `PATCH /api/users/<their id>` with `{"apiKey": "..."}`. Payload's key fields allow anyone with admin access, and the Users guard only looked at `enableAPIKey`, so the account silently gained a permanent API key: it survived password changes and was invisible in the admin.
+- **The fix:**
+  - The key fields (`apiKey`, `enableAPIKey`, `apiKeyIndex`, `hasAPIKey`) cannot be created, changed or read through the API or the admin. Only the server's AI connection code (`src/lib/ai-live`) issues and revokes the key.
+  - A `beforeChange` guard also refuses a key for any account other than the live AI connection, even from server code.
+  - Key sign-in itself (`src/cms/auth/api-key-guard.ts`, installed in `onInit`) accepts only `role: ai` with `aiConnection: live`. It fails closed if a Payload update renames the built-in strategy.
+  - Changing the live AI account to another role revokes its key at once.
+- **Migration** `20261215_170000_api_keys_ai_only` (data only, idempotent): removes any API key held by an account other than the live AI connection. `migrate:create` reports no schema changes.
+- **Tests:**
+  - New `npm run test:security`. It reproduces the exploit, which it confirmed fails on the previous code. It also covers admin-issued and server-issued keys, unreadable key fields, refusal and clearing of leftover keys, keeping the live key, and revocation on demotion.
+  - New `tests/e2e/security.spec.ts` sends the same exploit over HTTP to the running app.
+  - CI runs both.
+- **Verified locally:**
+  - typecheck and lint;
+  - 62 unit tests;
+  - test:security, test:ai-live, test:ai, test:integration and test:releases;
+  - production build;
+  - 22 desktop and 4 mobile Playwright tests;
+  - the account screen renders normally, without API key controls.
+- **Data-loss fix (same PR): released files survive bulk deletes.**
+  - **Seen in CI:** `test:releases` failed once on Node 24 with "released file … is kept".
+  - **Cause:** Payload deletes a bulk operation's records concurrently (unless the database adapter is in single-transaction mode). The files each record had to keep for its releases were stashed in one shared list on the request. The first record's `afterDelete` restored that list and then cleared it, before Payload had removed the second record's file, so the second file was lost. On a site, the Live or Preview release would then show a broken image.
+  - **Fix:** kept files are held per record (`collection:id`) in `src/cms/protection.ts`, for deletes and file replacements alike.
+  - **Test:** `test:releases` now replays the exact interleaving through the real hooks. It deterministically fails on the old code ("concurrent delete keeps released file 2") and passes on the new.
+
 ## Unreleased — 1.0 Phase 0: patched dependencies and stronger CI
 
 Work toward Design OS 1.0 is tracked in docs/ROADMAP_1.0.md (from the 2026-12-15 audit). Phase 0 is on branch `feature/1.0-phase0-baseline`.
