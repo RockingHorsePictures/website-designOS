@@ -49,6 +49,13 @@ describe('per-use focal points and phone images', () => {
     const plain = renderToStaticMarkup(
       createElement(MediaImage, { value: { ...use, phoneImage: null }, data }),
     )
+    // In the workspace, images load directly (unoptimized): the phone source still has an address.
+    const workspace = renderToStaticMarkup(
+      createElement(MediaImage, { value: use, data: { ...data, privateMedia: true } }),
+    )
+    expect(workspace).toMatch(
+      /<source media="\(max-width: 767px\)" srcSet="\/api\/media\/file\/tall\.jpg"/,
+    )
     expect(plain).not.toContain('<picture')
     expect(plain).toContain('object-position:10% 90%')
   })

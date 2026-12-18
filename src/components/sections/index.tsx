@@ -82,6 +82,10 @@ export type SectionData = {
   nonce?: string | null
   // What each of the site's own sections loaded (src/site/sections), by section type.
   site?: Record<string, unknown>
+  // Rendering the workspace (composer, or a signed-in workspace preview): images may not be
+  // released yet, so only a signed-in browser can load them. They skip the image optimizer, which
+  // fetches without the person's session.
+  privateMedia?: boolean
 }
 export const emptySectionData: SectionData = {
   media: {},
@@ -177,6 +181,7 @@ export function MediaImage({
         height={media.height || 800}
         sizes={sizes}
         priority={priority}
+        unoptimized={data.privateMedia}
         style={{ ...fit, objectPosition: focalPosition(focal) }}
       />
     )
@@ -187,6 +192,7 @@ export function MediaImage({
     height: media.height || 800,
     sizes,
     priority,
+    unoptimized: data.privateMedia,
   }).props
   const small = getImageProps({
     src: imageSrc(phone.url),
@@ -194,6 +200,7 @@ export function MediaImage({
     width: phone.width || 800,
     height: phone.height || 1000,
     sizes: '100vw',
+    unoptimized: data.privateMedia,
   }).props
   return (
     <picture
@@ -207,7 +214,8 @@ export function MediaImage({
     >
       <source
         media={phoneQuery}
-        srcSet={small.srcSet}
+        // Unoptimized images have a single address and no srcSet.
+        srcSet={small.srcSet ?? small.src}
         sizes={small.sizes}
         width={small.width}
         height={small.height}
@@ -430,6 +438,7 @@ export const sectionRenderers: {
               alt={client.name}
               width={logo.width || 240}
               height={logo.height || 120}
+              unoptimized={ctx.data.privateMedia}
               style={{ maxWidth: '100%', height: 'auto' }}
             />
           ) : (

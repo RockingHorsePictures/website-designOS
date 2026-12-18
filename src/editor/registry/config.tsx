@@ -528,6 +528,8 @@ export function editorSectionData(data: EditorData): SectionData {
     blocks: Object.fromEntries(data.blocks.map((b) => [b.id, b.content])),
     locale: data.locale,
     site: data.site ?? {},
+    // The composer shows workspace images, which may not be released yet.
+    privateMedia: true,
   }
 }
 
