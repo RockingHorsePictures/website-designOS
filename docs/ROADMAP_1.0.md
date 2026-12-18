@@ -94,7 +94,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 - [x] _(Found in CI during Phase 0; fixed in the Phase 1 API keys PR.)_ Bulk-deleting released images could delete a file the Live or Preview release still shows. Payload deletes a bulk operation's records concurrently, and every record's kept files shared one list on the request, so the first record's `afterDelete` restored and then forgot the second record's file before Payload had removed it. Kept files are now held per record. `test:releases` replays the interleaving deterministically, and fails on the old code.
 - [x] `src/editor/CompositionField.tsx` links blocks to `/editor/${id}` without `?collection=blocks`, which opens the page with the same ID. Pass the collection and locale.
 - [x] The composer opens an invalid composition as empty, and Save then wipes the page. Refuse to open it, name the failing section, and offer repair or removal of just that section.
-- [ ] A stale composer save forces a reload that loses the owner's work. Offer "keep mine / load theirs", keep a local backup, and stop the Page-settings form from overwriting sections.
+- [x] A stale composer save forces a reload that loses the owner's work. Offer "keep mine / load theirs", keep a local backup, and stop the Page-settings form from overwriting sections.
 - [ ] Undoing an AI-created record must refuse if a human has edited it since, and must check references before deleting media.
 - [ ] AI alt text is marked `manual`. Mark AI-written values `ai-draft` / needs review.
 

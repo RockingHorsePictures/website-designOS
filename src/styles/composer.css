@@ -193,3 +193,32 @@
 .repair-error {
   color: #b42318;
 }
+/* Unsaved changes found, and someone else saved (src/editor/PageComposer.tsx). */
+.composer-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid #f5d38a;
+  background: #fff8e6;
+  color: #3d2c00;
+  font-size: 14px;
+}
+.composer-notice p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.composer-plain {
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 14px;
+  border: 1px solid #c7d2e4;
+  border-radius: 10px;
+  color: #0f172a;
+  background: #fff;
+  cursor: pointer;
+}
+.composer-plain:hover:not(:disabled) {
+  background: #eef4ff;
+}

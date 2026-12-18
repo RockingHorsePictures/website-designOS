@@ -5,6 +5,15 @@ import '@puckeditor/core/puck.css'
 import { createPuckConfig, type EditorData } from './registry/config'
 import { previewWidths } from '../design-system/tokens'
 import { blockCompositionSchema, compositionSchema, type Composition } from './registry/schema'
+import { diagnoseComposition } from './registry/diagnose'
+import {
+  backupKey,
+  clearBackup,
+  readBackup,
+  sameComposition,
+  writeBackup,
+  type Backup,
+} from './composer-backup'
 import { defaultLocale, localeLabel } from '../lib/locales'
 import type { Theme } from '../payload-types'
 
@@ -52,6 +61,15 @@ export function PageComposer({
   const config = useMemo(() => createPuckConfig(data, theme), [data, theme])
   const [version, setVersion] = useState(updatedAt)
   const currentData = useRef<Data>(initial as Data)
+  // What Puck starts from; a new generation remounts it (restoring a backup, loading theirs).
+  const [start, setStart] = useState<{ data: Data; generation: number }>({
+    data: initial as Data,
+    generation: 0,
+  })
+  const saved = useRef<unknown>(initial)
+  const key = backupKey(collection, id, locale)
+  const [found, setFound] = useState<Backup | null>(null)
+  const [conflict, setConflict] = useState<{ updatedAt: string; composition: unknown } | null>(null)
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState<{ tone: 'info' | 'ok' | 'error'; text: string }>({
@@ -59,36 +77,67 @@ export function PageComposer({
     text: 'Changes save as drafts. Publish from Overview when the site is ready.',
   })
   const back = `/admin/collections/${collection}/${id}${locale !== defaultLocale ? `?locale=${locale}` : ''}`
-  const save = useCallback(async () => {
-    if (busy) return
-    const schema = collection === 'blocks' ? blockCompositionSchema : compositionSchema
-    const valid = schema.safeParse(currentData.current)
-    if (!valid.success) {
-      setStatus({
-        tone: 'error',
-        text: valid.error.issues[0]?.message || 'A section has an invalid setting.',
-      })
-      return
-    }
-    setBusy(true)
-    setStatus({ tone: 'info', text: 'Saving draft…' })
-    try {
-      const res = await fetch(`/api/composition/${id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ composition: valid.data, updatedAt: version, collection, locale }),
-      })
-      const result = await res.json()
-      if (!res.ok) throw new Error(result.error || 'Could not save draft.')
-      setVersion(result.updatedAt)
-      setDirty(false)
-      setStatus({ tone: 'ok', text: 'Draft saved.' })
-    } catch (e) {
-      setStatus({ tone: 'error', text: e instanceof Error ? e.message : 'Could not save.' })
-    } finally {
-      setBusy(false)
-    }
-  }, [busy, collection, id, locale, version])
+  const load = useCallback((next: unknown, base: string, changed: boolean) => {
+    currentData.current = next as Data
+    setStart((s) => ({ data: next as Data, generation: s.generation + 1 }))
+    setVersion(base)
+    setDirty(changed)
+  }, [])
+  // Unsaved changes from an earlier visit in this browser.
+  useEffect(() => {
+    const backup = readBackup(key)
+    if (backup && !sameComposition(backup.composition, initial))
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount.
+      setFound(backup)
+    else if (backup) clearBackup(key)
+  }, [key, initial])
+  const save = useCallback(
+    async (base?: string) => {
+      if (busy) return
+      const schema = collection === 'blocks' ? blockCompositionSchema : compositionSchema
+      const valid = schema.safeParse(currentData.current)
+      if (!valid.success) {
+        setStatus({
+          tone: 'error',
+          text: valid.error.issues[0]?.message || 'A section has an invalid setting.',
+        })
+        return
+      }
+      setBusy(true)
+      setStatus({ tone: 'info', text: 'Saving draft…' })
+      try {
+        const res = await fetch(`/api/composition/${id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            composition: valid.data,
+            updatedAt: base ?? version,
+            collection,
+            locale,
+          }),
+        })
+        const result = await res.json()
+        if (res.status === 409 && result.conflict) {
+          setConflict(result.conflict)
+          setStatus({ tone: 'error', text: 'Not saved: someone else saved a newer version.' })
+          return
+        }
+        if (!res.ok) throw new Error(result.error || 'Could not save draft.')
+        setVersion(result.updatedAt)
+        saved.current = valid.data
+        setConflict(null)
+        setFound(null)
+        clearBackup(key)
+        setDirty(false)
+        setStatus({ tone: 'ok', text: 'Draft saved.' })
+      } catch (e) {
+        setStatus({ tone: 'error', text: e instanceof Error ? e.message : 'Could not save.' })
+      } finally {
+        setBusy(false)
+      }
+    },
+    [busy, collection, id, key, locale, version],
+  )
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
@@ -136,11 +185,88 @@ export function PageComposer({
           {dirty && status.tone !== 'error' ? 'Unsaved changes' : status.text}
         </span>
       </div>
+      {found && (
+        <div className="composer-notice" role="alert" aria-label="Unsaved changes found">
+          <p>
+            This browser kept changes you didn&rsquo;t save, from{' '}
+            {new Date(found.at).toLocaleString()}.
+          </p>
+          <button
+            type="button"
+            className="composer-save"
+            onClick={() => {
+              // Saved against the version they were made on, so newer work is never replaced
+              // without asking.
+              load(found.composition, found.base, true)
+              setFound(null)
+              setStatus({ tone: 'info', text: 'Restored your unsaved changes. Save to keep them.' })
+            }}
+          >
+            Restore my changes
+          </button>
+          <button
+            type="button"
+            className="composer-plain"
+            onClick={() => {
+              clearBackup(key)
+              setFound(null)
+            }}
+          >
+            Discard them
+          </button>
+        </div>
+      )}
+      {conflict && (
+        <div className="composer-notice" role="alert" aria-label="Someone else saved this">
+          <p>
+            Someone saved this {collection === 'blocks' ? 'block' : 'page'} in another window or
+            browser after you opened it. Your changes are kept here and in this browser&rsquo;s
+            backup until you choose.
+          </p>
+          <button
+            type="button"
+            className="composer-save"
+            disabled={busy}
+            onClick={() => void save(conflict.updatedAt)}
+          >
+            Keep mine (replace theirs)
+          </button>
+          <button
+            type="button"
+            className="composer-plain"
+            disabled={busy}
+            onClick={() => {
+              const theirs = diagnoseComposition(conflict.composition, collection)
+              // A newer version that needs repair opens the repair screen instead.
+              if (theirs.state === 'invalid') {
+                clearBackup(key)
+                window.location.reload()
+                return
+              }
+              const next =
+                theirs.state === 'valid' ? theirs.composition : { root: { props: {} }, content: [] }
+              load(next, conflict.updatedAt, false)
+              saved.current = next
+              clearBackup(key)
+              setConflict(null)
+              setStatus({
+                tone: 'info',
+                text: 'Loaded their version. Your changes were discarded.',
+              })
+            }}
+          >
+            Load theirs (discard mine)
+          </button>
+        </div>
+      )}
       <Puck
+        key={start.generation}
         config={config}
-        data={initial as Data}
+        data={start.data}
         onChange={(next) => {
           currentData.current = next
+          if (sameComposition(next, saved.current)) return
+          writeBackup(key, next, version)
           setDirty(true)
         }}
         viewports={previewWidths.map((v) => ({

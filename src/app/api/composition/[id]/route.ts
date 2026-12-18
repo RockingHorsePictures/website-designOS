@@ -36,9 +36,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       user,
       overrideAccess: false,
     })
+    // Saved elsewhere since this composer opened: send the newer version so the person can keep
+    // theirs over it or load it, without reloading and losing their work.
     if (existing.updatedAt !== body.updatedAt)
       return Response.json(
-        { error: 'This changed in another window. Reload before saving.' },
+        {
+          error: 'Someone saved this in another window since you opened it.',
+          conflict: { updatedAt: existing.updatedAt, composition: existing.composition ?? null },
+        },
         { status: 409 },
       )
     const doc = await payload.update({
