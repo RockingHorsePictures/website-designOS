@@ -3,7 +3,7 @@ import { cms, currentUser } from '@/lib/cms'
 import { PageComposer } from '@/editor/PageComposer'
 import { CompositionRepair } from '@/editor/CompositionRepair'
 import { diagnoseComposition, readComposition } from '@/editor/registry/diagnose'
-import { emptyComposition, type AnySection } from '@/editor/registry/schema'
+import { compositionMedia, emptyComposition, type AnySection } from '@/editor/registry/schema'
 import type { EditorData } from '@/editor/registry/config'
 import { postSummary } from '@/components/site/Sections'
 import { publicForm } from '@/lib/form-definitions'
@@ -55,7 +55,7 @@ export default async function Editor({
   } | null
   if (!doc) notFound()
   const read = { user, overrideAccess: false, depth: 0, pagination: false, ...localized } as const
-  const [projects, services, team, clients, media, facts, posts, categories, forms, blocks] =
+  const [projects, services, team, clients, facts, posts, categories, forms, blocks] =
     await Promise.all([
       payload.find({
         collection: 'case-studies',
@@ -85,21 +85,6 @@ export default async function Editor({
         ...read,
       }),
       payload.find({
-        collection: 'media',
-        sort: '-createdAt',
-        limit: 1000,
-        select: {
-          url: true,
-          alt: true,
-          caption: true,
-          decorative: true,
-          width: true,
-          height: true,
-        },
-        ...read,
-        pagination: true,
-      }),
-      payload.find({
         collection: 'approved-facts',
         where: { verification: { equals: 'verified' } },
         select: { statement: true },
@@ -110,6 +95,37 @@ export default async function Editor({
       payload.find({ collection: 'forms', sort: 'title', ...read }),
       payload.find({ collection: 'blocks', sort: 'title', ...read }),
     ])
+  // The images this page and what it shows already use; the picker loads the rest of the library
+  // on demand (src/editor/MediaPicker.tsx), so there is no cap on its size.
+  const used = new Set<number>([
+    ...compositionMedia(readComposition(doc.composition, collection).composition),
+    ...blocks.docs.flatMap((b) =>
+      compositionMedia(readComposition(b.composition, 'blocks').composition),
+    ),
+    ...team.docs.flatMap((p) => (typeof p.portrait?.image === 'number' ? [p.portrait.image] : [])),
+    ...clients.docs.flatMap((c) => (typeof c.logo === 'number' ? [c.logo] : [])),
+    ...posts.docs.flatMap((p) => {
+      const image = postSummary(p as never).image
+      return typeof image === 'number' ? [image] : []
+    }),
+  ])
+  const media = used.size
+    ? await payload.find({
+        collection: 'media',
+        where: { id: { in: [...used] } },
+        // Payload builds `url` from `filename`: without it, url is null and the canvas shows no image.
+        select: {
+          filename: true,
+          url: true,
+          alt: true,
+          caption: true,
+          decorative: true,
+          width: true,
+          height: true,
+        },
+        ...read,
+      })
+    : { docs: [] }
   const data: EditorData = {
     projects: projects.docs,
     services: services.docs,

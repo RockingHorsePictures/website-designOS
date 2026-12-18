@@ -1,5 +1,6 @@
 import type { Field } from '@puckeditor/core'
 import type { MediaSummary } from '../../components/sections'
+import { MediaPickerField } from '../MediaPicker'
 
 // Composer field helpers, for Design OS's sections and a site's own (src/site/sections).
 export const options = <T extends string>(pairs: [T, string][]) =>
@@ -81,16 +82,27 @@ export function selectRecord(
     ),
   }
 }
-export function mediaField(label: string, media: MediaSummary[]): Field {
+// An image: the picker opens the whole media library (src/editor/MediaPicker.tsx). The second
+// argument is no longer needed (the picker loads the library itself); it is accepted so sections
+// written for earlier versions keep working.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function mediaField(label: string, _media?: MediaSummary[]): Field {
   return {
     type: 'object',
     label,
     objectFields: {
-      image: selectRecord(
-        'Image from the media library',
-        media.map((m) => ({ id: m.id, label: m.alt || m.caption || `Image ${m.id}` })),
-        'No image',
-      ),
+      image: {
+        type: 'custom',
+        label: 'Image',
+        render: ({ value, onChange, readOnly }) => (
+          <MediaPickerField
+            label="Image"
+            value={value as number | null}
+            onChange={onChange}
+            readOnly={readOnly}
+          />
+        ),
+      },
       alt: { type: 'text', label: 'Description for this use (optional)' },
       decorative: {
         type: 'radio',
