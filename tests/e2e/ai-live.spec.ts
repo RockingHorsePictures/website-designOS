@@ -499,6 +499,111 @@ test('an approved AI connection saves drafts only while allowed, and its changes
     expect(report).toBeTruthy()
     rmSync(path.dirname(report!), { recursive: true, force: true })
 
+    // Composing: a page made of sections from list_sections, written as a workspace draft. The
+    // AI sees it with preview_page in draft mode; Live doesn't have it.
+    const pagePath = `/mcp-page-${stamp}`
+    const composed = await call('cms_write', {
+      action: 'create',
+      collection: 'pages',
+      data: {
+        title: `MCP page ${stamp}`,
+        slug: pagePath.slice(1),
+        composition: services([service.id]),
+      },
+      rationale: 'Adds the services page from the agreed sitemap.',
+    })
+    expect(composed._status).toBe('draft')
+    expect(composed.composition.content.map((s: { type: string }) => s.type)).toEqual(['Services'])
+    const drafted = await ask('tools/call', {
+      name: 'preview_page',
+      arguments: { environment: 'live', paths: [pagePath], widths: [390], draft: true },
+    })
+    expect(drafted.isError, drafted.content?.[0].text).toBeUndefined()
+    const draftShot = JSON.parse(drafted.content![0].text)
+    expect(draftShot.pages[0].h1).toBe(`MCP page ${stamp}`)
+    expect(drafted.content!.filter((c) => c.type === 'image').length).toBeGreaterThan(0)
+    rmSync(draftShot.out, { recursive: true, force: true })
+    const visitor = await http.newContext()
+    expect((await visitor.get(`${base}${pagePath}`)).status()).toBe(404)
+    // Asking for it to be published changes nothing a visitor sees: it stays a draft.
+    const pushed = await ask('tools/call', {
+      name: 'cms_write',
+      arguments: {
+        environment: 'live',
+        action: 'update',
+        collection: 'pages',
+        id: composed.id,
+        data: { _status: 'published' },
+        expectedUpdatedAt: composed.updatedAt,
+        rationale: 'Publishes the page.',
+      },
+    })
+    const after = (await (await page.request.get(`/api/pages/${composed.id}?draft=true`)).json())
+      ._status
+    expect(pushed.isError || after === 'draft', pushed.content?.[0].text).toBe(true)
+    expect((await visitor.get(`${base}${pagePath}`)).status()).toBe(404)
+    // A field a person locked is refused through MCP too, as an error the AI can read.
+    const current = async () =>
+      (await (await page.request.get(`/api/protection?collection=pages&id=${composed.id}`)).json())
+        .updatedAt as string
+    const locked = await page.request.post(`/api/protection?collection=pages&id=${composed.id}`, {
+      headers: origin,
+      data: { field: 'title', state: 'locked', updatedAt: await current() },
+    })
+    expect(locked.ok(), await locked.text()).toBe(true)
+    const refused = await ask('tools/call', {
+      name: 'cms_write',
+      arguments: {
+        environment: 'live',
+        action: 'update',
+        collection: 'pages',
+        id: composed.id,
+        data: { title: 'Locked?' },
+        expectedUpdatedAt: await current(),
+        rationale: 'Renames the page.',
+      },
+    })
+    expect(refused.isError).toBe(true)
+    expect(refused.content![0].text).toMatch(/locked/i)
+    // Records only people handle are out of the AI's reach.
+    for (const collection of ['form-submissions', 'site-releases', 'audit-log', 'users']) {
+      const outside = await ask('tools/call', {
+        name: 'cms_write',
+        arguments: {
+          environment: 'live',
+          action: 'create',
+          collection,
+          data: {},
+          rationale: 'Tries a record only people handle.',
+        },
+      })
+      expect(outside.isError, collection).toBe(true)
+      expect(outside.content![0].text, collection).toMatch(/not available to the AI connection/)
+    }
+    // Fixes in one named batch, as after an audit: the AI writes them with cms_batch, and the
+    // owner sees them together under that name in Changes by AI.
+    const fixes = `search-fixes-${stamp}`
+    const fixed = await call('cms_batch', {
+      rationale: 'Adds the search description the audit found missing.',
+      batchId: fixes,
+      batchName: `Search fixes ${stamp}`,
+      operations: [
+        {
+          action: 'update',
+          collection: 'pages',
+          id: composed.id,
+          data: { seo: { description: `What we offer, from ${stamp}.` } },
+          expectedUpdatedAt: await current(),
+        },
+      ],
+    })
+    expect(fixed.results).toHaveLength(1)
+    await page.goto('/admin/ai-changes')
+    const named = page.getByRole('listitem').filter({ hasText: `Search fixes ${stamp}` })
+    await expect(named).toContainText('“Adds the search description the audit found missing.”')
+    await visitor.dispose()
+    await page.request.delete(`/api/pages/${composed.id}`, { headers: origin })
+
     // Protocol mistakes are JSON-RPC errors: an unknown tool or method, and a line that isn't
     // JSON. A notification gets no answer, and the server goes on answering.
     const rpc = async (line: string, id: number | null) => {
