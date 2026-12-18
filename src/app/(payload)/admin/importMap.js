@@ -3,6 +3,9 @@ import { ChangedCell as ChangedCell_bc3bb0760a2ece75e321ba1a0e7f8332 } from '../
 import { LockLabel as LockLabel_332495d0b733ca7b982aa168cc60bbe2 } from '../../../../src/editor/LockBadge'
 import { SlugField as SlugField_5e0e9a40848365f30828edb128b12539 } from '../../../../src/editor/SlugField'
 import { CompositionField as CompositionField_64112cfcd012c4b9bc97ea3818e4159a } from '../../../../src/editor/CompositionField'
+import { SearchTitleField as SearchTitleField_de4acfa9fb48410a02fe56c6a9973210 } from '../../../../src/editor/SearchLengthField'
+import { SearchDescriptionField as SearchDescriptionField_de4acfa9fb48410a02fe56c6a9973210 } from '../../../../src/editor/SearchLengthField'
+import { SearchPreview as SearchPreview_c21abf2953f116302626e535d225a3da } from '../../../../src/editor/SearchPreview'
 import { RowLabel as RowLabel_fa17f8d77ec49447f1b8c8a62b769474 } from '../../../../src/editor/RowLabel'
 import { QualityPanel as QualityPanel_3b8342939f5192e87d588a687f346775 } from '../../../../src/editor/QualityPanel'
 import { ProtectionPanel as ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2 } from '../../../../src/editor/ProtectionPanel'
@@ -66,6 +69,11 @@ export const importMap = {
   '/src/editor/SlugField#SlugField': SlugField_5e0e9a40848365f30828edb128b12539,
   '/src/editor/CompositionField#CompositionField':
     CompositionField_64112cfcd012c4b9bc97ea3818e4159a,
+  '/src/editor/SearchLengthField#SearchTitleField':
+    SearchTitleField_de4acfa9fb48410a02fe56c6a9973210,
+  '/src/editor/SearchLengthField#SearchDescriptionField':
+    SearchDescriptionField_de4acfa9fb48410a02fe56c6a9973210,
+  '/src/editor/SearchPreview#SearchPreview': SearchPreview_c21abf2953f116302626e535d225a3da,
   '/src/editor/RowLabel#RowLabel': RowLabel_fa17f8d77ec49447f1b8c8a62b769474,
   '/src/editor/QualityPanel#QualityPanel': QualityPanel_3b8342939f5192e87d588a687f346775,
   '/src/editor/ProtectionPanel#ProtectionPanel': ProtectionPanel_e44979153cbb6c6e25a2e4e4085023d2,

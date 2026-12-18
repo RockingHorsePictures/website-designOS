@@ -40,7 +40,10 @@ export const searchFields: Field = {
       label: 'Search title',
       type: 'text',
       localized: true,
-      admin: { description: 'Defaults to the page title and company name.' },
+      admin: {
+        description: 'Defaults to the page title and company name.',
+        components: { Field: '/src/editor/SearchLengthField#SearchTitleField' },
+      },
     },
     {
       name: 'description',
@@ -48,6 +51,15 @@ export const searchFields: Field = {
       type: 'textarea',
       maxLength: 320,
       localized: true,
+      admin: {
+        description: 'Defaults to the summary.',
+        components: { Field: '/src/editor/SearchLengthField#SearchDescriptionField' },
+      },
+    },
+    {
+      name: 'searchPreview',
+      type: 'ui',
+      admin: { components: { Field: '/src/editor/SearchPreview#SearchPreview' } },
     },
     {
       name: 'canonical',
@@ -59,9 +71,27 @@ export const searchFields: Field = {
         'Use an absolute http(s) URL.',
     },
     { name: 'noindex', label: 'Hide from search engines', type: 'checkbox', defaultValue: false },
-    { name: 'socialTitle', type: 'text', localized: true },
-    { name: 'socialDescription', type: 'textarea', localized: true },
-    { name: 'socialImage', type: 'upload', relationTo: 'media' },
+    {
+      name: 'socialTitle',
+      label: 'Title when shared',
+      type: 'text',
+      localized: true,
+      admin: { description: 'On social media and in messages. Defaults to the search title.' },
+    },
+    {
+      name: 'socialDescription',
+      label: 'Description when shared',
+      type: 'textarea',
+      localized: true,
+      admin: { description: 'Defaults to the search description.' },
+    },
+    {
+      name: 'socialImage',
+      label: 'Image when shared',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'Defaults to the hero image, then the site’s sharing image.' },
+    },
     { name: 'topic', label: 'Primary topic', type: 'text', localized: true },
     {
       name: 'intent',
@@ -71,8 +101,10 @@ export const searchFields: Field = {
     },
     {
       name: 'questions',
+      label: 'Questions this page answers',
       type: 'array',
       localized: true,
+      labels: { singular: 'Question', plural: 'Questions' },
       fields: [{ name: 'question', type: 'text', required: true }],
     },
   ],

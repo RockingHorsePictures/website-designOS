@@ -547,34 +547,117 @@ export const Theme: GlobalConfig = {
     },
   ],
 }
+// A titled group of Search Strategy fields: [name, label, description]. Services and approved
+// facts are links to records; the rest are free text.
+const strategyGroup = (label: string, rows: [string, string, string | null][]): Field => ({
+  type: 'collapsible',
+  label,
+  admin: { initCollapsed: false },
+  fields: rows.map(([name, fieldLabel, description]): Field => {
+    const admin = description ? { description } : {}
+    if (name === 'services')
+      return {
+        name,
+        label: fieldLabel,
+        type: 'relationship',
+        relationTo: 'services',
+        hasMany: true,
+        admin,
+      }
+    if (name === 'approvedFacts')
+      return {
+        name,
+        label: fieldLabel,
+        type: 'relationship',
+        relationTo: 'approved-facts',
+        hasMany: true,
+        admin,
+      }
+    return { name, label: fieldLabel, type: 'textarea', admin }
+  }),
+})
 export const SearchProfile: GlobalConfig = {
   slug: 'search-profile',
   label: 'Search Strategy',
-  admin: { group: 'Search & evidence' },
   access: { read: authenticated, update: authenticated },
   versions: { max: 20 },
+  admin: {
+    group: 'Search & evidence',
+    description:
+      'What the site is for and who it serves. People and AI use this to plan pages and write copy; none of it is shown on the website.',
+  },
   fields: [
-    ...[
-      'companyDescription',
-      'proposition',
-      'audiences',
-      'sectors',
-      'markets',
-      'differentiators',
-      'customerQuestions',
-      'objectives',
-      'topics',
-      'searchIntents',
-      'tone',
-      'approvedTerminology',
-      'prohibitedClaims',
-      'researchNotes',
-    ].map((name) => ({ name, type: 'textarea' as const })),
-    { name: 'services', type: 'relationship', relationTo: 'services', hasMany: true },
-    { name: 'approvedFacts', type: 'relationship', relationTo: 'approved-facts', hasMany: true },
+    // Grouped for reading; the field names (used by the AI context) are unchanged.
+    strategyGroup('Your business', [
+      [
+        'companyDescription',
+        'What the company does',
+        'Two or three plain sentences, as you would tell a new client.',
+      ],
+      [
+        'proposition',
+        'Why clients choose you',
+        'The main promise or benefit, in one or two sentences.',
+      ],
+      ['differentiators', 'What sets you apart', 'One per line. Only things you can back up.'],
+      ['services', 'Main services', null],
+    ]),
+    strategyGroup('Your clients', [
+      [
+        'audiences',
+        'Who the site is for',
+        'The kinds of people or roles you want to reach, one per line.',
+      ],
+      ['sectors', 'Sectors you work in', 'One per line, for example “Retail” or “Healthcare”.'],
+      ['markets', 'Places you serve', 'Cities, regions or countries, one per line.'],
+      [
+        'customerQuestions',
+        'Questions clients ask',
+        'One per line: they become FAQs and page topics.',
+      ],
+    ]),
+    strategyGroup('What the site should do', [
+      [
+        'objectives',
+        'Goals for the website',
+        'For example “more enquiries from mid-size firms”, one per line.',
+      ],
+      [
+        'topics',
+        'Topics to be known for',
+        'Subjects you want search engines and AI to link to you, one per line.',
+      ],
+      [
+        'searchIntents',
+        'What people search for',
+        'Phrases or needs that should lead to the site, one per line.',
+      ],
+    ]),
+    strategyGroup('Voice and claims', [
+      ['tone', 'Tone of voice', 'How the copy should sound, for example “plain, warm, no jargon”.'],
+      [
+        'approvedTerminology',
+        'Words to use',
+        'Preferred names and terms, one per line (for example “clients”, not “customers”).',
+      ],
+      [
+        'prohibitedClaims',
+        'Claims never to make',
+        'One per line, for example “cheapest” or “guaranteed results”.',
+      ],
+      ['approvedFacts', 'Approved facts', null],
+      [
+        'researchNotes',
+        'Research notes',
+        'Anything else worth knowing: competitors, sources, ideas.',
+      ],
+    ]),
     {
       name: 'referenceURLs',
+      label: 'Reference links',
       type: 'array',
+      labels: { singular: 'Link', plural: 'Links' },
+      admin: { description: 'Pages that may be used as sources. Only approved ones are used.' },
       fields: [
         { name: 'url', type: 'text', required: true },
         {
