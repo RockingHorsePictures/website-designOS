@@ -2,6 +2,7 @@ import { renderTime, scheduleOf, scheduleState } from './schedule'
 import {
   allSections,
   compositionSchema,
+  openingOf,
   slotsOf,
   type Composition,
 } from '../editor/registry/schema'
@@ -48,11 +49,11 @@ const claimPattern = /\b(award[- ]winning|leading|best|first|only|#1|no\.? ?1|\d
 function sectionFindings(composition: Composition, options: AuditOptions, add: Add) {
   const hidden = composition.root.props?.pageHeader === 'hidden'
   const first = composition.content[0]
-  if (hidden && !(first?.type === 'Hero' && first.props.heading.trim()))
+  if (hidden && !openingOf(first)?.heading.trim())
     add(
       'warning',
       'composition',
-      'The page header is hidden, so the first section must be a Hero with a heading to give the page its main (h1) heading.',
+      'The page header is hidden, so the first section must be an opening section (such as a Hero) with a heading to give the page its main (h1) heading.',
     )
   // Anchor names link straight to a section (`#name`), so each must be unique on the page, and
   // a link to `#name` needs a section with that name.

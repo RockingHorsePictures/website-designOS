@@ -535,7 +535,33 @@ for (const definition of siteSectionSchemas)
   }
 export const sectionTypes = Object.keys(sectionSchemas) as SectionType[]
 
-// Page-level composer options. `pageHeader: hidden` lets the first Hero supply the page's h1.
+// Sections that can open a page (Hero, and site sections that declare `opening`): with the page
+// header hidden, the first one's heading is the page's h1 and its image leads the page.
+const openings: Record<string, { heading: string; image?: string; action?: string }> = {
+  Hero: { heading: 'heading', image: 'media', action: 'primary' },
+  ...Object.fromEntries(
+    siteSectionSchemas.flatMap((d) => (d.opening ? [[d.type, d.opening] as const] : [])),
+  ),
+}
+export function openingOf(section: { type?: unknown; props?: unknown } | null | undefined) {
+  const spec =
+    section && typeof section.type === 'string' && Object.hasOwn(openings, section.type)
+      ? openings[section.type]
+      : null
+  if (!spec) return null
+  const props = (section!.props ?? {}) as Record<string, unknown>
+  const media = spec.image ? (props[spec.image] as { image?: unknown } | null) : null
+  const action = spec.action ? (props[spec.action] as { href?: unknown } | null) : null
+  const heading = props[spec.heading]
+  return {
+    heading: typeof heading === 'string' ? heading : '',
+    image: typeof media?.image === 'number' ? media.image : null,
+    actionHref: typeof action?.href === 'string' ? action.href : '',
+  }
+}
+
+// Page-level composer options. `pageHeader: hidden` lets the first section supply the page's h1
+// when it is an opening section (openingOf).
 export const rootProps = z
   .object({ pageHeader: z.enum(['default', 'hidden']).optional() })
   .passthrough()

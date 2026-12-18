@@ -14,6 +14,7 @@ import {
 import { renderTime } from '@/lib/schedule'
 import {
   allSections,
+  openingOf,
   shownSections,
   compositionMedia,
   type AnySection,
@@ -218,7 +219,7 @@ export async function Sections({
             data,
             pagePath,
             formatDate,
-            headingLevel: hiddenHeader && index === 0 && section.type === 'Hero' ? 1 : 2,
+            headingLevel: hiddenHeader && index === 0 && openingOf(section) ? 1 : 2,
             aboveFold: index === 0 && leadImage,
             anchor: index === contact ? 'contact' : undefined,
             now,

@@ -3,7 +3,7 @@
 // help a visitor do. Pure: used by the page check (src/app/api/quality) and Site health.
 import { terms } from './search-index'
 import { searchText } from './site-search'
-import { allSections, type AnySection } from '../editor/registry/schema'
+import { allSections, openingOf, type AnySection } from '../editor/registry/schema'
 
 export type Strategy = {
   customerQuestions?: string | null
@@ -107,8 +107,9 @@ function hasAction(composition: unknown) {
   const content = (composition as { content?: AnySection[] } | null)?.content ?? []
   return allSections(content).some((s) => {
     if (actionTypes.has(s.type)) return true
-    const props = (s.props ?? {}) as { primary?: { href?: string }; secondary?: { href?: string } }
-    return s.type === 'Hero' && Boolean(props.primary?.href || props.secondary?.href)
+    const props = (s.props ?? {}) as { secondary?: { href?: string } }
+    if (s.type === 'Hero' && props.secondary?.href) return true
+    return Boolean(openingOf(s)?.actionHref)
   })
 }
 
@@ -151,7 +152,7 @@ export function strategyFindings(doc: StrategyDoc, strategy: Strategy, add: Add,
     add(
       'recommendation',
       'seo.intent',
-      `This page should help visitors to “${intent}”, but it has no call to action, form, contact section or Hero button.`,
+      `This page should help visitors to “${intent}”, but it has no call to action, form, contact section or button in its opening section (such as a Hero).`,
     )
 }
 

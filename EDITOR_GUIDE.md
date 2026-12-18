@@ -105,7 +105,7 @@ Code:     pull request  ──▶  code preview (read-only)  ──▶  merge
   ```
 
 - Sections showing services, case studies, people, clients or posts use those records, so edit the record once and every page updates. Link figures and testimonials to an **Approved Fact**.
-- **Page header → Hide** lets the first section (a Hero) act as the page title.
+- **Page header → Hide** lets the first section act as the page title: a Hero, or one of your site's own opening sections.
 
 Every page has a title, a web address (slug) and a summary. The web address is made from the title as you type it ("Café & Bar" becomes `cafe-and-bar`). Type your own to change it. An existing page keeps its address when you rename it. **Duplicate** gives the copy the next free address, such as `about-copy`. The summary is one or two sentences for search results and page lists. A new page starts without one, and the quality check asks for it before the page goes to Preview. On **Team** records, **Active** decides whether a person appears on the site. Add new pages to **Navigation** so visitors can find them. The quickest way is **Add to navigation** on the **New page** screen, which puts the page at the end of the main menu or the footer. In **Navigation**, **Choose a page…** fills in a link's address. A main-menu link can open a dropdown of links, or a mega menu of titled columns. On the site, the menu shows visitors where they are: the link to the page they're on, and the main-menu item it sits under, are marked. On phones the menu folds behind a **Menu** button. Tick **Open in a new tab** only for other websites or documents. In any list (menu links, form fields, questions, credits) each row is named after its own text, so you can find a row without opening it. Changing the web address of a saved page, service, project or post creates a redirect from the old address, which goes live with your next release, so old links keep working. **Include in site releases** leaves a page out of the next Preview without deleting it.
 
@@ -286,7 +286,7 @@ For example, lock **Background** to keep it white while leaving Accent editable.
   - **Words to use:** "clients, not customers" (or "team (not staff)") flags the word to avoid.
   - **Questions clients ask:** Site health lists those no page answers.
   - **Questions this page answers:** a question the page doesn't answer is flagged. So is one it answers only in passing, because a **Key answer** or **Questions and answers** section is easier for search engines and AI assistants to quote.
-  - **What should this page help the visitor do?:** once filled in, the check expects a call to action, form, contact section or Hero button.
+  - **What should this page help the visitor do?:** once filled in, the check expects a call to action, form, contact section or a button in the opening section (such as a Hero).
 - **Tell search engines who you are.** In **Site Settings**, these help search engines and AI answer engines recognise your organisation:
   - **Address for search engines**: the address in parts, with a two-letter country code.
   - **Local business details** (shown when the organisation type is a local business): a map position and opening hours.

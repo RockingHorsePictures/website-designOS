@@ -46,6 +46,11 @@ export type SiteSectionSchema<
   // Design OS adds each as a list of sections (empty by default), validated like a page's.
   // Render one with `ctx.slot('panels')`. Containers nest at most three deep.
   slots?: Record<string, string>
+  // A section that can open a page, as Hero does: name the props holding its main heading and,
+  // optionally, its lead image (a mediaRef) and main action (a linkRef). When it is the first
+  // section and the page header is hidden (Page settings), its heading is the page's h1, its
+  // image leads the page's structured data, and its action counts as the page's call to action.
+  opening?: { heading: string; image?: string; action?: string }
 }
 
 export function defineSectionSchema<T extends string, S extends z.ZodRawShape>(
@@ -75,6 +80,18 @@ export function checkSiteSection(definition: SiteSectionSchema, taken: Set<strin
       throw new Error(`${where}: slot "${name}" is also a prop; slots are added for you.`)
     if (typeof label !== 'string' || !label.trim())
       throw new Error(`${where}: slot "${name}" needs a label for the composer.`)
+  }
+  if (definition.opening) {
+    const { heading, image, action } = definition.opening
+    const named = (role: string, prop: string | undefined) => {
+      if (prop !== undefined && !Object.hasOwn(definition.schema, prop))
+        throw new Error(`${where}: opening.${role} names "${prop}", which isn't one of its props.`)
+    }
+    named('heading', heading)
+    named('image', image)
+    named('action', action)
+    if (typeof heading !== 'string' || !heading)
+      throw new Error(`${where}: opening.heading must name the prop holding its main heading.`)
   }
   const defaults = z.object(definition.schema).strict().safeParse(definition.defaults)
   if (!defaults.success)

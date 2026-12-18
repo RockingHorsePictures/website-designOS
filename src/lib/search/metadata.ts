@@ -5,7 +5,12 @@ import { absoluteURL, type ContentCollection } from '../urls'
 import { searchDescription, searchTitle } from './snippet'
 import { plainText } from '../markdown'
 import { interfaceText, translator, type TextKey, type Translate } from '../interface-text'
-import { allSections, shownSections, type Composition } from '../../editor/registry/schema'
+import {
+  allSections,
+  openingOf,
+  shownSections,
+  type Composition,
+} from '../../editor/registry/schema'
 import { renderTime } from '../schedule'
 import { docPath } from '../page-paths'
 import { clockTime, localBusinessTypes } from '../../cms/fields/entity'
@@ -357,13 +362,9 @@ export type SchemaExtras = {
   citations?: PublicFact[]
 }
 // The image the page leads with: its lead image (Hero media), or else its first section's when
-// that is a Hero.
-export const leadImageId = (composition: Composition | null | undefined) => {
-  const first = shownSections(composition?.content || [], renderTime())[0]
-  return first?.type === 'Hero' && typeof first.props.media.image === 'number'
-    ? first.props.media.image
-    : null
-}
+// that is an opening section (a Hero, or a site section that declares one).
+export const leadImageId = (composition: Composition | null | undefined) =>
+  openingOf(shownSections(composition?.content || [], renderTime())[0])?.image ?? null
 export const schemaMediaIds = (composition: Composition | null | undefined) => {
   const lead = leadImageId(composition)
   return [...new Set([...videoPosterIds(composition), ...(lead === null ? [] : [lead])])]
