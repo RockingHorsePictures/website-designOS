@@ -113,8 +113,10 @@ export function findInRelease(
 // or re-crops the file (both keep the file's name; on hosted sites the new files go to a new
 // folder). Without `blobBase`, addresses go through /api/release-files/<release>/…, which serves
 // the file from the folder that release records and only to visitors who may see that release
-// (releaseFileResponse in src/lib/release-assets.ts). With it (Live on a hosted site), they point
-// straight at the release's files in Blob, served from its CDN.
+// (releaseFileResponse in src/lib/release-assets.ts). With it (Live on a hosted site), images point
+// straight at the release's files in Blob, served from its CDN. Fonts always use the site's own
+// route: browsers fetch fonts from another origin only with CORS headers, which Blob does not
+// promise, and the route's Live responses are cached at the CDN too.
 export function releaseFiles(
   snapshot: Snapshot,
   release: number,
@@ -123,7 +125,7 @@ export function releaseFiles(
   const pin = (collection: 'media' | 'fonts') => (doc: Record<string, unknown>) => {
     const folder = objectFolder(doc)
     const address = (name: string) =>
-      blobBase
+      blobBase && collection === 'media'
         ? blobFileURL(blobBase, folder, name)
         : `/api/release-files/${release}/${collection}/${encodeURIComponent(name)}`
     const copy: Record<string, unknown> = { ...doc }

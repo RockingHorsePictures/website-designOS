@@ -40,6 +40,7 @@ import * as migration_20261216_210000_ai_change_batches from './20261216_210000_
 import * as migration_20261216_220000_tour_completed from './20261216_220000_tour_completed';
 import * as migration_20261216_230000_preview_comments from './20261216_230000_preview_comments';
 import * as migration_20261216_234544_media_placeholder_social from './20261216_234544_media_placeholder_social';
+import * as migration_20261217_004727_font_metrics from './20261217_004727_font_metrics';
 
 export const migrations = [
   {
@@ -250,6 +251,11 @@ export const migrations = [
   {
     up: migration_20261216_234544_media_placeholder_social.up,
     down: migration_20261216_234544_media_placeholder_social.down,
-    name: '20261216_234544_media_placeholder_social'
+    name: '20261216_234544_media_placeholder_social',
+  },
+  {
+    up: migration_20261217_004727_font_metrics.up,
+    down: migration_20261217_004727_font_metrics.down,
+    name: '20261217_004727_font_metrics'
   },
 ];

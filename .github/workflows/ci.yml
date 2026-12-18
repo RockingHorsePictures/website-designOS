@@ -53,6 +53,8 @@ jobs:
       - run: npm run check:content
       - run: npm run typecheck
       - run: npm run lint
+      # The built-in font list matches the installed Fontsource packages.
+      - run: npm run check:fonts
       - run: npm test
       - run: npm run test:integration
       - run: npm run test:releases

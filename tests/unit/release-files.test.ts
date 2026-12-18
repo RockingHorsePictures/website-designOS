@@ -41,15 +41,22 @@ describe('release file addresses', () => {
     expect(snapshot.collections.media[0]._objectKey).toBe('k'.repeat(32))
   })
 
-  it('address the release’s own folder in Blob for Live', () => {
-    const out = releaseFiles(snapshot, 12, 'https://store.public.blob.vercel-storage.com')
-    expect(out.collections.media[0].url).toBe(
-      `https://store.public.blob.vercel-storage.com/${'k'.repeat(32)}/a%20b.png`,
-    )
+  it('address the release’s own folder in Blob for Live images, and fonts through the site', () => {
+    const blob = 'https://store.public.blob.vercel-storage.com'
+    const out = releaseFiles(snapshot, 12, blob)
+    expect(out.collections.media[0].url).toBe(`${blob}/${'k'.repeat(32)}/a%20b.png`)
     expect(out.collections.media[0]).not.toHaveProperty('_objectKey')
+    // Fonts from another origin need CORS headers, which Blob does not promise.
+    expect(out.collections.fonts[0].url).toBe('/api/release-files/12/fonts/f.woff2')
     // Files stored before random folders have none.
-    expect(out.collections.fonts[0].url).toBe(
-      'https://store.public.blob.vercel-storage.com/f.woff2',
+    const old = releaseFiles(
+      {
+        ...snapshot,
+        collections: { ...snapshot.collections, media: [{ id: 9, filename: 'o.png' }] },
+      },
+      12,
+      blob,
     )
+    expect(old.collections.media[0].url).toBe(`${blob}/o.png`)
   })
 })

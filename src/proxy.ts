@@ -208,4 +208,5 @@ function route(
   }
   return response
 }
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] }
+// Built-in font files (public/_fonts) need none of this: they are the same for every site view.
+export const config = { matcher: ['/((?!_next/static|_next/image|_fonts/|favicon.ico).*)'] }

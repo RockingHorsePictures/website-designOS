@@ -1,9 +1,5 @@
-@import '@fontsource-variable/inter/wght.css';
-@import '@fontsource-variable/inter/wght-italic.css';
-@import '@fontsource-variable/source-sans-3/wght.css';
-@import '@fontsource-variable/source-sans-3/wght-italic.css';
-@import '@fontsource-variable/lora/wght.css';
-@import '@fontsource-variable/lora/wght-italic.css';
+/* Font files are not imported here: CustomFonts (src/design-system/CustomFonts.tsx) writes rules for
+   the families the theme uses, so pages load only those. */
 
 .site-typography {
   font-family: var(--font-body, system-ui, sans-serif);

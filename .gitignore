@@ -8,6 +8,8 @@ node_modules/
 .vercel/
 media/
 font-files/
+# Built-in font files, copied from node_modules before each build (scripts/copy-fonts.mjs).
+public/_fonts/
 test-results/
 playwright-report/
 *.tsbuildinfo
