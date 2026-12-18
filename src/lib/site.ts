@@ -8,7 +8,7 @@ import type { Field, CollectionSlug, GlobalSlug } from 'payload'
 import { cms, currentUser } from './cms'
 import type { SnapshotBody, ReleaseCollection, ReleaseGlobal } from './releases'
 import { defaultLocale, enabledLocales, isLocale, type LocaleCode } from './locales'
-import { channelRelease, findInRelease } from './release-cache'
+import { channelRelease, findInRelease, liveFiles } from './release-cache'
 import { tokenDefaults } from '../design-system/tokens'
 import { typographyDefaults } from '../design-system/typography'
 export type SiteViewName = 'live' | 'preview' | 'workspace'
@@ -56,7 +56,10 @@ export const siteSnapshot = cache(async () => {
   const view = await siteView()
   if (view === 'workspace') return null
   // Each release is read and prepared once per server process (src/lib/release-cache.ts).
-  return (await channelRelease(await cms(), view))?.public ?? null
+  const release = await channelRelease(await cms(), view)
+  if (!release) return null
+  // Live's files come straight from storage on hosted sites; Preview's stay behind its access check.
+  return view === 'live' ? liveFiles(release) : release.public
 })
 // The language of this request, from the /<code>/ prefix the proxy removed.
 export const siteLocale = cache(async (): Promise<LocaleCode> => {

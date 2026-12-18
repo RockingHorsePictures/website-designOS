@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { authenticated, releasedAsset, staffField } from '../access'
 import { mediaDescription } from '../hooks/media'
+import { mediaPlaceholder } from '../hooks/placeholder'
 import { assignObjectKey, objectKeyField } from '../fields/storage'
 
 export const Media: CollectionConfig = {
@@ -30,9 +31,12 @@ export const Media: CollectionConfig = {
     imageSizes: [
       { name: 'card', width: 640 },
       { name: 'large', width: 1600 },
+      // The sharing image (Open Graph and X): cropped to 1200×630 around the focal point. Images
+      // smaller than that have none, and share their original.
+      { name: 'social', width: 1200, height: 630 },
     ],
   },
-  hooks: { beforeChange: [assignObjectKey, mediaDescription] },
+  hooks: { beforeChange: [assignObjectKey, mediaDescription, mediaPlaceholder] },
   fields: [
     objectKeyField,
     { name: 'alt', type: 'text', label: 'Image description', localized: true },
@@ -68,5 +72,11 @@ export const Media: CollectionConfig = {
       admin: { components: { Field: '/src/editor/MediaActions#MediaActions' } },
     },
     { name: 'demo', type: 'checkbox', defaultValue: false, access: { read: staffField } },
+    {
+      // Set by the server from the file (src/cms/hooks/placeholder.ts).
+      name: 'placeholder',
+      type: 'text',
+      admin: { hidden: true, readOnly: true, disableBulkEdit: true },
+    },
   ],
 }

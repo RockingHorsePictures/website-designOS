@@ -386,6 +386,7 @@ export interface Media {
   context?: string | null;
   altSource?: ('manual' | 'ai-draft' | 'decorative' | 'needs-review') | null;
   demo?: boolean | null;
+  placeholder?: string | null;
   protection?:
     | {
         [k: string]: unknown;
@@ -417,6 +418,14 @@ export interface Media {
       filename?: string | null;
     };
     large?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    social?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -1921,6 +1930,7 @@ export interface MediaSelect<T extends boolean = true> {
   context?: T;
   altSource?: T;
   demo?: T;
+  placeholder?: T;
   protection?: T;
   folder?: T;
   updatedAt?: T;
@@ -1948,6 +1958,16 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
         large?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        social?:
           | T
           | {
               url?: T;

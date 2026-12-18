@@ -70,10 +70,18 @@ export async function readStoredFile(
   collection: string,
   doc: StoredDoc,
 ): Promise<Buffer> {
-  const filename = String(doc.filename)
+  return readStoredFileIn(payload, collection, objectFolder(doc), String(doc.filename))
+}
+// A stored file in a given folder (see objectFolder): an original or one of its sizes.
+export async function readStoredFileIn(
+  payload: Payload,
+  collection: string,
+  folder: string,
+  filename: string,
+): Promise<Buffer> {
   const store = blobStore()
-  if (!store) return readFile(localPath(payload, collection, objectFolder(doc), filename))
-  const response = await fetch(blobFileURL(store.baseURL, objectFolder(doc), filename), {
+  if (!store) return readFile(localPath(payload, collection, folder, filename))
+  const response = await fetch(blobFileURL(store.baseURL, folder, filename), {
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(15000),

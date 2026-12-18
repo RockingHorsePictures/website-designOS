@@ -26,6 +26,8 @@ export type MediaSummary = {
   // The focal point set in Media (0–100); crops keep it in view.
   focalX?: number | null
   focalY?: number | null
+  // A tiny blurred copy, shown while the image loads (src/cms/hooks/placeholder.ts).
+  placeholder?: string | null
 }
 export type ProjectSummary = {
   id: number
@@ -102,6 +104,9 @@ export type SectionContext = {
   data: SectionData
   // The page's h1 comes from the page header unless the composition hides it for a first Hero.
   headingLevel: 1 | 2
+  // The page's first section, when nothing above it has a large image: its main image is likely
+  // the largest thing on screen when the page opens, so it loads first (MediaImage `preload`).
+  aboveFold?: boolean
   editing?: boolean
   pagePath?: string
   // Renders a Columns slot: nested sections publicly, a drop zone in the composer.
@@ -141,6 +146,8 @@ function Heading({ level, children }: { level: 1 | 2 | 3; children: ReactNode })
 // It keeps the image's shape; `cover` fills its box instead (give the box a size or aspect-ratio),
 // cropping around the focal point: the one chosen for this use, or else the one set in Media.
 // A use with a phone image shows that image on screens up to 767px wide (art direction).
+// `preload` (the image most likely to be the largest on screen when the page opens) loads it
+// first; leave it off everywhere else, so other images load as they scroll into view.
 export const phoneQuery = '(max-width: 767px)'
 type MediaUse = {
   image: number | null
@@ -153,15 +160,19 @@ export function MediaImage({
   value,
   data,
   sizes = '(max-width: 768px) 100vw, 800px',
+  preload,
   priority,
   cover,
 }: {
   value?: MediaUse | number | null
   data: SectionData
   sizes?: string
+  preload?: boolean
+  /** The earlier name for `preload`. */
   priority?: boolean
   cover?: boolean
 }) {
+  const first = Boolean(preload || priority)
   const use: MediaUse | null | undefined = typeof value === 'number' ? { image: value } : value
   const media = use?.image ? data.media[use.image] : null
   if (!media?.url) return null
@@ -172,6 +183,7 @@ export function MediaImage({
   const fit = cover
     ? { width: '100%', height: '100%', objectFit: 'cover' as const }
     : { maxWidth: '100%', height: 'auto' }
+  const blur = blurProps(media)
   if (!phone?.url)
     return (
       <Image
@@ -180,8 +192,10 @@ export function MediaImage({
         width={media.width || 1200}
         height={media.height || 800}
         sizes={sizes}
-        priority={priority}
+        preload={first}
+        fetchPriority={first ? 'high' : undefined}
         unoptimized={data.privateMedia}
+        {...blur}
         style={{ ...fit, objectPosition: focalPosition(focal) }}
       />
     )
@@ -191,8 +205,11 @@ export function MediaImage({
     width: media.width || 1200,
     height: media.height || 800,
     sizes,
-    priority,
+    // Phones show the other image, so neither is preloaded; both load at once instead.
+    loading: first ? 'eager' : undefined,
+    fetchPriority: first ? 'high' : undefined,
     unoptimized: data.privateMedia,
+    ...blur,
   }).props
   const small = getImageProps({
     src: imageSrc(phone.url),
@@ -200,6 +217,8 @@ export function MediaImage({
     width: phone.width || 800,
     height: phone.height || 1000,
     sizes: '100vw',
+    loading: first ? 'eager' : undefined,
+    fetchPriority: first ? 'high' : undefined,
     unoptimized: data.privateMedia,
   }).props
   return (
@@ -220,8 +239,38 @@ export function MediaImage({
         width={small.width}
         height={small.height}
       />
-      <img {...main} alt={alt} style={{ ...fit, objectPosition: 'var(--dos-focal)' }} />
+      <img
+        {...main}
+        alt={alt}
+        style={{ ...main.style, ...fit, objectPosition: 'var(--dos-focal)' }}
+      />
     </picture>
+  )
+}
+
+// next/image's blur-up for an image with a stored placeholder; nothing for one without.
+export function blurProps(media: { placeholder?: string | null }) {
+  return media.placeholder?.startsWith('data:image/')
+    ? { placeholder: 'blur' as const, blurDataURL: media.placeholder }
+    : {}
+}
+
+// A box of a fixed shape (`ratio`, e.g. "16 / 9" or "1") that an image fills, cropped around its
+// focal point: the one chosen for this use, or else the one set in Media. The primitive for
+// bespoke sections that need images of one shape (cards, banners, portraits) whatever was
+// uploaded; a phone image, when chosen, replaces it on phones. Style the box with `className`.
+export function ImageBox({
+  ratio,
+  className,
+  ...image
+}: Omit<Parameters<typeof MediaImage>[0], 'cover'> & { ratio: string; className?: string }) {
+  return (
+    <div
+      className={['dos-imagebox', className].filter(Boolean).join(' ')}
+      style={{ aspectRatio: ratio }}
+    >
+      <MediaImage {...image} cover />
+    </div>
   )
 }
 function Action({ link, primary }: { link: { label: string; href: string }; primary?: boolean }) {
@@ -305,7 +354,7 @@ export const sectionRenderers: {
           </p>
         )}
       </div>
-      <MediaImage value={props.media} data={ctx.data} sizes="100vw" priority />
+      <MediaImage value={props.media} data={ctx.data} sizes="100vw" preload={ctx.aboveFold} />
     </section>
   ),
   Text: ({ props }) => (
@@ -670,8 +719,12 @@ export const sectionRenderers: {
     if (!sections) return ctx.editing ? <p>Choose a reusable block.</p> : null
     return (
       <>
-        {sections.map((child) => (
-          <SectionView key={child.props.id} section={child} ctx={{ ...ctx, headingLevel: 2 }} />
+        {sections.map((child, index) => (
+          <SectionView
+            key={child.props.id}
+            section={child}
+            ctx={{ ...ctx, headingLevel: 2, aboveFold: ctx.aboveFold && index === 0 }}
+          />
         ))}
       </>
     )
@@ -725,7 +778,11 @@ export function SectionView({ section, ctx }: { section: AnySection; ctx: Sectio
           headingLevel: 2,
           slot: (name) =>
             ((slots[name] || []) as AnySection[]).map((child) => (
-              <SectionView key={child.props.id} section={child} ctx={{ ...ctx, headingLevel: 2 }} />
+              <SectionView
+                key={child.props.id}
+                section={child}
+                ctx={{ ...ctx, headingLevel: 2, aboveFold: false }}
+              />
             )),
         }
       : ctx,

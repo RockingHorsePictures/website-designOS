@@ -19,7 +19,11 @@ export default withPayload({
   env: {
     DESIGNOS_UPDATE_WORKFLOW: existsSync('.github/workflows/designos-update.yml') ? 'on' : '',
   },
-  images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
+  images: {
+    // AVIF where the browser takes it (about a fifth smaller than WebP), else WebP.
+    formats: ['image/avif', 'image/webp'],
+    remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
+  },
   async headers() {
     return [
       {

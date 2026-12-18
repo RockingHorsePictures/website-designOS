@@ -8,3 +8,15 @@
     --dos-focal: var(--dos-focal-phone, var(--dos-focal-main, 50% 50%));
   }
 }
+/* ImageBox: a box of a fixed shape that its image fills. */
+.dos-imagebox {
+  position: relative;
+  overflow: hidden;
+}
+.dos-imagebox > img,
+.dos-imagebox > picture,
+.dos-imagebox > picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
