@@ -101,6 +101,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            tests/e2e/*-snapshots/
             /tmp/designos-server.log
 
   windows:
