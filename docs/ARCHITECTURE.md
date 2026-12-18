@@ -21,7 +21,13 @@ Protection metadata is stored alongside content and globals. Saved schema defaul
   - Payload's admin adds one inline theme script; its two forms are allowed by hash, and a unit test recomputes them from Payload.
   - Styles allow inline (theme tokens, the admin); images, frames and connections allow any `https:` address (owner-chosen embeds, posters and analytics). Monaco and Puck load styles and fonts from their CDNs.
   - API responses keep a baseline policy (next.config.mjs).
-  - Nonces need dynamic rendering, which public pages already use. Static or cached pages (Phase 5) need Subresource Integrity or hashes instead.
+  - Nonces need dynamic rendering. So that Live pages can be cached at the CDN (Phase 5, owner decision), pages have no inline scripts:
+    - `experimental.externalBrowserRuntime` sends React's and Next.js's page data as `<template>` elements, read by a script file.
+    - `experimental.sri` gives every Next.js script an integrity hash.
+    - The only inline `<script>` left is structured data (`application/ld+json`), which browsers never run. An e2e test checks this.
+    - The runtime flag puts the app directory on React's experimental channel, so the whole e2e suite runs against it.
+    - Payload is a server-external package (one copy for every bundle).
+    - Request markers in `req.context` use `Symbol.for`, so every copy of a module recognises them.
 - **HSTS:** production sends `max-age=63072000; includeSubDomains`, plus `preload` only when the owner sets `HSTS_PRELOAD=true`.
 - Capabilities are structured service subrecords initially. Sectors are planning context in Search Strategy. Dedicated taxonomies can be added later if real content justifies them.
 - Public routes read immutable site release snapshots through siteCMS(). Workspace collections and globals require authentication. They are dynamically server-rendered, so successful publication appears on the next request with no deployment or cache-invalidation race. React request memoization deduplicates page/metadata reads.

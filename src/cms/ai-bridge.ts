@@ -6,7 +6,9 @@ import { isAI } from './access'
 // since the AI read it, logs what it replaced and makes it undoable. It marks its calls with this
 // symbol in the request context, which no HTTP client can forge; content hooks refuse any other AI
 // write (REST, GraphQL, version restore, duplicate, or a custom route acting as the AI account).
-export const aiBridge = Symbol('Design OS AI bridge')
+// Symbol.for, so every copy of this module the bundler makes agrees on it. Request context is
+// only ever set by server code, so a client still cannot supply it.
+export const aiBridge = Symbol.for('designos.ai-bridge')
 
 export const viaAIBridge = (req: PayloadRequest) => req.context?.aiBridge === aiBridge
 
