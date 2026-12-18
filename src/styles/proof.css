@@ -67,7 +67,9 @@
   .site-menu > .is-active > details > summary {
     font-weight: 600;
   }
-  /* The responsive menu: folded behind its button on phones once the page is interactive. */
+  /* The responsive menu: folded behind its button on phones wherever scripts run, from the first
+     paint (folding it only once React hydrated moved the whole page up: a layout shift on every
+     phone visit). Without JavaScript every link is shown. */
   .responsive-menu__toggle {
     display: none;
     font: inherit;
@@ -83,18 +85,18 @@
     flex-wrap: wrap;
     gap: var(--space-4);
   }
-  @media (max-width: 767px) {
-    .responsive-menu[data-ready] > .responsive-menu__toggle {
+  @media (max-width: 767px) and (scripting: enabled) {
+    .responsive-menu > .responsive-menu__toggle {
       display: inline-block;
     }
-    .responsive-menu[data-ready]:not([data-open]) > .responsive-menu__panel {
+    .responsive-menu:not([data-open]) > .responsive-menu__panel {
       display: none;
     }
-    .responsive-menu[data-ready] > .responsive-menu__panel {
+    .responsive-menu > .responsive-menu__panel {
       flex-direction: column;
       padding-block: var(--space-3);
     }
-    .responsive-menu[data-ready] .site-menu {
+    .responsive-menu .site-menu {
       flex-direction: column;
       gap: var(--space-3);
     }

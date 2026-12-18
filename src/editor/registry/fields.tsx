@@ -1,11 +1,15 @@
 import type { Field } from '@puckeditor/core'
 import type { MediaSummary } from '../../components/sections'
-import { MediaPickerField } from '../MediaPicker'
-import { FocalField } from '../FocalField'
-import { DateField } from '../DateField'
-import { LinkPickerField } from '../LinkPicker'
-import { MarkdownField } from '../MarkdownField'
-export { AnchorField } from '../LinkPicker'
+// The widgets come through `#field-widgets` (./field-widgets.ts), never directly: on the server
+// they resolve to nothing, so a site section's fields don't put the composer in public pages.
+import {
+  DateField,
+  FocalField,
+  LinkPickerField,
+  MarkdownField,
+  MediaPickerField,
+} from '#field-widgets'
+export { AnchorField } from '#field-widgets'
 
 // Composer field helpers, for Design OS's sections and a site's own (src/site/sections).
 export const options = <T extends string>(pairs: [T, string][]) =>

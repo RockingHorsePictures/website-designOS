@@ -48,6 +48,16 @@ describe('section:new', () => {
     expect(index).toContain('= [ProcessTimeline]')
     const schema = readFileSync(path.join(sections, 'ProcessTimeline', 'schema.ts'), 'utf8')
     expect(schema).toContain('category: "Proof"')
+    // The generated test compares section types as strings: the site's own types aren't in the
+    // core section union TypeScript sees, so a direct `s.type === 'ProcessTimeline'` fails tsc.
+    const test = readFileSync(
+      path.join(sections, 'ProcessTimeline', 'ProcessTimeline.test.ts'),
+      'utf8',
+    )
+    expect(test).toContain(
+      'fixture.content.map((s): string => s.type)).toContain("ProcessTimeline")',
+    )
+    expect(test).not.toMatch(/s\.type ===/)
     expect(schema).toContain('label: "Process timeline"')
     // A second section joins the end of each list.
     scaffoldSection(root, { type: 'Awards', island: true }, new Set(['ProcessTimeline']))

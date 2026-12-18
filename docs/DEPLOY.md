@@ -44,15 +44,15 @@ Wrong passwords never lock an account. Repeated guesses are slowed instead: ten 
 
 Password resets, invitations and enquiry notifications need an email service. Any SMTP provider works: your email host, Resend, Postmark, Amazon SES and others. Add these in Vercel (Production):
 
-| Variable            | Example (Resend)                                                   |
-| ------------------- | ------------------------------------------------------------------ |
-| `SMTP_HOST`         | `smtp.resend.com`                                                  |
-| `SMTP_PORT`         | `587`                                                              |
-| `SMTP_USER`         | `resend`                                                           |
-| `SMTP_PASSWORD`     | your API key                                                       |
-| `SMTP_FROM`         | `website@yourcompany.com` (a verified sender)                      |
-| `SMTP_FROM_NAME`    | `Acme website` (optional)                                          |
-| `FORM_NOTIFY_EMAIL` | where enquiries go (optional; defaults to the Site Settings email) |
+| Variable            | Example (Resend)                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `SMTP_HOST`         | `smtp.resend.com`                                                                                                                 |
+| `SMTP_PORT`         | `587`                                                                                                                             |
+| `SMTP_USER`         | `resend`                                                                                                                          |
+| `SMTP_PASSWORD`     | your API key                                                                                                                      |
+| `SMTP_FROM`         | `website@yourcompany.com` (a verified sender)                                                                                     |
+| `SMTP_FROM_NAME`    | `Acme website` (optional)                                                                                                         |
+| `FORM_NOTIFY_EMAIL` | where enquiries go (optional): the contact form's, before the Site Settings email; other forms', when the form names no addresses |
 
 Without email, enquiries are still stored under **Enquiries** in the admin.
 
@@ -85,7 +85,7 @@ Without them, a deployment that changes the database stops before changing anyth
 
 ## Work on the site with Claude Code
 
-For design and development you'll need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com) and [Claude Code](https://claude.com/claude-code) on your computer. Then:
+For design and development you'll need [Node.js](https://nodejs.org) 22.23.5 or later in 22, 24.22.3 or later in 24, or 26.13.1 or later, [Git](https://git-scm.com) and [Claude Code](https://claude.com/claude-code) on your computer. Then:
 
 ```sh
 git clone https://github.com/<you>/<your-site>.git
@@ -107,7 +107,7 @@ Add languages in **Site Settings → Additional languages**. Translated pages ap
 
 ## Other ways to install
 
-- **Guided local installer** (creates everything from your computer; needs Node.js 22+ and Git): [NEW_SITE.md](NEW_SITE.md).
+- **Guided local installer** (creates everything from your computer; needs Node.js 22, 24 or 26 (see above) and Git): [NEW_SITE.md](NEW_SITE.md).
 - **Clean starter export** for developers: also in [NEW_SITE.md](NEW_SITE.md).
 - **Manual hosting setup**: [OPERATIONS.md](OPERATIONS.md#manual-deployment-without-the-deploy-button-or-installer).
 

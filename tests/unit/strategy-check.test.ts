@@ -105,7 +105,7 @@ describe('the page check', () => {
   it('asks for an action when the page has a purpose', () => {
     const seo = { intent: 'book a call' }
     expect(about(auditContent(doc([text('Hi', 'Hello')], seo)), 'seo.intent')).toEqual([
-      'This page should help visitors to “book a call”, but it has no call to action, form, contact section or Hero button.',
+      'This page should help visitors to “book a call”, but it has no call to action, form, contact section or button in its opening section (such as a Hero).',
     ])
     expect(about(auditContent(doc([cta], seo)), 'seo.intent')).toEqual([])
   })

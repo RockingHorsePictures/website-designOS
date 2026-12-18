@@ -772,7 +772,10 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
         label: 'Page header',
         options: [
           { label: 'Show page title and summary', value: 'default' },
-          { label: 'Hide (first Hero provides the main heading)', value: 'hidden' },
+          {
+            label: 'Hide (the first section, such as a Hero, provides the main heading)',
+            value: 'hidden',
+          },
         ],
       },
     },

@@ -4,10 +4,12 @@ import { usePathname } from 'next/navigation'
 import { useText } from './InterfaceText'
 
 // A menu that folds behind a button on phones (up to 767px, like `phoneQuery`) and is always open
-// on larger screens. Without JavaScript (or before it loads) everything inside is shown, so the
-// links always work. The button reports its state (aria-expanded); Escape closes the menu and
-// returns focus to it; following a link closes it. Style it through `.responsive-menu`,
-// `__toggle` and `__panel`; `[data-open]` marks it open.
+// on larger screens. It is folded from the first paint wherever scripts run (CSS
+// `scripting: enabled`), so the page doesn't shift when React loads; without JavaScript
+// everything inside is shown, so the links always work. The button reports its state
+// (aria-expanded); Escape closes the menu and returns focus to it; following a link closes it.
+// Style it through `.responsive-menu`, `__toggle` and `__panel`; `[data-open]` marks it open and
+// `[data-ready]` interactive.
 const noop = () => () => {}
 
 export function ResponsiveMenu({

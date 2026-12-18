@@ -4,7 +4,7 @@ Most people should use the **Deploy with Vercel** button (see docs/DEPLOY.md): i
 
 ## Guided installer
 
-With Node.js 22+ and Git installed, run:
+With Node.js (22.23.5+, 24.22.3+ or 26.13.1+) and Git installed, run:
 
 ```sh
 npx --yes --allow-remote=all --package="https://github.com/RockingHorsePictures/website-designOS/releases/download/v0.8.1/design-os-installer-0.8.1.tgz" design-os
@@ -41,7 +41,7 @@ Setup commits use the connected GitHub account's private commit identity, indepe
 
 Every exported site records its originating version, commit and baseline file hashes in designos-installation.json. Plan an upgrade with `npm run upgrade -- vX.Y.Z`. Review .designos/upgrade-review.json, then add `--apply` to prepare a separate upgrade branch. Neither command changes the database or deploys anything.
 
-Upstream changes are compared with the original baseline and your current files. Custom changes are preserved where upstream did not change the same file. If both changed a file, the upgrade stops before writing website files. Resolve those changes through an AI/developer review; there is no automatic overwrite or unattended upgrade. Commit the reviewed branch, install dependencies, run checks on a disposable database, review its code Preview, back up Production, then merge; the deployment applies the migrations. Code rollback alone cannot undo an incompatible database migration.
+Upstream changes are compared with the original baseline and your current files. Custom changes are preserved where upstream did not change the same file. If both changed a file, the upgrade first merges what it can (`package.json` entry by entry, the lock file, and text edits that don't overlap); if anything is left, it stops before writing website files. Resolve those changes through an AI/developer review; there is no automatic overwrite or unattended upgrade. Commit the reviewed branch, install dependencies, run checks on a disposable database, review its code Preview, back up Production, then merge; the deployment applies the migrations. Code rollback alone cannot undo an incompatible database migration.
 
 Use one project, repository, CMS database and media store per company. A new conversation for the same site does not need any duplication.
 

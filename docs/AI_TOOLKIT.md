@@ -46,7 +46,7 @@ Every CMS call goes through `scripts/ai.mjs`. On a hosted site that's the `live`
 
 For the `local` environment (and older installer database profiles) the server keeps one bridge running per environment. It signs in once, so only the first call waits for the CMS to start (about 2 seconds); later calls take milliseconds. Before every request it checks that the AI account still exists with the same scope, so a revoked account stops working at once. It restarts when the site's code or env files change, stops after 10 idle minutes, and stops with the server. `live` goes over HTTPS and needs none.
 
-The server speaks MCP protocol versions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, and answers a client asking for any other with the newest. A tool that fails returns an error result (`isError`) saying what went wrong, including the path of each invalid field. A command that runs too long (3 minutes, or 15 for `audit_site`) is stopped and says so.
+The server speaks MCP protocol versions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05, and answers a client asking for any other with the newest. A tool that fails returns an error result (`isError`) saying what went wrong, including the path of each invalid field. A command that runs too long (3 minutes, 5 for `preview_page`, 15 for `audit_site`) is stopped and says so.
 
 ## Connect
 
