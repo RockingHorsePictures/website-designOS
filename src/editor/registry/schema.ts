@@ -464,7 +464,10 @@ export function compositionMedia(composition: Composition): number[] {
     if (Array.isArray(value)) value.forEach(visit)
     else if (value && typeof value === 'object') {
       const v = value as Record<string, unknown>
-      if ('image' in v && 'decorative' in v && typeof v.image === 'number') found.add(v.image)
+      if ('image' in v && 'decorative' in v) {
+        if (typeof v.image === 'number') found.add(v.image)
+        if (typeof v.phoneImage === 'number') found.add(v.phoneImage)
+      }
       Object.values(v).forEach(visit)
     }
   }

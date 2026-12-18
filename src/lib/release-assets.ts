@@ -42,8 +42,10 @@ function scanJSON(value: unknown, found: Record<AssetCollection, Set<number>>) {
   if (Array.isArray(value)) value.forEach((v) => scanJSON(v, found))
   else if (value && typeof value === 'object') {
     const v = value as Record<string, unknown>
-    // Section media reference: { image, alt, decorative }
-    if ('image' in v && 'decorative' in v && typeof v.image === 'number') found.media.add(v.image)
+    // Section media reference: { image, alt, decorative, phoneImage? }
+    if ('image' in v && 'decorative' in v)
+      for (const image of [v.image, v.phoneImage])
+        if (typeof image === 'number') found.media.add(image)
     // Lexical upload node: { type: 'upload', relationTo: 'media', value }
     if (v.relationTo === 'media' && v.value !== undefined) {
       const id = idOf(v.value)

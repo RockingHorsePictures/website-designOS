@@ -32,6 +32,12 @@ const summary = (doc: Doc): MediaSummary => ({
   focalY: doc.focalY,
 })
 
+// A library image the composer already knows about (chosen, uploaded or on the page).
+export function useKnownMedia(id: number | null | undefined) {
+  const library = useContext(MediaLibraryContext)
+  return id ? library?.known[id] : undefined
+}
+
 export function MediaPickerField({
   label,
   value,

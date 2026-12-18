@@ -179,6 +179,37 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: per-use focal points and phone images
+
+Branch `feature/1.0-phase4-per-use-images`, stacked on the large uploads branch (#62).
+
+- **Verified problem:** an image used in several places could only be cropped one way (its Media focal point), and a wide photo couldn't be swapped for an upright one on phones.
+- **Owner decision:** each use can override the focal point and optionally choose a different image for phones. The section's design decides the shape; there are no crop boxes.
+- **Now:**
+  - **The props.** `mediaRef` (`src/editor/registry/props.ts`) gains optional `focal` (`{ x, y }`, 0–100) and `phoneImage` (a media ID). Existing content stays valid, with no migration or section version change.
+  - **In the composer.** `FocalField` (`src/editor/FocalField.tsx`) shows the chosen image: click the part to keep in view, or use the arrow keys (Shift for bigger steps); **Use the one set in Media** clears it. It finds the sibling image through Puck's selected item (the custom field's `name` is its full path). **Image on phones (optional)** uses the media picker.
+  - **Rendering.** `MediaImage` uses the per-use focal point. With a phone image, it renders a `<picture>` (`getImageProps`), with a `<source>` for `(max-width: 767px)`. Each image's focal point switches through CSS custom properties (`src/styles/media.css`, loaded by the site and the composer).
+  - **Phone images count as used everywhere images are tracked:**
+    - canvas and site data (`compositionMedia`);
+    - release assets, so files are kept while released;
+    - references (delete and undo protection);
+    - content-transfer ID remapping;
+    - the alt-text quality check.
+- **Tests:**
+  - Unit `per-use-images.test.ts`:
+    - schema (new, old and invalid props);
+    - `<picture>` output;
+    - every walker;
+    - the phone image's description check;
+    - path reading.
+  - e2e `per-use-images.spec.ts`:
+    - click and keyboard focal point;
+    - choose a phone image, then save;
+    - stored props;
+    - the draft page shows the wide image at `25% 80%` on desktop and the tall image on a 390px screen.
+- **Verified in the running app:** desktop and mobile screenshots of the fields.
+- **Found while verifying (pre-existing, fixed next):** images not yet released appear broken in the composer canvas and the workspace preview. The image optimizer fetches them without the editor's session, and gets 403.
+
 ## Unreleased — 1.0 Phase 4: large images are shrunk to fit the upload limit
 
 Branch `feature/1.0-phase4-large-uploads`, stacked on the Replace image branch (#61).

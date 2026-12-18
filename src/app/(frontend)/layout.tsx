@@ -3,6 +3,7 @@ import { EditBar } from '@/components/site/EditBar'
 import '@/styles/code-preview.css'
 import { siteCMS, siteView, siteSnapshot, siteLocale, siteLocales } from '@/lib/site'
 import '@/styles/proof.css'
+import '@/styles/media.css'
 import '@/styles/typography.css'
 // The site's own styles come after Design OS's (src/site/styles.css).
 import '@/site/styles.css'

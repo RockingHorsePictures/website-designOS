@@ -179,11 +179,11 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] one header bar; _(#56)_
   - [x] a "Preview page" button; _(#57)_
   - [x] a language indicator showing when a translation is behind the main language. _(#58)_
-- [ ] **Media:**
+- [x] **Media:** _(#59–#63)_
   - [x] direct browser-to-Blob uploads, or in-browser resizing, so phone photos over 4.5 MB work on Vercel (in-browser resizing, by owner decision); _(#62)_
   - [x] state the limits; _(#62)_
   - [x] make focal points actually affect rendering; _(#59)_
-  - [ ] per-use crop and art direction;
+  - [x] per-use crop and art direction (a per-use focal point and an optional phone image, by owner decision); _(#63)_
   - [x] search by description, with a "missing alt text" column and filter; _(#60)_
   - [x] Replace image without losing unsaved edits. _(#61)_
 - [ ] **Navigation:** nested menus (dropdowns and mega menus), page pickers, open in a new tab, row labels on all arrays, and "add to navigation" when creating a page.

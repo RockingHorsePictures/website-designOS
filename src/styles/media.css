@@ -1,0 +1,10 @@
+/* Images chosen in the composer (MediaImage): a crop keeps the focal point in view, and an image
+   with a separate phone image switches to that image's focal point at phone widths. */
+.dos-art {
+  --dos-focal: var(--dos-focal-main, 50% 50%);
+}
+@media (max-width: 767px) {
+  .dos-art {
+    --dos-focal: var(--dos-focal-phone, var(--dos-focal-main, 50% 50%));
+  }
+}

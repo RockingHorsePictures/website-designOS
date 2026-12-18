@@ -178,8 +178,8 @@ export class Remapper {
     return walk(value)
   }
 
-  // Page compositions and other JSON: section media ({ image, alt, decorative }) and props named
-  // after a collection (`projectIds`, `formId`, `awardIds` …).
+  // Page compositions and other JSON: section media ({ image, alt, decorative, phoneImage? }) and
+  // props named after a collection (`projectIds`, `formId`, `awardIds` …).
   json(value: unknown, where: string): unknown {
     if (Array.isArray(value)) return value.map((v, i) => this.json(v, `${where}[${i}]`))
     if (!value || typeof value !== 'object') return value
@@ -188,7 +188,11 @@ export class Remapper {
     const mediaRef = 'image' in v && 'decorative' in v
     for (const [key, item] of Object.entries(v)) {
       if (mediaRef && key === 'image') {
-        out[key] = isID(item) ? this.target('media', item, `${where}.image`) : item
+        out.image = isID(item) ? this.target('media', item, `${where}.image`) : item
+        continue
+      }
+      if (mediaRef && key === 'phoneImage') {
+        out.phoneImage = isID(item) ? this.target('media', item, `${where}.phoneImage`) : item
         continue
       }
       const collection = /Ids?$/.test(key) ? referencedCollection(key, this.collections) : null

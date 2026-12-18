@@ -1,6 +1,6 @@
 import { isListingOrder, sortDocs, type OrderedCollection } from '@/lib/ordering'
-import Image from 'next/image'
-import type { ReactNode } from 'react'
+import Image, { getImageProps } from 'next/image'
+import type { CSSProperties, ReactNode } from 'react'
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { imageSrc, safeLink } from '@/lib/urls'
 import { focalPosition } from '@/lib/focal'
@@ -135,7 +135,16 @@ function Heading({ level, children }: { level: 1 | 2 | 3; children: ReactNode })
 }
 // An image chosen in the composer (a mediaRef or ID), for Design OS's sections and site sections.
 // It keeps the image's shape; `cover` fills its box instead (give the box a size or aspect-ratio),
-// cropping around the focal point set in Media.
+// cropping around the focal point: the one chosen for this use, or else the one set in Media.
+// A use with a phone image shows that image on screens up to 767px wide (art direction).
+export const phoneQuery = '(max-width: 767px)'
+type MediaUse = {
+  image: number | null
+  alt?: string
+  decorative?: boolean
+  focal?: { x: number; y: number } | null
+  phoneImage?: number | null
+}
 export function MediaImage({
   value,
   data,
@@ -143,37 +152,68 @@ export function MediaImage({
   priority,
   cover,
 }: {
-  value?: { image: number | null; alt?: string; decorative?: boolean } | number | null
+  value?: MediaUse | number | null
   data: SectionData
   sizes?: string
   priority?: boolean
   cover?: boolean
 }) {
-  const ref = typeof value === 'number' ? { image: value } : value
-  const media = ref?.image ? data.media[ref.image] : null
+  const use: MediaUse | null | undefined = typeof value === 'number' ? { image: value } : value
+  const media = use?.image ? data.media[use.image] : null
   if (!media?.url) return null
-  const use = ref as { alt?: string; decorative?: boolean }
   // Same rule as ContentImage: decorative → empty alt; a per-use description beats the asset's.
-  const alt = use.decorative || media.decorative ? '' : use.alt || media.alt || ''
+  const alt = use?.decorative || media.decorative ? '' : use?.alt || media.alt || ''
+  const focal = use?.focal ? { focalX: use.focal.x, focalY: use.focal.y } : media
+  const phone = use?.phoneImage ? data.media[use.phoneImage] : null
+  const fit = cover
+    ? { width: '100%', height: '100%', objectFit: 'cover' as const }
+    : { maxWidth: '100%', height: 'auto' }
+  if (!phone?.url)
+    return (
+      <Image
+        src={imageSrc(media.url)}
+        alt={alt}
+        width={media.width || 1200}
+        height={media.height || 800}
+        sizes={sizes}
+        priority={priority}
+        style={{ ...fit, objectPosition: focalPosition(focal) }}
+      />
+    )
+  const main = getImageProps({
+    src: imageSrc(media.url),
+    alt,
+    width: media.width || 1200,
+    height: media.height || 800,
+    sizes,
+    priority,
+  }).props
+  const small = getImageProps({
+    src: imageSrc(phone.url),
+    alt,
+    width: phone.width || 800,
+    height: phone.height || 1000,
+    sizes: '100vw',
+  }).props
   return (
-    <Image
-      src={imageSrc(media.url)}
-      alt={alt}
-      width={media.width || 1200}
-      height={media.height || 800}
-      sizes={sizes}
-      priority={priority}
+    <picture
+      className="dos-art"
       style={
-        cover
-          ? {
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: focalPosition(media),
-            }
-          : { maxWidth: '100%', height: 'auto', objectPosition: focalPosition(media) }
+        {
+          '--dos-focal-main': focalPosition(focal),
+          '--dos-focal-phone': focalPosition(phone),
+        } as CSSProperties
       }
-    />
+    >
+      <source
+        media={phoneQuery}
+        srcSet={small.srcSet}
+        sizes={small.sizes}
+        width={small.width}
+        height={small.height}
+      />
+      <img {...main} alt={alt} style={{ ...fit, objectPosition: 'var(--dos-focal)' }} />
+    </picture>
   )
 }
 function Action({ link, primary }: { link: { label: string; href: string }; primary?: boolean }) {
