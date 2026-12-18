@@ -255,12 +255,12 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [ ] localised breadcrumbs and IndexNow paths;
   - [ ] an interface-strings dictionary per language (no hard-coded English UI copy);
   - [ ] keep the language prefix after a page-password redirect.
-- [ ] **Smaller fixes:**
-  - [ ] `siteCMS()` must throw on unsupported `where` operators and options instead of silently returning unfiltered data, and must honour `pagination:false`;
-  - [ ] unique IDs for contact and form sections;
-  - [ ] no empty `<h2>`;
-  - [ ] Markdown italics and URL edge cases;
-  - [ ] `metadataBase`, `title.template`, viewport and `themeColor`.
+- [x] **Smaller fixes:** _(#96)_
+  - [x] `siteCMS()` must throw on unsupported `where` operators and options instead of silently returning unfiltered data, and must honour `pagination:false`; _(#96)_
+  - [x] unique IDs for contact and form sections; _(#96)_
+  - [x] no empty `<h2>`; _(#96)_
+  - [x] Markdown italics and URL edge cases; _(#96)_
+  - [x] `metadataBase`, `title.template`, viewport and `themeColor`. _(#96)_
 - [ ] **Blog:**
   - [ ] load only the posts needed;
   - [ ] RSS sorted by date with full content, author, category and image;

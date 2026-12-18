@@ -32,7 +32,7 @@ export async function indexMetadata(collection: IndexCollection): Promise<Metada
   const live = (await siteView()) === 'live' && process.env.SITE_ENV === 'production'
   const docs = await records(collection)
   return {
-    title: `${name} | ${settings.companyName}`,
+    title: { absolute: `${name} | ${settings.companyName}` },
     description: docs
       .slice(0, 6)
       .map((d) => d.title)

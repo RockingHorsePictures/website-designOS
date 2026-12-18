@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { block, wrap } from '../../src/editor/markdown-edit'
-import { parseBlocks } from '../../src/lib/markdown'
+import { parseBlocks, parseInline } from '../../src/lib/markdown'
 
 const at = (text: string, start: number, end = start) => ({ text, start, end })
 
@@ -14,6 +14,16 @@ describe('formatting toolbar edits', () => {
       start: 1,
       end: 12,
     })
+  })
+  it('keeps spaces at the edges of the selection outside the marks, so they format', () => {
+    // A double-clicked word often comes with the space after it.
+    const italic = wrap(at('Make this word plain', 10, 15), '*', 'italic text')
+    expect(italic).toEqual({ text: 'Make this *word* plain', start: 11, end: 15 })
+    expect(parseInline(italic.text)[1]).toEqual({
+      kind: 'em',
+      children: [{ kind: 'text', text: 'word' }],
+    })
+    expect(wrap(italic, '*', 'italic text').text).toBe('Make this word plain')
   })
   it('turns lines into blocks the site renders, separated by blank lines', () => {
     const text = 'Intro paragraph\nFirst\nSecond\nClosing'

@@ -85,7 +85,8 @@ export function metadataFor(
   const article = collection === 'case-studies' || collection === 'posts'
   const alternates = languageAlternates(path, locales)
   return {
-    title,
+    // Complete already (searchTitle), so the layout's template is not added again.
+    title: { absolute: title },
     description,
     alternates: doc.seo?.canonical ? { canonical: doc.seo.canonical } : alternates,
     robots: {

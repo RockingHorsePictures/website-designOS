@@ -5,6 +5,7 @@ import { isCachedRender, siteCMS, siteLocale } from '@/lib/site'
 import { previewUser } from '@/lib/cms'
 import {
   SectionView,
+  contactAnchor,
   type MediaSummary,
   type PostSummary,
   type SectionData,
@@ -192,6 +193,7 @@ export async function Sections({
   const data = await sectionData(composition, settings)
   const hiddenHeader = composition.root.props?.pageHeader === 'hidden'
   const formatDate = dateFormatter(data.locale || 'en')
+  const contact = contactAnchor(composition.content)
   return (
     <>
       {composition.content.map((section, index) => (
@@ -204,6 +206,7 @@ export async function Sections({
             formatDate,
             headingLevel: hiddenHeader && index === 0 && section.type === 'Hero' ? 1 : 2,
             aboveFold: index === 0 && leadImage,
+            anchor: index === contact ? 'contact' : undefined,
           }}
         />
       ))}

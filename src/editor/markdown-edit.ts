@@ -12,11 +12,18 @@ export function wrap(e: Edit, marker: string, placeholder: string): Edit {
       start: e.start - marker.length,
       end: e.end - marker.length,
     }
-  const inner = selected || placeholder
+  // Marks must sit against the words (src/lib/markdown.ts), so spaces at the edges of the
+  // selection (a double-clicked word often includes one) stay outside them.
+  const lead = selected.match(/^\s*/)![0]
+  const trail = selected.trim() ? selected.match(/\s*$/)![0] : ''
+  const inner = selected.trim()
+    ? selected.slice(lead.length, selected.length - trail.length)
+    : placeholder
+  const start = e.start + (selected.trim() ? lead.length : 0) + marker.length
   return {
-    text: before + marker + inner + marker + after,
-    start: e.start + marker.length,
-    end: e.start + marker.length + inner.length,
+    text: before + (selected.trim() ? lead : selected) + marker + inner + marker + trail + after,
+    start,
+    end: start + inner.length,
   }
 }
 

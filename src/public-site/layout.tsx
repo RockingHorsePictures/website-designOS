@@ -8,7 +8,8 @@ import '@/styles/typography.css'
 // The site's own styles come after Design OS's (src/site/styles.css).
 import '@/site/styles.css'
 import { previewUser } from '@/lib/cms'
-import { tokenStyle } from '@/design-system/tokens'
+import { tokenDefaults, tokenStyle, validColor } from '@/design-system/tokens'
+import type { Metadata, Viewport } from 'next'
 import { typographyStyle } from '@/design-system/typography'
 import { CustomFonts } from '@/design-system/CustomFonts'
 import { draftMode, headers } from 'next/headers'
@@ -25,14 +26,21 @@ import { Analytics, Announcement, MotionObserver } from '@/components/site/SiteC
 // The header and footer are part of each page (PageFrame), which knows its own address.
 export type SiteParams = Promise<{ view?: string; locale: string }>
 
-export async function generateSiteMetadata({ params }: { params: SiteParams }) {
+export async function generateSiteMetadata({ params }: { params: SiteParams }): Promise<Metadata> {
   enterSite(await params)
   const settings = await (await siteCMS()).findGlobal({ slug: 'site-settings' })
+  const company = settings.companyName || ''
   const icon = settings.siteIcon && typeof settings.siteIcon === 'object' ? settings.siteIcon : null
   const verification = (settings as { verification?: { google?: string; bing?: string } })
     .verification
   const bing = verification?.bing || process.env.BING_SITE_VERIFICATION
   return {
+    // Relative share images and alternates resolve against the site's own address.
+    metadataBase: new URL(siteOrigin()),
+    // Pages that compose their own title ("Services | Company") give it as `absolute`; the rest
+    // (search, not found) get the company added here.
+    title: company ? { template: `%s | ${company}`, default: company } : undefined,
+    applicationName: company || undefined,
     robots: {
       index: (await siteView()) === 'live' && Boolean(await siteSnapshot()),
       follow: (await siteView()) === 'live',
@@ -43,6 +51,27 @@ export async function generateSiteMetadata({ params }: { params: SiteParams }) {
       other: bing ? { 'msvalidate.01': bing } : undefined,
     },
   }
+}
+
+// The browser's interface colour (address bar on phones) follows the theme's page colour, and
+// built-in controls (scrollbars, form fields) match a light or dark page.
+export async function generateSiteViewport({ params }: { params: SiteParams }): Promise<Viewport> {
+  enterSite(await params)
+  const theme = (await (await siteCMS()).findGlobal({ slug: 'theme' })) as { canvas?: unknown }
+  const canvas = validColor(theme.canvas) ? theme.canvas : tokenDefaults.canvas
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    themeColor: canvas,
+    colorScheme: luminance(canvas) < 0.4 ? 'dark' : 'light',
+  }
+}
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 async function exitPreview() {

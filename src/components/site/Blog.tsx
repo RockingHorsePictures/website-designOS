@@ -64,7 +64,7 @@ export async function blogMetadata(
   const live = (await siteView()) === 'live' && process.env.SITE_ENV === 'production'
   const alternates = languageAlternates(path, await localeContext())
   return {
-    title: `${title}${page > 1 ? ` (page ${page})` : ''} | ${settings.companyName}`,
+    title: { absolute: `${title}${page > 1 ? ` (page ${page})` : ''} | ${settings.companyName}` },
     description: settings.description || title,
     alternates: {
       ...alternates,
