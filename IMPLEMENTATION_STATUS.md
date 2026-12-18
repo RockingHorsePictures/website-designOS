@@ -187,6 +187,9 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
   - **Cloudflare Turnstile (about 30 KB) loaded with any page that had a form,** even one far down the page. It now loads when the form comes within 400px of the screen or a field gets focus.
     - Checked at 1440 and 390px: no request to Cloudflare before scrolling, and the widget is shown once the form is near.
     - The browser tests for Turnstile, forms, the composer and error pages pass.
+  - **The second form on a page could never be sent with Turnstile on** (since Turnstile was added, found here by the visual test). Each form adds Cloudflare's script with `next/script`. A second one that joins a load already under way gets only `onLoad`, never `onReady`, the only callback the form listened to. So its challenge never rendered, and the server refused its sends. The form now listens to both. Checked in a production build: both forms' challenges render at 390, 768 and 1440px; before, the second stayed empty.
+  - **Lighthouse's Chrome runs without its sandbox,** as Playwright runs Chromium. On CI's Linux · Node 24 job, Chrome exited before Lighthouse could reach it (four runs in four). If it still can't start, the test now starts Chrome on its own and prints what it says.
+  - **Visual regression:** the second form's challenge box is now on the fixture page (72px), reviewed in CI's own screenshots. The screenshots wait for every form's box first, and say so when one never appears.
 - **Performance budgets** (`npm run test:performance`, `tests/performance/lighthouse.spec.ts`; CI on Node 24 after the browser tests). Lighthouse 13.9.0 runs on a phone with its simulated slow network, three runs a page, against a production build.
   - **Pages:** the home page, a page with every section, a service and a post.
   - **Fonts:** the theme uses two bundled web fonts for the run.
