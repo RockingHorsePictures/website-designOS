@@ -10,8 +10,10 @@ import {
   type PostSummary,
   type SectionData,
 } from '@/components/sections'
+import { renderTime } from '@/lib/schedule'
 import {
   allSections,
+  shownSections,
   compositionMedia,
   type AnySection,
   type Composition,
@@ -195,10 +197,14 @@ export async function Sections({
   const data = await sectionData(composition, settings)
   const hiddenHeader = composition.root.props?.pageHeader === 'hidden'
   const formatDate = dateFormatter(data.locale || 'en')
-  const contact = contactAnchor(composition.content)
+  // Sections outside their schedule are left out before anything counts positions, so the
+  // first section shown is treated as the opening one (src/lib/schedule.ts).
+  const now = renderTime()
+  const content = shownSections(composition.content, now)
+  const contact = contactAnchor(content)
   return (
     <>
-      {composition.content.map((section, index) => (
+      {content.map((section, index) => (
         <SectionView
           key={section.props.id}
           section={section}
@@ -209,6 +215,7 @@ export async function Sections({
             headingLevel: hiddenHeader && index === 0 && section.type === 'Hero' ? 1 : 2,
             aboveFold: index === 0 && leadImage,
             anchor: index === contact ? 'contact' : undefined,
+            now,
           }}
         />
       ))}

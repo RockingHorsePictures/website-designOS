@@ -21,6 +21,8 @@ import type { PublicForm } from '../../lib/form-definitions'
 import { siteSections } from '../../site/sections'
 import { parseVideo } from '../../lib/urls'
 import { showOptions, type Appearance } from '../../lib/appearance'
+import type { Schedule } from '../../lib/schedule'
+import { ScheduleField } from '../ScheduleField'
 import {
   AnchorField,
   body,
@@ -535,6 +537,15 @@ const anchorField: Field = {
   ),
 }
 
+// When visitors see the section (src/lib/schedule.ts).
+const scheduleField: Field = {
+  type: 'custom',
+  label: 'Schedule',
+  render: ({ value, onChange, readOnly }) => (
+    <ScheduleField value={value as Schedule} onChange={onChange} readOnly={readOnly} />
+  ),
+}
+
 export function editorSectionData(data: EditorData): SectionData {
   return {
     media: Object.fromEntries(data.media.map((m) => [m.id, m])),
@@ -603,6 +614,7 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
           motion: motionField,
           anchor: anchorField,
           appearance: appearanceField,
+          schedule: scheduleField,
         } as Fields<Props[typeof type]>,
         defaultProps: sectionMeta[type].defaults as Props[typeof type],
         // A pasted YouTube or Vimeo address becomes the video's ID and service.
@@ -631,7 +643,7 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
           : undefined,
         render: (props: Record<string, unknown>) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { id, puck, editMode, motion, anchor, appearance, ...rest } = props
+          const { id, puck, editMode, motion, anchor, appearance, schedule, ...rest } = props
           // Puck passes a container's slots as components that render editable drop zones.
           const slot = slotsOf(type).length
             ? (name: string) => {
@@ -644,6 +656,7 @@ export function createPuckConfig(data: EditorData, theme: Theme): Config<Props> 
               motion={motion as string}
               anchor={anchor as string}
               appearance={appearance as Appearance}
+              schedule={schedule as Schedule}
               editing
             >
               {render({ props: rest, ctx: slot ? { ...ctx, slot } : ctx })}

@@ -284,7 +284,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
   - [x] a `useReducedMotion` hook;
   - [x] View Transitions between pages (a site opts in with `pageTransition`);
   - [x] a documented, performance-budgeted pattern for GSAP or Motion, 3D and scroll effects that stays off the critical path.
-- [ ] **Optional:** section-level A/B variants and scheduled sections.
+- [x] **Optional:** section-level A/B variants and scheduled sections. _(#109: scheduled sections; A/B variants deferred until after 1.0 by owner decision, 2026-12-17)_
 - [ ] **Docs:** update docs/SECTIONS.md and docs/DESIGN_HANDOFF.md, and the designos-build, designos-new-section and designos-import-design skills, to use these APIs. Include the `<collection>Id(s)` naming rule, `localized` fields, link checking for bespoke prop names, and adding every new section to the contract fixture page.
 
 ## Phase 7: SEO, AEO and GEO: best-in-class output, plus AI optimisation in the build and the UI

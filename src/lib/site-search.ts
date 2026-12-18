@@ -1,4 +1,5 @@
 import { plainText } from './markdown'
+import { shownAt } from './schedule'
 import { contentCollections, type ContentCollection } from './urls'
 import {
   buildSearchIndex,
@@ -20,7 +21,7 @@ export function lexicalText(value: unknown): string {
   return `${own} ${children}`.trim()
 }
 // Visible text from a page composition (headings, text fields and item lists).
-export function compositionText(value: unknown): string {
+export function compositionText(value: unknown, now = Date.now()): string {
   const out: string[] = []
   const visit = (v: unknown, key = '') => {
     if (typeof v === 'string') {
@@ -47,7 +48,11 @@ export function compositionText(value: unknown): string {
       )
         out.push(plainText(v))
     } else if (Array.isArray(v)) v.forEach((item) => visit(item, key))
-    else if (v && typeof v === 'object') for (const [k, item] of Object.entries(v)) visit(item, k)
+    else if (v && typeof v === 'object') {
+      // A section outside its schedule isn't on the page, so its words aren't either.
+      if (!shownAt(v, now)) return
+      for (const [k, item] of Object.entries(v)) if (k !== 'schedule') visit(item, k)
+    }
   }
   visit((value as { content?: unknown })?.content)
   return out.join(' ')
