@@ -14,3 +14,6 @@ Design OS's files, and updates apply without conflicts.
 | `styles.css`          | Styles loaded after Design OS's                         |
 
 Site migrations stay in `src/migrations/` (see docs/SECTIONS.md, "Where site code lives").
+
+If this site changed Design OS's own files (header, footer, sections, styles), docs/MOVING_TO_SRC_SITE.md
+says how to move those changes here.
