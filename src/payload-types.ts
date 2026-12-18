@@ -1286,7 +1286,8 @@ export interface AuditLog {
     | 'ai-disconnected'
     | 'ai-renewed'
     | 'ai-editing'
-    | 'signed-out-everywhere';
+    | 'signed-out-everywhere'
+    | 'find-replace';
   summary: string;
   actorEmail?: string | null;
   actorRole?: string | null;

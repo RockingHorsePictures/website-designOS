@@ -1602,3 +1602,99 @@ html[data-theme='dark'] .dos-serp__title {
     display: none;
   }
 }
+
+/* Find and replace (src/editor/FindReplace.tsx). */
+.dos-find {
+  max-width: 880px;
+  padding-block: 24px 48px;
+}
+.dos-find__form {
+  display: grid;
+  gap: 12px;
+  max-width: 32rem;
+  margin-block: 16px 24px;
+}
+.dos-find__form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.dos-find__form input:not([type='checkbox']) {
+  padding: 8px 10px;
+  border: 1px solid var(--dos-border);
+  border-radius: 6px;
+  background: var(--theme-elevation-0);
+  color: inherit;
+  font: inherit;
+}
+.dos-find__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.dos-find__options label {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 400;
+}
+.dos-find__form button {
+  justify-self: start;
+}
+.dos-find__kept {
+  color: var(--theme-elevation-600);
+}
+.dos-find__list {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.dos-find__list > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dos-border);
+}
+.dos-find__list > li > ul {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-inline-start: 28px;
+  list-style: none;
+}
+.dos-find__record {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dos-find__record small,
+.dos-find__field {
+  color: var(--theme-elevation-600);
+}
+.dos-find__example {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 8px;
+  overflow-wrap: anywhere;
+}
+.dos-find__example del {
+  color: #b42318;
+}
+.dos-find__example ins {
+  color: #067647;
+  text-decoration: none;
+}
+.dos-find__confirm,
+.dos-find__done {
+  padding: 12px 14px;
+  border: 1px solid var(--dos-border);
+  border-radius: 8px;
+  background: var(--theme-elevation-50);
+}
+.dos-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

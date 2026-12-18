@@ -64,6 +64,7 @@ import { MenuPaletteButton as MenuPaletteButton_ee99f8a07cd87f838c0e252695792a74
 import { WorkspaceNav as WorkspaceNav_e3dfc9e9e1ac49569523ec8001d064e2 } from '../../../../src/editor/Workspace'
 import { CommandPaletteProvider as CommandPaletteProvider_ee99f8a07cd87f838c0e252695792a74 } from '../../../../src/editor/CommandPalette'
 import { LockedContentView as LockedContentView_19b1a2f753c9e2a128bf85d7b039e588 } from '../../../../src/editor/LockedContent'
+import { FindReplaceView as FindReplaceView_e1861919304a0f6369d7683f456a161b } from '../../../../src/editor/FindReplaceView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -165,5 +166,6 @@ export const importMap = {
   '/src/editor/CommandPalette#CommandPaletteProvider':
     CommandPaletteProvider_ee99f8a07cd87f838c0e252695792a74,
   '/src/editor/LockedContent#LockedContentView': LockedContentView_19b1a2f753c9e2a128bf85d7b039e588,
+  '/src/editor/FindReplaceView#FindReplaceView': FindReplaceView_e1861919304a0f6369d7683f456a161b,
   '@payloadcms/next/rsc#CollectionCards': CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
 }

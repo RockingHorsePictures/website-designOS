@@ -13,6 +13,14 @@ The dashboard shows whether your site is live and up to date, your pages, posts 
 
 Search shows only what you can open (contributors and reviewers don't see enquiries, for example) and searches the language you're editing. Use ↑ and ↓ to choose, **Enter** to open and **Esc** to close.
 
+**Find and replace** (in the menu, or search for it) changes a word or phrase everywhere at once, for example a renamed product:
+
+1. Enter what to find and what to replace it with. Tick **Match case** or **Whole words only** if you need to.
+2. **Find** lists every record that uses it, with a before and after for each field. Untick any record you want to leave.
+3. **Replace in … records** asks you to confirm, then saves the changes to your workspace. They reach the site with your next Preview and Live.
+
+It changes only words people read: titles, text, rich text and the text in page sections, in pages, posts, services, case studies, team, clients, reusable blocks, forms, image descriptions, the navigation and Site Settings, in the language you're editing. Web addresses, slugs, links and email addresses never change. Neither do enquiries, approved facts or redirects. Locked fields and sections are listed but left as they are; unlock them first if they should change. A record someone saved after you pressed **Find** is skipped, so search again. Each change keeps the record's history (**Versions**), and the run is recorded in the audit log. Contributors can use it too; their changes need an editor's approval as usual. Reviewers can't.
+
 The **bell** at the top right shows what happened while you were away, from the last 30 days, with a count of what's new since you last opened it. Each item opens the record it is about. It lists:
 
 - new enquiries (not spam), for editors and administrators;

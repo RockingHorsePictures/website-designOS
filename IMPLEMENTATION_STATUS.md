@@ -179,6 +179,32 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 4: find and replace
+
+Branch `feature/1.0-phase4-find-replace`, stacked on the command palette branch (#78).
+
+- **Engine (`src/lib/find-replace.ts`):** walks each record with its field definitions.
+  - Only words people read change: `text` and `textarea` fields, rich-text text nodes, and the text props of page sections.
+  - Never changed: fields named like addresses or keys (slug, URL, href, email, website, phone, path, key, code, id), upload file fields, read-only or hidden fields, sign-offs (`signOffField`) and visitor-data destinations (`destinationField`).
+  - Locked fields and locked sections, including sections inside a locked Columns section, are counted and listed but left as they are.
+  - Find text is matched literally, with optional case and whole-word matching; the replacement is inserted literally, so `$&` stays `$&`.
+- **Scope:** 10 content collections plus the navigation and Site Settings, in the language being edited. Enquiries, approved facts and redirects are left out.
+- **Applying:**
+  - At most 200 records per run.
+  - Each chosen record is read again first. One saved since the preview is skipped ("Search again"), and so is one with nothing left to change.
+  - Saves go through `payload.update` / `updateGlobal` as the person (`overrideAccess: false`; pages as drafts), so the normal protection rules apply: locks refuse, and contributors' changes return fields to editable default.
+  - Each run writes one audit entry with what changed and what was skipped (new audit action `find-replace`, migration `20261216_182356_audit_find_replace`, expand-only).
+- **Access:** people who can edit (administrators, editors, contributors); reviewers and AI get 403.
+- **Screen:** Admin → Find and replace (`/admin/find-replace`), linked from the side menu and the command palette.
+  - Find, Replace with, Match case, Whole words only.
+  - Results per record, each with a checkbox and a before/after per field; locked fields are marked.
+  - A confirmation before anything changes, then the result with reasons for anything skipped.
+- **Tests:**
+  - Unit `find-replace.test.ts`: what changes and what never does, locked fields and sections, case and whole words, literal replacement, examples.
+  - Security section 25: role refusals, the minimum length, enquiries never matched, the locked title kept, stale records skipped, contributor changes needing approval, the audit entry.
+  - e2e `find-replace.spec.ts`, desktop and mobile.
+- **Known gap:** like Locked content, this custom admin screen doesn't show the header's Search button, bell and workspace badge, because Payload renders header actions per view. Ctrl+K still works there.
+
 ## Unreleased — 1.0 Phase 4: command palette and content search
 
 Branch `feature/1.0-phase4-command-palette`, stacked on the notifications branch (#77).

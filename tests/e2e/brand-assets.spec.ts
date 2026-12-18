@@ -98,15 +98,23 @@ test('AI handoff, font upload and brand assets work across editor and website', 
       )
       .toEqual({ status: 200, hash: digest(expectedFont) })
     await page.goto('/admin/globals/theme')
+    // Each choice is checked by the server (which fields show); wait for that before the next
+    // one, as a choice made while the previous check is in flight is not re-checked.
+    const choose = async (field: string, option: string) => {
+      await page.locator(`#field-${field}`).click()
+      const checked = page.waitForResponse(
+        (r) =>
+          r.request().method() === 'POST' && new URL(r.url()).pathname === '/admin/globals/theme',
+      )
+      await page.getByRole('option', { name: option, exact: true }).click()
+      await checked
+    }
     for (const role of ['body', 'heading']) {
-      await page.locator(`#field-${role}Font`).click()
-      await page.getByRole('option', { name: 'Custom uploaded font', exact: true }).click()
-      await page.locator(`#field-${role}FontFiles`).click()
-      await page.getByRole('option', { name: fontName, exact: true }).click()
+      await choose(`${role}Font`, 'Custom uploaded font')
+      await choose(`${role}FontFiles`, fontName)
     }
     const sample = page.getByRole('region', { name: 'Typography sample' })
-    await page.locator('#field-headingWeight').click()
-    await page.getByRole('option', { name: 'Black — 900', exact: true }).click()
+    await choose('headingWeight', 'Black — 900')
     await expect(sample).toHaveCSS('font-family', /DesignOS-body/)
     await expect(sample.getByRole('heading')).toHaveCSS('font-family', /DesignOS-heading/)
     await expect(sample.getByRole('heading')).toHaveCSS('font-weight', '900')
