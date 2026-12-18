@@ -15,6 +15,7 @@ import {
   type Backup,
 } from './composer-backup'
 import { defaultLocale, localeLabel } from '../lib/locales'
+import { previewHref, useRecordState } from './record-state'
 import type { Theme } from '../payload-types'
 
 // Small device glyphs for the viewport switcher (its buttons are icon-sized).
@@ -60,6 +61,8 @@ export function PageComposer({
 }) {
   const config = useMemo(() => createPuckConfig(data, theme), [data, theme])
   const [version, setVersion] = useState(updatedAt)
+  // Where this page is in Preview and on Live; reusable blocks have no address of their own.
+  const site = useRecordState(collection === 'blocks' ? undefined : collection, id, locale, version)
   const currentData = useRef<Data>(initial as Data)
   // What Puck starts from; a new generation remounts it (restoring a backup, loading theirs).
   const [start, setStart] = useState<{ data: Data; generation: number }>({
@@ -175,6 +178,24 @@ export function PageComposer({
                 {code.toUpperCase()}
               </a>
             ))}
+          </nav>
+        )}
+        {site && (
+          <nav className="composer-site" aria-label="This page on the site">
+            {site.preview ? (
+              <a href={previewHref(site.preview)} target="_blank" rel="noreferrer">
+                Open in Preview ↗
+              </a>
+            ) : (
+              <span>Not in Preview yet</span>
+            )}
+            {site.live ? (
+              <a href={site.live} target="_blank" rel="noreferrer">
+                Open on Live ↗
+              </a>
+            ) : (
+              <span>Not on Live yet</span>
+            )}
           </nav>
         )}
         <span

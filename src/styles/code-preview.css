@@ -34,3 +34,34 @@
   outline: 2px solid #fde68a;
   outline-offset: 3px;
 }
+
+/* The signed-in edit bar on the public site (src/components/site/EditBar.tsx). */
+.dos-edit-bar {
+  position: fixed;
+  z-index: 1000;
+  inset-block-end: 12px;
+  inset-inline-start: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: #1c1917;
+  color: #fafaf9;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 45%);
+  font:
+    500 13px/1.4 system-ui,
+    -apple-system,
+    sans-serif;
+}
+.dos-edit-bar a {
+  color: #fde68a;
+  font-weight: 650;
+}
+@media (max-width: 600px) {
+  .dos-edit-bar > span {
+    display: none;
+  }
+}

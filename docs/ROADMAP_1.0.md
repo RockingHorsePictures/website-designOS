@@ -140,10 +140,10 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [x] **A persistent status bar on every admin screen,** for example: "12 edits not in Preview ▸ Preview v8 (2 h ago) ▸ Live v7 (3 d ago)". It has [Save to Preview], [View Preview], [Publish to Live] and [View Live], plus "What changed": a page list and field-level diff from Workspace to Preview and from Preview to Live. _(#41)_
   - [x] Compute this over every released collection and global, including navigation, media, fonts, redirects and deletions. _(#41)_
   - [x] Split today's single "unpublished changes" state into three states. _(#41)_
-- [ ] **Per-page awareness.**
-  - [ ] A "Changed since Live" badge in lists.
-  - [ ] "Open in Preview", "Open on Live" and "Edit this page" on edit screens and in the composer.
-  - [ ] A signed-in bar on the public site linking back to edit.
+- [x] **Per-page awareness.** _(#42)_
+  - [x] A "Changed since Live" badge in lists. _(#42)_
+  - [x] "Open in Preview", "Open on Live" and "Edit this page" on edit screens and in the composer. _(#42)_
+  - [x] A signed-in bar on the public site linking back to edit. _(#42)_
 - [ ] **Release history.** Show version, date, author and Live/Preview markers, with "Make this the Preview" and "Restore Live to vN" (rollback). Name the record and link to it in every Save to Preview blocker, and list all blockers rather than only the first.
 - [ ] **Whole-site scheduled publishing,** using a hosted cron and an authenticated job endpoint, documented per plan.
 - [ ] **Renames:**

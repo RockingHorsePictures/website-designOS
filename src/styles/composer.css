@@ -222,3 +222,17 @@
 .composer-plain:hover:not(:disabled) {
   background: #eef4ff;
 }
+/* Where this page is in Preview and on Live (src/editor/record-state.ts). */
+.composer-site {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+.composer-site a {
+  color: #175cd3;
+  font-weight: 600;
+}
+.composer-site span {
+  color: #5b6270;
+}

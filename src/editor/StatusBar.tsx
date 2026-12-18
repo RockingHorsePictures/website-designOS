@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { Modal } from './Modal'
 import { publicationEvent } from './publication-event'
+import { editorMark } from '../components/site/EditBar'
 
 // On every admin screen: the one path Edits → Preview → Live, where the site stands on it, the
 // actions that move it along, and "What changed" (src/lib/site-state.ts).
@@ -62,7 +63,14 @@ export function StatusBar() {
     const controller = new AbortController()
     fetch('/api/publication/changes', { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((value) => value && setState(value))
+      .then((value) => {
+        if (!value) return
+        setState(value)
+        // Lets the public site offer this person an edit bar (src/components/site/EditBar.tsx).
+        try {
+          localStorage.setItem(editorMark, '1')
+        } catch {}
+      })
       .catch(() => {})
     return () => controller.abort()
   }, [pathname])
