@@ -1,4 +1,4 @@
-// node --test rehearsal/: the rehearsal's content comparison (rehearsal/compare.mjs).
+// node --test 'rehearsal/*.test.mjs': the rehearsal's content comparison (rehearsal/compare.mjs).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { compareContent } from './compare.mjs'

@@ -197,7 +197,7 @@ RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. 
 - **Verified:**
   - Locally, end to end, contract tests included: from v0.8.1, v0.6.0, v0.5.0 and v0.4.0.
   - `check:schema` passes on a fresh database, and fails (naming `backupSite`) without the new snapshot, leaving no files behind.
-  - The comparison's own tests (`node --test rehearsal/`, run first in the workflow): new fields allowed; changed, shortened or missing values reported; the order replacement accepted only in the same order.
+  - The comparison's own tests (`node --test rehearsal/*.test.mjs`, run first in the workflow): new fields allowed; changed, shortened or missing values reported; the order replacement accepted only in the same order.
   - Updater tests (33), including a new one: the Payload note appears when Payload changes on a site with its own migrations, and not otherwise; with the note switched off, the test fails.
   - Unit tests (605), tsc and lint.
 

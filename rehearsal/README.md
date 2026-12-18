@@ -23,7 +23,7 @@ node rehearsal/run.mjs v0.8.1 --work <new folder> --database postgresql://user:p
 5. **Checks on the updated site:**
    - `npm ci` and the migrations run.
    - **Schema:** Design OS's tables must match its newest snapshot. If only the site's own tables differ (for example, an index a newer Payload adds), the rehearsal generates and applies that migration, as the site's developer would, and prints a notice. Then `npm run check:schema` passes, and the site builds.
-   - **Content:** every record and global, in every language, is still there and unchanged (`rehearsal/compare.mjs`, tested by `node --test rehearsal/`). New fields are allowed. A field a release replaced on purpose is checked by what it meant: v0.5.0 turned each list's numeric `order` into its drag-and-drop key, so the records must still list in the same order.
+   - **Content:** every record and global, in every language, is still there and unchanged (`rehearsal/compare.mjs`, tested by `node --test rehearsal/*.test.mjs`). New fields are allowed. A field a release replaced on purpose is checked by what it meant: v0.5.0 turned each list's numeric `order` into its drag-and-drop key, so the records must still list in the same order.
    - **Live:** the page published by the old release renders from its old-format release.
    - **Contract tests:** the updated site passes them, including the site's own section.
 
