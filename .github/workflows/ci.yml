@@ -20,6 +20,8 @@ env:
   AI_ENABLED: 'false'
   # Test-only IndexNow key, so the browser tests check it is served at /<key>.txt.
   INDEXNOW_KEY: ci-only-indexnow-key-0000
+  # Test-only fleet public key; its private half is in tests/e2e/status.spec.ts.
+  DESIGNOS_FLEET_PUBLIC_KEY: 7lnEGtL7SXqAvTbZvx8LD1Ae1hhx1ZPSZiMXcdqfwHw=
 jobs:
   verify:
     name: Linux · Node ${{ matrix.node }}
@@ -80,6 +82,9 @@ jobs:
       - run: npm run test:storage
       - run: npm run test:migrations
       - run: npm run test:installer
+      # The fleet tools live only in the Design OS repository, not in sites made from it.
+      - if: hashFiles('fleet/check.mjs') != ''
+        run: npm run test:fleet
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm start > /tmp/designos-server.log 2>&1 &
@@ -119,6 +124,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:installer
+      # The fleet tools live only in the Design OS repository, not in sites made from it.
+      - if: hashFiles('fleet/check.mjs') != ''
+        run: npm run test:fleet
       - run: npm run migrate
       - run: npm run seed
       - run: npm run check:content

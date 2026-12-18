@@ -1,0 +1,29 @@
+# Urgent update: Actions → "Fleet update" → Run workflow. It starts each site's Design OS update
+# workflow now, so a security release becomes an update pull request on every site within minutes.
+# Each site's owner still reviews and merges it.
+name: Fleet update
+
+on:
+  workflow_dispatch:
+    inputs:
+      sites:
+        description: 'Site names, comma-separated (empty: every site)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node dispatch.mjs "$SITES"
+        env:
+          SITES: ${{ inputs.sites }}
+          FLEET_GITHUB_TOKEN: ${{ secrets.FLEET_GITHUB_TOKEN }}

@@ -179,6 +179,33 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 9: signed status, the fleet and uptime checks
+
+Branch `feature/1.0-phase9-status`, stacked on #131. Owner decisions 2026-12-17: a registry repository with scheduled Actions, and uptime checked by it every 10 minutes.
+
+- **`/api/status` on every site:**
+  - Anyone gets only `{"ok": true}`, or 503 without the database. That is enough for an uptime monitor and does not reveal the version.
+  - A request the fleet signed gets the full status, signed by the site: version, environment, commit, deployment, database (with its response time), applied and pending migrations, whether a release is Live, and the latest health check.
+  - The signing is Ed25519 in both directions, so only public keys are shared. The site holds the fleet's public key (`DESIGNOS_FLEET_PUBLIC_KEY`, not a secret). It signs with a key derived from its own signing secret, so nothing new is stored, and its public key is in every answer.
+  - A request is accepted for five minutes, and the answer repeats the request's time and the site's address, so neither can be replayed or redirected.
+- **The fleet** (`fleet/`, kept out of sites made from Design OS):
+  - `init.mjs` makes the fleet repository and `keys.mjs` makes its keys. The private key is written to a file only the owner can read, never printed.
+  - `check.mjs` runs from the **Fleet check** workflow every 10 minutes. It:
+    - checks each site's signed status, learning each site's key on the first answer and holding it to it after that (a changed key is reported, not trusted);
+    - reads each site repository's open `designos/update-*` pull requests and last Production deployment;
+    - compares the version with the latest Design OS release;
+    - writes `STATUS.md`;
+    - opens, updates or closes one issue labelled `fleet` per site.
+  - Problems: down, database, unsigned, signature, migrations, health (none in two days, or blockers), backup (once sites report one), version, repository.
+  - `dispatch.mjs` runs from the **Fleet update** workflow. It starts the chosen sites' Design OS update workflows for an urgent release. Owners still merge.
+  - It never changes a site.
+- **Docs:** `fleet/README.md` (setup in six steps, and what each problem means), OPERATIONS (Fleet), `.env.example`.
+- **Verified:**
+  - Unit tests: signing (5) and the fleet (11, `npm run test:fleet`; in CI only where `fleet/` exists).
+  - A new browser test: the open answer reveals nothing; a signed request gets the full, signed status; a changed body fails verification; old, other-site and badly signed requests get only the open answer.
+  - The real fleet check against the running app learned the site's key, read its version, and reported only the missing health check on a fresh database. Its second check was held to the pinned key.
+  - Full browser suite on a fresh database (p175): 170 passed, 1 skipped.
+
 ## Unreleased — 1.0 Phase 9: the preview database check runs at start too, and fails closed
 
 Branch `feature/1.0-phase9-preview-guard`, stacked on #130.

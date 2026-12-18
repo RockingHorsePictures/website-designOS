@@ -154,6 +154,19 @@ If the only administrator has lost both their phone and their recovery codes, so
 
 **Rotate database credentials** (Neon) whenever you need to. With a stored or explicit site secret, nothing else changes. `CRON_SECRET`, if you haven't set one, is derived from the database address and changes with it, so set it explicitly if a scheduler uses it.
 
+## Fleet
+
+To keep an eye on several Design OS sites, set up a fleet repository (`fleet/README.md` in the Design OS repository; owner decision 2026-12-17).
+
+- **Uptime and status.** Every 10 minutes it checks each site's `/api/status`:
+  - Anyone gets only `{"ok": true}`, or 503 when the site cannot reach its database. That is enough for any uptime monitor.
+  - A request signed with the fleet's key gets the site's Design OS version, commit, deployment, database, applied and pending migrations, whether a release is Live, and its latest health check. The answer is signed by the site.
+  - Each site needs `DESIGNOS_FLEET_PUBLIC_KEY`, which is the fleet's public key, not a secret. The site signs with a key derived from its own signing secret, so rotating that secret changes the key, and the fleet asks you to confirm the new one.
+- **Problems** open a GitHub issue per site in the fleet repository and close it when fixed: down, database, unsigned, key changed, pending migrations, no recent or failing health check, no recent backup, or an older Design OS. The fleet repository's status page lists every site, with its open update pull requests and last Production deployment.
+- **Urgent updates.** The fleet's **Fleet update** workflow starts every site's Design OS update workflow at once. Owners still review and merge.
+
+The fleet can only read status and start update workflows; it cannot change a site.
+
 ## Dependency audit
 
 **Lockfile.** Regenerate `package-lock.json` with npm 10 (`npx --yes npm@10 install --package-lock-only --ignore-scripts`). Node 22 ships npm 10, which rejects a lockfile written by npm 11 or 12 (their optional-peer handling differs) with "`npm ci` can only install packages when your package.json and package-lock.json are in sync". A lockfile from npm 10 is accepted by npm 10, 11 and 12. CI's Node 22 job catches a mismatch.
