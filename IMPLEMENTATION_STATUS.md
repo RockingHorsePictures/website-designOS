@@ -179,6 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — 1.0 Phase 1: composer links open the right record
+
+Branch `feature/1.0-phase1-composer-links`, stacked on the enquiry-retention branch.
+
+- **Verified bug:** the "Open page composer" link on a reusable block's screen went to `/editor/<id>` with no collection. The composer treats that as a page, so it opened (and could save over) the page with the same ID. It also ignored the language being edited.
+- **Fix:**
+  - blocks link to `/editor/<id>?collection=blocks&locale=<language>` and pages to `/editor/<id>?locale=<language>`;
+  - the link says "Open block composer" on blocks.
+- **Test (E2E `composer-links.spec.ts`):**
+  - the demo block's link names the block collection and language, and opens that block (its title, and "Block settings");
+  - a page's link carries the language.
+
+  The test fails on the old link.
+
+- **Verified locally:**
+  - typecheck and lint;
+  - production build;
+  - the full Playwright suite on a fresh database.
+
 ## Unreleased — 1.0 Phase 1: enquiry retention and deletion
 
 Branch `feature/1.0-phase1-enquiry-retention`, stacked on the AI-key-expiry branch.

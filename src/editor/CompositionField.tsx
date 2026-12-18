@@ -1,12 +1,19 @@
 'use client'
-import { useDocumentInfo, useField } from '@payloadcms/ui'
+import { useDocumentInfo, useField, useLocale } from '@payloadcms/ui'
 import type { JSONFieldClientComponent } from 'payload'
 import { compositionSchema, sectionMeta } from './registry/schema'
 
 export const CompositionField: JSONFieldClientComponent = ({ path }) => {
   const { value } = useField({ path })
-  const { id } = useDocumentInfo()
+  const { id, collectionSlug } = useDocumentInfo()
+  const locale = useLocale()
   const result = compositionSchema.safeParse(value)
+  // The composer opens pages by default: a reusable block names its collection, and both open in
+  // the language being edited here.
+  const composer = `/editor/${id}?${new URLSearchParams({
+    ...(collectionSlug === 'blocks' ? { collection: 'blocks' } : {}),
+    ...(locale?.code ? { locale: locale.code } : {}),
+  })}`
   return (
     <div style={{ padding: '1rem', border: '1px solid currentColor' }}>
       <h3>Page sections</h3>
@@ -23,7 +30,7 @@ export const CompositionField: JSONFieldClientComponent = ({ path }) => {
         <p>No valid sections yet.</p>
       )}
       {id ? (
-        <a href={`/editor/${id}`}>Open page composer</a>
+        <a href={composer}>Open {collectionSlug === 'blocks' ? 'block' : 'page'} composer</a>
       ) : (
         <p>Save this page as a draft to open the composer.</p>
       )}

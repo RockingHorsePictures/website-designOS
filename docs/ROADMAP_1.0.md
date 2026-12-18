@@ -80,7 +80,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
   - [x] set `graphQL.disable: true`;
   - [x] use a full CSP with nonces (public site and admin) and HSTS preload (and drop the obsolete `interest-cohort` Permissions-Policy entry, which browsers report as an error) _(HSTS preload is opt-in per site with `HSTS_PRELOAD=true`, the owner's decision of 2026-12-15)_;
   - [x] add `security.txt`.
-- [ ] **Missing security features:**
+- [x] **Missing security features:**
   - [x] TOTP or passkey 2FA for password accounts _(TOTP with one-time recovery codes, required for every person who signs in with a password, the owner's decision of 2026-12-15. Google sign-in relies on Google's own two-step check; AI connection accounts are exempt. Passkeys are not included)_;
   - [x] a breached-password check _(Have I Been Pwned's range API, the owner's decision of 2026-12-15. If the service cannot be reached, the password is allowed and a warning is logged)_;
   - [x] a human audit log (publish, approve/unlock, role changes, sign-ins, imports, deletes) _(Administration → Audit log, administrators only; entries kept for 12 months, the period the owner chose for enquiries on 2026-12-15)_;
@@ -92,7 +92,7 @@ A full audit was carried out on 2026-12-15. Its findings are below. Treat each o
 **Data-loss and correctness bugs**
 
 - [x] _(Found in CI during Phase 0; fixed in the Phase 1 API keys PR.)_ Bulk-deleting released images could delete a file the Live or Preview release still shows. Payload deletes a bulk operation's records concurrently, and every record's kept files shared one list on the request, so the first record's `afterDelete` restored and then forgot the second record's file before Payload had removed it. Kept files are now held per record. `test:releases` replays the interleaving deterministically, and fails on the old code.
-- [ ] `src/editor/CompositionField.tsx` links blocks to `/editor/${id}` without `?collection=blocks`, which opens the page with the same ID. Pass the collection and locale.
+- [x] `src/editor/CompositionField.tsx` links blocks to `/editor/${id}` without `?collection=blocks`, which opens the page with the same ID. Pass the collection and locale.
 - [ ] The composer opens an invalid composition as empty, and Save then wipes the page. Refuse to open it, name the failing section, and offer repair or removal of just that section.
 - [ ] A stale composer save forces a reload that loses the owner's work. Offer "keep mine / load theirs", keep a local backup, and stop the Page-settings form from overwriting sections.
 - [ ] Undoing an AI-created record must refuse if a human has edited it since, and must check references before deleting media.
