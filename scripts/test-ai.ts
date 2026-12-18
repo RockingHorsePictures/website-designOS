@@ -4,6 +4,7 @@ nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
 const { getPayload, createLocalReq } = await import('payload')
 const { default: config } = await import('../payload.config')
+const { aiBridge } = await import('../src/cms/ai-bridge')
 const { aiContext } = await import('../src/lib/ai-context')
 const { policyApproval } = await import('../src/cms/protection')
 const { changePublication } = await import('../src/lib/releases')
@@ -50,6 +51,7 @@ try {
         slug: 'theme',
         data: { canvas: '#123456' },
         user: readUser,
+        context: { aiBridge },
         overrideAccess,
       }),
       /read-only|not allowed/i,
@@ -60,12 +62,19 @@ try {
         id: page.id,
         data: { title: 'Reader wrote' },
         user: readUser,
+        context: { aiBridge },
         overrideAccess,
       }),
       /read-only|not allowed/i,
     )
     await assert.rejects(
-      payload.delete({ collection: 'pages', id: page.id, user: readUser, overrideAccess }),
+      payload.delete({
+        collection: 'pages',
+        id: page.id,
+        user: readUser,
+        context: { aiBridge },
+        overrideAccess,
+      }),
       /read-only|not allowed/i,
     )
     await assert.rejects(
@@ -74,6 +83,7 @@ try {
         draft: true,
         data: { title: 'Reader created', slug: 'reader-created' },
         user: readUser,
+        context: { aiBridge },
         overrideAccess,
       }),
       /read-only|not allowed/i,
@@ -84,6 +94,7 @@ try {
         slug: 'theme',
         id: version.id,
         user: readUser,
+        context: { aiBridge },
         overrideAccess,
       }),
       /read-only|not allowed/i,
@@ -95,6 +106,7 @@ try {
       id: reader.id,
       data: { aiReadOnly: false },
       user: readUser,
+      context: { aiBridge },
       overrideAccess: false,
     }),
     /not allowed/i,
@@ -103,6 +115,7 @@ try {
     slug: 'theme',
     data: { canvas: '#123456' },
     user: writeUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   await payload.updateGlobal({
@@ -115,6 +128,7 @@ try {
       slug: 'theme',
       data: { canvas: '#654321' },
       user: writeUser,
+      context: { aiBridge },
       overrideAccess: false,
     }),
     /locked/,
@@ -124,6 +138,7 @@ try {
       slug: 'theme',
       data: { protection: {} },
       user: writeUser,
+      context: { aiBridge },
       overrideAccess: false,
     }),
     /approval controls/,
@@ -134,7 +149,13 @@ try {
   )
   // AI accounts never delete, verify facts or sign off factual review.
   await assert.rejects(
-    payload.delete({ collection: 'pages', id: page.id, user: writeUser, overrideAccess: false }),
+    payload.delete({
+      collection: 'pages',
+      id: page.id,
+      user: writeUser,
+      context: { aiBridge },
+      overrideAccess: false,
+    }),
     /not allowed/i,
   )
   const fact = await payload.create({
@@ -146,6 +167,7 @@ try {
       verification: 'verified',
     },
     user: writeUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   assert.equal(fact.verification, 'pending')
@@ -154,6 +176,7 @@ try {
     id: fact.id,
     data: { verification: 'verified' },
     user: writeUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   assert.equal(
@@ -167,6 +190,7 @@ try {
     draft: true,
     data: { claimsReviewed: true },
     user: writeUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   assert.notEqual(
@@ -184,6 +208,7 @@ try {
     slug: 'theme',
     data: { accent: '#222222' },
     user: writeUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   assert.equal(
@@ -247,6 +272,7 @@ try {
       webhookSecret: 'chosen-by-ai',
     },
     user: writeUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   assert.equal(aiForm.webhookURL ?? null, null)
@@ -264,6 +290,7 @@ try {
       verification: { google: 'attacker-code' },
     },
     user: writeUser,
+    context: { aiBridge },
     overrideAccess: false,
   })
   const settingsAfter = await payload.findGlobal({ slug: 'site-settings' })
@@ -279,6 +306,7 @@ try {
       id: writer.id,
       data: { email: `changed-${Date.now()}@example.test` },
       user: writeUser,
+      context: { aiBridge },
       overrideAccess: false,
     }),
     /not allowed/i,

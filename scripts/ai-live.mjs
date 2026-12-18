@@ -2,6 +2,7 @@
 // No database credentials are involved. The key is stored in .designos/ai-live.json (ignored by
 // Git, private to this folder); never print or paste it.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -18,7 +19,14 @@ const siteOf = (input) => {
   return url.origin
 }
 async function call(site, pathname, init = {}) {
-  const res = await fetch(`${site}${pathname}`, { ...init, signal: AbortSignal.timeout(90_000) })
+  let res
+  try {
+    res = await fetch(`${site}${pathname}`, { ...init, signal: AbortSignal.timeout(90_000) })
+  } catch (error) {
+    throw Object.assign(new Error(`Could not reach ${site} (${error.message}).`), {
+      retriable: true,
+    })
+  }
   const text = await res.text()
   let body
   try {
@@ -28,8 +36,23 @@ async function call(site, pathname, init = {}) {
       error: `The site answered ${res.status}${res.status === 404 ? ' (is it on Design OS 0.7 or later?)' : ''}.`,
     }
   }
-  if (!res.ok) throw new Error(body.error || `The site answered ${res.status}.`)
+  if (!res.ok)
+    throw Object.assign(new Error(body.error || `The site answered ${res.status}.`), {
+      retriable: [502, 503, 504].includes(res.status),
+    })
   return body
+}
+// Writes carry a requestId, so the site applies a repeated request only once: a request that
+// timed out or met a temporary error can be sent again safely.
+async function withRetries(send) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await send()
+    } catch (error) {
+      if (!error.retriable || attempt >= 3) throw error
+      await new Promise((r) => setTimeout(r, 1500 * attempt))
+    }
+  }
 }
 const saved = () => JSON.parse(readFileSync(liveFile, 'utf8'))
 const auth = () => {
@@ -86,6 +109,7 @@ export async function liveCall(command, requestFile) {
   if (command !== 'request') throw new Error(`Unsupported live command: ${command}`)
   if (!requestFile) throw new Error('Provide a JSON request file. See docs/AI_CONNECTION.md.')
   const input = JSON.parse(readFileSync(requestFile, 'utf8'))
+  if (input.action !== 'read') input.requestId ||= randomUUID()
   if (input.action === 'upload') {
     const root = process.cwd()
     const file = path.resolve(root, String(input.file || ''))
@@ -111,11 +135,13 @@ export async function liveCall(command, requestFile) {
       new Blob([readFileSync(file)], { type: type || 'application/octet-stream' }),
       path.basename(file),
     )
-    return call(site, '/api/ai/request', { method: 'POST', headers, body: form })
+    return withRetries(() => call(site, '/api/ai/request', { method: 'POST', headers, body: form }))
   }
-  return call(site, '/api/ai/request', {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  })
+  return withRetries(() =>
+    call(site, '/api/ai/request', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+  )
 }

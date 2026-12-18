@@ -28,6 +28,7 @@ import { defaultLocale, enabledLocales, supportedLocales } from './src/lib/local
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { siteOrigin } from './src/lib/urls'
 import { restrictAPIKeySignIn } from './src/cms/auth/api-key-guard'
+import { requireAIBridge } from './src/cms/ai-bridge'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 if (!process.env.PAYLOAD_SECRET || process.env.PAYLOAD_SECRET.length < 32)
@@ -221,6 +222,16 @@ export default buildConfig({
           create: ({ req }) => Boolean(req.user) && !readOnlyAI(req.user) && !codePreview(),
           update: ({ req }) => Boolean(req.user) && !readOnlyAI(req.user) && !codePreview(),
           delete: ({ req }) => Boolean(req.user) && !isAI(req.user) && !codePreview(),
+        },
+        hooks: {
+          ...collection.hooks,
+          beforeOperation: [
+            ...(collection.hooks?.beforeOperation || []),
+            ({ args, operation, req }) => {
+              if (['create', 'update', 'delete'].includes(operation)) requireAIBridge(req)
+              return args
+            },
+          ],
         },
       }),
     ],

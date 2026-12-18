@@ -14,6 +14,7 @@ import * as migration_20261002_090712_media_folders from './20261002_090712_medi
 import * as migration_20261215_155413_payload_3_96 from './20261215_155413_payload_3_96';
 import * as migration_20261215_170000_api_keys_ai_only from './20261215_170000_api_keys_ai_only';
 import * as migration_20261215_173540_storage_object_key from './20261215_173540_storage_object_key';
+import * as migration_20261215_180000_ai_request_ids from './20261215_180000_ai_request_ids';
 
 export const migrations = [
   {
@@ -95,5 +96,10 @@ export const migrations = [
     up: migration_20261215_173540_storage_object_key.up,
     down: migration_20261215_173540_storage_object_key.down,
     name: '20261215_173540_storage_object_key',
+  },
+  {
+    up: migration_20261215_180000_ai_request_ids.up,
+    down: migration_20261215_180000_ai_request_ids.down,
+    name: '20261215_180000_ai_request_ids',
   },
 ];

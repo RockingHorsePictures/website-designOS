@@ -4,6 +4,7 @@ nextEnv.loadEnvConfig(process.cwd())
 if (process.env.SITE_ENV !== 'local') throw new Error('Disposable local database only.')
 const { getPayload, createLocalReq } = await import('payload')
 const { default: config } = await import('../payload.config')
+const { aiBridge } = await import('../src/cms/ai-bridge')
 const { readOnlyAI } = await import('../src/cms/access')
 const { policyApproval } = await import('../src/cms/protection')
 const live = await import('../src/lib/ai-live/connect')
@@ -204,6 +205,7 @@ try {
         id: 1,
         data: {},
         user: ai!,
+        context: { aiBridge },
         overrideAccess: false,
       } as never),
       /code preview/i,
