@@ -3,6 +3,7 @@ import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { SiteLink as Link } from '@/components/site/SiteLink'
 import { imageSrc, safeLink } from '@/lib/urls'
+import { focalPosition } from '@/lib/focal'
 import { columnSlots, type AnySection, type SectionProps } from '@/editor/registry/schema'
 import { contactForm, type PublicForm } from '@/lib/form-definitions'
 import { Markdown } from './Markdown'
@@ -22,6 +23,9 @@ export type MediaSummary = {
   decorative?: boolean | null
   width?: number | null
   height?: number | null
+  // The focal point set in Media (0–100); crops keep it in view.
+  focalX?: number | null
+  focalY?: number | null
 }
 export type ProjectSummary = {
   id: number
@@ -129,16 +133,21 @@ function Heading({ level, children }: { level: 1 | 2 | 3; children: ReactNode })
   const Tag = `h${level}` as 'h2'
   return <Tag>{children}</Tag>
 }
-function MediaImage({
+// An image chosen in the composer (a mediaRef or ID), for Design OS's sections and site sections.
+// It keeps the image's shape; `cover` fills its box instead (give the box a size or aspect-ratio),
+// cropping around the focal point set in Media.
+export function MediaImage({
   value,
   data,
   sizes = '(max-width: 768px) 100vw, 800px',
   priority,
+  cover,
 }: {
   value?: { image: number | null; alt?: string; decorative?: boolean } | number | null
   data: SectionData
   sizes?: string
   priority?: boolean
+  cover?: boolean
 }) {
   const ref = typeof value === 'number' ? { image: value } : value
   const media = ref?.image ? data.media[ref.image] : null
@@ -154,7 +163,16 @@ function MediaImage({
       height={media.height || 800}
       sizes={sizes}
       priority={priority}
-      style={{ maxWidth: '100%', height: 'auto' }}
+      style={
+        cover
+          ? {
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              objectPosition: focalPosition(media),
+            }
+          : { maxWidth: '100%', height: 'auto', objectPosition: focalPosition(media) }
+      }
     />
   )
 }

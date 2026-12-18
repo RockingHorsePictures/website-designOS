@@ -9,6 +9,7 @@ import { siteLocale, siteView } from '@/lib/site'
 import { dateFormatter, logSkippedSections, Sections } from './Sections'
 import { collectionIndex, schemaFor, serializeSchema } from '@/lib/search/metadata'
 import { contentPath, imageSrc, type ContentCollection } from '@/lib/urls'
+import { focalPosition } from '@/lib/focal'
 
 export function ContentImage({
   asset,
@@ -29,7 +30,7 @@ export function ContentImage({
         width={media.width || 800}
         height={media.height || 600}
         sizes="(max-width: 768px) 100vw, 800px"
-        style={{ maxWidth: '100%', height: 'auto' }}
+        style={{ maxWidth: '100%', height: 'auto', objectPosition: focalPosition(media) }}
       />
       {media.caption && <figcaption>{media.caption}</figcaption>}
     </figure>

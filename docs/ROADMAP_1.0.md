@@ -182,7 +182,7 @@ Owners found this confusing. There are about ten meanings of "preview" and three
 - [ ] **Media:**
   - [ ] direct browser-to-Blob uploads, or in-browser resizing, so phone photos over 4.5 MB work on Vercel;
   - [ ] state the limits;
-  - [ ] make focal points actually affect rendering;
+  - [x] make focal points actually affect rendering; _(#59)_
   - [ ] per-use crop and art direction;
   - [ ] search by description, with a "missing alt text" column and filter;
   - [ ] Replace image without losing unsaved edits.
