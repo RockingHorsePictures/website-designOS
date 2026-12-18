@@ -170,7 +170,7 @@ describe('${type} section', () => {
   // Its example, and any \`variants\`, are on the contract fixture page (tests/contract/contract.spec.ts).
   it('is on the contract fixture page', () => {
     const fixture = contractFixture({ image: 1, form: 1, block: 1 })
-    expect(fixture.content.some((s) => s.type === ${json(type)})).toBe(true)
+    expect(fixture.content.map((s): string => s.type)).toContain(${json(type)})
   })
 })
 `,
