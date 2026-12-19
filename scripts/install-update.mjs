@@ -59,8 +59,11 @@ export async function installUpdate({
   const status = await github(`/commits/${detail.head.sha}/status`)
   const readiness = updateReadiness(detail, status)
   if (readiness.state !== 'ready')
-    throw new Error(
-      `Design OS ${tag} was not installed. ${readiness.reasons.join(' ')}`.replace(/\s+/g, ' '),
+    throw Object.assign(
+      new Error(
+        `Design OS ${tag} was not installed. ${readiness.reasons.join(' ')}`.replace(/\s+/g, ' '),
+      ),
+      { reasons: readiness.reasons },
     )
   // Merging only the commit that was checked: a newer push to the branch stops the merge.
   await github(`/pulls/${pull.number}/merge`, {
@@ -93,13 +96,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       token: process.env.GH_TOKEN || '',
       by: process.env.REQUESTED_BY || '',
     })
-    const line = `Installed Design OS ${done.tag}: merged #${done.number}. The live site is deploying.`
-    console.log(line)
-    summary(line)
+    console.log(
+      `Installed Design OS ${done.tag}: merged #${done.number}. The live site is deploying.`,
+    )
+    // The summary carries only this script's own words; GitHub's replies stay in the log.
+    summary('Installed the waiting Design OS update. The live site is deploying.')
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    console.error(message)
-    summary(message)
+    console.error(error instanceof Error ? error.message : String(error))
+    /** @type {unknown} */
+    const reasons = /** @type {{ reasons?: unknown }} */ (error)?.reasons
+    summary(
+      Array.isArray(reasons)
+        ? `The update was not installed. ${reasons.join(' ')}`
+        : 'The update was not installed. The log above says why.',
+    )
     process.exit(1)
   }
 }

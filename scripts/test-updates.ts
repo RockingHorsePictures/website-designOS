@@ -107,8 +107,8 @@ function answer(req: IncomingMessage, res: ServerResponse, raw: string) {
     [`POST ${repo}/actions/workflows/designos-update.yml/dispatches`]: () =>
       send(world.dispatch, { message: world.dispatchMessage }),
   }
-  const route = routes[`${req.method} ${path}`]
-  return route ? route() : send(404, { message: 'Not Found' })
+  const key = `${req.method} ${path}`
+  return Object.hasOwn(routes, key) ? routes[key]() : send(404, { message: 'Not Found' })
 }
 const server = createServer((req, res) => {
   let raw = ''
