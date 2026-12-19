@@ -237,7 +237,7 @@ To keep an eye on several Design OS sites, set up a fleet repository (`fleet/REA
   - A request signed with the fleet's key gets the site's Design OS version, commit, deployment, database, applied and pending migrations, whether a release is Live, and its latest health check. The answer is signed by the site.
   - Each site needs `DESIGNOS_FLEET_PUBLIC_KEY`, which is the fleet's public key, not a secret. The site signs with a key derived from its own signing secret, so rotating that secret changes the key, and the fleet asks you to confirm the new one.
 - **Problems** open a GitHub issue per site in the fleet repository and close it when fixed: down, database, unsigned, key changed, pending migrations, no recent or failing health check, no recent backup, or an older Design OS. The fleet repository's status page lists every site, with its open update pull requests and last Production deployment.
-- **Urgent updates.** The fleet's **Fleet update** workflow starts every site's Design OS update workflow at once. Owners still review and merge.
+- **Urgent updates.** The fleet's **Fleet update** workflow starts every site's Design OS update workflow at once, which prepares and tests the update. Each site's administrators still install it, from their Overview.
 
 The fleet can only read status and start update workflows; it cannot change a site.
 

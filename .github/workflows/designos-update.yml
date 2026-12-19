@@ -1,15 +1,27 @@
-# Checks weekly for a new Design OS release and opens a pull request with the update. Vercel
-# builds a Preview of the pull request (against a separate database branch); merging it updates
-# the live site. Your customised files are never overwritten: conflicts are listed for review.
+# Checks daily for a new Design OS release and opens a pull request with the update. Vercel
+# builds a Preview of the pull request (against a separate database branch). An administrator
+# installs it with Update on the site's Overview, which starts this workflow with install: the
+# install job checks the update is ready and merges it, and merging updates the live site. Your
+# customised files are never overwritten: conflicts are listed for review.
 #
-# Two jobs: "prepare" runs the release's own updater (checked against the release's commit on
-# Design OS's main branch) with read-only access; "publish" applies its result and opens the pull
-# request using only this site's own scripts. No release code ever runs with write access.
+# Jobs: "prepare" runs the release's own updater (checked against the release's commit on Design
+# OS's main branch) with read-only access; "publish" applies its result and opens the pull request
+# using only this site's own scripts; "install" merges a ready update, also with only this site's
+# own scripts. No release code ever runs with write access.
 name: Design OS updates
 on:
   schedule:
-    - cron: '17 6 * * 1'
+    - cron: '17 6 * * *'
   workflow_dispatch:
+    inputs:
+      install:
+        description: Install the waiting update (as Update on Overview does)
+        type: boolean
+        default: false
+      requested_by:
+        description: Who asked, for the pull request's comment
+        type: string
+        required: false
 permissions: {}
 concurrency:
   group: designos-update
@@ -17,7 +29,7 @@ concurrency:
 jobs:
   prepare:
     # Only in websites made from Design OS, not in the Design OS product repository itself.
-    if: github.repository != 'RockingHorsePictures/website-designOS'
+    if: github.repository != 'RockingHorsePictures/website-designOS' && !inputs.install
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -69,3 +81,20 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           node scripts/publish-update.mjs "$RUNNER_TEMP/designos-update"
+  install:
+    if: github.repository != 'RockingHorsePictures/website-designOS' && inputs.install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Install the waiting update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_BY: ${{ inputs.requested_by }}
+        run: node scripts/install-update.mjs

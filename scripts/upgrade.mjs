@@ -14,6 +14,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { declaresDestructive } from '../src/lib/migration-safety.mjs'
+import { summaryMarker } from '../src/lib/update-readiness.mjs'
 import { readPending, settlePending, upstreamSuffix, writePending } from './update-conflicts.mjs'
 import { compareVersions, githubCLI, publishPrepared, updateBranch } from './publish-update.mjs'
 import { applyBoundary, readOverrides, undeclaredCustomisations } from './update-boundary.mjs'
@@ -392,6 +393,16 @@ function pullRequestBody(from, to, plan, manual = [], destructive = [], checks =
     ),
     '',
     `Release notes: https://github.com/RockingHorsePictures/website-designOS/releases/tag/${to}`,
+    '',
+    // Read by Overview's Update button and the install job (src/lib/update-readiness.mjs).
+    summaryMarker({
+      version: 1,
+      tag: to,
+      conflicts: plan.conflicts.length,
+      checksFailed: (checks || []).filter((c) => c.ok === false).length,
+      destructive,
+      workflowChanges: manual.length,
+    }),
   ].join('\n')
 }
 

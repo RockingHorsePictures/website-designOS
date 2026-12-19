@@ -1375,7 +1375,9 @@ export interface AuditLog {
     | 'ai-renewed'
     | 'ai-editing'
     | 'signed-out-everywhere'
-    | 'find-replace';
+    | 'find-replace'
+    | 'update-key'
+    | 'update-installed';
   summary: string;
   actorEmail?: string | null;
   actorRole?: string | null;

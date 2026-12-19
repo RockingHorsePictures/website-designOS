@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import './src/lib/env-defaults.mjs'
 import { withPayload } from '@payloadcms/next/withPayload'
 
@@ -15,9 +15,16 @@ export default withPayload({
   // between layers, and an error or request marker made by one copy is not recognised by the other.
   serverExternalPackages: ['payload'],
   poweredByHeader: false,
-  // Whether this deployment's repository has the updates workflow (Overview checklist).
+  // Whether this deployment's repository has the updates workflow (Overview): 'on' when it can
+  // install from the Update button (it has the install job), 'old' for an earlier copy, else ''.
   env: {
-    DESIGNOS_UPDATE_WORKFLOW: existsSync('.github/workflows/designos-update.yml') ? 'on' : '',
+    DESIGNOS_UPDATE_WORKFLOW: !existsSync('.github/workflows/designos-update.yml')
+      ? ''
+      : readFileSync('.github/workflows/designos-update.yml', 'utf8').includes(
+            'scripts/install-update.mjs',
+          )
+        ? 'on'
+        : 'old',
   },
   images: {
     // AVIF where the browser takes it (about a fifth smaller than WebP), else WebP.

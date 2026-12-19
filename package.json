@@ -63,6 +63,7 @@
     "test:health": "node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec scripts/test-health-runs.ts",
     "test:measure": "node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec scripts/test-measure.ts",
     "test:search": "node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec scripts/test-search-data.ts",
+    "test:updates": "node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec scripts/test-updates.ts",
     "test:optimise": "node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec scripts/test-optimise.ts",
     "test:ai-live": "node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec scripts/test-ai-live.ts",
     "test:ai-bridge": "node --import tsx --test --test-force-exit --test-timeout=300000 --test-reporter=spec scripts/test-ai-bridge.ts",
