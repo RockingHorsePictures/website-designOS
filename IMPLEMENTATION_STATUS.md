@@ -179,6 +179,20 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — Installer: the first push works from a Mac, and a refused push is explained
+
+Found on the owner's first real 1.0 installer run, on macOS (2026-12-19).
+
+- **The site's first push failed with HTTP 400.** The new site is about 1.8 MB, and Git sends anything over its 1 MB HTTP buffer in chunks. GitHub rejected those from macOS (`RPC failed; HTTP 400`), so setup paused at "Push your website foundation" on every retry. Both of the installer's pushes now raise the buffer for that one command (`git -c http.postBuffer=157286400 push`); it's the change that made the owner's push succeed by hand.
+- **The pause said only "The service did not complete this step."** A push that GitHub refuses is now explained:
+  - a sign-in without the `workflow` permission, with a link to make a token that has it;
+  - push protection;
+  - a refused upload;
+  - no write access or SSO.
+- **The real message is in the terminal.** The wizard still never shows raw provider output. The terminal running the installer now prints the failed step's last lines, with tokens, authorisation headers, credentials in URLs and `*_TOKEN`/`*_SECRET`/`*_PASSWORD`/`*_KEY` values removed.
+- The dependency step's recovery text gave the old "Node.js 22 or newer"; it now gives the supported versions.
+- Verified: `installer/test/installer.test.mjs`, 14 tests passing. Its workflow runs fail when the push setting is removed, and a new test covers each push failure and the redaction.
+
 ## 1.0.0 release record — 2026-12-18
 
 Released with the owner's approval on 2026-12-18. Every item in docs/ROADMAP_1.0.md is ticked, its Definition of done included. The 149 pull requests of the 1.0 stack (#4–#152) were merged into `main` in order, one merge commit each. The entries headed "1.0.0" below are those pull requests.

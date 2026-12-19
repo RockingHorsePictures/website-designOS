@@ -26,6 +26,37 @@ export function setupFailure(step, error, data) {
     recovery =
       'Open the Vercel project and read the preview’s build log. If it says the preview is connected to your live database, the per-preview database setting is still off: in Storage → your Neon database → Projects → ⋮ → Update Project Connection, tick Preview under Create Database Branch For Deployment and save. Your live site is not affected. Then choose Resume setup.'
     actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
+  } else if (
+    /Push your website foundation|Record your completed setup/.test(step) &&
+    /workflow` scope|refusing to allow .*workflow/i.test(output)
+  ) {
+    reason =
+      'Your GitHub sign-in can create the repository but not add its update workflow, which needs the workflow permission.'
+    recovery =
+      'Open the account-step link to create a temporary GitHub token with repo and workflow ticked. Paste it under GitHub token, choose Refresh accounts, then Resume setup. Delete the token once setup has finished.'
+    actionURL =
+      'https://github.com/settings/tokens/new?description=Design%20OS%20setup&scopes=repo,workflow'
+  } else if (
+    /Push your website foundation|Record your completed setup/.test(step) &&
+    /GH013|push protection|secret scanning/i.test(output)
+  ) {
+    reason =
+      "GitHub's push protection blocked the upload because a file looks like it contains a secret."
+    recovery =
+      'The terminal running the installer shows which file and the link GitHub gives to review it. Review it in GitHub, then Resume setup.'
+  } else if (
+    /Push your website foundation|Record your completed setup/.test(step) &&
+    /HTTP 400|unexpected disconnect|RPC failed/i.test(output)
+  ) {
+    reason = 'GitHub refused the upload part-way through.'
+    recovery =
+      'In a terminal, open your website folder and run git config http.postBuffer 157286400 and then git push -u origin main. When that finishes, choose Resume setup.'
+  } else if (
+    /Push your website foundation|Record your completed setup/.test(step) &&
+    /\b403\b|denied|not granted|SAML|SSO/i.test(output)
+  ) {
+    reason = 'GitHub did not let this sign-in write to the new repository.'
+    recovery = `Check the connected GitHub account can write to ${data.owner}/${data.name}. If the owner is an organisation that uses single sign-on, authorise your token for it. Or create a temporary token with repo and workflow ticked, paste it under GitHub token and choose Refresh accounts. Then Resume setup.`
   } else if (/blocked deployment/i.test(output)) {
     reason = 'Vercel blocked deployment for the connected GitHub account.'
     recovery =
@@ -58,7 +89,23 @@ export function setupFailure(step, error, data) {
   } else if (/Install application dependencies/.test(step)) {
     reason = 'Application dependencies could not be installed.'
     recovery =
-      'Check Node.js is version 22 or newer and npm can reach its registry. Resolve the dependency error in your coding workspace, then resume.'
+      'Check Node.js is 22.23.5 or later in 22, 24.22.3 or later in 24, or 26.13.1 or later, and that npm can reach its registry. Resolve the dependency error in your coding workspace, then resume.'
   }
   return { step, reason, recovery, actionURL }
+}
+
+// The provider's own message, for the terminal running the installer (never the wizard page):
+// its last lines, with anything that looks like a credential removed.
+export function providerDetail(error, lines = 12) {
+  return `${error?.providerOutput || ''}`
+    .replace(/\u001b\[[0-9;]*m/g, '')
+    .replace(/\b(gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, '[token]')
+    .replace(/(authorization:\s*(?:basic|bearer)\s+)\S+/gi, '$1[hidden]')
+    .replace(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/g, '$1[hidden]@')
+    .replace(/\b([A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY)[A-Z0-9_]*)=\S+/g, '$1=[hidden]')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter(Boolean)
+    .slice(-lines)
+    .join('\n')
 }
