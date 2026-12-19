@@ -179,6 +179,51 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — Updates install from an admin-only button on Overview
+
+Owner decision (2026-12-19): updates should be as simple as possible, installed only through an admin-only Update button, using a key that can start the update but not change code.
+
+- **Daily preparation.** The updates workflow now runs daily and still prepares each release as a tested pull request with a code preview. The pull request ends with a machine-readable summary line: `<!-- designos-update {...} -->` with conflicts, failed checks, data-removing migrations and workflow changes. Older update pull requests without the line are read from their title and text.
+- **One set of readiness rules.** `src/lib/update-readiness.mjs` decides whether an update can be installed. It is ready only when all of these hold:
+  - no conflicts, failed tests or data-removing migrations;
+  - not a draft;
+  - GitHub says it merges cleanly;
+  - every Vercel status is green and no other commit status is pending.
+
+  Overview's button and the install job use the same rules.
+
+- **Install job.** `designos-update.yml` gets a `workflow_dispatch` input, `install`, and a third job of the same name. It runs the site's own `scripts/install-update.mjs` with GitHub's short-lived token (contents and pull requests write, statuses read). The script checks the update again and merges it at the exact commit it checked (`sha`). It comments who asked, and on a refusal it writes the reason to the run summary. `src/lib/update-workflow.ts` mirrors the file, and the unit test keeps them identical.
+- **The site's key.** `src/lib/site-updates.ts` handles the key and Overview's view of the update.
+  - **What the key is:** a fine-grained GitHub token for the site's repository alone. It has Actions read/write and Pull requests, Commit statuses and Deployments read, and nothing that changes code. Overview links to GitHub's form with these filled in.
+  - **Checks before saving:** classic `ghp_` keys are refused. The key must see the repository and read its workflows, pull requests and statuses.
+  - **Storage:** sealed with AES-256-GCM, using a key derived from the site secret (`readKeys` survives a rotation), in `designos_update_access`. That is a new expand-only table outside the CMS.
+  - **Expiry:** read from GitHub's expiration header.
+  - **Audit:** saving, removing and using the key are logged as security alerts. There are two new audit kinds, `update-key` and `update-installed`.
+  - **Where GitHub calls go:** to api.github.com only, or to a test stand-in on this machine.
+- **Overview.** `src/editor/Updates.tsx` is for administrators only. The route checks for a human admin role, same origin, and refuses in code previews. The panel's states are:
+  - set up the key;
+  - available (**Check now**);
+  - preparing;
+  - testing (it follows progress);
+  - ready (**What's new**, **See the preview**, **Install update** with a confirmation);
+  - needs attention (with the reasons);
+  - installing;
+  - not installed (links to the run);
+  - installed;
+  - key expiring, expired, or unreadable after a secret change;
+  - an older workflow to replace once: **Copy the new workflow** and **Open it in GitHub**. `DESIGNOS_UPDATE_WORKFLOW` is now `old` when the workflow file has no install job.
+
+  Other people still see that an update is available, and that an administrator installs it.
+
+- **Docs.** DEPLOY.md (Updates, set-up step 2), OPERATIONS.md (fleet updates), ARCHITECTURE.md (hosting).
+- **Verified:**
+  - `npm run test:updates` (new, in CI): 10 tests on a disposable database against a local GitHub stand-in.
+  - `installer/test/install-update.test.mjs` (5 tests), and the update-workflow tests with the summary line asserted.
+  - Typecheck, lint, the expand-only migration check, and the migration on a fresh database.
+  - `tests/e2e/updates.spec.ts` (3 tests). It covers the real route for an administrator, and a stand-in for `/api/updates` that walks the panel through key setup, install with its confirmation, needs attention, the old-workflow step and a failed install.
+  - The origin sweep covers the new route.
+  - Screenshots of every state at desktop and phone widths.
+
 ## 1.0.0 release record — 2026-12-18
 
 Released with the owner's approval on 2026-12-18. Every item in docs/ROADMAP_1.0.md is ticked, its Definition of done included. The 149 pull requests of the 1.0 stack (#4–#152) were merged into `main` in order, one merge commit each. The entries headed "1.0.0" below are those pull requests.

@@ -90,6 +90,7 @@ jobs:
       - run: npm run test:ai-suggest
       - run: npm run test:health
       - run: npm run test:measure
+      - run: npm run test:updates
       - run: npm run test:search
       - run: npm run test:optimise
       - run: npm run test:security
@@ -170,6 +171,7 @@ jobs:
       - run: npm run test:ai-suggest
       - run: npm run test:health
       - run: npm run test:measure
+      - run: npm run test:updates
       - run: npm run test:search
       - run: npm run test:optimise
       - run: npm run test:security

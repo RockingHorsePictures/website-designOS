@@ -13,6 +13,7 @@ import {
   supersededPullRequests,
 } from '../../scripts/publish-update.mjs'
 import { fakeGitHub, testOptions } from './helpers.mjs'
+import { updateSummary } from '../../src/lib/update-readiness.mjs'
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' }).toString()
 const identity = (cwd) => {
@@ -272,6 +273,18 @@ test('failed checks mark the pull request for review and show their output', asy
     assert.match(pr.body, /error TS2322/)
     assert.doesNotMatch(pr.body, /\u001b/, 'no terminal colour codes')
     assert.match(pr.body, /⏭️ not run Unit tests/)
+    // Overview's Update button and the install job read the same result from the body.
+    assert.deepEqual(
+      updateSummary({ title: pr.title, body: pr.body, head: { ref: pr.branch, sha: '' } }),
+      {
+        version: 1,
+        tag: 'v2.0.0',
+        conflicts: 0,
+        checksFailed: 1,
+        destructive: [],
+        workflowChanges: 0,
+      },
+    )
     // Files the checks leave behind are not part of the update.
     assert.equal(
       git(site, 'show', '--name-only', '--format=', 'HEAD').includes('check-output.txt'),

@@ -9,6 +9,7 @@ import { enabledLocales } from './locales'
 import { codePreview } from './code-preview'
 import { canEdit, canPublish } from './roles'
 import { updateWorkflowLink } from './update-workflow'
+import { isNewer, latestRelease, siteRepository } from './site-updates'
 import pkg from '../../package.json'
 
 const recentCollections = [
@@ -19,33 +20,6 @@ const recentCollections = [
   ['blocks', 'Reusable block'],
   ['forms', 'Form'],
 ] as const
-
-// The latest Design OS release, checked at most once an hour. Never blocks the dashboard.
-let cachedRelease: { at: number; version: string | null; url: string | null } | null = null
-async function latestRelease() {
-  if (cachedRelease && Date.now() - cachedRelease.at < 3600_000) return cachedRelease
-  try {
-    const res = await fetch(
-      'https://api.github.com/repos/RockingHorsePictures/website-designOS/releases/latest',
-      { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(3000) },
-    )
-    const body = (await res.json()) as { tag_name?: string; html_url?: string }
-    cachedRelease = {
-      at: Date.now(),
-      version: res.ok && body.tag_name ? body.tag_name.replace(/^v/, '') : null,
-      url: body.html_url || null,
-    }
-  } catch {
-    cachedRelease = { at: Date.now(), version: null, url: null }
-  }
-  return cachedRelease
-}
-const newer = (a: string, b: string) => {
-  const pa = a.split(/[.-]/).map(Number)
-  const pb = b.split(/[.-]/).map(Number)
-  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0)
-  return false
-}
 
 // Everything the Overview needs in one request, read as the signed-in user.
 export async function dashboard(payload: Payload, user: TypedUser) {
@@ -193,7 +167,8 @@ export async function dashboard(payload: Payload, user: TypedUser) {
                 {
                   id: 'updates',
                   label: 'Turn on automatic updates',
-                  done: process.env.DESIGNOS_UPDATE_WORKFLOW === 'on',
+                  // An older copy counts: Overview's update panel shows how to replace it.
+                  done: Boolean(process.env.DESIGNOS_UPDATE_WORKFLOW),
                   href: updateWorkflowLink(
                     owner,
                     repo,
@@ -238,8 +213,10 @@ export async function dashboard(payload: Payload, user: TypedUser) {
     // Code previews are read-only test copies: no creating or publishing there.
     // Reviewers read and approve; nothing on Overview creates for them (src/lib/roles.ts).
     readOnly: codePreview() || !canEdit(user),
+    // Administrators install updates from Overview (src/editor/Updates.tsx).
+    installsUpdates: user.role === 'admin' && !codePreview() && Boolean(siteRepository()),
     update:
-      release.version && newer(release.version, pkg.version)
+      release.version && isNewer(release.version, pkg.version)
         ? {
             version: release.version,
             notes: release.url,

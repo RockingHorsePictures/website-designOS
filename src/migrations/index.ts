@@ -58,6 +58,7 @@ import * as migration_20261217_180000_optimise from './20261217_180000_optimise'
 import * as migration_20261218_090000_error_log from './20261218_090000_error_log';
 import * as migration_20261218_100000_backup_runs from './20261218_100000_backup_runs';
 import * as migration_20261218_110000_runtime_tables from './20261218_110000_runtime_tables';
+import * as migration_20261219_151354_update_access from './20261219_151354_update_access';
 
 export const migrations = [
   {
@@ -359,5 +360,10 @@ export const migrations = [
     up: migration_20261218_110000_runtime_tables.up,
     down: migration_20261218_110000_runtime_tables.down,
     name: '20261218_110000_runtime_tables',
+  },
+  {
+    up: migration_20261219_151354_update_access.up,
+    down: migration_20261219_151354_update_access.down,
+    name: '20261219_151354_update_access'
   },
 ];

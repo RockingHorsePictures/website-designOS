@@ -7,6 +7,7 @@ import type { Dashboard as Data } from '../lib/dashboard'
 import { publicationEvent } from './publication-event'
 import { Modal } from './Modal'
 import { ContentImport } from './ContentImport'
+import { Updates } from './Updates'
 
 const greeting = () => {
   const h = new Date().getHours()
@@ -377,25 +378,20 @@ export function Dashboard() {
   const progress = done / data.checklist.length
   return (
     <div className="dos-dashboard">
-      {data.update && (
-        <aside className="dos-update" role="status">
-          <span className="dos-update-dot" aria-hidden="true" />
-          <p>
-            <strong>Design OS {data.update.version} is available.</strong> An update pull request
-            opens automatically in your GitHub repository; review its preview and merge it to
-            update.
-          </p>
-          {data.update.repo && (
-            <a
-              className="dos-button"
-              href={`${data.update.repo}/pulls`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Review update
-            </a>
-          )}
-        </aside>
+      {data.installsUpdates ? (
+        <Updates />
+      ) : (
+        data.update && (
+          <aside className="dos-update" role="status">
+            <span className="dos-update-dot" aria-hidden="true" />
+            <p>
+              <strong>Design OS {data.update.version} is available.</strong>{' '}
+              {data.update.repo
+                ? 'An administrator installs it from Overview.'
+                : 'Update this copy with npm run upgrade.'}
+            </p>
+          </aside>
+        )
       )}
       {data.securityAlerts.length > 0 && (
         <aside
