@@ -28,7 +28,8 @@ export function setupFailure(step, error, data) {
     actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
   } else if (
     /Push your website foundation|Record your completed setup/.test(step) &&
-    /workflow` scope|refusing to allow .*workflow/i.test(output)
+    // A bounded gap keeps the search linear in long output.
+    /workflow` scope|refusing to allow [^\n]{0,120}workflow/i.test(output)
   ) {
     reason =
       'Your GitHub sign-in can create the repository but not add its update workflow, which needs the workflow permission.'
