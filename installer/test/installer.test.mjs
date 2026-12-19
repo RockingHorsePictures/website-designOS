@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import os from 'node:os'
 import path from 'node:path'
 import { hash, planUpgrade } from '../../scripts/upgrade.mjs'
-import { setupFailure } from '../recovery.mjs'
+import { providerDetail, setupFailure } from '../recovery.mjs'
 
 test('recovery explains known failures without leaking provider output', () => {
   const data = { owner: 'owner', name: 'site', team: 'team' }
@@ -28,6 +28,48 @@ test('recovery explains known failures without leaking provider output', () => {
   )
   assert.match(network.recovery, /internet connection/)
   assert(!JSON.stringify(network).includes('NEVER_SHOW'))
+})
+
+test('a refused push is explained, and the terminal copy hides credentials', () => {
+  const data = { owner: 'owner', name: 'site', team: 'team' }
+  const push = (output) =>
+    setupFailure('Push your website foundation', { providerOutput: output }, data)
+  const scope = push(
+    '! [remote rejected] main -> main (refusing to allow an OAuth App to create or update workflow `.github/workflows/ci.yml` without `workflow` scope)',
+  )
+  assert.match(scope.reason, /workflow permission/)
+  assert.match(scope.actionURL, /scopes=repo,workflow/)
+  assert.match(push('error: RPC failed; HTTP 400 curl 22').recovery, /http\.postBuffer/)
+  assert.match(push('remote: error: GH013: Repository rule violations').reason, /push protection/)
+  assert.match(
+    push('remote: Permission to owner/site.git denied to someone.').recovery,
+    /owner\/site/,
+  )
+  // The final push, when setup is recorded, is explained the same way.
+  assert.match(
+    setupFailure('Record your completed setup', { providerOutput: 'RPC failed; HTTP 400' }, data)
+      .reason,
+    /refused the upload/,
+  )
+  // Other steps keep their own explanations.
+  assert.doesNotMatch(
+    setupFailure('Create your database', { providerOutput: 'HTTP 400' }, data).reason,
+    /upload/,
+  )
+  const detail = providerDetail({
+    providerOutput: [
+      'Enumerating objects: 1095, done.',
+      'AUTHORIZATION: basic eC1hY2Nlc3MtdG9rZW46Z2hwX3NlY3JldA==',
+      'pushing with ghp_NEVERSHOW123 and github_pat_NEVER_SHOW_456',
+      'remote https://user:NEVERSHOWPW@github.com/owner/site.git',
+      'BLOB_READ_WRITE_TOKEN=NEVERSHOW_blob',
+      '\u001b[31merror: RPC failed; HTTP 400 curl 22\u001b[0m',
+    ].join('\n'),
+  })
+  assert.match(detail, /error: RPC failed; HTTP 400 curl 22$/)
+  for (const secret of ['eC1hY2Nl', 'NEVERSHOW', 'NEVER_SHOW', '\u001b'])
+    assert(!detail.includes(secret), secret)
+  assert.equal(providerDetail({}), '')
 })
 
 test('setup rejects shell-like names, weak credentials and missing resource approval', () => {
@@ -230,6 +272,11 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
         )
       }
       const migrations = commands.filter(({ args }) => args.includes('migrate'))
+      // Every push sends in one request: GitHub refused the chunked first push from macOS.
+      for (const { args } of commands.filter(
+        ({ command, args }) => command === 'git' && args.includes('push'),
+      ))
+        assert.deepEqual(args.slice(0, 2), ['-c', 'http.postBuffer=157286400'])
       if (sharedStore) {
         assert.match(workflow.status().error, /different resources/)
         assert.equal(migrations.length, 0)

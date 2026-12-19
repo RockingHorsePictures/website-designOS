@@ -4,7 +4,7 @@ import { parseEnv } from 'node:util'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import os from 'node:os'
-import { setupFailure } from './recovery.mjs'
+import { providerDetail, setupFailure } from './recovery.mjs'
 
 // Quote a value so node:util parseEnv returns it unchanged (it does not unescape \").
 // Node versions Payload supports: ^22.23.5 || ^24.22.3 || >=26.13.1 (kept in step with package.json).
@@ -128,6 +128,9 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
     if (!response.ok) throw new Error(`GitHub: ${value.message || response.status}`)
     return value
   }
+  // The first push is about 2 MB. Git sends anything over its 1 MB buffer in chunks, which
+  // GitHub rejected from macOS with HTTP 400; one larger buffer sends it in one request.
+  const pushOptions = ['-c', 'http.postBuffer=157286400']
   const gitEnv = () => ({
     GIT_TERMINAL_PROMPT: '0',
     GIT_CONFIG_COUNT: '1',
@@ -230,6 +233,9 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
     executeInstall(data, statePath)
       .catch((error) => {
         current.failure ||= setupFailure(current.message, error, data)
+        const detail = providerDetail(error)
+        if (detail)
+          console.error(`\n${current.failure.step} did not finish. The service said:\n${detail}\n`)
         current.authURL = current.failure.actionURL
         current.error = `${current.failure.reason} ${current.failure.recovery}`
         current.step = 'paused'
@@ -372,7 +378,10 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
       await execute('git', ['commit', '-m', 'Create independent Design OS website'], options)
     })
     await step('Push your website foundation', async () => {
-      await execute('git', ['push', '-u', 'origin', 'main'], { ...options, env: gitEnv() })
+      await execute('git', [...pushOptions, 'push', '-u', 'origin', 'main'], {
+        ...options,
+        env: gitEnv(),
+      })
     })
     await step('Create your Vercel project', () => vc(['project', 'add', data.name]))
     await step('Link your Vercel project', () => vc(['link', '--yes', '--project', data.name]))
@@ -592,7 +601,10 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
         await execute('git', ['add', 'IMPLEMENTATION_STATUS.md'], options)
         await execute('git', ['commit', '-m', 'Record completed website setup'], options)
       }
-      await execute('git', ['push', 'origin', 'main'], { ...options, env: gitEnv() })
+      await execute('git', [...pushOptions, 'push', 'origin', 'main'], {
+        ...options,
+        env: gitEnv(),
+      })
     })
     current.result = {
       folder: data.folder,
