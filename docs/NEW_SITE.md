@@ -26,8 +26,9 @@ The wizard pauses once, after the first deployment, for one setting Vercel offer
 1. Open the link it shows (your project's **Storage** page).
 2. Click your Neon database, then **Projects** in its left sidebar.
 3. On your project's row, choose **⋮** → **Update Project Connection**.
-4. Under **Create Database Branch For Deployment**, tick **Preview** only, and save.
-5. Resume.
+4. Switch on **Require Active Resource Before Deploy**. The branch options stay greyed out until it is on.
+5. Under **Create Database Branch For Deployment**, tick **Preview** only (not Production or Development), and save.
+6. Resume.
 
 If it is still off, the code preview stops before touching the database and the wizard says so; your live site is not affected. Sites made with an installer before 1.0 keep their one shared code-preview database. To switch one: in **Storage**, disconnect the `-preview` database from the project. Then connect the live database to Preview as well, with the same setting ticked. Finally, add `DESIGNOS_PREVIEW_DATA=branch` to the Preview environment variables.
 

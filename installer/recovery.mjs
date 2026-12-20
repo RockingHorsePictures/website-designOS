@@ -19,12 +19,12 @@ export function setupFailure(step, error, data) {
   } else if (step === 'Give each code preview its own database') {
     reason = 'One setting is left for you: a separate database for each code preview.'
     recovery =
-      'Open the account-step link (your project’s Storage page in Vercel) and click your Neon database. In its left sidebar click Projects, then on your project’s row open the ⋮ menu and choose Update Project Connection. Under Create Database Branch For Deployment, tick Preview only (leave Production unticked) and click Save Changes. Return here and choose Resume setup.'
+      'Open the account-step link (your project’s Storage page in Vercel) and click your Neon database. In its left sidebar click Projects, then on your project’s row open the ⋮ menu and choose Update Project Connection. Switch on Require Active Resource Before Deploy (the branch options stay greyed out until it is on), then under Create Database Branch For Deployment, tick Preview only (leave Production and Development unticked) and click Save Changes. Return here and choose Resume setup.'
     actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
   } else if (step === 'Deploy the code testing environment' && /Deployment failed/.test(output)) {
     reason = 'The code preview did not deploy.'
     recovery =
-      'Open the Vercel project and read the preview’s build log. If it says the preview is connected to your live database, the per-preview database setting is still off: in Storage → your Neon database → Projects → ⋮ → Update Project Connection, tick Preview under Create Database Branch For Deployment and save. Your live site is not affected. Then choose Resume setup.'
+      'Open the Vercel project and read the preview’s build log. If it says the preview is connected to your live database, the per-preview database setting is still off: in Storage → your Neon database → Projects → ⋮ → Update Project Connection, switch on Require Active Resource Before Deploy, tick Preview under Create Database Branch For Deployment and save. Your live site is not affected. Then choose Resume setup.'
     actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
   } else if (
     /Push your website foundation|Record your completed setup/.test(step) &&
