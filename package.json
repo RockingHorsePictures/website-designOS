@@ -126,7 +126,7 @@
     "node-html-parser": "9.0.22",
     "prettier": "3.8.1",
     "tsx": "4.23.16",
-    "typescript": "5.9.3",
+    "typescript": "7.0.2",
     "vitest": "4.1.12"
   },
   "overrides": {
