@@ -179,7 +179,25 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
-## Unreleased — Installer: the first push works from a Mac, and a refused push is explained
+## 1.0.1 release record — 2026-12-20
+
+Released with the owner's approval on 2026-12-20 ("make whatever required fixes to the installer and let's release it"). It holds the installer fixes of #160, below. The admin-only Update button (#161) is not in this release: it waits for its own approval.
+
+- **Version:** 1.0.1 in every copy (`npm run version:check`).
+- **Crawler lists:** reviewed against the vendors' pages for 1.0.1. All nine pages answered at the same addresses. No token was added, renamed or retired. The tokens left out at 1.0.0 are still left out: OAI-AdsBot, Google-CloudVertexBot and Claude-Agent. Two noted for a later release: Anthropic honors a machine-readable "no AI training" signal from 2026-10-30, and Google means to support `user-agent: __usage_ai-training` in early 2027.
+- **Database:** no migrations since 1.0.0 (`npm run release:notes`).
+- **Hosted installer run:** done for the first time. Two fresh installs on the owner's Vercel and GitHub accounts went from start to finish with no pause: `designos-check-1220b` and `designos-check-1220c`, about 11 minutes each. A third, `designos-check-1220`, was paused and resumed through each fix. Each finished with:
+  - deployments from GitHub on;
+  - the Neon link copying the database for Preview only, with Require Active Resource on;
+  - separate upload stores;
+  - the test branch and test preview removed;
+  - the admin login answering.
+
+  Their Vercel projects and Neon databases were deleted afterwards, and their GitHub repositories archived. Vercel lets only a person delete upload stores, so the six `designos-check-1220*` Blob stores are left for the owner.
+
+- **Checks:** CI is green on #160: Linux on Node 22 and 24, Windows on Node 24, CodeQL and Vercel.
+
+## 1.0.1 — Installer: a full install runs start to finish
 
 Found on the owner's first real 1.0 installer run, on macOS (2026-12-19).
 
