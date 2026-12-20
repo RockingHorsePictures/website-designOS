@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, mkdirSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { existsSync, readFileSync, mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
@@ -25,6 +25,21 @@ export function envLine(value) {
   if (!text.includes('`')) return `\`${text}\``
   return null
 }
+// Neon makes each code preview its own copy of the live database only when its link to the
+// Vercel project asks it to: "Create Database Branch For Deployment" → Preview, which needs
+// "Require Active Resource Before Deploy". Vercel's storage API holds that as `deployments`.
+export const previewCopies = {
+  required: true,
+  actions: [{ slug: 'Neon', environments: ['preview'] }],
+}
+// Never Production too: every live deploy would then start from a fresh copy.
+export const previewCopiesOn = (deployments) =>
+  deployments?.required === true &&
+  (deployments.actions || []).some(
+    (action) => /neon/i.test(action.slug || '') && action.environments?.includes('preview'),
+  ) &&
+  !(deployments.actions || []).some((action) => action.environments?.includes('production'))
+
 export const envFileText = (values) =>
   Object.entries(values)
     .map(([key, value]) => {
@@ -283,6 +298,21 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
     const options = { cwd: data.folder }
     const vc = (args, extra = {}) =>
       vercel([...args, '--scope', data.team], { ...options, ...extra })
+    const vcJSON = async (args) => {
+      const output = await vc(args)
+      return JSON.parse(output.slice(output.indexOf('{'), output.lastIndexOf('}') + 1))
+    }
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    // The link between the Vercel project and its Neon database.
+    const databaseLink = async () => {
+      const project = await vcJSON(['api', `/v9/projects/${data.name}`, '--raw'])
+      const { stores = [] } = await vcJSON(['api', '/v1/storage/stores', '--raw'])
+      for (const store of stores)
+        if (store.type === 'integration' && store.product?.slug === 'neon')
+          for (const link of store.projectsMetadata || [])
+            if (link.projectId === project.id) return { store: store.id, link }
+      throw new Error('Your Neon database is not connected to the Vercel project.')
+    }
     const deploy = async (flags = []) => {
       const output = await vc(['deploy', ...flags, '--yes', '--no-wait'])
       const urls = output.match(/https:\/\/[a-z0-9-]+\.vercel\.app/g)
@@ -430,6 +460,30 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
         '--non-interactive',
       ]),
     )
+    // Vercel's CLI has no command for this setting. Setup sets it through the storage API the CLI
+    // itself uses for database links, then reads it back. If Vercel refuses, setup pauses with the
+    // steps to tick it by hand (installer/recovery.mjs), and Resume checks it again.
+    await step('Turn on a database copy for each code preview', async () => {
+      const { store, link } = await databaseLink()
+      if (previewCopiesOn(link.deployments)) return
+      const input = path.join(data.folder, '.designos', 'preview-copies.json')
+      writeFileSync(input, JSON.stringify({ deployments: previewCopies }), { mode: 0o600 })
+      try {
+        await vc([
+          'api',
+          `/v1/storage/stores/${store}/connections/${link.id}`,
+          '--method',
+          'PATCH',
+          '--input',
+          input,
+          '--raw',
+        ]).catch(() => {}) // Read back below either way.
+      } finally {
+        rmSync(input, { force: true })
+      }
+      if (!previewCopiesOn((await databaseLink()).link.deployments))
+        throw new Error('Vercel did not turn on a database copy for each code preview.')
+    })
     for (const environment of ['production', 'preview']) {
       await step(`Create ${environment} upload storage`, () =>
         vc([
@@ -560,16 +614,46 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
       })
       await deploy(['--prod'])
     })
-    // Vercel offers no command for this setting, so the owner ticks it. The first time, setup
-    // pauses here with the steps (installer/recovery.mjs); Resume carries on. If it still isn't
-    // on, the preview deployment below stops before touching the database and says so.
-    await step('Give each code preview its own database', async () => {
-      if (state.previewBranchesAsked) return
-      state.previewBranchesAsked = true
-      save()
-      throw new Error('Turn on a database branch for each code preview, then resume.')
+    // Neon copies the database only for previews Vercel builds from a GitHub push, not for ones
+    // deployed from this computer (tested 2026-12-20), so the test preview is a short-lived branch.
+    // Each attempt uses a new branch name, so a retry never finds an earlier attempt's deployment.
+    await step('Deploy the code testing environment', async () => {
+      const project = await vcJSON(['api', `/v9/projects/${data.name}`, '--raw'])
+      const branch = `designos-setup-check-${Date.now().toString(36)}`
+      const push = (args) =>
+        execute('git', [...pushOptions, 'push', ...args], { ...options, env: gitEnv() })
+      await push(['origin', `HEAD:refs/heads/${branch}`])
+      try {
+        const startBy = Date.now() + 5 * 60 * 1000
+        const deadline = Date.now() + 25 * 60 * 1000
+        while (Date.now() < deadline) {
+          const { deployments = [] } = await vcJSON([
+            'api',
+            `/v6/deployments?projectId=${project.id}&limit=20`,
+            '--raw',
+          ])
+          const preview = deployments.find((item) => item.meta?.githubCommitRef === branch)
+          const status = preview?.state || preview?.readyState
+          if (status === 'READY') {
+            // Removing it also removes its database copy.
+            await vc(['remove', preview.url, '--yes']).catch(() => {})
+            return { checked: branch }
+          }
+          if (status === 'BLOCKED')
+            throw new Error(
+              'Vercel blocked deployment. Make sure the connected GitHub account can deploy to the selected Vercel team, then resume.',
+            )
+          if (['ERROR', 'CANCELED'].includes(status))
+            throw new Error(`The code preview from the ${branch} branch failed to deploy.`)
+          if (!preview && Date.now() > startBy)
+            throw new Error('Vercel did not start a code preview from GitHub.')
+          await pause(5000)
+        }
+        throw new Error('Deployment is still pending. Check Vercel before resuming setup.')
+      } finally {
+        await push(['origin', '--delete', branch]).catch(() => {})
+      }
     })
-    await step('Deploy the code testing environment', () => deploy())
     await step('Verify your editor', async () => {
       const response = await fetcher(`${siteURL}/admin/login`)
       if (!response.ok)

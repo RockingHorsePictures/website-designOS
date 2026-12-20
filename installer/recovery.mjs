@@ -16,16 +16,23 @@ export function setupFailure(step, error, data) {
     reason = 'Vercel could not connect to your GitHub repository.'
     recovery = `Allow the Vercel GitHub app to access ${data.owner}/${data.name}: open the account-step link, choose Configure for Vercel, and add this repository under Only select repositories. Save, return here and choose Resume setup. You do not need to allow all repositories. Also check that your GitHub account can deploy to the selected Vercel team.`
     actionURL = 'https://github.com/settings/installations'
-  } else if (step === 'Give each code preview its own database') {
-    reason = 'One setting is left for you: a separate database for each code preview.'
+  } else if (step === 'Turn on a database copy for each code preview') {
+    reason = 'Vercel did not let setup switch on a database copy for each code preview.'
     recovery =
-      'Open the account-step link (your project’s Storage page in Vercel) and click your Neon database. In its left sidebar click Projects, then on your project’s row open the ⋮ menu and choose Update Project Connection. Switch on Require Active Resource Before Deploy (the branch options stay greyed out until it is on), then under Create Database Branch For Deployment, tick Preview only (leave Production and Development unticked) and click Save Changes. Return here and choose Resume setup.'
+      'Switch it on by hand: open the account-step link (your project’s Storage page in Vercel) and click your Neon database. In its left sidebar click Projects, then on your project’s row open the ⋮ menu and choose Update Project Connection. Switch on Require Active Resource Before Deploy (the options below it stay greyed out until it is on), then under Create Database Branch For Deployment, tick Preview only (leave Production and Development unticked) and click Save Changes. Return here and choose Resume setup: setup checks the setting before going on.'
     actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
-  } else if (step === 'Deploy the code testing environment' && /Deployment failed/.test(output)) {
-    reason = 'The code preview did not deploy.'
+  } else if (
+    step === 'Deploy the code testing environment' &&
+    /did not start a code preview/.test(output)
+  ) {
+    reason = 'Vercel did not build a code preview from GitHub.'
+    recovery = `Allow the Vercel GitHub app to access ${data.owner}/${data.name}: open the account-step link, choose Configure for Vercel, and add this repository under Only select repositories. Save, return here and choose Resume setup.`
+    actionURL = 'https://github.com/settings/installations'
+  } else if (step === 'Deploy the code testing environment' && /failed to deploy/.test(output)) {
+    reason = 'The test code preview did not deploy.'
     recovery =
-      'Open the Vercel project and read the preview’s build log. If it says the preview is connected to your live database, the per-preview database setting is still off: in Storage → your Neon database → Projects → ⋮ → Update Project Connection, switch on Require Active Resource Before Deploy, tick Preview under Create Database Branch For Deployment and save. Your live site is not affected. Then choose Resume setup.'
-    actionURL = `https://vercel.com/${data.team}/${data.name}/stores`
+      'Open the account-step link (your project’s deployments in Vercel) and click the failed preview: its branch starts designos-setup-check. Its build log says why. Your live site is not affected. Correct the issue, or ask your coding workspace to read the log, then choose Resume setup.'
+    actionURL = `https://vercel.com/${data.team}/${data.name}/deployments`
   } else if (
     /Push your website foundation|Record your completed setup/.test(step) &&
     // A bounded gap keeps the search linear in long output.

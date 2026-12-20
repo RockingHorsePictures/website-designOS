@@ -191,7 +191,13 @@ Found on the owner's first real 1.0 installer run, on macOS (2026-12-19).
   - no write access or SSO.
 - **The real message is in the terminal.** The wizard still never shows raw provider output. The terminal running the installer now prints the failed step's last lines, with tokens, authorisation headers, credentials in URLs and `*_TOKEN`/`*_SECRET`/`*_PASSWORD`/`*_KEY` values removed.
 - The dependency step's recovery text gave the old "Node.js 22 or newer"; it now gives the supported versions.
-- Verified: `installer/test/installer.test.mjs`, 14 tests passing. Its workflow runs fail when the push setting is removed, and a new test covers each push failure and the redaction.
+- **The code-preview database step paused, then failed.** Each code preview should get its own Neon copy of the live database. The installer paused for the owner to switch that on, then deployed a test preview from the computer. That preview was given the live database, and its safety check stopped it. Tested on a throwaway project (2026-12-20):
+  - Vercel keeps the setting on the database link as `deployments: { required: true, actions: [{ slug: 'Neon', environments: ['preview'] }] }`. The storage API the Vercel CLI uses for database links accepts it (`PATCH /v1/storage/stores/{store}/connections/{connection}`) and reads it back.
+  - With it on, two previews deployed from the computer, one carrying Git branch details, still got the live database. A preview Vercel built from a GitHub push got its own copy.
+  - So setup now switches the setting on itself and reads it back. If Vercel refuses, it pauses with the steps, including **Require Active Resource Before Deploy**, which the old steps left out; the branch options stay greyed out without it. Resume checks the setting again, and Production ticked as well is not accepted.
+  - The test preview is now a short-lived `designos-setup-check-<id>` branch pushed to GitHub. Once the preview is ready, setup deletes the branch and removes the deployment, which removes its database copy. A failed one keeps its deployment for the build log, and a retry uses a new branch.
+  - The step was renamed "Turn on a database copy for each code preview" and moved next to database creation. An install paused under the old step name checks the setting on Resume.
+- Verified: `installer/test/installer.test.mjs`, 16 tests passing. New runs cover the setting switched on automatically, Vercel refusing it (including Production ticked too), and a failed test preview retried. Its workflow runs fail when the push setting is removed, and a new test covers each push failure and the redaction.
 
 ## 1.0.0 release record — 2026-12-18
 
