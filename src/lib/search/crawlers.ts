@@ -42,8 +42,8 @@ export const trainingAgents = [
 // starts by checking the vendors' pages again (docs/OPERATIONS.md, "Preparing a Design OS
 // release"), then updating this record.
 export const crawlerReview = {
-  version: '1.0.0',
-  date: '2026-12-18',
+  version: '1.0.1',
+  date: '2026-12-20',
   sources: [
     'https://developers.openai.com/api/docs/bots',
     'https://support.claude.com/en/articles/8896518',
