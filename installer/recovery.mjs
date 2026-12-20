@@ -16,6 +16,11 @@ export function setupFailure(step, error, data) {
     reason = 'Vercel could not connect to your GitHub repository.'
     recovery = `Allow the Vercel GitHub app to access ${data.owner}/${data.name}: open the account-step link, choose Configure for Vercel, and add this repository under Only select repositories. Save, return here and choose Resume setup. You do not need to allow all repositories. Also check that your GitHub account can deploy to the selected Vercel team.`
     actionURL = 'https://github.com/settings/installations'
+  } else if (step === 'Build a code preview for every GitHub branch') {
+    reason = 'Vercel did not let setup switch on deployments from GitHub.'
+    recovery =
+      'Open the account-step link (your project’s Git settings in Vercel) and make sure deployments from your connected GitHub repository are switched on, then choose Resume setup: setup checks the setting before going on.'
+    actionURL = `https://vercel.com/${data.team}/${data.name}/settings/git`
   } else if (step === 'Turn on a database copy for each code preview') {
     reason = 'Vercel did not let setup switch on a database copy for each code preview.'
     recovery =
@@ -103,7 +108,8 @@ export function setupFailure(step, error, data) {
 }
 
 // The provider's own message, for the terminal running the installer (never the wizard page):
-// its last lines, with anything that looks like a credential removed.
+// its last lines, with anything that looks like a credential removed. Stack-trace lines are left
+// out and long lines (such as a failed query's SQL) shortened, so the error itself is shown.
 export function providerDetail(error, lines = 12) {
   return `${error?.providerOutput || ''}`
     .replace(/\u001b\[[0-9;]*m/g, '')
@@ -113,7 +119,8 @@ export function providerDetail(error, lines = 12) {
     .replace(/\b([A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY)[A-Z0-9_]*)=\S+/g, '$1=[hidden]')
     .split('\n')
     .map((line) => line.trimEnd())
-    .filter(Boolean)
+    .filter((line) => line && !/^\s*at /.test(line))
+    .map((line) => (line.length > 300 ? `${line.slice(0, 300)}…` : line))
     .slice(-lines)
     .join('\n')
 }

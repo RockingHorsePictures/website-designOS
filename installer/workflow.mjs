@@ -108,7 +108,7 @@ export function validateSetup(data) {
     throw new Error('Choose a website folder, not the filesystem root.')
   return { ...data, folder }
 }
-export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
+export function createWorkflow({ execute = run, fetcher = fetch, retryDelay = 20000 } = {}) {
   let githubToken = ''
   let busy = false
   let current = {
@@ -303,6 +303,29 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
       return JSON.parse(output.slice(output.indexOf('{'), output.lastIndexOf('}') + 1))
     }
     const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    // Vercel's API through its CLI, which takes a JSON body only as a file. Callers read the
+    // setting back, so a refused change is caught there.
+    const patch = async (endpoint, body) => {
+      const input = path.join(data.folder, '.designos', 'vercel-change.json')
+      writeFileSync(input, JSON.stringify(body), { mode: 0o600 })
+      try {
+        await vc(['api', endpoint, '--method', 'PATCH', '--input', input, '--raw']).catch(() => {})
+      } finally {
+        rmSync(input, { force: true })
+      }
+    }
+    // A database Neon has only just created can refuse its first queries while it starts. Each
+    // migration runs in its own transaction and is recorded once done, and site setup stops once
+    // its administrator exists, so trying again is safe.
+    const retrying = async (action, tries = 3) => {
+      for (let attempt = 1; ; attempt++)
+        try {
+          return await action()
+        } catch (error) {
+          if (attempt >= tries) throw error
+          await pause(retryDelay)
+        }
+    }
     // The link between the Vercel project and its Neon database.
     const databaseLink = async () => {
       const project = await vcJSON(['api', `/v9/projects/${data.name}`, '--raw'])
@@ -435,6 +458,18 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
           throw new Error('Vercel has not linked the requested GitHub repository.')
       }
     })
+    // `vercel project add` makes projects with deployments from Git switched off (seen
+    // 2026-12-20), so no pull request, update included, would get a code preview.
+    await step('Build a code preview for every GitHub branch', async () => {
+      const on = async () =>
+        (await vcJSON(['api', `/v9/projects/${data.name}`, '--raw'])).gitProviderOptions
+          ?.createDeployments !== 'disabled'
+      if (await on()) return
+      await patch(`/v9/projects/${data.name}`, {
+        gitProviderOptions: { createDeployments: 'enabled' },
+      })
+      if (!(await on())) throw new Error('Vercel did not turn on deployments from GitHub.')
+    })
     await step('Install application dependencies', () => npm(['ci'], options))
     // One database. The live site uses it; each code preview gets its own copy, a Neon branch
     // made for that deployment (turned on below), so previews never share a database or change
@@ -466,21 +501,9 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
     await step('Turn on a database copy for each code preview', async () => {
       const { store, link } = await databaseLink()
       if (previewCopiesOn(link.deployments)) return
-      const input = path.join(data.folder, '.designos', 'preview-copies.json')
-      writeFileSync(input, JSON.stringify({ deployments: previewCopies }), { mode: 0o600 })
-      try {
-        await vc([
-          'api',
-          `/v1/storage/stores/${store}/connections/${link.id}`,
-          '--method',
-          'PATCH',
-          '--input',
-          input,
-          '--raw',
-        ]).catch(() => {}) // Read back below either way.
-      } finally {
-        rmSync(input, { force: true })
-      }
+      await patch(`/v1/storage/stores/${store}/connections/${link.id}`, {
+        deployments: previewCopies,
+      })
       if (!previewCopiesOn((await databaseLink()).link.deployments))
         throw new Error('Vercel did not turn on a database copy for each code preview.')
     })
@@ -571,15 +594,19 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
       const envFile = path.join(data.folder, `.env.${environment}.local`)
       await step(`Prepare ${environment} database`, async () => {
         const values = parseEnv(readFileSync(envFile, 'utf8'))
-        await execute(
-          process.execPath,
-          [path.join(data.folder, 'node_modules/payload/bin.js'), 'migrate'],
-          { ...options, env: values, input: 'y\n' },
+        await retrying(() =>
+          execute(
+            process.execPath,
+            [path.join(data.folder, 'node_modules/payload/bin.js'), 'migrate'],
+            { ...options, env: values, input: 'y\n' },
+          ),
         )
-        await execute(
-          process.execPath,
-          [path.join(data.folder, 'node_modules/tsx/dist/cli.mjs'), 'scripts/initialize-site.ts'],
-          { ...options, env: { ...values, SETUP_SITE_NAME: data.name } },
+        await retrying(() =>
+          execute(
+            process.execPath,
+            [path.join(data.folder, 'node_modules/tsx/dist/cli.mjs'), 'scripts/initialize-site.ts'],
+            { ...options, env: { ...values, SETUP_SITE_NAME: data.name } },
+          ),
         )
       })
       await step(`Connect ${environment} AI access`, async () => {
@@ -616,13 +643,22 @@ export function createWorkflow({ execute = run, fetcher = fetch } = {}) {
     })
     // Neon copies the database only for previews Vercel builds from a GitHub push, not for ones
     // deployed from this computer (tested 2026-12-20), so the test preview is a short-lived branch.
+    // Vercel skips a pushed commit it has already deployed, and the live site was deployed from
+    // this one, so the branch gets an empty commit of its own; main and this folder are unchanged.
     // Each attempt uses a new branch name, so a retry never finds an earlier attempt's deployment.
     await step('Deploy the code testing environment', async () => {
       const project = await vcJSON(['api', `/v9/projects/${data.name}`, '--raw'])
       const branch = `designos-setup-check-${Date.now().toString(36)}`
       const push = (args) =>
         execute('git', [...pushOptions, 'push', ...args], { ...options, env: gitEnv() })
-      await push(['origin', `HEAD:refs/heads/${branch}`])
+      const commit = (
+        await execute(
+          'git',
+          ['commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'Check code previews'],
+          options,
+        )
+      ).trim()
+      await push(['origin', `${commit}:refs/heads/${branch}`])
       try {
         const startBy = Date.now() + 5 * 60 * 1000
         const deadline = Date.now() + 25 * 60 * 1000
