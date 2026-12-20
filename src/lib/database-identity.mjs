@@ -58,7 +58,7 @@ export const isProductRepository = (env) =>
   env.VERCEL_GIT_REPO_SLUG === 'website-designOS'
 
 export const previewDatabaseMessages = {
-  live: 'This code preview is connected to your live database, so it has stopped before changing anything. In Vercel → Storage → your Neon database → Projects → ⋮ → Update Project Connection, tick Preview under "Create Database Branch For Deployment", save, then redeploy this preview. (Or remove DESIGNOS_PREVIEW_DATA from the Preview environment.) Your live site is not affected.',
+  live: 'This code preview is connected to your live database, so it has stopped before changing anything. In Vercel → Storage → your Neon database → Projects → ⋮ → Update Project Connection, switch on "Require Active Resource Before Deploy", tick Preview under "Create Database Branch For Deployment", save, then redeploy this preview. (Or remove DESIGNOS_PREVIEW_DATA from the Preview environment.) Your live site is not affected.',
   unproven:
     'This code preview cannot prove it has its own copy of the database: the database it is connected to has no record of the live site. Redeploy Production once (Vercel → Deployments → the latest Production deployment → ⋮ → Redeploy), then redeploy this preview. If this site has never been published to Production, deploy Production first. Your live site is not affected.',
 }

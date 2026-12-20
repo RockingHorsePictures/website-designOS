@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { startWizard } from '../server.mjs'
 import { validateSetup, createWorkflow } from '../workflow.mjs'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { hash, planUpgrade } from '../../scripts/upgrade.mjs'
-import { setupFailure } from '../recovery.mjs'
+import { providerDetail, setupFailure } from '../recovery.mjs'
 
 test('recovery explains known failures without leaking provider output', () => {
   const data = { owner: 'owner', name: 'site', team: 'team' }
@@ -28,6 +28,60 @@ test('recovery explains known failures without leaking provider output', () => {
   )
   assert.match(network.recovery, /internet connection/)
   assert(!JSON.stringify(network).includes('NEVER_SHOW'))
+})
+
+test('a refused push is explained, and the terminal copy hides credentials', () => {
+  const data = { owner: 'owner', name: 'site', team: 'team' }
+  const push = (output) =>
+    setupFailure('Push your website foundation', { providerOutput: output }, data)
+  const scope = push(
+    '! [remote rejected] main -> main (refusing to allow an OAuth App to create or update workflow `.github/workflows/ci.yml` without `workflow` scope)',
+  )
+  assert.match(scope.reason, /workflow permission/)
+  assert.match(scope.actionURL, /scopes=repo,workflow/)
+  assert.match(push('error: RPC failed; HTTP 400 curl 22').recovery, /http\.postBuffer/)
+  assert.match(push('remote: error: GH013: Repository rule violations').reason, /push protection/)
+  assert.match(
+    push('remote: Permission to owner/site.git denied to someone.').recovery,
+    /owner\/site/,
+  )
+  // The final push, when setup is recorded, is explained the same way.
+  assert.match(
+    setupFailure('Record your completed setup', { providerOutput: 'RPC failed; HTTP 400' }, data)
+      .reason,
+    /refused the upload/,
+  )
+  // Other steps keep their own explanations.
+  assert.doesNotMatch(
+    setupFailure('Create your database', { providerOutput: 'HTTP 400' }, data).reason,
+    /upload/,
+  )
+  const detail = providerDetail({
+    providerOutput: [
+      'Enumerating objects: 1095, done.',
+      'AUTHORIZATION: basic eC1hY2Nlc3MtdG9rZW46Z2hwX3NlY3JldA==',
+      'pushing with ghp_NEVERSHOW123 and github_pat_NEVER_SHOW_456',
+      'remote https://user:NEVERSHOWPW@github.com/owner/site.git',
+      'BLOB_READ_WRITE_TOKEN=NEVERSHOW_blob',
+      '\u001b[31merror: RPC failed; HTTP 400 curl 22\u001b[0m',
+    ].join('\n'),
+  })
+  assert.match(detail, /error: RPC failed; HTTP 400 curl 22$/)
+  for (const secret of ['eC1hY2Nl', 'NEVERSHOW', 'NEVER_SHOW', '\u001b'])
+    assert(!detail.includes(secret), secret)
+  assert.equal(providerDetail({}), '')
+  // A failed migration: the stack and the long SQL would otherwise push the error itself out.
+  const migration = providerDetail({
+    providerOutput: [
+      'ERROR: Error running migration 20260913_090945_initial. Rolling back.',
+      'error: Endpoint is waking up',
+      `Failed query: ${'CREATE TABLE "users" (...); '.repeat(400)}`,
+      ...Array.from({ length: 20 }, (_, i) => `    at frame${i} (session.ts:${i})`),
+    ].join('\n'),
+  })
+  assert.match(migration, /Endpoint is waking up/)
+  assert.doesNotMatch(migration, /\bat frame/)
+  assert(migration.split('\n').every((line) => line.length <= 301))
 })
 
 test('setup rejects shell-like names, weak credentials and missing resource approval', () => {
@@ -128,7 +182,17 @@ test('wizard requires its launch token, rejects cross-origin requests and expose
   }
 })
 
-for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-silent']) {
+for (const mode of [
+  'success',
+  'manual-copies',
+  'preview-fails',
+  'database-waking',
+  'git-refused',
+  'shared',
+  'blocked',
+  'github-access',
+  'github-silent',
+]) {
   // `shared`: Vercel gives Preview the live upload store, which setup must refuse.
   const sharedStore = mode === 'shared'
   test(`installer workflow: ${mode}`, async () => {
@@ -136,8 +200,64 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
     const commands = []
     let repositoryAccess = !['github-access', 'github-silent'].includes(mode)
     let repositoryCreates = 0
+    // The Vercel project's link to its Neon database, and the code previews GitHub pushes build.
+    let copies = undefined
+    // `vercel project add` makes projects with deployments from Git switched off.
+    let gitDeployments = 'disabled'
+    let previewFails = mode === 'preview-fails'
+    const pushedBranches = []
+    // `database-waking`: a database Neon has just created refuses its first migration.
+    let wakingRefusals = mode === 'database-waking' ? 1 : 0
     const execute = async (command, args, options = {}) => {
       commands.push({ command, args, options })
+      if (args.includes('migrate') && wakingRefusals-- > 0)
+        throw Object.assign(new Error('The provider command did not complete.'), {
+          providerOutput: 'error: Endpoint is waking up',
+        })
+      if (args.includes('/v1/storage/stores'))
+        return JSON.stringify({
+          stores: [
+            { id: 'store_blob', type: 'blob', projectsMetadata: [{ projectId: 'prj_test' }] },
+            {
+              id: 'store_neon',
+              type: 'integration',
+              product: { slug: 'neon' },
+              projectsMetadata: [{ id: 'spc_test', projectId: 'prj_test', deployments: copies }],
+            },
+          ],
+        })
+      if (args.includes('PATCH') && args.includes('/v9/projects/test-site')) {
+        const body = JSON.parse(readFileSync(args[args.indexOf('--input') + 1], 'utf8'))
+        if (mode === 'git-refused') throw new Error('Forbidden')
+        gitDeployments = body.gitProviderOptions.createDeployments
+        return '{}'
+      }
+      if (args.includes('PATCH')) {
+        assert(args.includes('/v1/storage/stores/store_neon/connections/spc_test'))
+        const body = JSON.parse(readFileSync(args[args.indexOf('--input') + 1], 'utf8'))
+        if (mode === 'manual-copies') throw new Error('Forbidden')
+        copies = body.deployments
+        return '{}'
+      }
+      if (args.some((arg) => arg.startsWith('/v6/deployments?projectId=prj_test')))
+        return JSON.stringify({
+          deployments: pushedBranches.map((branch) => ({
+            url: `${branch}.vercel.app`,
+            state: previewFails ? 'ERROR' : 'READY',
+            meta: { githubCommitRef: branch },
+          })),
+        })
+      if (args.includes('commit-tree')) return `check-commit-${commands.length}\n`
+      const pushed = args.find((arg) => /^[\w-]+:refs\/heads\//.test(arg))
+      // Vercel builds a pushed branch only while deployments from Git are on, and only for a
+      // commit it hasn't deployed: the live site was deployed from HEAD.
+      if (
+        command === 'git' &&
+        pushed &&
+        gitDeployments === 'enabled' &&
+        !pushed.startsWith('HEAD:')
+      )
+        pushedBranches.push(pushed.slice(pushed.indexOf(':refs/heads/') + ':refs/heads/'.length))
       if (
         mode === 'github-access' &&
         !repositoryAccess &&
@@ -147,6 +267,8 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
         throw new Error('GitHub app needs repository access')
       if (args.includes('/v9/projects/test-site'))
         return JSON.stringify({
+          id: 'prj_test',
+          gitProviderOptions: { createDeployments: gitDeployments },
           link: repositoryAccess ? { type: 'github', org: 'test-owner', repo: 'test-site' } : null,
         })
       if (args.includes('credential')) return 'password=test-only-token\n'
@@ -190,7 +312,7 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
       return new Response(JSON.stringify(value), { status: 200 })
     }
     try {
-      const workflow = createWorkflow({ execute, fetcher })
+      const workflow = createWorkflow({ execute, fetcher, retryDelay: 1 })
       await workflow.connect()
       const input = {
         name: 'test-site',
@@ -209,7 +331,7 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
       assert.equal(workflow.status().busy, false)
       // Resuming in a fresh installer process, as after a pause, from the on-disk checkpoint.
       const resume = async () => {
-        const resumed = createWorkflow({ execute, fetcher })
+        const resumed = createWorkflow({ execute, fetcher, retryDelay: 1 })
         await resumed.connect()
         resumed.install(input)
         const resumeDeadline = Date.now() + 5000
@@ -217,19 +339,44 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
           await new Promise((resolve) => setTimeout(resolve, 10))
         return resumed
       }
-      // Setup pauses once for the owner to turn on a database branch per code preview, with the
-      // steps and a link to the project's storage, then carries on.
-      const asksForPreviewBranches = (paused) => {
-        assert.equal(paused.status().step, 'paused')
-        assert.equal(paused.status().failure.step, 'Give each code preview its own database')
-        assert.match(paused.status().error, /Create Database Branch For Deployment, tick Preview/)
-        assert.equal(paused.status().authURL, 'https://vercel.com/test-team/test-site/stores')
-        assert(
-          !commands.some(({ args }) => args.includes('deploy') && !args.includes('--prod')),
-          'No code preview deploys before the owner has been asked',
+      // A code preview is only ever made from a GitHub push, never deployed from this computer:
+      // Neon copies the database only for those.
+      const noComputerPreviews = () =>
+        assert(!commands.some(({ args }) => args.includes('deploy') && !args.includes('--prod')))
+      // Setup switches on a database copy for each code preview itself, and checks it is on
+      // before any code preview is made.
+      const checksPreviewCopies = (done) => {
+        assert.equal(done.status().step, 'done')
+        assert.deepEqual(copies, {
+          required: true,
+          actions: [{ slug: 'Neon', environments: ['preview'] }],
+        })
+        const firstPreview = commands.findIndex(
+          ({ command, args }) =>
+            command === 'git' &&
+            args.some((arg) => /^check-commit-\d+:refs\/heads\/designos-setup-check-/.test(arg)),
         )
+        const lastCheck = commands.findLastIndex(({ args }) => args.includes('/v1/storage/stores'))
+        assert(firstPreview > lastCheck, 'The setting is confirmed before the test preview')
+        assert(!existsSync(path.join(temp, 'site', '.designos', 'vercel-change.json')))
+        // Deployments from Git are switched on before the test preview is pushed.
+        assert.equal(gitDeployments, 'enabled')
+        // The test preview's branch and deployment (and with it the database copy) are removed.
+        const branch = pushedBranches.at(-1)
+        assert(commands.some(({ args }) => args.includes('--delete') && args.includes(branch)))
+        assert(
+          commands.some(
+            ({ args }) => args.includes('remove') && args.includes(`${branch}.vercel.app`),
+          ),
+        )
+        noComputerPreviews()
       }
       const migrations = commands.filter(({ args }) => args.includes('migrate'))
+      // Every push sends in one request: GitHub refused the chunked first push from macOS.
+      for (const { args } of commands.filter(
+        ({ command, args }) => command === 'git' && args.includes('push'),
+      ))
+        assert.deepEqual(args.slice(0, 2), ['-c', 'http.postBuffer=157286400'])
       if (sharedStore) {
         assert.match(workflow.status().error, /different resources/)
         assert.equal(migrations.length, 0)
@@ -247,9 +394,8 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
         const checkpoint = JSON.parse(readFileSync(path.join(temp, 'site', '.designos/setup.json')))
         assert.equal(checkpoint.failure.step, failedStep)
         repositoryAccess = true
-        asksForPreviewBranches(await resume())
         const resumed = await resume()
-        assert.equal(resumed.status().step, 'done')
+        checksPreviewCopies(resumed)
         assert.equal(resumed.status().error, null)
         assert.equal(resumed.status().failure, null)
         assert.equal(repositoryCreates, 1)
@@ -258,10 +404,71 @@ for (const mode of ['success', 'shared', 'blocked', 'github-access', 'github-sil
       } else if (mode === 'blocked') {
         assert.match(workflow.status().error, /connected GitHub account/)
         assert.equal(workflow.status().result, null)
+      } else if (mode === 'manual-copies') {
+        // Vercel refuses the setting: setup pauses with the steps, before any code preview.
+        assert.equal(workflow.status().step, 'paused')
+        assert.equal(
+          workflow.status().failure.step,
+          'Turn on a database copy for each code preview',
+        )
+        assert.match(workflow.status().error, /Require Active Resource Before Deploy/)
+        assert.match(workflow.status().error, /Create Database Branch For Deployment, tick Preview/)
+        assert.equal(workflow.status().authURL, 'https://vercel.com/test-team/test-site/stores')
+        assert.equal(pushedBranches.length, 0)
+        // Resuming without ticking it pauses again: nothing is assumed.
+        assert.equal(
+          (await resume()).status().failure.step,
+          'Turn on a database copy for each code preview',
+        )
+        assert.equal(pushedBranches.length, 0)
+        // Production ticked too is not accepted either.
+        copies = {
+          required: true,
+          actions: [{ slug: 'Neon', environments: ['preview', 'production'] }],
+        }
+        assert.equal(
+          (await resume()).status().failure.step,
+          'Turn on a database copy for each code preview',
+        )
+        copies = { required: true, actions: [{ slug: 'Neon', environments: ['preview'] }] }
+        checksPreviewCopies(await resume())
+      } else if (mode === 'git-refused') {
+        assert.equal(workflow.status().step, 'paused')
+        assert.equal(workflow.status().failure.step, 'Build a code preview for every GitHub branch')
+        assert.equal(
+          workflow.status().authURL,
+          'https://vercel.com/test-team/test-site/settings/git',
+        )
+        assert.equal(commands.filter(({ args }) => args.includes('integration')).length, 0)
+        // The owner switches it on; Resume checks it and carries on.
+        gitDeployments = 'enabled'
+        checksPreviewCopies(await resume())
+      } else if (mode === 'database-waking') {
+        // Tried again rather than paused.
+        assert.equal(workflow.status().step, 'done')
+        assert.equal(commands.filter(({ args }) => args.includes('migrate')).length, 2)
+      } else if (mode === 'preview-fails') {
+        assert.equal(workflow.status().step, 'paused')
+        assert.equal(workflow.status().failure.step, 'Deploy the code testing environment')
+        assert.match(workflow.status().error, /designos-setup-check/)
+        assert.equal(
+          workflow.status().authURL,
+          'https://vercel.com/test-team/test-site/deployments',
+        )
+        // The failed preview stays for its build log; its branch is removed.
+        assert(!commands.some(({ args }) => args.includes('remove')))
+        assert(
+          commands.some(
+            ({ args }) => args.includes('--delete') && args.includes(pushedBranches[0]),
+          ),
+        )
+        // A retry makes a new preview rather than finding the failed one again.
+        previewFails = false
+        checksPreviewCopies(await resume())
+        assert.equal(new Set(pushedBranches).size, 2)
       } else {
-        asksForPreviewBranches(workflow)
-        const done = await resume()
-        assert.equal(done.status().step, 'done')
+        checksPreviewCopies(workflow)
+        const done = workflow
         assert.equal(done.status().error, null)
         // One Neon database, for the live site and every code preview's own branch of it.
         const databases = commands.filter(

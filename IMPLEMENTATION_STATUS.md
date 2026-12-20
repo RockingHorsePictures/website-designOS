@@ -179,6 +179,31 @@ Published v0.2.1 at c4718a2219b5c760bf4f6af45977e1b18e7e065d. The public install
 
 RHP maintenance PR: https://github.com/RockingHorsePictures/rhp-website/pull/1. Its existing design folder now contains the update and working private code-preview AI connection; pre-existing discovery changes are intact. Its GitHub/Vercel link was repaired and verified via the project API. Production rollout/account provisioning is pending the explicit approval requested in this conversation; no RHP Production migration, account creation or deployment has been performed. Private database snapshots were saved before repair.
 
+## Unreleased — Installer: the first push works from a Mac, and a refused push is explained
+
+Found on the owner's first real 1.0 installer run, on macOS (2026-12-19).
+
+- **The site's first push failed with HTTP 400.** The new site is about 1.8 MB, and Git sends anything over its 1 MB HTTP buffer in chunks. GitHub rejected those from macOS (`RPC failed; HTTP 400`), so setup paused at "Push your website foundation" on every retry. Both of the installer's pushes now raise the buffer for that one command (`git -c http.postBuffer=157286400 push`); it's the change that made the owner's push succeed by hand.
+- **The pause said only "The service did not complete this step."** A push that GitHub refuses is now explained:
+  - a sign-in without the `workflow` permission, with a link to make a token that has it;
+  - push protection;
+  - a refused upload;
+  - no write access or SSO.
+- **The real message is in the terminal.** The wizard still never shows raw provider output. The terminal running the installer now prints the failed step's last lines, with tokens, authorisation headers, credentials in URLs and `*_TOKEN`/`*_SECRET`/`*_PASSWORD`/`*_KEY` values removed.
+- The dependency step's recovery text gave the old "Node.js 22 or newer"; it now gives the supported versions.
+- **The code-preview database step paused, then failed.** Each code preview should get its own Neon copy of the live database. The installer paused for the owner to switch that on, then deployed a test preview from the computer. That preview was given the live database, and its safety check stopped it. Tested on a throwaway project (2026-12-20):
+  - Vercel keeps the setting on the database link as `deployments: { required: true, actions: [{ slug: 'Neon', environments: ['preview'] }] }`. The storage API the Vercel CLI uses for database links accepts it (`PATCH /v1/storage/stores/{store}/connections/{connection}`) and reads it back.
+  - With it on, two previews deployed from the computer, one carrying Git branch details, still got the live database. A preview Vercel built from a GitHub push got its own copy.
+  - So setup now switches the setting on itself and reads it back. If Vercel refuses, it pauses with the steps, including **Require Active Resource Before Deploy**, which the old steps left out; the branch options stay greyed out without it. Resume checks the setting again, and Production ticked as well is not accepted.
+  - The test preview is now a short-lived `designos-setup-check-<id>` branch pushed to GitHub. Once the preview is ready, setup deletes the branch and removes the deployment, which removes its database copy. A failed one keeps its deployment for the build log, and a retry uses a new branch.
+  - The step was renamed "Turn on a database copy for each code preview" and moved next to database creation. An install paused under the old step name checks the setting on Resume.
+- **A full install run on a hosted account** (throwaway site `designos-check-1220`, 2026-12-20) found three more problems, each fixed and re-run until setup finished:
+  - **Projects had deployments from GitHub switched off.** `vercel project add` now makes projects with `gitProviderOptions.createDeployments: 'disabled'`, so no pull request, update pull requests included, ever got a preview. A new step, "Build a code preview for every GitHub branch", switches it on through the project API and reads it back. It pauses with a link to the project's Git settings if Vercel refuses. Sites already made by the installer get it when they resume or reinstall; others are listed in the 1.0.1 notes.
+  - **Vercel skips a commit it has already deployed.** The live site was deployed from the commit the test branch pointed at, so no preview came. The branch now holds one empty commit (`git commit-tree`). Neither `main` nor the site folder changes.
+  - **A just-created Neon database refused the first migration.** It worked 30 seconds later. Preparing the live database now tries again twice, 20 seconds apart. Each migration is its own transaction and recorded once done, and site setup stops once its administrator exists, so this is safe.
+  - The terminal printout of a failed step showed only SQL from the failed query. It now leaves out stack-trace lines and shortens long ones, so the error itself shows.
+- Verified: `installer/test/installer.test.mjs`, 18 tests passing. New runs cover both settings switched on automatically, Vercel refusing either (including Production ticked too), a failed test preview retried, and a database that refuses its first migration. The fake Vercel builds a pushed branch only while deployments from GitHub are on and only for a commit it hasn't deployed, as the real one does. Its workflow runs fail when the push setting is removed, and a new test covers each push failure and the redaction.
+
 ## 1.0.0 release record — 2026-12-18
 
 Released with the owner's approval on 2026-12-18. Every item in docs/ROADMAP_1.0.md is ticked, its Definition of done included. The 149 pull requests of the 1.0 stack (#4–#152) were merged into `main` in order, one merge commit each. The entries headed "1.0.0" below are those pull requests.
